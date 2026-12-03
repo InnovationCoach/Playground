@@ -901,3 +901,5 @@
 .ml-solution { margin-top: 10px; font-size: 0.86rem; }
 .ml-solution summary { cursor: pointer; color: #93c5fd; }
 .ml-solution ol { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 3px; }
+.upg-build-banner.is-mission { border-color: rgba(249, 115, 22, 0.7); background: linear-gradient(135deg, rgba(249, 115, 22, 0.22), rgba(150, 215, 0, 0.1)); }
+.upg-build-banner.is-mission svg { color: #fb923c; }

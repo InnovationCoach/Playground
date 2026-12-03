@@ -116,3 +116,73 @@ describe('crew missions', () => {
     expect(merged.crewMissions['crew-storm-shelter'].status).toBe('success');
   });
 });
+
+describe('mission builds', async () => {
+  const { MISSION_BUILDS, checkMissionBuild, markMissionBuilt, pendingMissionBuild, routeLength } = await import('../src/features/universe/playground/missionBuilds.js');
+  const { BUILD_PARTS, PAD_CELL, analyseLayout } = await import('../src/features/universe/playground/buildBay.js');
+  const { PART_LOOKS } = await import('../src/features/universe/playground/buildParts3d.jsx');
+  const { TASK_VISUALS } = await import('../src/features/universe/playground/crewMissions.js');
+
+  it('has a 3D build with a kit for every crew mission, and every kit part has a model', () => {
+    for (const m of CREW_MISSIONS) {
+      const b = MISSION_BUILDS[m.id];
+      expect(b?.goals.length).toBeGreaterThanOrEqual(4);
+      for (const id of b.kit) {
+        const part = BUILD_PARTS.find((p) => p.id === id);
+        expect(part?.source).toEqual({ type: 'crewkit', id: m.id });
+        expect(PART_LOOKS).toContain(part.look);
+      }
+    }
+  });
+
+  it('unlocks the kit only after the crew wins', () => {
+    const s = initialPlaygroundState('thalassa');
+    expect(partAllowance(s, 'thalassa')['shelter-pod']).toBe(0);
+    const won = recordCrewResult(s, 'crew-storm-shelter', { success: true, roles: [] }, 'engineer').state;
+    expect(partAllowance(won, 'thalassa')['shelter-pod']).toBe(4);
+    expect(pendingMissionBuild(won).missionId).toBe('crew-storm-shelter');
+  });
+
+  it('checks the storm shelter goals against what was built', () => {
+    const P = PAD_CELL;
+    const items = [
+      { partId: 'shelter-pod', x: P.x + 1, z: P.z }, { partId: 'shelter-pod', x: P.x + 2, z: P.z },
+      { partId: 'shelter-pod', x: P.x - 1, z: P.z }, { partId: 'shelter-pod', x: P.x - 2, z: P.z },
+      { partId: 'storm-frame', x: P.x + 2, z: P.z - 1 }, { partId: 'storm-alarm', x: P.x, z: P.z + 1 },
+      { partId: 'rain-tank', x: P.x, z: P.z - 1 }
+    ];
+    expect(checkMissionBuild('crew-storm-shelter', items).done).toBe(true);
+    const three = items.filter((it, i) => i !== 0 && i !== 1).concat({ partId: 'shelter-pod', x: P.x + 1, z: P.z });
+    expect(checkMissionBuild('crew-storm-shelter', three).goals.find((g) => g.id === 'pods').done).toBe(false);
+  });
+
+  it('measures the rescue route as plots between the pad and the team', () => {
+    const m = MISSION_BUILDS['crew-ice-rescue'].marker;
+    const route = [];
+    for (let x = PAD_CELL.x + 1; x <= m.x; x += 1) route.push({ partId: 'rescue-ramp', x, z: PAD_CELL.z });
+    for (let z = PAD_CELL.z - 1; z > m.z; z -= 1) route.push({ partId: 'corridor', x: m.x, z });
+    route.push({ partId: 'rescue-beacon', x: m.x, z: m.z }, { partId: 'sled-depot', x: PAD_CELL.x, z: PAD_CELL.z + 1 });
+    expect(routeLength(route, m)).toBe(6);
+    expect(checkMissionBuild('crew-ice-rescue', route, analyseLayout(route)).done).toBe(true);
+  });
+
+  it('records a finished build once with a bonus', () => {
+    const won = recordCrewResult(initialPlaygroundState('thalassa'), 'crew-storm-grid', { success: true, roles: [] }, 'envoy').state;
+    const first = markMissionBuilt(won, 'crew-storm-grid');
+    expect(first.first).toBe(true);
+    expect(first.state.credits).toBe(won.credits + 15);
+    expect(markMissionBuilt(first.state, 'crew-storm-grid').first).toBe(false);
+    expect(pendingMissionBuild(first.state)).toBeNull();
+  });
+
+  it('never gives the answer away in a visual', () => {
+    for (const m of CREW_MISSIONS) {
+      for (const [id, v] of Object.entries(TASK_VISUALS[m.id] || {})) {
+        const [role, n] = [id.slice(0, id.lastIndexOf('-')), Number(id.split('-').pop()) - 1];
+        const t = m.tasks[role][n];
+        expect(t).toBeTruthy();
+        if (t.kind === 'number' && v.total !== undefined && v.type === 'bar') expect(v.total).not.toBe(t.answer);
+      }
+    }
+  });
+});

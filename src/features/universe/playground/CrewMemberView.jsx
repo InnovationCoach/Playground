@@ -1,7 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Bot, Check, Hammer, LogOut, Rocket, Wifi, X, XCircle } from 'lucide-react';
 import { AI_CREW, CREW_ROLES, checkCrewTask, galaxyInfo, missionById, recordCrewResult, roleById, taskId } from './crewMissions.js';
 import { memberOf } from './crewLink.js';
+import { TaskVisual } from './TaskVisual.jsx';
+import { taskVisual } from './crewMissions.js';
+import { buildForMission } from './missionBuilds.js';
+
+const MissionStage = lazy(() => import('./missionStage3d.jsx').then((m) => ({ default: m.MissionStage })));
+const PLANET_KIND = { 'crew-storm-shelter': 'ocean', 'crew-greenhouse-colony': 'ocean', 'crew-ice-rescue': 'ice', 'crew-storm-grid': 'ocean' };
 
 function Choice({ task, id, value, onChange }) {
   return (
@@ -21,7 +27,7 @@ function Choice({ task, id, value, onChange }) {
  * A learner who accepted an invite: they see the mission, their role, who else is in the
  * crew, and only their own tasks. Their answers go to the captain; the result comes back.
  */
-export function CrewMemberView({ link, state, onChange, notify, galaxyNames = {}, onBuild, onClose, closeRef }) {
+export function CrewMemberView({ link, state, onChange, notify, galaxyNames = {}, onBuild, onClose, closeRef, motion = true }) {
   const s = link.session;
   const meId = link.me?.id;
   const mission = missionById(s?.missionId);
@@ -52,6 +58,14 @@ export function CrewMemberView({ link, state, onChange, notify, galaxyNames = {}
   const ready = tasks.every(({ task, id }) => !editable(id) || checkCrewTask(task, answers[id]).answered);
   const aiRoles = CREW_ROLES.filter((r) => !s.members.some((m) => m.roleId === r.id));
   const myResult = s.result?.roles?.find((r) => r.roleId === me?.roleId);
+  const roleStatus = Object.fromEntries(CREW_ROLES.map((r) => {
+    const m = s.members.find((x) => x.roleId === r.id);
+    if (s.phase === 'done' && s.result) return [r.id, s.result.roles.find((x) => x.roleId === r.id)?.ok ? 'done' : 'fail'];
+    if (!m) return [r.id, 'idle'];
+    if (s.phase === 'tasks') return [r.id, m.done ? 'done' : 'active'];
+    return [r.id, 'active'];
+  }));
+  const thing = buildForMission(s.missionId)?.thing;
 
   return (
     <>
@@ -65,6 +79,10 @@ export function CrewMemberView({ link, state, onChange, notify, galaxyNames = {}
           <button type="button" className="bb-btn bb-icon" ref={closeRef} onClick={onClose} aria-label="Leave crew and close"><X size={16} aria-hidden="true" /></button>
         </div>
       </header>
+      {s.phase !== 'joining' && <Suspense fallback={<div className="cd-stage cd-stage-loading" aria-hidden="true" />}>
+        <MissionStage missionId={s.missionId} kind={PLANET_KIND[s.missionId]} roleStatus={roleStatus} motion={motion}
+          outcome={s.phase === 'done' && s.result ? (s.result.success ? 'success' : 'fail') : null} />
+      </Suspense>}
       <main className="cd-body">
         {s.phase === 'joining' && <section className="cd-handoff"><Wifi size={40} aria-hidden="true" /><h3 className="cd-h">Joining {s.captainName}’s crew…</h3></section>}
 
@@ -104,12 +122,12 @@ export function CrewMemberView({ link, state, onChange, notify, galaxyNames = {}
                   <span className="cd-tag">{task.subject}</span>
                   <p className="cd-prompt">{task.prompt}</p>
                   {!editable(id) ? <p className="cd-ok"><Check size={14} aria-hidden="true" /> Done</p>
-                    : task.kind === 'choice' ? <Choice task={task} id={`m-${id}`} value={answers[id]} onChange={(v) => setAnswers((a) => ({ ...a, [id]: v }))} />
-                      : <div className="cd-number">
+                    : task.kind === 'choice' ? <><TaskVisual visual={taskVisual(s.missionId, id)} task={task} value={answers[id]} onPick={(v) => setAnswers((a) => ({ ...a, [id]: v }))} /><Choice task={task} id={`m-${id}`} value={answers[id]} onChange={(v) => setAnswers((a) => ({ ...a, [id]: v }))} /></>
+                      : <><TaskVisual visual={taskVisual(s.missionId, id)} task={task} value={answers[id]} onPick={(v) => setAnswers((a) => ({ ...a, [id]: v }))} /><div className="cd-number">
                         <label htmlFor={`cdm-${id}`} className="cd-sr">Your answer</label>
                         <input id={`cdm-${id}`} className="cd-input" inputMode="decimal" autoComplete="off" placeholder="Your answer" value={answers[id] || ''} onChange={(e) => setAnswers((a) => ({ ...a, [id]: e.target.value }))} />
                         {task.unit && <span className="cd-unit">{task.unit}</span>}
-                      </div>}
+                      </div></>}
                 </li>
               ))}
             </ol>
@@ -136,7 +154,7 @@ export function CrewMemberView({ link, state, onChange, notify, galaxyNames = {}
                 </li>
               ))}
             </ul>
-            {s.result.success && onBuild && <div className="cd-actions"><span /><button type="button" className="bb-btn bb-btn-primary" onClick={() => { onClose(); onBuild(['crew-beacon']); }}><Hammer size={14} aria-hidden="true" /> Build it in 3D now</button></div>}
+            {s.result.success && onBuild && <div className="cd-actions"><span /><button type="button" className="bb-btn bb-btn-primary cd-build-cta" onClick={() => { onClose(); onBuild([], { challengeId: s.missionId }); }}><Hammer size={16} aria-hidden="true" /> Build the {thing} in 3D</button></div>}
           </section>
         )}
       </main>

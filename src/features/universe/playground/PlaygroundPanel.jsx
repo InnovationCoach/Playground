@@ -32,6 +32,7 @@ import { CREW_PERSONAS, QUICK_ASKS, fetchCrewAdvisorReply, personaById, personaF
 import { SpaceshipBuilderModal } from '../lab/SpaceshipBuilderModal.jsx';
 import { MathsLab } from './MathsLab.jsx';
 import { dismissNewParts, newlyUnlockedParts } from './buildBay.js';
+import { pendingMissionBuild } from './missionBuilds.js';
 import './playground.css';
 
 const TABS = [
@@ -169,7 +170,9 @@ export function PlaygroundPanel({
   const record = getPlanetRecord(state, activePlanet?.id);
   const fireRisk = useMemo(() => fireRiskForRecord(record), [record]);
   const checklist = useMemo(() => getMissionChecklist(state, activePlanet), [state, activePlanet]);
-  const newParts = useMemo(() => (activePlanet ? newlyUnlockedParts(state, activePlanet.id) : []), [state, activePlanet]);
+  const missionBuild = useMemo(() => pendingMissionBuild(state), [state]);
+  // Kit parts are announced by the mission-build banner instead of the general one.
+  const newParts = useMemo(() => (activePlanet ? newlyUnlockedParts(state, activePlanet.id).filter((p) => p.source.type !== 'crewkit') : []), [state, activePlanet]);
   const hasProducer = useMemo(() => hasProducerSpecies(record), [record]);
   const goalClaimCounts = useMemo(() => {
     const counts = {};
@@ -293,6 +296,7 @@ export function PlaygroundPanel({
     else if (action === 'tab-maths') changeTab('maths');
     else if (action === 'build-bay') onOpenBuildBay?.([]);
     else if (action === 'crew') onOpenCrewDeck?.();
+    else if (action === 'crew-build') { if (missionBuild) onOpenBuildBay?.([], { challengeId: missionBuild.missionId }); else onOpenCrewDeck?.(); }
     else if (action === 'open-lab') setLabOpen(true);
     else if (action === 'focus-hazard') changeTab('crew');
     else if (action === 'fly' && onFlyToPlanet && activePlanet) onFlyToPlanet(activePlanet.id);
@@ -385,6 +389,14 @@ export function PlaygroundPanel({
       )}
 
       <div id={`upg-panel-${tab}`} className="upg-body" role="tabpanel" aria-labelledby={`upg-tab-${tab}`}>
+
+        {missionBuild && onOpenBuildBay && (
+          <div className="upg-build-banner is-mission" role="region" aria-label="Mission build waiting">
+            <Hammer size={16} aria-hidden="true" />
+            <p><strong>Your crew won {missionBuild.mission?.title}.</strong> Build the {missionBuild.build.thing} in 3D with your mission kit.</p>
+            <button type="button" className="upg-btn upg-btn-primary" onClick={() => onOpenBuildBay([], { challengeId: missionBuild.missionId })}>Build it</button>
+          </div>
+        )}
 
         {newParts.length > 0 && onOpenBuildBay && (
           <div className="upg-build-banner" role="region" aria-label="New parts to build">

@@ -1,13 +1,15 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
-import { Check, Circle, Hammer, RotateCw, Save, Trash2, X } from 'lucide-react';
+import { Check, Circle, Flag, Hammer, PartyPopper, RotateCw, Save, Trash2, X } from 'lucide-react';
 import {
   BUILD_PARTS, CELL, GRID_SIZE, PAD_CELL, analyseLayout, buildChecklist, cellToWorld, getLayout,
   partAllowance, partById, placePart, removeAt, rotateAt, saveLayout, unlockReason
 } from './buildBay.js';
 import { BaseLayout3D, HomePad, PartModel } from './buildParts3d.jsx';
 import { useDialogFocus } from '../pilot/dialogFocus.js';
+import { buildForMission, checkMissionBuild } from './missionBuilds.js';
+import { Celebration, GoalMarker } from './missionStage3d.jsx';
 import './buildBay.css';
 
 const GROUND = { ocean: '#2f4a3a', basalt: '#2b2523', ice: '#5b7591' };
@@ -40,7 +42,7 @@ function Ghost({ partId, cell, rot }) {
   </group>;
 }
 
-function Scene({ kind, items, armed, armedRot, selectedCell, onPick, motion }) {
+function Scene({ kind, items, armed, armedRot, selectedCell, onPick, motion, marker, celebrate }) {
   const [hover, setHover] = useState(null);
   const plots = useMemo(() => {
     const out = [];
@@ -60,6 +62,8 @@ function Scene({ kind, items, armed, armedRot, selectedCell, onPick, motion }) {
       hover={hover && hover[0] === x && hover[1] === z} selected={selectedCell && selectedCell[0] === x && selectedCell[1] === z}
       onPick={onPick} onHover={setHover} />)}
     <BaseLayout3D items={items} motion={motion} />
+    {marker && <GoalMarker position={(() => { const [mx, mz] = cellToWorld(marker.x, marker.z); return [mx, 0, mz]; })()} motion={motion} />}
+    {celebrate && <Celebration motion={motion} />}
     {armed && hover && !occupied.has(`${hover[0]},${hover[1]}`) && <Ghost partId={armed} cell={hover} rot={armedRot} />}
     <OrbitControls makeDefault enablePan={false} minDistance={18} maxDistance={half * 4} maxPolarAngle={1.35} target={[0, 0, 0]} />
   </>;
@@ -69,8 +73,10 @@ function Scene({ kind, items, armed, armedRot, selectedCell, onPick, motion }) {
  * Build Bay: place unlocked parts on a 9 × 9 plot map around the landing pad, check
  * power / food / connections, and save. The saved base appears on the planet surface.
  */
-export function BuildBayModal({ state, planet, solarFactor = 1, newPartIds = [], motion = true, onSave, onClose, onViewOnPlanet }) {
+export function BuildBayModal({ state, planet, solarFactor = 1, newPartIds: newIds = [], motion = true, onSave, onClose, onViewOnPlanet, challengeId = null, onChallengeDone = null }) {
   const planetId = planet?.id;
+  const challenge = challengeId ? buildForMission(challengeId) : null;
+  const newPartIds = challenge ? challenge.kit : newIds;
   const allowance = useMemo(() => partAllowance(state, planetId), [state, planetId]);
   const [items, setItems] = useState(() => getLayout(state, planetId));
   const [armed, setArmed] = useState(() => newPartIds[0] || null);
@@ -87,6 +93,9 @@ export function BuildBayModal({ state, planet, solarFactor = 1, newPartIds = [],
   const analysis = useMemo(() => analyseLayout(items, { solarFactor }), [items, solarFactor]);
   const checklist = useMemo(() => buildChecklist(items, analysis, newPartIds), [items, analysis, newPartIds]);
   const doneCount = checklist.filter((c) => c.done).length;
+  const goalState = useMemo(() => (challenge ? checkMissionBuild(challengeId, items, analysis) : null), [challenge, challengeId, items, analysis]);
+  const alreadyBuilt = Boolean(challengeId && state.crewMissions?.[challengeId]?.built);
+  const [celebrate, setCelebrate] = useState(false);
   const used = (id) => items.filter((it) => it.partId === id).length;
   const available = BUILD_PARTS.filter((p) => allowance[p.id] > 0);
   const locked = BUILD_PARTS.filter((p) => !(allowance[p.id] > 0));
@@ -106,9 +115,16 @@ export function BuildBayModal({ state, planet, solarFactor = 1, newPartIds = [],
 
   const selectedItem = selectedCell && itemAt(selectedCell[0], selectedCell[1]);
   const save = () => {
-    onSave?.(saveLayout(state, planetId, items));
+    const next = saveLayout(state, planetId, items);
+    if (goalState?.done && !alreadyBuilt && onChallengeDone) {
+      onChallengeDone(next);
+      setCelebrate(true);
+      setMessage(`Mission build complete! Your ${challenge.thing} now stands on ${planet?.name}.`);
+    } else {
+      onSave?.(next);
+      setMessage(goalState && !goalState.done ? `Saved. ${goalState.goals.length - goalState.doneCount} mission goal${goalState.goals.length - goalState.doneCount === 1 ? '' : 's'} to go.` : `Saved. Your base now stands on ${planet?.name} in 3D.`);
+    }
     setDirty(false);
-    setMessage(`Saved. Your base now stands on ${planet?.name} in 3D.`);
   };
 
   return (
@@ -116,10 +132,10 @@ export function BuildBayModal({ state, planet, solarFactor = 1, newPartIds = [],
       <header className="bb-head">
         <div>
           <span className="bb-eyebrow"><Hammer size={14} aria-hidden="true" /> Build Bay · {planet?.name}</span>
-          <h2 id="bb-title">Build your base with what you unlocked</h2>
+          <h2 id="bb-title">{challenge ? challenge.title : 'Build your base with what you unlocked'}</h2>
         </div>
         <div className="bb-head-actions">
-          <button type="button" className="bb-btn bb-btn-primary" onClick={save} disabled={!dirty}><Save size={15} aria-hidden="true" /> {dirty ? 'Save base' : 'Saved'}</button>
+          <button type="button" className="bb-btn bb-btn-primary" onClick={save} disabled={!dirty}><Save size={15} aria-hidden="true" /> {dirty ? (goalState?.done && !alreadyBuilt ? 'Save and finish' : 'Save base') : 'Saved'}</button>
           {onViewOnPlanet && <button type="button" className="bb-btn" onClick={() => { if (dirty) save(); onViewOnPlanet(); }}>See it on {planet?.name}</button>}
           <button type="button" className="bb-btn bb-icon" ref={closeRef} onClick={onClose} aria-label="Close Build Bay"><X size={16} aria-hidden="true" /></button>
         </div>
@@ -127,6 +143,20 @@ export function BuildBayModal({ state, planet, solarFactor = 1, newPartIds = [],
 
       <div className="bb-body">
         <aside className="bb-side" aria-label="Parts and plan">
+          {challenge && goalState && (
+            <section className={`bb-card bb-challenge${goalState.done ? ' is-done' : ''}`} aria-labelledby="bb-ch">
+              <h3 id="bb-ch"><span><Flag size={14} aria-hidden="true" /> Mission build</span> <span className="bb-count">{goalState.doneCount}/{goalState.goals.length}</span></h3>
+              <p className="bb-note">{challenge.intro}</p>
+              <div className="bb-progress" aria-hidden="true"><span style={{ width: `${(goalState.doneCount / goalState.goals.length) * 100}%` }} /></div>
+              <ol className="bb-checklist">
+                {goalState.goals.map((g) => <li key={g.id} className={g.done ? 'is-done' : ''}>
+                  {g.done ? <Check size={14} aria-hidden="true" /> : <Circle size={14} aria-hidden="true" />}
+                  <span>{g.label}</span><span className="sr-only">{g.done ? ' (done)' : ' (to do)'}</span>
+                </li>)}
+              </ol>
+              {goalState.done && <p className="bb-win" role="status"><PartyPopper size={15} aria-hidden="true" /> {alreadyBuilt || celebrate ? 'Built! It stands on your base.' : 'All goals met. Save to finish the mission build.'}</p>}
+            </section>
+          )}
           <section className="bb-card">
             <h3>Your build checklist <span className="bb-count">{doneCount}/{checklist.length}</span></h3>
             <ol className="bb-checklist">
@@ -164,7 +194,7 @@ export function BuildBayModal({ state, planet, solarFactor = 1, newPartIds = [],
           <div className="bb-canvas">
             <Canvas shadows dpr={[1, 2]} camera={{ position: [26, 30, 34], fov: 42 }} frameloop={motion ? 'always' : 'demand'}>
               <Suspense fallback={null}>
-                <Scene kind={planet?.kind} items={items} armed={armed} armedRot={armedRot} selectedCell={selectedCell} onPick={pick} motion={motion} />
+                <Scene kind={planet?.kind} items={items} armed={armed} armedRot={armedRot} selectedCell={selectedCell} onPick={pick} motion={motion} marker={challenge?.marker} celebrate={celebrate} />
               </Suspense>
             </Canvas>
           </div>
@@ -196,12 +226,13 @@ export function BuildBayModal({ state, planet, solarFactor = 1, newPartIds = [],
               {Array.from({ length: GRID_SIZE }, (_, z) => <div role="row" key={z} className="bb-map-row">
                 {Array.from({ length: GRID_SIZE }, (_, x) => {
                   const it = itemAt(x, z), pad = x === PAD_CELL.x && z === PAD_CELL.z;
-                  const name = pad ? 'Landing pad' : it ? partById(it.partId)?.name : 'Empty';
+                  const goal = challenge?.marker && challenge.marker.x === x && challenge.marker.z === z;
+                  const name = `${pad ? 'Landing pad' : it ? partById(it.partId)?.name : 'Empty'}${goal ? ` (${challenge.marker.label})` : ''}`;
                   const off = analysis.disconnected.some((d) => d.x === x && d.z === z);
                   return <button key={x} type="button" role="gridcell" disabled={pad}
-                    className={`bb-cell${pad ? ' is-pad' : ''}${it ? ' is-filled' : ''}${off ? ' is-off' : ''}${selectedCell && selectedCell[0] === x && selectedCell[1] === z ? ' is-sel' : ''}`}
+                    className={`bb-cell${pad ? ' is-pad' : ''}${it ? ' is-filled' : ''}${goal ? ' is-goal' : ''}${off ? ' is-off' : ''}${selectedCell && selectedCell[0] === x && selectedCell[1] === z ? ' is-sel' : ''}`}
                     aria-label={`Row ${z + 1}, column ${x + 1}: ${name}${off ? ', not joined to the pad' : ''}`}
-                    title={name} onClick={() => pick(x, z)}>{pad ? '★' : it ? (partById(it.partId)?.name || '?').charAt(0) : ''}</button>;
+                    title={name} onClick={() => pick(x, z)}>{pad ? '★' : it ? (partById(it.partId)?.name || '?').charAt(0) : goal ? '⚑' : ''}</button>;
                 })}
               </div>)}
             </div>

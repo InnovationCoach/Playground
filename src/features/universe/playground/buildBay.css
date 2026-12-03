@@ -67,3 +67,13 @@
   .bb-side { max-height: none; }
   .bb-right { order: 3; }
 }
+
+/* Mission build (crew mission challenge) */
+.bb-challenge { border-color: rgba(249, 115, 22, 0.6); background: linear-gradient(160deg, rgba(249, 115, 22, 0.16), rgba(30, 41, 59, 0.6) 60%); }
+.bb-challenge.is-done { border-color: #96d700; background: linear-gradient(160deg, rgba(150, 215, 0, 0.18), rgba(30, 41, 59, 0.6) 60%); }
+.bb-challenge h3 span:first-child { display: inline-flex; align-items: center; gap: 6px; }
+.bb-progress { height: 6px; border-radius: 999px; background: rgba(148, 163, 184, 0.25); overflow: hidden; margin: 8px 0; }
+.bb-progress span { display: block; height: 100%; background: linear-gradient(90deg, #f97316, #96d700); transition: width 0.4s ease; }
+.bb-win { margin: 8px 0 0; display: flex; gap: 6px; align-items: center; font-weight: 700; color: #d9f99d; }
+.bb-cell.is-goal { background: rgba(249, 115, 22, 0.45); color: #fff7ed; font-weight: 800; }
+@media (prefers-reduced-motion: reduce) { .bb-progress span { transition: none; } }

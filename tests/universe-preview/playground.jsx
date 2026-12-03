@@ -8,6 +8,7 @@ import { CrewDeckModal } from '../../src/features/universe/playground/CrewDeckMo
 import { CrewInviteToast } from '../../src/features/universe/playground/CrewInviteToast.jsx';
 import { createLocalCrewTransport, crewDisplayName, newId } from '../../src/features/universe/playground/crewLink.js';
 import { useCrewLink } from '../../src/features/universe/playground/useCrewLink.js';
+import { markMissionBuilt } from '../../src/features/universe/playground/missionBuilds.js';
 import { ExplorerTextView } from '../../src/features/universe/explore/ExplorerTextView.jsx';
 import { buildFeature, completeGoal, getPlanetRecord, initialPlaygroundState } from '../../src/features/universe/playground/playgroundModel.js';
 import '../../src/features/universe/explore/explorer.css';
@@ -35,7 +36,7 @@ function seed() {
 function Harness() {
   const [state, setState] = useState(seed);
   // ?buildbay=1 opens the Build Bay straight away (synthetic state, nothing is saved anywhere).
-  const [bay, setBay] = useState(flags.get('buildbay') === '1' ? [] : null);
+  const [bay, setBay] = useState(flags.get('buildbay') === '1' ? { ids: [], challengeId: flags.get('challenge') || null } : null);
   // ?crew=1 opens the Crew Deck (synthetic classmates, nothing leaves the page).
   const [crew, setCrew] = useState(flags.get('crew') === '1');
   const link = useCrewLink(crewTransport, crewMe);
@@ -43,12 +44,13 @@ function Harness() {
     return <div className="pg-text mx-text"><ExplorerTextView cosmos={cosmos} opts={{ preview: true }} canUse3d={false} playgroundPlanets={state.planets} /></div>;
   }
   return <>
-    <PlaygroundPanel cosmos={cosmos} state={state} onChange={setState} onClose={() => {}} onOpenBuildBay={(ids) => setBay(ids)} onOpenCrewDeck={() => setCrew(true)} />
+    <PlaygroundPanel cosmos={cosmos} state={state} onChange={setState} onClose={() => {}} onOpenBuildBay={(ids, opts) => setBay({ ids, challengeId: opts?.challengeId || null })} onOpenCrewDeck={() => setCrew(true)} />
     {crew && <CrewDeckModal state={state} onChange={setState} onClose={() => setCrew(false)} peers={[{ peerId: 'p1', stewardName: 'Ana L.' }, { peerId: 'p2', stewardName: 'Ravi K.' }]}
-      link={link} galaxyNames={galaxyNames} onBuild={(ids) => { setCrew(false); setBay(ids); }} />}
+      link={link} galaxyNames={galaxyNames} onBuild={(ids, opts) => { if (link.mode === 'captain') link.leave(); setCrew(false); setBay({ ids, challengeId: opts?.challengeId || null }); }} />}
     {link.incoming.length > 0 && link.mode !== 'captain' && <CrewInviteToast invite={link.incoming[0]} more={link.incoming.length - 1} now={link.now} galaxyNames={galaxyNames}
       onDecline={(inv) => link.reply(inv, false)} onAccept={(inv) => { if (link.mode === 'member') link.leave(); link.reply(inv, true); setCrew(true); }} />}
-    {bay && <BuildBayModal state={state} planet={cosmos.planetById(state.claimedPlanetId)} newPartIds={bay} onSave={setState} onClose={() => setBay(null)} />}
+    {bay && <BuildBayModal state={state} planet={cosmos.planetById(state.claimedPlanetId)} newPartIds={bay.ids} challengeId={bay.challengeId}
+      onChallengeDone={(next) => setState(markMissionBuilt(next, bay.challengeId).state)} onSave={setState} onClose={() => setBay(null)} />}
   </>;
 }
 createRoot(document.getElementById('root')).render(<Harness />);

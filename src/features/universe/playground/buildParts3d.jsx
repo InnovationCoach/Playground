@@ -248,11 +248,127 @@ function Pad() {
   </group>;
 }
 
+/* ---------- crew mission kit looks ---------- */
+
+function Shelter() {
+  return <group>
+    <mesh position={[0, 0.15, 0]}><cylinderGeometry args={[1.9, 2, 0.3, 8]} /><Mat m={M.dark} /></mesh>
+    <mesh position={[0, 0.3, 0]}><sphereGeometry args={[1.75, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial color="#f59e0b" roughness={0.6} metalness={0.2} /></mesh>
+    {[0, 1, 2, 3, 4, 5].map((i) => <mesh key={i} position={[Math.cos(i * Math.PI / 3) * 1.55, 0.9, Math.sin(i * Math.PI / 3) * 1.55]} rotation={[0, -i * Math.PI / 3, 0]}>
+      <boxGeometry args={[0.08, 1.2, 0.5]} /><Mat m={M.steel} /></mesh>)}
+    <mesh position={[0, 0.8, 1.62]}><boxGeometry args={[0.8, 1, 0.12]} /><Mat m={M.dark} /></mesh>
+    <mesh position={[0, 2.08, 0]}><sphereGeometry args={[0.16, 8, 6]} /><meshStandardMaterial {...M.glow('#7dd3fc')} /></mesh>
+  </group>;
+}
+
+function Truss() {
+  // A braced triangle wall: three triangles in a row.
+  const beams = [];
+  for (let i = 0; i < 3; i += 1) {
+    const x0 = -1.8 + i * 1.2;
+    beams.push([[x0, 0.2], [x0 + 0.6, 2.4]], [[x0 + 0.6, 2.4], [x0 + 1.2, 0.2]]);
+  }
+  beams.push([[-1.8, 0.2], [1.8, 0.2]], [[-1.2, 2.4], [1.2, 2.4]]);
+  return <group>
+    {beams.map(([[x1, y1], [x2, y2]], i) => {
+      const len = Math.hypot(x2 - x1, y2 - y1);
+      return <mesh key={i} position={[(x1 + x2) / 2, (y1 + y2) / 2, 0]} rotation={[0, 0, Math.atan2(y2 - y1, x2 - x1)]}>
+        <boxGeometry args={[len, 0.16, 0.16]} /><meshStandardMaterial color="#f97316" metalness={0.5} roughness={0.4} />
+      </mesh>;
+    })}
+    <mesh position={[0, 0.06, 0]}><boxGeometry args={[4, 0.12, 0.8]} /><Mat m={M.dark} /></mesh>
+  </group>;
+}
+
+function Alarm({ motion }) {
+  const light = useRef();
+  useFrame(({ clock }) => { if (motion && light.current) light.current.rotation.y = clock.elapsedTime * 4; });
+  return <group>
+    <mesh position={[0, 2, 0]}><cylinderGeometry args={[0.12, 0.2, 4, 8]} /><Mat m={M.steel} /></mesh>
+    <group ref={light} position={[0, 4.2, 0]}>
+      <mesh><cylinderGeometry args={[0.45, 0.45, 0.5, 14]} /><meshStandardMaterial color="#ef4444" emissive="#ef4444" emissiveIntensity={1.2} transparent opacity={0.85} /></mesh>
+      <mesh position={[0.5, 0, 0]}><boxGeometry args={[0.5, 0.1, 0.1]} /><meshStandardMaterial {...M.glow('#fde047')} /></mesh>
+    </group>
+    <mesh position={[0, 3.2, 0.25]}><coneGeometry args={[0.35, 0.5, 10, 1, true]} /><meshStandardMaterial color="#e2e8f0" side={THREE.DoubleSide} /></mesh>
+  </group>;
+}
+
+function Ramp() {
+  return <group>
+    <mesh position={[0, 0.12, 0]}><boxGeometry args={[CELL * 0.96, 0.24, 2.4]} /><meshStandardMaterial color="#cbd5e1" roughness={0.3} metalness={0.2} /></mesh>
+    {[-1.1, 1.1].map((z) => <mesh key={z} position={[0, 0.45, z]}><boxGeometry args={[CELL * 0.96, 0.1, 0.1]} /><meshStandardMaterial {...M.glow('#38bdf8')} /></mesh>)}
+    {[-1.6, 0, 1.6].map((x) => <mesh key={x} position={[x, 0.26, 0]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[0.5, 1.6]} /><meshBasicMaterial color="#0ea5e9" /></mesh>)}
+  </group>;
+}
+
+function Rescue({ motion }) {
+  const ring = useRef();
+  useFrame(({ clock }) => {
+    if (!ring.current) return;
+    const t = motion ? (clock.elapsedTime % 1.6) / 1.6 : 0.5;
+    ring.current.scale.setScalar(0.6 + t * 1.8);
+    ring.current.material.opacity = 0.8 * (1 - t);
+  });
+  return <group>
+    <mesh position={[0, 1.4, 0]}><cylinderGeometry args={[0.1, 0.1, 2.8, 8]} /><Mat m={M.steel} /></mesh>
+    <mesh position={[0.6, 2.4, 0]}><boxGeometry args={[1.1, 0.7, 0.05]} /><meshStandardMaterial color="#f97316" emissive="#9a3412" /></mesh>
+    <mesh position={[0, 3, 0]}><sphereGeometry args={[0.25, 12, 8]} /><meshStandardMaterial {...M.glow('#f97316')} /></mesh>
+    <mesh ref={ring} position={[0, 0.08, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[1, 1.2, 32]} /><meshBasicMaterial color="#f97316" transparent opacity={0.6} /></mesh>
+    {[-1, 0, 1].map((x) => <mesh key={x} position={[x * 0.9 - 0.4, 0.55, -1]}><capsuleGeometry args={[0.25, 0.5, 4, 8]} /><meshStandardMaterial color="#fde68a" /></mesh>)}
+  </group>;
+}
+
+function Rod({ motion }) {
+  const spark = useRef();
+  useFrame(({ clock }) => { if (spark.current) spark.current.material.emissiveIntensity = motion ? 1 + Math.abs(Math.sin(clock.elapsedTime * 7)) * 2 : 1.4; });
+  return <group>
+    <mesh position={[0, 3.5, 0]}><cylinderGeometry args={[0.06, 0.14, 7, 8]} /><Mat m={M.steel} /></mesh>
+    <mesh ref={spark} position={[0, 7.1, 0]}><coneGeometry args={[0.16, 0.5, 8]} /><meshStandardMaterial color="#fde047" emissive="#fde047" emissiveIntensity={1.4} /></mesh>
+    <mesh position={[0, -0.6, 0]}><cylinderGeometry args={[0.05, 0.05, 1.4, 6]} /><meshStandardMaterial color="#b45309" /></mesh>
+    <mesh position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.3, 0.9, 16]} /><meshStandardMaterial color="#78350f" /></mesh>
+    <mesh position={[0.8, 0.4, 0]}><boxGeometry args={[0.6, 0.8, 0.6]} /><Mat m={M.dark} /></mesh>
+  </group>;
+}
+
+function Clinic() {
+  return <group>
+    <mesh position={[0, 1.1, 0]}><boxGeometry args={[3.2, 2.2, 2.6]} /><meshStandardMaterial color="#f8fafc" roughness={0.5} /></mesh>
+    <mesh position={[0, 2.35, 0]}><boxGeometry args={[3.4, 0.3, 2.8]} /><Mat m={M.steel} /></mesh>
+    <group position={[0, 1.4, 1.32]}>
+      <mesh><boxGeometry args={[0.9, 0.28, 0.04]} /><meshStandardMaterial {...M.glow('#ef4444')} /></mesh>
+      <mesh><boxGeometry args={[0.28, 0.9, 0.04]} /><meshStandardMaterial {...M.glow('#ef4444')} /></mesh>
+    </group>
+    <mesh position={[1.2, 0.6, 1.32]}><boxGeometry args={[0.6, 1.2, 0.04]} /><meshStandardMaterial {...M.glow('#7dd3fc')} /></mesh>
+  </group>;
+}
+
+function Pump({ motion }) {
+  const wheel = useRef();
+  useFrame((_, dt) => { if (motion && wheel.current) wheel.current.rotation.z += dt * 2; });
+  return <group>
+    <mesh position={[0, 0.7, 0]}><boxGeometry args={[2, 1.4, 1.6]} /><Mat m={M.dark} /></mesh>
+    <mesh position={[-1.4, 0.5, 0]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.3, 0.3, 1, 10]} /><meshStandardMaterial color="#38bdf8" /></mesh>
+    <group ref={wheel} position={[0, 1.4, 0.82]}>
+      {[0, 1, 2, 3].map((i) => <mesh key={i} rotation={[0, 0, i * Math.PI / 4]}><boxGeometry args={[1.1, 0.1, 0.05]} /><Mat m={M.lime} /></mesh>)}
+    </group>
+  </group>;
+}
+
+function Probe() {
+  return <group>
+    <mesh position={[0, 0.9, 0]}><cylinderGeometry args={[0.08, 0.08, 1.8, 8]} /><Mat m={M.steel} /></mesh>
+    <mesh position={[0, 1.9, 0]}><boxGeometry args={[0.6, 0.4, 0.3]} /><Mat m={M.dark} /></mesh>
+    <mesh position={[0, 1.9, 0.16]}><planeGeometry args={[0.45, 0.25]} /><meshStandardMaterial {...M.glow('#22c55e')} /></mesh>
+    <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[1, 18]} /><meshStandardMaterial color="#5b3a1e" roughness={1} /></mesh>
+  </group>;
+}
+
 const LOOKS = {
   corridor: Corridor, pod: Pod, battery: Battery, dome: Dome, solar: Solar, greenhouse: Greenhouse, spire: Spire,
   pool: Pool, seeder: Seeder, scanner: Scanner, lab: Lab, deflector: Deflector, shield: Shield, garage: Garage,
   workshop: Workshop, tower: Tower, innovation: Innovation, monument: Monument, garden: Garden, turbine: Turbine,
-  tank: Tank, mast: Mast, crates: Crates, observatory: Observatory, geo: Geo, pad: Pad
+  tank: Tank, mast: Mast, crates: Crates, observatory: Observatory, geo: Geo, pad: Pad,
+  shelter: Shelter, truss: Truss, alarm: Alarm, ramp: Ramp, rescue: Rescue, rod: Rod, clinic: Clinic, pump: Pump, probe: Probe
 };
 
 /** One part, by id. */

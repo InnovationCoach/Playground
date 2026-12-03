@@ -27,6 +27,7 @@ import { UniverseOnboardingModal, hasSeenUniverseIntro } from '../playground/Uni
 import { loadPlaygroundState, mergeRemotePlaygroundState, savePlaygroundState, starModifiersForClass, syncAchievedGoals } from '../playground/playgroundModel.js';
 import { newlyUnlockedParts, getLayout } from '../playground/buildBay.js';
 import { galaxyInfo } from '../playground/crewMissions.js';
+import { markMissionBuilt } from '../playground/missionBuilds.js';
 import { createRemoteCrewTransport, crewDisplayName } from '../playground/crewLink.js';
 import { useCrewLink } from '../playground/useCrewLink.js';
 import { CrewInviteToast } from '../playground/CrewInviteToast.jsx';
@@ -695,14 +696,14 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
   const surfaceLayout = enablePlayground && !isVisitingSurface && environment ? getLayout(playgroundState, environment.planetId) : [];
   const ownPlanet = cosmos.planetById(playgroundState.claimedPlanetId) || cosmos.planets[0];
   const pendingParts = enablePlayground && ownPlanet ? newlyUnlockedParts(playgroundState, ownPlanet.id) : [];
-  const openBuildBay = (partIds = []) => setBuildBay({ partIds: partIds.length ? partIds : pendingParts.map((p) => p.id) });
+  const openBuildBay = (partIds = [], opts = {}) => setBuildBay({ partIds: partIds.length ? partIds : pendingParts.map((p) => p.id), challengeId: opts.challengeId || null });
 
   const scene = webgl && (in3d || contextLost) && <div className="mx-canvas" key={retryKey} style={!in3d ? { display: 'none' } : undefined}>
     <Canvas dpr={low ? [1, 1.25] : ultra ? [1, 2] : [1, 1.75]} gl={{ antialias: !low, powerPreference: 'high-performance' }}
       frameloop={!active ? 'never' : running ? 'always' : 'demand'} camera={{ fov: 45, near: 0.1, far: 1200, position: shot.position }}
       onCreated={({ gl }) => registerCanvas(gl)}>
       <color attach="background" args={['#05101f']} />
-      {here.level !== 'environment' && <><Starfield key={quality} low={low} ultra={ultra} />{!low && <MilkyWay key={quality} ultra={ultra} />}<Nebulae low={low} /><SpaceLevel cosmos={cosmos} entry={here} selected={nav.selected} onSelect={select} low={low} ultra={ultra} motion={motion} playgroundPlanets={activePlanetsMap} /></>}
+      {here.level !== 'environment' && <><Starfield key={`stars-${quality}`} low={low} ultra={ultra} />{!low && <MilkyWay key={`milky-${quality}`} ultra={ultra} />}<Nebulae low={low} /><SpaceLevel cosmos={cosmos} entry={here} selected={nav.selected} onSelect={select} low={low} ultra={ultra} motion={motion} playgroundPlanets={activePlanetsMap} /></>}
       {environment && env.status === 'ready' && env.kind === environment.sceneKind && <env.Comp environment={environment} selected={nav.selected} onSelect={select} motion={motion} low={low} ultra={ultra} equipment={isVisitingSurface ? null : equipment} playgroundFeatures={surfaceRecord?.features || []} unlockedFacilities={surfaceFacilities} activeHazard={surfaceRecord?.activeHazard || null} baseLayout={surfaceLayout} />}
       <CameraRig shot={shot} travel={travel} motion={motion} onTravel={setTraveling} onDragChange={onDragChange} panelOpen={panelOpen} rightRailWidth={playgroundOpen ? 440 : panelOpen ? 392 : 0} api={api} />
       {showMetrics && <SpikeMetrics onSample={(m) => setMetrics((prev) => (prev && Object.keys(m).every((k) => prev[k] === m[k]) ? prev : m))} />}
@@ -869,6 +870,7 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
       {mission && <MissionSheet mission={mission} onClose={() => setMissionId(null)} />}
       {enablePlayground && buildBay && ownPlanet && <Suspense fallback={<div className="mx-build-loading" role="status">Opening the Build Bay…</div>}>
         <BuildBayModal state={playgroundState} planet={ownPlanet} newPartIds={buildBay.partIds} motion={motion}
+          challengeId={buildBay.challengeId} onChallengeDone={(next) => updatePlayground(markMissionBuilt(next, buildBay.challengeId).state)}
           solarFactor={starModifiersForClass(cosmos.systemById(ownPlanet.systemId)?.starClass).solarBonus}
           onSave={updatePlayground} onClose={() => setBuildBay(null)}
           onViewOnPlanet={() => {
@@ -881,7 +883,8 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
         <CrewDeckModal state={playgroundState} onChange={updatePlayground} peers={classmatePeers} link={crewLink}
           galaxyNames={Object.fromEntries(cosmos.galaxies.map((g) => [g.id, g.name]))}
           onClose={() => setCrewDeck(false)}
-          onBuild={ownPlanet ? (ids) => { setCrewDeck(false); openBuildBay(ids); } : null} />
+          motion={motion}
+          onBuild={ownPlanet ? (ids, opts) => { if (crewLink.mode === 'captain') crewLink.leave(); setCrewDeck(false); openBuildBay(ids, opts); } : null} />
       </Suspense>}
       {enablePlayground && crewLink.incoming.length > 0 && !(crewLink.mode === 'captain') && (
         <CrewInviteToast invite={crewLink.incoming[0]} more={crewLink.incoming.length - 1} now={crewLink.now}

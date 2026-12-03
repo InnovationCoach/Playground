@@ -50,6 +50,23 @@ export const BUILD_PARTS = [
   // Each crew mission your crew wins adds a Crew Beacon.
   { id: 'crew-beacon', name: 'Crew Beacon', look: 'mast', power: -1, crew: 0, max: 4, source: { type: 'crew' }, summary: 'One beacon for each crew mission your crew wins. Uses 1 kW.' },
 
+  // Crew mission kits: winning a crew mission unlocks the parts to build that mission in 3D.
+  { id: 'shelter-pod', name: 'Storm Shelter Pod', look: 'shelter', power: -1, crew: 0, max: 4, source: { type: 'crewkit', id: 'crew-storm-shelter' }, summary: 'Shelters 6 settlers in a storm. Uses 1 kW.' },
+  { id: 'storm-frame', name: 'Braced Storm Frame', look: 'truss', power: 0, crew: 0, max: 4, source: { type: 'crewkit', id: 'crew-storm-shelter' }, summary: 'Triangle-braced wind wall. Stays rigid in a gale.' },
+  { id: 'storm-alarm', name: 'Storm Alarm', look: 'alarm', power: -1, crew: 0, max: 1, source: { type: 'crewkit', id: 'crew-storm-shelter' }, summary: 'Rings when the wind passes 60 km/h. Uses 1 kW.' },
+  { id: 'rain-tank', name: 'Sealed Rain Tank', look: 'tank', power: 0, crew: 0, water: 10, max: 1, source: { type: 'crewkit', id: 'crew-storm-shelter' }, summary: 'Keeps drinking water clean.' },
+  { id: 'greenhouse-module', name: 'Greenhouse Module', look: 'greenhouse', power: -1, crew: 0, food: 4, max: 4, source: { type: 'crewkit', id: 'crew-greenhouse-colony' }, summary: '30 m² of growing floor. Feeds 4. Uses 1 kW.' },
+  { id: 'irrigation-tank', name: 'Irrigation Tank', look: 'tank', power: 0, crew: 0, water: 10, max: 2, source: { type: 'crewkit', id: 'crew-greenhouse-colony' }, summary: 'Holds 90 L a day for the plants.' },
+  { id: 'soil-probe', name: 'Soil Probe', look: 'probe', power: 0, crew: 0, max: 2, source: { type: 'crewkit', id: 'crew-greenhouse-colony' }, summary: 'Turns the water on when soil is below 30.' },
+  { id: 'rescue-ramp', name: 'Ice Ramp', look: 'ramp', power: 0, crew: 0, max: 8, source: { type: 'crewkit', id: 'crew-ice-rescue' }, summary: 'Rescue route piece across the ice.' },
+  { id: 'sled-depot', name: 'Sled Depot', look: 'garage', power: -2, crew: 0, max: 1, source: { type: 'crewkit', id: 'crew-ice-rescue' }, summary: 'Charges the rescue sled. Uses 2 kW.' },
+  { id: 'rescue-beacon', name: 'Rescue Beacon', look: 'rescue', power: 0, crew: 0, max: 1, source: { type: 'crewkit', id: 'crew-ice-rescue' }, summary: 'Marks the trapped team. Sends code 101101.' },
+  { id: 'grid-turbine', name: 'Storm Turbine', look: 'turbine', power: 5, crew: 0, max: 4, source: { type: 'crewkit', id: 'crew-storm-grid' }, summary: 'Makes 5 kW in Tempestra winds.' },
+  { id: 'lightning-rod', name: 'Lightning Rod', look: 'rod', power: 0, crew: 0, max: 2, source: { type: 'crewkit', id: 'crew-storm-grid' }, summary: 'Earth rod gives lightning a safe path to ground.' },
+  { id: 'grid-battery', name: 'Night Battery', look: 'battery', power: 0, crew: 0, storage: 20, max: 3, source: { type: 'crewkit', id: 'crew-storm-grid' }, summary: 'Stores 20 kWh for the night.' },
+  { id: 'clinic', name: 'Clinic', look: 'clinic', power: -4, crew: 0, max: 1, source: { type: 'crewkit', id: 'crew-storm-grid' }, summary: 'Must never lose power. Uses 4 kW.' },
+  { id: 'water-pump', name: 'Water Pump', look: 'pump', power: -3, crew: 0, max: 1, source: { type: 'crewkit', id: 'crew-storm-grid' }, summary: 'Keeps water flowing. Uses 3 kW.' },
+
   // Any cultivated species can be planted in a garden plot.
   { id: 'garden-plot', name: 'Life Garden', look: 'garden', power: -1, crew: 0, food: 1, max: 6, source: { type: 'species' }, summary: 'Grows a species you cultivated. Uses 1 kW.' },
 
@@ -75,6 +92,7 @@ export function unlockReason(part) {
   if (s.type === 'mission') return 'Earned by completing a STEM mission';
   if (s.type === 'species') return 'You cultivated life here';
   if (s.type === 'crew') return 'Win a crew mission with your crew';
+  if (s.type === 'crewkit') return 'Mission kit from a crew mission win';
   if (s.type === 'maths') {
     const ch = MATHS_CHALLENGES.find((c) => c.reward === s.id);
     return ch ? `Solved "${ch.title}" in the Maths Lab` : 'Maths Lab reward';
@@ -100,6 +118,7 @@ export function partAllowance(state, planetId) {
     else if (s.type === 'species') { unlocked = record.cultivatedSpecies.length > 0; cap = Math.min(part.max, record.cultivatedSpecies.length); }
     else if (s.type === 'maths') unlocked = solvedRewards.has(s.id);
     else if (s.type === 'crew') { unlocked = crewWon > 0; cap = Math.min(part.max, crewWon); }
+    else if (s.type === 'crewkit') unlocked = state.crewMissions?.[s.id]?.status === 'success';
     out[part.id] = unlocked ? cap : 0;
   }
   return out;

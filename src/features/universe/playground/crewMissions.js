@@ -318,3 +318,31 @@ export function recordCrewResult(state, missionId, result, learnerRoleId, now = 
 export function crewWins(state) {
   return Object.values(state?.crewMissions || {}).filter((r) => r?.status === 'success').length;
 }
+
+/* ---------- interactive visuals (TaskVisual.jsx) ---------- */
+
+export const TASK_VISUALS = {
+  'crew-storm-shelter': {
+    'engineer-1': { type: 'groups', total: 24, size: 6, item: 'pod', caption: 'Fill the bar of 24 settlers with pods of 6.' },
+    'technologist-2': { type: 'groups', total: 120, size: 15, item: 'reading', unit: 'min', caption: '2 hours = 120 minutes. One reading every 15 minutes.' },
+    'designer-2': { type: 'ruler', length: 7, perCm: 2, unit: 'm' },
+    'navigator-1': { type: 'compass', marks: [{ label: 'Shelter', bearing: 0 }], centre: 'Pad' },
+    'envoy-2': { type: 'bar', rows: [{ label: 'Bottles', units: 24, color: '#38bdf8' }], total: 48, unitName: 'bottles', caption: 'One box for each settler. What goes in each box?' }
+  },
+  'crew-greenhouse-colony': {
+    'designer-1': { type: 'bar', rows: [{ label: 'Green', units: 3, color: '#22c55e' }, { label: 'White', units: 5, color: '#e2e8f0' }], total: 64, unitName: 'tiles' },
+    'navigator-1': { type: 'compass', mode: 'bearing', marks: [{ label: 'Depot', bearing: 90 }], centre: 'Camp' },
+    'navigator-2': { type: 'ruler', length: 4.5, perCm: 2, unit: 'km' },
+    'envoy-2': { type: 'bar', rows: [{ label: 'All settlers (100%)', units: 4, color: '#a78bfa' }], total: 40, unitName: 'settlers', caption: '25% is one of four equal parts.' }
+  },
+  'crew-ice-rescue': {
+    'engineer-1': { type: 'triangle', a: 5, b: 12, unit: 'm', caption: 'Rise 5 m, run 12 m. The ramp is the long side.' },
+    'navigator-1': { type: 'triangle', a: 6, b: 8, unit: 'km', caption: '6 km north, 8 km east. Straight line home is the long side.' }
+  },
+  'crew-storm-grid': {
+    'navigator-1': { type: 'compass', mode: 'view', marks: [{ label: 'Storm 060°', bearing: 60 }], showComponents: true, centre: 'Grid', caption: 'The storm path splits into an east part and a north part. East = distance × sin 60°.' },
+    'envoy-2': { type: 'bar', rows: [{ label: 'Grid 45%', units: 9, color: '#f59e0b' }, { label: 'Housing 30%', units: 6, color: '#60a5fa' }, { label: 'Education', units: 5, color: '#a78bfa' }], total: 120000, unitName: 'credits', caption: 'Each box is 5% of the budget.' }
+  }
+};
+
+export const taskVisual = (missionId, id) => TASK_VISUALS[missionId]?.[id] || null;

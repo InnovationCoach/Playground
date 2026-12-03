@@ -683,6 +683,7 @@ function mergeCrewMissions(a, b) {
       status: cur.status === 'success' || rec?.status === 'success' ? 'success' : 'attempted',
       attempts: Math.max(cur.attempts || 0, rec?.attempts || 0),
       rolesWon: [...new Set([...(cur.rolesWon || []), ...(rec?.rolesWon || [])])],
+      ...(cur.built || rec?.built ? { built: true } : {}),
       ...(cur.wonAt || rec?.wonAt ? { wonAt: Math.min(...[cur.wonAt, rec?.wonAt].filter(Boolean)) } : {})
     };
   }
@@ -807,6 +808,7 @@ export function getMissionChecklist(state, planet) {
     { id: 'base', label: 'Build your base in 3D', done: layout.length >= 3, action: 'build-bay', cta: 'Open Build Bay' },
     { id: 'ship', label: 'Design a spacecraft', done: (state?.savedShips || []).length > 0, action: 'open-lab', cta: 'Open Ship Lab' },
     { id: 'crew', label: 'Win a crew mission with your crew', done: Object.values(state?.crewMissions || {}).some((r) => r?.status === 'success'), action: 'crew', cta: 'Open Crew Deck' },
+    { id: 'crew-build', label: 'Build your crew mission in 3D', done: Object.values(state?.crewMissions || {}).some((r) => r?.built), action: 'crew-build', cta: 'Build it' },
     { id: 'mission', label: 'Finish a STEM mission', done: (state?.completedMissionIds || []).length > 0, action: 'fly', cta: `Fly to ${name}` }
   ];
   if (record.activeHazard) {
