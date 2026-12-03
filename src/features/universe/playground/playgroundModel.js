@@ -676,7 +676,21 @@ export function mergeRemotePlaygroundState(local, remote) {
   const savedShips = [...byId.values()]
     .sort((a, b) => String(b.savedAt || '').localeCompare(String(a.savedAt || '')))
     .slice(0, 20);
-  return { ...remote, savedShips };
+  // Build Bay layouts, seen parts and Maths Lab progress are not stored by the server yet
+  // (its sanitizer drops unknown fields). Keep whichever copy has them; newest layout wins per planet.
+  const layouts = { ...(remote.buildLayouts || {}) };
+  for (const [pid, entry] of Object.entries(local?.buildLayouts || {})) {
+    if (!layouts[pid] || String(entry?.savedAt || '') > String(layouts[pid]?.savedAt || '')) layouts[pid] = entry;
+  }
+  const union = (a, b) => [...new Set([...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])])];
+  return {
+    ...remote,
+    savedShips,
+    buildLayouts: layouts,
+    buildSeenParts: union(remote.buildSeenParts, local?.buildSeenParts),
+    mathsSolved: union(remote.mathsSolved, local?.mathsSolved),
+    ...(remote.mathsBand || local?.mathsBand ? { mathsBand: remote.mathsBand || local.mathsBand } : {})
+  };
 }
 
 /**
@@ -749,6 +763,32 @@ export function getNextMission(state, planet) {
     ctaLabel: 'Open Universe Tab',
     actionType: 'tab-creator'
   };
+}
+
+/**
+ * The planet's mission as a short numbered checklist. Learners said the playground was
+ * "too much information", so each step is one short line with one action, and only the
+ * first unfinished step is marked current. A hazard, when there is one, goes first.
+ */
+export function getMissionChecklist(state, planet) {
+  const planetId = planet?.id || state?.claimedPlanetId || 'thalassa';
+  const name = planet?.name || planetId;
+  const record = getPlanetRecord(state, planetId);
+  const layout = state?.buildLayouts?.[planetId]?.items || [];
+  const steps = [
+    { id: 'scan', label: `Scan ${name} for life`, done: record.discoveredSpecies.length > 0, action: 'scan', cta: 'Scan now' },
+    { id: 'cultivate', label: 'Grow a plant or microbe', done: record.cultivatedSpecies.length > 0, action: 'tab-life', cta: 'Open Build' },
+    { id: 'feature', label: 'Build one feature (credits)', done: record.features.length > 0, action: 'tab-life', cta: 'Open Build' },
+    { id: 'maths', label: 'Solve a Maths Lab problem', done: (state?.mathsSolved || []).length > 0, action: 'tab-maths', cta: 'Open Maths Lab' },
+    { id: 'base', label: 'Build your base in 3D', done: layout.length >= 3, action: 'build-bay', cta: 'Open Build Bay' },
+    { id: 'ship', label: 'Design a spacecraft', done: (state?.savedShips || []).length > 0, action: 'open-lab', cta: 'Open Ship Lab' },
+    { id: 'mission', label: 'Finish a STEM mission', done: (state?.completedMissionIds || []).length > 0, action: 'fly', cta: `Fly to ${name}` }
+  ];
+  if (record.activeHazard) {
+    steps.unshift({ id: 'hazard', label: `Deal with the ${record.activeHazard.name}`, done: false, action: 'focus-hazard', cta: 'Decide', urgent: true });
+  }
+  const current = steps.find((s) => !s.done) || null;
+  return { steps: steps.map((s) => ({ ...s, current: s === current })), current, doneCount: steps.filter((s) => s.done).length };
 }
 
 const storageKey = (uid) => `spark_universe_playground_v1_${uid || 'guest'}`;

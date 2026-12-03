@@ -1492,14 +1492,19 @@ export function TinkerStudio({ onBack }) {
           {/* Bottom-centre AI Co-Pilot command bar */}
           <AiCopilotDrawer
             liveCode={liveCode}
+            shapes={shapes}
+            selectedId={selectedId}
             onRunPrompt={(promptText, res) => {
-              setLiveCode(res.code);
-              if (res.shapes) {
-                setShapes(res.shapes);
-                setSelectedId(res.shapes[0]?.id || null);
-                setMultiSelectedIds(res.shapes[0] ? [res.shapes[0].id] : []);
+              if (!res.ok || !res.shapes) {
+                flashStatus('AI Co-Pilot could not match that request. See the suggestions above the prompt.', 3500);
+                return;
               }
-              flashStatus(`✓ AI Co-Pilot executed: "${promptText}"`, 3000);
+              setLiveCode(res.code);
+              setShapes(res.shapes);
+              const focus = res.added?.[0] || (res.mode === 'edit' ? res.shapes.find((s) => s.id === selectedId) : res.shapes[0]);
+              setSelectedId(focus?.id || null);
+              setMultiSelectedIds(res.added ? res.added.map((s) => s.id) : focus ? [focus.id] : []);
+              flashStatus(`✓ ${res.message.split('. ')[0]}.`, 3000);
             }}
             onCloudRender={(engine) => flashStatus(`${engine} cloud render queued`)}
           />

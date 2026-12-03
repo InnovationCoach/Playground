@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Canvas } from '@react-three/fiber';
-import { ArrowLeft, ChevronRight, ChevronDown, ChevronUp, List, Box, RotateCcw, LogOut, Lock, PlayCircle, Sparkles, RefreshCw } from 'lucide-react';
-import { SpaceLevel, Starfield, Nebulae, CameraRig, SpikeMetrics, shotFor } from './ExplorerScene.jsx';
+import { ArrowLeft, ChevronRight, ChevronDown, ChevronUp, List, Box, RotateCcw, LogOut, Lock, PlayCircle, Sparkles, RefreshCw, Hammer } from 'lucide-react';
+import { SpaceLevel, Starfield, MilkyWay, Nebulae, CameraRig, SpikeMetrics, shotFor } from './ExplorerScene.jsx';
 import { CATALOG_URL, loadCosmos } from './cosmosCatalog.js';
 import * as firebase from '../../../firebase.js';
 import { API_BASE } from '../../../services/apiBase.js';
@@ -24,7 +24,11 @@ import { MissionList } from '../missions/MissionList.jsx';
 import { Workstations } from '../missions/Workstations.jsx';
 import { PlaygroundPanel } from '../playground/PlaygroundPanel.jsx';
 import { UniverseOnboardingModal, hasSeenUniverseIntro } from '../playground/UniverseOnboardingModal.jsx';
-import { loadPlaygroundState, mergeRemotePlaygroundState, savePlaygroundState, syncAchievedGoals } from '../playground/playgroundModel.js';
+import { loadPlaygroundState, mergeRemotePlaygroundState, savePlaygroundState, starModifiersForClass, syncAchievedGoals } from '../playground/playgroundModel.js';
+import { newlyUnlockedParts, getLayout } from '../playground/buildBay.js';
+
+// The Build Bay has its own 3D canvas and models; load it only when a learner opens it.
+const BuildBayModal = lazy(() => import('../playground/BuildBayModal.jsx').then((m) => ({ default: m.BuildBayModal })));
 import {
   loadClassmatePlanets,
   loadRemotePlaygroundState,
@@ -46,6 +50,21 @@ function autoLowQuality() {
   const touch = navigator.maxTouchPoints > 1;
   return touch || (navigator.hardwareConcurrency || 4) < 6;
 }
+
+/**
+ * Starting detail level. Tablets and small machines start at Standard; desktop-class
+ * machines with many cores and a high-density screen (Apple-silicon Macs such as M-series
+ * MacBooks, gaming PCs) start at Ultra. The learner can always change it, and Ultra drops
+ * to High if the browser reports a software renderer.
+ */
+export function autoQuality() {
+  if (autoLowQuality()) return 'standard';
+  const cores = navigator.hardwareConcurrency || 4;
+  const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
+  return cores >= 8 && dpr >= 2 ? 'ultra' : 'high';
+}
+const QUALITY_NEXT = { standard: 'high', high: 'ultra', ultra: 'standard' };
+const QUALITY_LABEL = { standard: 'Standard', high: 'High', ultra: 'Ultra' };
 
 /**
  * Where a normal learner entry starts: on the planet's surface when it can be landed on (the
@@ -159,6 +178,7 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
   const storageUid = viewer?.uid || uid || null;
   const directMissionArrival = Boolean(initialMission?.id || initialArrival?.missionId);
   const [playgroundOpen, setPlaygroundOpen] = useState(false);
+  const [buildBay, setBuildBay] = useState(null); // { partIds } while the Build Bay is open
   const [introOpen, setIntroOpen] = useState(() => enablePlayground && !directMissionArrival && !hasSeenUniverseIntro(storageUid));
   const [playgroundState, setPlaygroundState] = useState(() => loadPlaygroundState(storageUid, cosmos.planets[0]?.id || 'thalassa'));
   const [classmatePeers, setClassmatePeers] = useState([]);
@@ -270,6 +290,11 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
   const registerCanvas = useCallback((gl) => {
     const el = gl?.domElement;
     if (!el) return;
+    try { // A software renderer cannot keep up with Ultra.
+      const ctx = gl.getContext(), info = ctx.getExtension('WEBGL_debug_renderer_info');
+      const name = info ? String(ctx.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
+      if (/swiftshader|llvmpipe|software|basic render/i.test(name)) setQuality((q) => (q === 'ultra' ? 'high' : q));
+    } catch { /* detail detection is best effort */ }
     if (canvasElRef.current && canvasElRef.current !== el) {
       canvasElRef.current.removeEventListener('webglcontextlost', handleContextLost);
       canvasElRef.current.removeEventListener('webglcontextrestored', handleContextRestored);
@@ -311,7 +336,8 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
 
   const [reduced, setReduced] = useState(false);
   const [hidden, setHidden] = useState(() => typeof document !== 'undefined' && document.visibilityState === 'hidden'); // opened in a background tab counts as hidden
-  const [low, setLow] = useState(autoLowQuality);
+  const [quality, setQuality] = useState(autoQuality);
+  const low = quality === 'standard', ultra = quality === 'ultra';
   const [traveling, setTraveling] = useState(false);
   const [env, setEnv] = useState({ status: 'idle', Comp: null, kind: null });
   const [newer, setNewer] = useState(null);
@@ -605,7 +631,7 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
 
   function onKeyDown(e) {
     e.stopPropagation(); // the dashboard deck must not change slides underneath
-    if (mission || pilotEntry || introOpen || playgroundOpen) return; // active overlays handle their own keys
+    if (mission || pilotEntry || introOpen || playgroundOpen || buildBay) return; // active overlays handle their own keys
     if (e.target.closest?.('input, textarea, select')) return;
     const k = e.key;
     if (k === 'Escape') { if (nav.path.length > 1 || nav.selected) { e.preventDefault(); go({ type: 'back' }); } return; }
@@ -644,13 +670,19 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
     ? (isVisitingSurface ? (visitingPeer.unlockedFacilities || []) : (playgroundState.unlockedFacilities || []))
     : [];
 
+  // The learner's own Build Bay base stands on their planet (classmates' bases are not shared yet).
+  const surfaceLayout = enablePlayground && !isVisitingSurface && environment ? getLayout(playgroundState, environment.planetId) : [];
+  const ownPlanet = cosmos.planetById(playgroundState.claimedPlanetId) || cosmos.planets[0];
+  const pendingParts = enablePlayground && ownPlanet ? newlyUnlockedParts(playgroundState, ownPlanet.id) : [];
+  const openBuildBay = (partIds = []) => setBuildBay({ partIds: partIds.length ? partIds : pendingParts.map((p) => p.id) });
+
   const scene = webgl && (in3d || contextLost) && <div className="mx-canvas" key={retryKey} style={!in3d ? { display: 'none' } : undefined}>
-    <Canvas dpr={low ? [1, 1.25] : [1, 1.75]} gl={{ antialias: !low, powerPreference: 'high-performance' }}
+    <Canvas dpr={low ? [1, 1.25] : ultra ? [1, 2] : [1, 1.75]} gl={{ antialias: !low, powerPreference: 'high-performance' }}
       frameloop={!active ? 'never' : running ? 'always' : 'demand'} camera={{ fov: 45, near: 0.1, far: 1200, position: shot.position }}
       onCreated={({ gl }) => registerCanvas(gl)}>
       <color attach="background" args={['#05101f']} />
-      {here.level !== 'environment' && <><Starfield low={low} /><Nebulae low={low} /><SpaceLevel cosmos={cosmos} entry={here} selected={nav.selected} onSelect={select} low={low} motion={motion} playgroundPlanets={activePlanetsMap} /></>}
-      {environment && env.status === 'ready' && env.kind === environment.sceneKind && <env.Comp environment={environment} selected={nav.selected} onSelect={select} motion={motion} low={low} equipment={isVisitingSurface ? null : equipment} playgroundFeatures={surfaceRecord?.features || []} unlockedFacilities={surfaceFacilities} activeHazard={surfaceRecord?.activeHazard || null} />}
+      {here.level !== 'environment' && <><Starfield key={quality} low={low} ultra={ultra} />{!low && <MilkyWay key={quality} ultra={ultra} />}<Nebulae low={low} /><SpaceLevel cosmos={cosmos} entry={here} selected={nav.selected} onSelect={select} low={low} ultra={ultra} motion={motion} playgroundPlanets={activePlanetsMap} /></>}
+      {environment && env.status === 'ready' && env.kind === environment.sceneKind && <env.Comp environment={environment} selected={nav.selected} onSelect={select} motion={motion} low={low} ultra={ultra} equipment={isVisitingSurface ? null : equipment} playgroundFeatures={surfaceRecord?.features || []} unlockedFacilities={surfaceFacilities} activeHazard={surfaceRecord?.activeHazard || null} baseLayout={surfaceLayout} />}
       <CameraRig shot={shot} travel={travel} motion={motion} onTravel={setTraveling} onDragChange={onDragChange} panelOpen={panelOpen} rightRailWidth={playgroundOpen ? 440 : panelOpen ? 392 : 0} api={api} />
       {showMetrics && <SpikeMetrics onSample={(m) => setMetrics((prev) => (prev && Object.keys(m).every((k) => prev[k] === m[k]) ? prev : m))} />}
     </Canvas>
@@ -707,11 +739,14 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
         )}
         {webgl && !contextLost && <button type="button" onClick={() => setView(in3d ? 'text' : '3d')} aria-pressed={!in3d}>{in3d ? <><List size={16} aria-hidden="true" />Text view</> : <><Box size={16} aria-hidden="true" />3D view</>}</button>}
         {in3d && <button type="button" onClick={() => api.current?.reset()}><RotateCcw size={16} aria-hidden="true" />Reset view</button>}
-        {in3d && <button type="button" onClick={() => setLow((v) => !v)} aria-pressed={!low} title="Rendering detail">Detail: {low ? 'Standard' : 'High'}</button>}
+        {in3d && <button type="button" onClick={() => setQuality((q) => QUALITY_NEXT[q])} title="Rendering detail: Standard for tablets, High for laptops, Ultra for strong graphics chips">Detail: {QUALITY_LABEL[quality]}</button>}
         {enablePlayground && (
           <>
             <button type="button" onClick={() => setIntroOpen(true)} title="Watch My Universe explainer">
               <PlayCircle size={15} aria-hidden="true" />Guide
+            </button>
+            <button type="button" className={`mx-build-btn${pendingParts.length ? ' has-new' : ''}`} onClick={() => openBuildBay()} title="Place your unlocked parts on your base in 3D">
+              <Hammer size={15} aria-hidden="true" />Build{pendingParts.length ? <span className="mx-build-count" aria-label={`${pendingParts.length} new parts`}>{pendingParts.length}</span> : null}
             </button>
             <button ref={playgroundBtnRef} type="button" className="upg-toggle-btn" aria-pressed={playgroundOpen} onClick={togglePlayground}>
               <Sparkles size={15} aria-hidden="true" />Playground · {playgroundState.credits} Cr
@@ -764,6 +799,7 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
           onVisitPeer={handleVisitPeer}
           onExitVisit={handleExitVisit}
           onSendCoopAid={handleSendCoopAid}
+          onOpenBuildBay={openBuildBay}
           motion={motion}
           onFlyToPlanet={(planetId) => {
             setVisitingPeer(null);
@@ -806,10 +842,20 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
       </div>}
       {!in3d && !environment && <h2 className="mx-sr" ref={heading} tabIndex={-1}>My Universe text view</h2>}
       {mission && <MissionSheet mission={mission} onClose={() => setMissionId(null)} />}
+      {enablePlayground && buildBay && ownPlanet && <Suspense fallback={<div className="mx-build-loading" role="status">Opening the Build Bay…</div>}>
+        <BuildBayModal state={playgroundState} planet={ownPlanet} newPartIds={buildBay.partIds} motion={motion}
+          solarFactor={starModifiersForClass(cosmos.systemById(ownPlanet.systemId)?.starClass).solarBonus}
+          onSave={updatePlayground} onClose={() => setBuildBay(null)}
+          onViewOnPlanet={() => {
+            setBuildBay(null); setPlaygroundOpen(false); setVisitingPeer(null);
+            const path = canLand(ownPlanet, opts) ? pathTo('environment', ownPlanet.environmentId, cosmos) : pathTo('planet', ownPlanet.id, cosmos);
+            if (path) { go({ type: 'jump', path }); if (webgl && !contextLost) setView('3d'); }
+          }} />
+      </Suspense>}
       {pilotEntry && !client && <MissionSignInNotice mission={pilotEntry.mission} onClose={() => setMissionId(null)} />}
       {pilotEntry && client && <PilotMissionSheet key={`${viewerKey}|${pilotEntry.mission.id}`} entry={pilotEntry} initial={missionInitial?.id === pilotEntry.mission.id ? missionInitial : null} allowInReview={allowInReviewMissions} registry={missionRegistry} client={client} preview={preview} plan={missionPlan} onMissionApproved={() => { refreshRemotePlayground(); }} onClose={() => { setMissionId(null); refreshRemotePlayground(); }} />}
       {showMetrics && in3d && <div className="mx-metrics" aria-hidden="true">
-        {metrics ? <>{metrics.at && performance.now() - metrics.at < 1600 ? `${metrics.fps} fps` : 'idle · renders on demand'} · {metrics.calls} draw calls · {metrics.triangles.toLocaleString()} tris · {metrics.geometries} geometries · {metrics.textures} textures · {low ? 'standard' : 'high'} detail</> : 'measuring…'}
+        {metrics ? <>{metrics.at && performance.now() - metrics.at < 1600 ? `${metrics.fps} fps` : 'idle · renders on demand'} · {metrics.calls} draw calls · {metrics.triangles.toLocaleString()} tris · {metrics.geometries} geometries · {metrics.textures} textures · {quality} detail</> : 'measuring…'}
       </div>}
     </div>
     <p className="mx-sr" aria-live="polite" ref={live} />
