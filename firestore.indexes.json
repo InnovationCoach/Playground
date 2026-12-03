@@ -230,6 +230,14 @@
         { "fieldPath": "sessionId", "order": "ASCENDING" },
         { "fieldPath": "createdAt", "order": "DESCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "universeCrewEvents",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "toUids", "arrayConfig": "CONTAINS" },
+        { "fieldPath": "at", "order": "ASCENDING" }
+      ]
     }
   ],
   "fieldOverrides": []
