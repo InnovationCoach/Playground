@@ -130,7 +130,7 @@ Validate in this order and stop at the first failure:
 | No caller | 401 `UNAUTHENTICATED` |
 | `req.rawBodyBytes > 16384` | 413 `PAYLOAD_TOO_LARGE` |
 | More than 30 posts per minute for this uid (presence included) | 429 `RATE_LIMITED`, with `Retry-After` |
-| `event.type` not in `presence, invite, invite-reply, invite-cancel, crew, answers, result, leave` | 400 `VALIDATION_ERROR` |
+| `event.type` not in `presence, invite, invite-reply, invite-cancel, crew, answers, result, leave, story-ready, story-vote` | 400 `VALIDATION_ERROR` |
 | `to` present but not an array of 1–6 `isSafeId` uids | 400 `VALIDATION_ERROR` |
 | Any `to` uid not in `resolveVerifiedClassmateUids(caller)` | 403 `FORBIDDEN` |
 | A type that needs `to` (everything except `presence`) has no `to` | 400 `VALIDATION_ERROR` |
@@ -157,13 +157,43 @@ at 64 characters.
 | invite | `inviteId, crewId, missionId, galaxyId, roleId, expiresAt` (number, at most now + 120 s) |
 | invite-reply | `inviteId, crewId, accept` (boolean) |
 | invite-cancel | `inviteId, crewId` |
-| crew | `crewId, session` (object; the 16 KB cap is the limit; do not deep-validate it) |
+| crew | `crewId, session` (object; the 16 KB cap is the limit; do not deep-validate it). If `session.storyState` is present it must be an object of at most 2 KB when serialised (see 4a) |
 | answers | `crewId, roleId, answers` (object of up to 12 string keys to strings of at most 32 characters) |
 | result | `crewId, result` (object) |
 | leave | `crewId` |
+| story-ready | `crewId, storyId, sceneId` |
+| story-vote | `crewId, storyId, decisionId, optionId` |
 
 `missionId` must be one of `crew-storm-shelter`, `crew-greenhouse-colony`, `crew-ice-rescue` or
 `crew-storm-grid`. `roleId` must be one of the six roles. Keep these lists in one place.
+
+### 4a. Story events (comic story missions)
+
+These support the comic story missions proposal: every crewmate reads the same comic scenes, and
+the crew votes on story decisions. The captain's device stays in charge, exactly as for tasks. The
+relay only forwards; it does not know about scenes, branches or votes.
+
+| type | sent by | to | payload | meaning |
+|---|---|---|---|---|
+| story-ready | member | captain | `crewId, storyId, sceneId` | "I have finished reading this scene." The captain advances when everyone is ready or after 20 s. |
+| story-vote | member | captain | `crewId, storyId, decisionId, optionId` | The member's choice at a story decision. The captain applies the vote rule. |
+| crew (extended) | captain | members | `session.storyState = { storyId, version, sceneId, history, decisions }` | The shared story position, sent inside the existing crew snapshot. |
+
+Rules:
+
+- `storyId`, `sceneId`, `decisionId` and `optionId` pass `isSafeId` and are at most 64
+  characters. Do not check them against a story list on the server; stories are static client
+  files and the captain validates them.
+- `story-ready` and `story-vote` need a `to` of exactly one uid (the captain), like `answers`.
+- Votes and ready marks are not secret, but they are only sent to the captain. The captain shares
+  the outcome through the next `crew` snapshot.
+- `storyState` over 2 KB → 400 `VALIDATION_ERROR`. It never holds answers.
+- Both events count towards the 30 posts per minute limit. A 6-scene story adds about 12 events
+  per member per mission, well inside it.
+- Store them like other addressed events (TTL 10 minutes). No new collection, index or rule.
+
+The client does not send these events yet; they arrive with Phase 4 of the comic story proposal.
+Accepting them early is harmless.
 
 ---
 
@@ -239,6 +269,10 @@ Add `tests/universe-crew-relay.test.js` covering:
 11. Events older than 2 minutes are not returned.
 12. The sanitizer round-trips each new playground field and clamps bad values.
 13. `/galaxies` returns 4 and includes `helix-rift`.
+14. `story-ready` and `story-vote` from B to captain A are seen only by A; extra payload keys are
+    dropped; a `to` with more than one uid or a non-classmate → 400 or 403.
+15. A `crew` event whose `session.storyState` is over 2 KB → 400; under 2 KB is stored and
+    returned unchanged.
 
 Also run `npm test`, the Universe suite
 (`npx vitest run --config tests/universe-preview/vitest.config.js`) and `npm run build`. All of

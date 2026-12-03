@@ -71,6 +71,8 @@ The client is in `src/features/universe/playground/crewLink.js` (`createRemoteCr
 | answers | captain | `crewId, answers` (the client accepts only the sender's own role's task ids) |
 | result | members | reserved |
 | leave | captain or members | `crewId` |
+| story-ready | captain | `crewId, storyId, sceneId` (comic story missions; see the relay prompt, section 4a) |
+| story-vote | captain | `crewId, storyId, decisionId, optionId` (comic story missions) |
 
 ### Storage and privacy
 
