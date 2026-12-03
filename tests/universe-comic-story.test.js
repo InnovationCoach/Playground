@@ -1,0 +1,136 @@
+import { describe, expect, it } from 'vitest';
+import { STORIES, storyForMission } from '../src/features/universe/playground/story/stories.js';
+import {
+  advanceStory, canGoBack, findLeaks, speakerFor, startStory, storyBack, tallyVotes, validateStory, visiblePanels
+} from '../src/features/universe/playground/story/storyModel.js';
+import { assembleCrew, evaluateCrewMission, missionById, taskId } from '../src/features/universe/playground/crewMissions.js';
+
+const clone = (x) => JSON.parse(JSON.stringify(x));
+const storm = () => clone(storyForMission('crew-storm-shelter'));
+
+describe('comic stories', () => {
+  it('every approved story passes the validator against its mission', () => {
+    expect(STORIES.length).toBeGreaterThanOrEqual(1);
+    for (const s of STORIES) expect(validateStory(s, missionById(s.missionId))).toEqual([]);
+  });
+
+  it('has 4 to 8 shared scenes before the roles gate on every path', () => {
+    const s = storm();
+    let at = startStory(s);
+    let count = 1;
+    for (let guard = 0; guard < 20; guard += 1) {
+      const r = advanceStory(s, at, { optionId: 'ridge' });
+      if (r.pause) break;
+      at = r.at; count += 1;
+    }
+    expect(count).toBeGreaterThanOrEqual(4);
+    expect(count).toBeLessThanOrEqual(8);
+  });
+
+  it('catches dead ends, missing scenes, loops and unreachable scenes', () => {
+    const s = storm();
+    s.scenes.s2.next = { to: 'nowhere' };
+    expect(validateStory(s, missionById(s.missionId)).join(' ')).toMatch(/missing scene "nowhere"/);
+    const loop = storm();
+    loop.scenes.s3.next = { to: 's2' };
+    expect(validateStory(loop, missionById(loop.missionId)).join(' ')).toMatch(/Loop/);
+    const orphan = storm();
+    orphan.scenes.extra = { stage: 'briefing', title: 'Extra', mood: 'base', panels: [{ alt: 'x', narrator: 'x' }], next: { to: 's2' } };
+    expect(validateStory(orphan, missionById(orphan.missionId)).join(' ')).toMatch(/extra: cannot be reached/);
+  });
+
+  it('requires the roles gate exactly once before the result gate', () => {
+    const s = storm();
+    s.scenes.s6.next = { to: 's7' };
+    const errs = validateStory(s, missionById(s.missionId)).join(' ');
+    expect(errs).toMatch(/roles gate 0 times|result gate comes before the roles gate/);
+  });
+
+  it('refuses unknown speakers, long lines and missing alt text', () => {
+    const s = storm();
+    s.scenes.s2.panels[0].dialogue[0].who = 'pirate';
+    s.scenes.s2.panels[1].dialogue[0].line = 'x'.repeat(120);
+    delete s.scenes.s1.panels[0].alt;
+    const errs = validateStory(s, missionById(s.missionId)).join(' ');
+    expect(errs).toMatch(/unknown speaker "pirate"/);
+    expect(errs).toMatch(/longer than 90/);
+    expect(errs).toMatch(/alt text missing/);
+  });
+
+  it('never lets a story give away a task answer', () => {
+    const m = missionById('crew-storm-shelter');
+    const s = storm();
+    expect(findLeaks(s, m)).toEqual([]);
+    s.scenes.s6.panels[0].narrator = 'Each settler gets 2 bottles of water.';
+    s.scenes.s7.panels[0].narrator = 'We chose a braced triangle frame.';
+    const leaks = findLeaks(s, m).join(' ');
+    expect(leaks).toMatch(/"2" is a task answer/);
+    expect(leaks).toMatch(/braced triangle frame/);
+  });
+
+  it('walks the story: decision, pause for tasks, then branch on the real result', () => {
+    const s = storm();
+    let at = startStory(s);
+    at = advanceStory(s, at).at; // s2
+    at = advanceStory(s, at).at; // s3
+    at = advanceStory(s, at).at; // s4 decision
+    expect(advanceStory(s, at).at.sceneId).toBe('s4'); // Next does nothing without a choice
+    at = advanceStory(s, at, { optionId: 'quarry' }).at;
+    expect(at.sceneId).toBe('s5-quarry');
+    expect(at.decisions).toEqual({ site: 'quarry' });
+    at = advanceStory(s, at).at; // s6
+    const paused = advanceStory(s, at);
+    expect(paused.pause).toBe('roles');
+    expect(paused.at.sceneId).toBe('s7');
+    const resume = paused.at;
+    expect(advanceStory(s, resume).at.sceneId).toBe('s7'); // no result yet: stays
+    const fail = advanceStory(s, resume, { result: { success: false } }).at;
+    expect(fail.sceneId).toBe('s8-fail');
+    expect(advanceStory(s, fail).end).toBe('fail');
+    const win = advanceStory(s, resume, { result: { success: true } }).at;
+    expect(win.sceneId).toBe('s8-win');
+    const shown = visiblePanels(s.scenes['s8-win'], win.decisions);
+    expect(shown).toHaveLength(2);
+    expect(shown[1].dialogue[0].who).toBe('scientist');
+    const end = advanceStory(s, advanceStory(s, win).at);
+    expect(end.end).toBe('success');
+  });
+
+  it('lets learners go back, but never across a decision or the tasks', () => {
+    const s = storm();
+    let at = advanceStory(s, startStory(s)).at;
+    expect(canGoBack(at)).toBe(true);
+    expect(storyBack(at).sceneId).toBe('s1');
+    at = advanceStory(s, advanceStory(s, at).at).at; // s4
+    at = advanceStory(s, at, { optionId: 'ridge' }).at; // s5-ridge, new segment
+    expect(canGoBack(at)).toBe(false);
+    expect(storyBack(at)).toBe(at);
+  });
+
+  it('keeps scoring separate: the same answers give the same result with or without a story', () => {
+    const m = missionById('crew-storm-shelter');
+    const crew = assembleCrew('engineer');
+    const answers = { [taskId('engineer', 0)]: '4', [taskId('engineer', 1)]: '1' };
+    const before = evaluateCrewMission(m, crew, answers, {}, {});
+    // Playing the whole story changes nothing that the evaluator reads.
+    const s = storm();
+    let at = startStory(s);
+    for (let i = 0; i < 10; i += 1) { const r = advanceStory(s, at, { optionId: 'ridge', result: before }); if (r.end || r.pause) break; at = r.at; }
+    expect(evaluateCrewMission(m, crew, answers, {}, {})).toEqual(before);
+  });
+
+  it('names speakers by their crew role: you, a classmate, or the AI crewmate', () => {
+    const crew = assembleCrew('engineer', [{ name: 'Ana', roleId: 'navigator' }]);
+    expect(speakerFor('engineer', crew, {}).name).toBe('You');
+    expect(speakerFor('navigator', crew, {}).name).toBe('Ana');
+    expect(speakerFor('scientist', crew, {}).name).toBe('Mira');
+    expect(speakerFor('control', crew, { control: { name: 'Thalassa Control' } }).name).toBe('Thalassa Control');
+  });
+
+  it('decides crew votes by majority, with ties going to the captain', () => {
+    const options = [{ id: 'ridge' }, { id: 'quarry' }];
+    expect(tallyVotes(options, { a: 'ridge', b: 'quarry', c: 'quarry' }, 'a').optionId).toBe('quarry');
+    expect(tallyVotes(options, { a: 'ridge', b: 'quarry' }, 'a')).toMatchObject({ optionId: 'ridge', tie: true });
+    expect(tallyVotes(options, {}, 'a').optionId).toBe('ridge');
+  });
+});

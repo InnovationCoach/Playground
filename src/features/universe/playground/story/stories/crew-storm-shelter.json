@@ -1,0 +1,118 @@
+{
+  "storyId": "crew-storm-shelter",
+  "version": 1,
+  "missionId": "crew-storm-shelter",
+  "status": "approved",
+  "gradeBand": "g4-5",
+  "title": "The Storm Is Coming",
+  "objectives": [
+    "Share people and supplies into equal groups using division",
+    "Add measurements and use a scale to find real lengths",
+    "Explain why some shapes and materials stand up to storms",
+    "Make a fair plan that includes everyone in a community"
+  ],
+  "cast": { "control": { "name": "Thalassa Control" } },
+  "start": "s1",
+  "scenes": {
+    "s1": {
+      "stage": "briefing", "title": "Incoming transmission", "mood": "radio",
+      "panels": [
+        { "narrator": "Thalassa is an ocean planet. Your crew has just landed beside a small sea settlement.", "alt": "A landing pad beside a small settlement on the edge of a calm sea" },
+        { "mood": "radio", "sfx": "KSSHH", "dialogue": [{ "who": "control", "line": "Crew, this is Thalassa Control. A big storm is heading your way. You have three days." }], "alt": "A radio mast crackling with a message from Thalassa Control" }
+      ],
+      "next": { "to": "s2" }
+    },
+    "s2": {
+      "stage": "discovery", "title": "The sky turns grey", "mood": "storm",
+      "context": "Falling air pressure is a sign that a storm is on its way.",
+      "panels": [
+        { "narrator": "Clouds race in from the sea. The wind grows stronger every hour.", "dialogue": [{ "who": "scientist", "line": "The air pressure is dropping fast. That means the storm is close." }], "alt": "Dark clouds rolling in over the sea as the wind picks up" },
+        { "sfx": "WHOOOSH", "dialogue": [{ "who": "envoy", "line": "There are 24 settlers here, and some are small children. Nobody has a safe place yet." }], "alt": "Settlers holding on to their hats as a gust blows through the settlement" }
+      ],
+      "next": { "to": "s3" }
+    },
+    "s3": {
+      "stage": "investigation", "title": "Two places to build", "mood": "map",
+      "context": "Storms bring two dangers: strong wind, and flooding from heavy rain and high waves.",
+      "panels": [
+        { "dialogue": [{ "who": "navigator", "line": "Two spots. The ridge is high above the bay. The old quarry is low, with rock all round." }], "alt": "A map with a high ridge above the bay and a low quarry surrounded by rock walls" },
+        { "dialogue": [{ "who": "designer", "line": "High ground stays dry. Rock walls block the wind. We can’t have both." }, { "who": "technologist", "line": "Whichever we pick, everyone needs an early warning." }], "alt": "Two crewmates comparing the ridge and the quarry on the map" }
+      ],
+      "next": { "to": "s4" }
+    },
+    "s4": {
+      "stage": "decision", "title": "Where do we build?", "mood": "map",
+      "panels": [
+        { "dialogue": [{ "who": "control", "line": "Crew, the storm won’t wait. Where will you build the shelter?" }], "alt": "The two possible shelter spots marked on the map" }
+      ],
+      "next": {
+        "gate": "decision", "id": "site", "prompt": "Choose as a crew. Both places can work.",
+        "options": [
+          { "id": "ridge", "label": "The ridge: high and dry, but windy", "why": "Floods can’t reach it, but the wind will push hard.", "to": "s5-ridge" },
+          { "id": "quarry", "label": "The quarry: out of the wind, but low", "why": "Rock blocks the wind, but rainwater runs down into it.", "to": "s5-quarry" }
+        ]
+      }
+    },
+    "s5-ridge": {
+      "stage": "consequence", "title": "Up on the ridge", "mood": "storm",
+      "context": "Wind pushes hardest on tall, flat surfaces. A strong frame resists it.",
+      "panels": [
+        { "narrator": "The crew hauls the first parts up the ridge. Up here, the wind pushes hard.", "dialogue": [{ "who": "engineer", "line": "The frame has to stay rigid, even in the strongest gusts." }], "alt": "The crew carrying shelter parts up a windy ridge" }
+      ],
+      "next": { "to": "s6" }
+    },
+    "s5-quarry": {
+      "stage": "consequence", "title": "Down in the quarry", "mood": "storm",
+      "context": "Standing water can carry germs, so drinking water must be stored safely.",
+      "panels": [
+        { "narrator": "The rock walls block the wind, but rainwater trickles down into the quarry.", "dialogue": [{ "who": "scientist", "line": "We need a raised floor, and our drinking water must stay clean." }], "alt": "Rainwater running down the rock walls into the quarry floor" }
+      ],
+      "next": { "to": "s6" }
+    },
+    "s6": {
+      "stage": "roles", "title": "Every role has a job", "mood": "base",
+      "panels": [
+        { "narrator": "The plan has six parts. If any part is wrong, the shelter won’t be safe.", "alt": "Six crew stations around a glowing plan of the shelter" },
+        { "dialogue": [{ "who": "envoy", "line": "Work out your own tasks carefully. Then check the AI crew’s working too." }], "alt": "The envoy giving the crew a thumbs up" }
+      ],
+      "next": { "gate": "roles", "to": "s7" }
+    },
+    "s7": {
+      "stage": "collaboration", "title": "Building against the clock", "mood": "storm",
+      "panels": [
+        { "narrator": "The crew puts every answer together and starts to build.", "sfx": "CLANG! CLANG!", "alt": "The crew assembling the shelter as the first raindrops fall" }
+      ],
+      "next": { "gate": "result", "success": "s8-win", "fail": "s8-fail" }
+    },
+    "s8-fail": {
+      "stage": "consequence", "title": "Something doesn’t fit", "mood": "storm",
+      "panels": [
+        { "narrator": "A gust slams into the half-built shelter. One part of the plan doesn’t add up.", "sfx": "CRAAACK", "alt": "A gust of wind shaking the unfinished shelter" },
+        { "dialogue": [{ "who": "envoy", "line": "Don’t give up! Find the red roles, fix them, and we’ll try again before the storm hits." }], "alt": "The envoy encouraging the crew" }
+      ],
+      "next": { "end": "fail" }
+    },
+    "s8-win": {
+      "stage": "consequence", "title": "The storm hits", "mood": "storm",
+      "panels": [
+        { "narrator": "That night the storm roars in. Rain hammers on the roof.", "sfx": "BOOM!", "alt": "Lightning over the shelter as heavy rain falls" },
+        { "when": { "site": "ridge" }, "dialogue": [{ "who": "navigator", "line": "The frame is holding! And up here, the flood can’t reach us." }], "alt": "The shelter standing firm on the ridge while waves crash below" },
+        { "when": { "site": "quarry" }, "dialogue": [{ "who": "scientist", "line": "The walls are taking the wind, the floor is dry and the water is clean." }], "alt": "The shelter snug inside the quarry while the wind howls above" }
+      ],
+      "next": { "to": "s9" }
+    },
+    "s9": {
+      "stage": "conclusion", "title": "Morning on Thalassa", "mood": "dawn",
+      "panels": [
+        { "narrator": "The sun rises over a calm sea. All 24 settlers are safe and dry.", "alt": "Sunrise over a calm sea with the settlers waving outside the shelter" },
+        { "dialogue": [{ "who": "control", "line": "Thalassa Control here. Brilliant work, crew. Now build it for real on your base." }], "alt": "The radio mast glowing in the morning light" }
+      ],
+      "next": { "end": "success" }
+    }
+  },
+  "reflection": [
+    "Which part of your role’s work mattered most for keeping the settlers safe?",
+    "Why did your crew choose the ridge or the quarry? What would change with the other choice?",
+    "What mistake did your crew catch or fix, and how did you spot it?"
+  ]
+}
