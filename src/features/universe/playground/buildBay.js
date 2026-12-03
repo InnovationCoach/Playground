@@ -47,6 +47,9 @@ export const BUILD_PARTS = [
   // Any completed STEM mission adds the Mission Monument so the work shows on the planet.
   { id: 'mission-monument', name: 'Mission Marker', look: 'monument', power: 0, crew: 0, max: 12, source: { type: 'mission' }, summary: 'One marker for each completed STEM mission.' },
 
+  // Each crew mission your crew wins adds a Crew Beacon.
+  { id: 'crew-beacon', name: 'Crew Beacon', look: 'mast', power: -1, crew: 0, max: 4, source: { type: 'crew' }, summary: 'One beacon for each crew mission your crew wins. Uses 1 kW.' },
+
   // Any cultivated species can be planted in a garden plot.
   { id: 'garden-plot', name: 'Life Garden', look: 'garden', power: -1, crew: 0, food: 1, max: 6, source: { type: 'species' }, summary: 'Grows a species you cultivated. Uses 1 kW.' },
 
@@ -71,6 +74,7 @@ export function unlockReason(part) {
   if (s.type === 'facility') return 'Unlocked by a completed STEM mission';
   if (s.type === 'mission') return 'Earned by completing a STEM mission';
   if (s.type === 'species') return 'You cultivated life here';
+  if (s.type === 'crew') return 'Win a crew mission with your crew';
   if (s.type === 'maths') {
     const ch = MATHS_CHALLENGES.find((c) => c.reward === s.id);
     return ch ? `Solved "${ch.title}" in the Maths Lab` : 'Maths Lab reward';
@@ -83,6 +87,7 @@ export function partAllowance(state, planetId) {
   const record = getPlanetRecord(state, planetId);
   const solvedRewards = new Set((state.mathsSolved || []).map((id) => MATHS_CHALLENGES.find((c) => c.id === id)?.reward).filter(Boolean));
   const missions = (state.completedMissionIds || []).length;
+  const crewWon = Object.values(state.crewMissions || {}).filter((r) => r?.status === 'success').length;
   const out = {};
   for (const part of BUILD_PARTS) {
     const s = part.source;
@@ -94,6 +99,7 @@ export function partAllowance(state, planetId) {
     else if (s.type === 'mission') { unlocked = missions > 0; cap = Math.min(part.max, missions); }
     else if (s.type === 'species') { unlocked = record.cultivatedSpecies.length > 0; cap = Math.min(part.max, record.cultivatedSpecies.length); }
     else if (s.type === 'maths') unlocked = solvedRewards.has(s.id);
+    else if (s.type === 'crew') { unlocked = crewWon > 0; cap = Math.min(part.max, crewWon); }
     out[part.id] = unlocked ? cap : 0;
   }
   return out;

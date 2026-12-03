@@ -15,7 +15,7 @@ describe('Build Bay: build in 3D with what you unlocked', () => {
   it('every part has a 3D model and a known unlock source', () => {
     for (const p of BUILD_PARTS) {
       expect(PART_LOOKS, p.id).toContain(p.look);
-      expect(['starter', 'feature', 'facility', 'mission', 'species', 'maths']).toContain(p.source.type);
+      expect(['starter', 'feature', 'facility', 'mission', 'species', 'maths', 'crew']).toContain(p.source.type);
     }
   });
 

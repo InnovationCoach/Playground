@@ -83,7 +83,9 @@ export const PLANET_PROFILES = {
   koralis: { trait: 'Carbonate Coral Shelves', habitability: 29, biodiversity: 16, shielding: 14, research: 12, atmosphere: { o2: 17, co2: 20, n2: 63 } },
   frostholm: { trait: 'Geothermal Ice-Basalt Crust', habitability: 17, biodiversity: 8, shielding: 21, research: 16, atmosphere: { o2: 9, co2: 26, n2: 65 } },
   zephyria: { trait: 'Twin-Sun Jetstream Swells', habitability: 24, biodiversity: 12, shielding: 16, research: 13, atmosphere: { o2: 14, co2: 25, n2: 61 } },
-  'obsidian-reach': { trait: 'Emerald Plasma Fissures', habitability: 18, biodiversity: 7, shielding: 25, research: 20, atmosphere: { o2: 8, co2: 34, n2: 58 } }
+  'obsidian-reach': { trait: 'Emerald Plasma Fissures', habitability: 18, biodiversity: 7, shielding: 25, research: 20, atmosphere: { o2: 8, co2: 34, n2: 58 } },
+  tempestra: { trait: 'Lightning Storm Seas', habitability: 24, biodiversity: 10, shielding: 12, research: 18, atmosphere: { o2: 12, co2: 20, n2: 68 } },
+  vulcara: { trait: 'Glass Plains and Lava Rivers', habitability: 10, biodiversity: 4, shielding: 30, research: 24, atmosphere: { o2: 4, co2: 52, n2: 44 } }
 };
 
 export function defaultPlanetRecord(planetId) {
@@ -154,7 +156,9 @@ export const CLASSROOM_STEWARDS = {
   koralis: 'SPARK Outpost · Cygnus-2',
   frostholm: 'SPARK Outpost · Cygnus-3',
   zephyria: 'SPARK Outpost · Twin-1',
-  'obsidian-reach': 'SPARK Outpost · Twin-2'
+  'obsidian-reach': 'SPARK Outpost · Twin-2',
+  tempestra: 'SPARK Outpost · Helix-1',
+  vulcara: 'SPARK Outpost · Helix-2'
 };
 
 /**
@@ -667,6 +671,24 @@ export function saveSpaceshipProject(state, snapshot) {
  * wipe every saved Spaceship blueprint; this keeps the union of both lists (by id, newest
  * first, max 20). Everything else comes from the server copy.
  */
+/** Crew mission records: a win on either copy wins; attempts keep the higher count. */
+function mergeCrewMissions(a, b) {
+  const out = { ...(a && typeof a === 'object' ? a : {}) };
+  for (const [id, rec] of Object.entries(b && typeof b === 'object' ? b : {})) {
+    const cur = out[id];
+    if (!cur) { out[id] = rec; continue; }
+    out[id] = {
+      ...cur,
+      ...rec,
+      status: cur.status === 'success' || rec?.status === 'success' ? 'success' : 'attempted',
+      attempts: Math.max(cur.attempts || 0, rec?.attempts || 0),
+      rolesWon: [...new Set([...(cur.rolesWon || []), ...(rec?.rolesWon || [])])],
+      ...(cur.wonAt || rec?.wonAt ? { wonAt: Math.min(...[cur.wonAt, rec?.wonAt].filter(Boolean)) } : {})
+    };
+  }
+  return out;
+}
+
 export function mergeRemotePlaygroundState(local, remote) {
   if (!remote || typeof remote !== 'object') return local;
   const byId = new Map();
@@ -689,6 +711,8 @@ export function mergeRemotePlaygroundState(local, remote) {
     buildLayouts: layouts,
     buildSeenParts: union(remote.buildSeenParts, local?.buildSeenParts),
     mathsSolved: union(remote.mathsSolved, local?.mathsSolved),
+    crewMissions: mergeCrewMissions(remote.crewMissions, local?.crewMissions),
+    ...(remote.crewRole || local?.crewRole ? { crewRole: remote.crewRole || local.crewRole } : {}),
     ...(remote.mathsBand || local?.mathsBand ? { mathsBand: remote.mathsBand || local.mathsBand } : {})
   };
 }
@@ -782,6 +806,7 @@ export function getMissionChecklist(state, planet) {
     { id: 'maths', label: 'Solve a Maths Lab problem', done: (state?.mathsSolved || []).length > 0, action: 'tab-maths', cta: 'Open Maths Lab' },
     { id: 'base', label: 'Build your base in 3D', done: layout.length >= 3, action: 'build-bay', cta: 'Open Build Bay' },
     { id: 'ship', label: 'Design a spacecraft', done: (state?.savedShips || []).length > 0, action: 'open-lab', cta: 'Open Ship Lab' },
+    { id: 'crew', label: 'Win a crew mission with your crew', done: Object.values(state?.crewMissions || {}).some((r) => r?.status === 'success'), action: 'crew', cta: 'Open Crew Deck' },
     { id: 'mission', label: 'Finish a STEM mission', done: (state?.completedMissionIds || []).length > 0, action: 'fly', cta: `Fly to ${name}` }
   ];
   if (record.activeHazard) {

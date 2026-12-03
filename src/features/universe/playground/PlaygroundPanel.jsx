@@ -111,6 +111,7 @@ export function PlaygroundPanel({
   onExitVisit = null,
   onSendCoopAid = null,
   onOpenBuildBay = null,
+  onOpenCrewDeck = null,
   motion = true
 }) {
   const [tab, setTab] = useState('overview');
@@ -291,6 +292,7 @@ export function PlaygroundPanel({
     else if (action === 'tab-life') changeTab('life');
     else if (action === 'tab-maths') changeTab('maths');
     else if (action === 'build-bay') onOpenBuildBay?.([]);
+    else if (action === 'crew') onOpenCrewDeck?.();
     else if (action === 'open-lab') setLabOpen(true);
     else if (action === 'focus-hazard') changeTab('crew');
     else if (action === 'fly' && onFlyToPlanet && activePlanet) onFlyToPlanet(activePlanet.id);

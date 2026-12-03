@@ -1,7 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Canvas } from '@react-three/fiber';
-import { ArrowLeft, ChevronRight, ChevronDown, ChevronUp, List, Box, RotateCcw, LogOut, Lock, PlayCircle, Sparkles, RefreshCw, Hammer } from 'lucide-react';
+import { ArrowLeft, ChevronRight, ChevronDown, ChevronUp, List, Box, RotateCcw, LogOut, Lock, PlayCircle, Sparkles, RefreshCw, Hammer, Users } from 'lucide-react';
 import { SpaceLevel, Starfield, MilkyWay, Nebulae, CameraRig, SpikeMetrics, shotFor } from './ExplorerScene.jsx';
 import { CATALOG_URL, loadCosmos } from './cosmosCatalog.js';
 import * as firebase from '../../../firebase.js';
@@ -26,9 +26,11 @@ import { PlaygroundPanel } from '../playground/PlaygroundPanel.jsx';
 import { UniverseOnboardingModal, hasSeenUniverseIntro } from '../playground/UniverseOnboardingModal.jsx';
 import { loadPlaygroundState, mergeRemotePlaygroundState, savePlaygroundState, starModifiersForClass, syncAchievedGoals } from '../playground/playgroundModel.js';
 import { newlyUnlockedParts, getLayout } from '../playground/buildBay.js';
+import { galaxyInfo } from '../playground/crewMissions.js';
+import { createRemoteCrewTransport, crewDisplayName } from '../playground/crewLink.js';
+import { useCrewLink } from '../playground/useCrewLink.js';
+import { CrewInviteToast } from '../playground/CrewInviteToast.jsx';
 
-// The Build Bay has its own 3D canvas and models; load it only when a learner opens it.
-const BuildBayModal = lazy(() => import('../playground/BuildBayModal.jsx').then((m) => ({ default: m.BuildBayModal })));
 import {
   loadClassmatePlanets,
   loadRemotePlaygroundState,
@@ -37,6 +39,15 @@ import {
   visitClassmatePlanet
 } from '../playground/playgroundClient.js';
 import './explorer.css';
+
+// The Build Bay and Crew Deck are loaded only when a learner opens them.
+const BuildBayModal = lazy(() => import('../playground/BuildBayModal.jsx').then((m) => ({ default: m.BuildBayModal })));
+const CrewDeckModal = lazy(() => import('../playground/CrewDeckModal.jsx').then((m) => ({ default: m.CrewDeckModal })));
+
+function RankLine({ galaxyId }) {
+  const g = galaxyInfo(galaxyId);
+  return g ? <p className="mx-rank">Crew rank {g.tier} · {g.rank} · {g.grades}</p> : null;
+}
 
 // Production uses published self-directed releases and the signed-in user's token.
 let productionClient = null;
@@ -170,7 +181,7 @@ export function MyUniverseExplorer({ catalogUrl = CATALOG_URL, loadCatalog = loa
  * complete text view.
  */
 function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = true, calm = false, active = true, onClose, showMetrics = false, forceTextView = false, failLanding = false, loadEnvironment = defaultLoader,
-  missionRegistry = [], missionClient, coopClient = null, viewer = null, uid = null, initialMission = null, initialArrival = null, allowInReviewMissions = false,
+  missionRegistry = [], missionClient, coopClient = null, crewTransport = undefined, viewer = null, uid = null, initialMission = null, initialArrival = null, allowInReviewMissions = false,
   arrivalVideos = ARRIVAL_VIDEOS, trustArrivalVideos = false, missionPlan = null, enablePlayground = false, achievedGoals = [] }) {
   // Mission service calls are bound to one learner in one verified organization. Until the host
   // supplies both, nothing is requested and no mission opens (fail closed).
@@ -179,6 +190,16 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
   const directMissionArrival = Boolean(initialMission?.id || initialArrival?.missionId);
   const [playgroundOpen, setPlaygroundOpen] = useState(false);
   const [buildBay, setBuildBay] = useState(null); // { partIds } while the Build Bay is open
+  const [crewDeck, setCrewDeck] = useState(false);
+  // Live crews: presence and invites while My Universe is open. Signed-in learners use the class
+  // relay; a host can pass its own transport (previews use tabs on one computer), or null for off.
+  const crewMe = useMemo(() => (viewer?.uid ? { id: viewer.uid, name: crewDisplayName(firebase.auth?.currentUser?.displayName) } : null), [viewer?.uid]);
+  const linkTransport = useMemo(() => {
+    if (!enablePlayground || !crewMe) return null;
+    if (crewTransport !== undefined) return crewTransport;
+    return createRemoteCrewTransport({ auth: firebase.auth, baseUrl: API_BASE });
+  }, [enablePlayground, crewMe, crewTransport]);
+  const crewLink = useCrewLink(linkTransport, crewMe);
   const [introOpen, setIntroOpen] = useState(() => enablePlayground && !directMissionArrival && !hasSeenUniverseIntro(storageUid));
   const [playgroundState, setPlaygroundState] = useState(() => loadPlaygroundState(storageUid, cosmos.planets[0]?.id || 'thalassa'));
   const [classmatePeers, setClassmatePeers] = useState([]);
@@ -631,7 +652,7 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
 
   function onKeyDown(e) {
     e.stopPropagation(); // the dashboard deck must not change slides underneath
-    if (mission || pilotEntry || introOpen || playgroundOpen || buildBay) return; // active overlays handle their own keys
+    if (mission || pilotEntry || introOpen || playgroundOpen || buildBay || crewDeck) return; // active overlays handle their own keys
     if (e.target.closest?.('input, textarea, select')) return;
     const k = e.key;
     if (k === 'Escape') { if (nav.path.length > 1 || nav.selected) { e.preventDefault(); go({ type: 'back' }); } return; }
@@ -745,6 +766,9 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
             <button type="button" onClick={() => setIntroOpen(true)} title="Watch My Universe explainer">
               <PlayCircle size={15} aria-hidden="true" />Guide
             </button>
+            <button type="button" onClick={() => setCrewDeck(true)} title="Choose a galaxy and a role, then fly a mission with your crew">
+              <Users size={15} aria-hidden="true" />Crew
+            </button>
             <button type="button" className={`mx-build-btn${pendingParts.length ? ' has-new' : ''}`} onClick={() => openBuildBay()} title="Place your unlocked parts on your base in 3D">
               <Hammer size={15} aria-hidden="true" />Build{pendingParts.length ? <span className="mx-build-count" aria-label={`${pendingParts.length} new parts`}>{pendingParts.length}</span> : null}
             </button>
@@ -800,6 +824,7 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
           onExitVisit={handleExitVisit}
           onSendCoopAid={handleSendCoopAid}
           onOpenBuildBay={openBuildBay}
+          onOpenCrewDeck={() => setCrewDeck(true)}
           motion={motion}
           onFlyToPlanet={(planetId) => {
             setVisitingPeer(null);
@@ -852,6 +877,18 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
             if (path) { go({ type: 'jump', path }); if (webgl && !contextLost) setView('3d'); }
           }} />
       </Suspense>}
+      {enablePlayground && crewDeck && <Suspense fallback={<div className="mx-build-loading" role="status">Opening the Crew Deck…</div>}>
+        <CrewDeckModal state={playgroundState} onChange={updatePlayground} peers={classmatePeers} link={crewLink}
+          galaxyNames={Object.fromEntries(cosmos.galaxies.map((g) => [g.id, g.name]))}
+          onClose={() => setCrewDeck(false)}
+          onBuild={ownPlanet ? (ids) => { setCrewDeck(false); openBuildBay(ids); } : null} />
+      </Suspense>}
+      {enablePlayground && crewLink.incoming.length > 0 && !(crewLink.mode === 'captain') && (
+        <CrewInviteToast invite={crewLink.incoming[0]} more={crewLink.incoming.length - 1} now={crewLink.now}
+          galaxyNames={Object.fromEntries(cosmos.galaxies.map((g) => [g.id, g.name]))}
+          onDecline={(inv) => crewLink.reply(inv, false)}
+          onAccept={(inv) => { if (crewLink.mode === 'member') crewLink.leave(); crewLink.reply(inv, true); setBuildBay(null); setCrewDeck(true); }} />
+      )}
       {pilotEntry && !client && <MissionSignInNotice mission={pilotEntry.mission} onClose={() => setMissionId(null)} />}
       {pilotEntry && client && <PilotMissionSheet key={`${viewerKey}|${pilotEntry.mission.id}`} entry={pilotEntry} initial={missionInitial?.id === pilotEntry.mission.id ? missionInitial : null} allowInReview={allowInReviewMissions} registry={missionRegistry} client={client} preview={preview} plan={missionPlan} onMissionApproved={() => { refreshRemotePlayground(); }} onClose={() => { setMissionId(null); refreshRemotePlayground(); }} />}
       {showMetrics && in3d && <div className="mx-metrics" aria-hidden="true">
@@ -886,10 +923,11 @@ function Panel({ cosmos, nav, opts, go, select, env, onRetry, onTextView, onOpen
   if (here.level === 'universe') return <>
     <p>Deep space, not to scale. Choose a galaxy to explore. Charted places are listed here and lit in the view.</p>
     <Destinations cosmos={cosmos} nav={nav} opts={opts} select={select} />
-    {chosen && <div className="mx-detail"><h3>{chosen.name}</h3><p>{chosen.summary}</p>
+    {chosen && <div className="mx-detail"><h3>{chosen.name}</h3><RankLine galaxyId={chosen.id} /><p>{chosen.summary}</p>
       <button type="button" className="mx-primary" onClick={() => go({ type: 'open', id: chosen.id })}>Explore {chosen.name}<ChevronRight size={16} aria-hidden="true" /></button></div>}
   </>;
   if (here.level === 'galaxy') return <>
+    <RankLine galaxyId={item.id} />
     <p>{item.summary}</p>
     <Destinations cosmos={cosmos} nav={nav} opts={opts} select={select} />
     {!kids.length && <p className="mx-muted">No star systems are charted here yet.</p>}
