@@ -120,13 +120,13 @@
       "character": "scientist",
       "file": "/cosmos/story/characters/scientist.webp",
       "model": "gemini-3.1-flash-image",
-      "prompt": "Heroic bust and shoulders-up character portrait in a unified modern [franchise removed] comic book meets high-budget Japanese anime style ([franchise removed] and [franchise removed] aesthetic). Subject: Mira, a sharp, curious South Asian teenage space-heroine scientist, around 15 years old, bright intelligent anime eyes, confident determined expression, dark hair styled in neat braids, wearing a sleek futuristic emerald-green (#22c55e) and silver sci-fi lab-armor coat with high-tech collar, and sleek emerald visor-goggles resting over her eyes or brow. She holds up a glowing emerald-green holographic bio-scanner crystal vial emitting luminous green light onto her face and armor. Background: Vibrant emerald-green energy glow, floating glowing geometric molecular rings, and subtle comic-book Ben-Day halftone dots in the deep shadows. Technique: Crisp bold black ink linework, dramatic cel-shaded lighting, bright emerald glowing rim light, kid-friendly inspiring tone. Pure illustration with strictly no text, no letters, no numbers, no logos, no speech bubbles, and no watermarks.",
+      "prompt": "Original all-ages science-fiction comic-book illustration. Bold clean ink outlines, cel shading with soft gradients, subtle halftone dots, glowing neon accents, expressive friendly faces with large eyes, dynamic but calm poses. Deep navy night palette with one bright role colour per character. No text, no letters, no logos, no emblems from existing franchises. Head-and-shoulders character portrait of Mira, an AI Scientist (about 15 years old), matching the exact face, hairstyle, outfit, colours, and flatter cartoon linework of the attached approved character sheet: long dark braid, brown skin, green lab goggles with round lenses on her head, green and silver lab suit with shoulder plates, holding a glowing sample vial. Friendly calm curious smile, centered head and shoulders with breathing room above her head so nothing is cropped, dark navy comic-book halftone background with soft emerald-green (#22c55e) glow accents. Clean borderless square portrait, no frames, no boxes, no text, no letters, no numbers, no logos.",
       "generatedBy": "gemini",
-      "generatedAt": "2026-12-03",
-      "reviewStatus": "rejected",
+      "generatedAt": "2026-12-04",
+      "reviewStatus": "pending",
       "approvedBy": null,
       "approvedAt": null,
-      "notes": "Made before Phase 2 approval. The original prompt named real franchises (redacted above as [franchise removed]); marked rejected so it is regenerated cleanly in Step 3 from the approved character sheet."
+      "notes": "Regenerated in Step 3 (1 try) from Mani-approved sheet-scientist (tools/story-art/sheets/scientist.webp) as reference image, resized to 384x384 WebP. Pending Mani review."
     },
     {
       "id": "portrait-technologist",
@@ -134,13 +134,13 @@
       "character": "technologist",
       "file": "/cosmos/story/characters/technologist.webp",
       "model": "gemini-3.1-flash-image",
-      "prompt": "Heroic bust and shoulders-up character portrait in a unified modern [franchise removed] comic book meets high-budget Japanese anime style ([franchise removed] and [franchise removed] aesthetic). Subject: Byte, a confident Black teenage space-hero systems technologist, around 15 years old, warm charismatic smirk, expressive anime eyes, stylish short locs, wearing an electric-cyan (#22d3ee) and dark slate futuristic cyber-hoodie armor with glowing cyan circuit-line trims. Wearing fingerless tech gloves, he projects shimmering electric-cyan holographic geometric sensor waves, light-nodes, and abstract circuit arcs from his hands (strictly abstract geometric shapes, no characters or text). Background: Dynamic electric-cyan comic-book halftone dot burst and deep cosmic teal shadows. Technique: Crisp bold black ink linework, dramatic cel-shaded lighting, glowing electric-cyan rim light, kid-friendly inspiring tone. Pure illustration with strictly no text, no letters, no numbers, no logos, no speech bubbles, and no watermarks.",
+      "prompt": "Original all-ages science-fiction comic-book illustration. Bold clean ink outlines, cel shading with soft gradients, subtle halftone dots, glowing neon accents, expressive friendly faces with large eyes, dynamic but calm poses. Deep navy night palette with one bright role colour per character. No text, no letters, no logos, no emblems from existing franchises. Head-and-shoulders character portrait of Byte, an AI Systems Technologist (about 15 years old), matching the exact face, hairstyle, navy jacket, colours, and flatter cartoon linework of the attached approved character sheet: short twisted locs, dark skin, navy hooded tech jacket with glowing cyan circuit lines, fingerless cyan gloves, floating rings of abstract light around both wrists, with no letters or numbers. Quick playful friendly grin, centered head and shoulders with breathing room above his head so nothing is cropped, dark navy comic-book halftone background with soft cyan (#22d3ee) glow accents. Clean borderless square portrait, no frames, no boxes, no text, no letters, no numbers, no glyphs, no symbols, no logos.",
       "generatedBy": "gemini",
-      "generatedAt": "2026-12-03",
-      "reviewStatus": "rejected",
+      "generatedAt": "2026-12-04",
+      "reviewStatus": "pending",
       "approvedBy": null,
       "approvedAt": null,
-      "notes": "Made before Phase 2 approval. The original prompt named real franchises (redacted above as [franchise removed]); marked rejected so it is regenerated cleanly in Step 3 from the approved character sheet."
+      "notes": "Regenerated in Step 3 (1 try) from Mani-approved sheet-technologist (tools/story-art/sheets/technologist.webp) as reference image, using navy jacket with glowing cyan circuit lines and pure abstract light rings around both wrists with no letters or numbers, resized to 384x384 WebP. Pending Mani review."
     },
     {
       "id": "portrait-designer",
@@ -148,13 +148,13 @@
       "character": "designer",
       "file": "/cosmos/story/characters/designer.webp",
       "model": "gemini-3.1-flash-image",
-      "prompt": "Heroic bust and shoulders-up character portrait in a unified modern [franchise removed] comic book meets high-budget Japanese anime style ([franchise removed] and [franchise removed] aesthetic). Subject: Juno, a creative teenage space-heroine designer, around 15 years old, expressive bright anime eyes, spirited confident smile, chic dark bob haircut with vibrant neon-magenta streaks, wearing sleek dark futuristic armor paired with a flowing neon-magenta (#f472b6) armored scarf-cape. She holds a sleek glowing light-stylus pen that trails luminous neon-pink geometric light-ribbons and sparkles arcing gracefully around her shoulders. Background: Vibrant neon-magenta and deep cosmic purple comic-book burst with subtle Ben-Day halftone dots in the shadows. Technique: Crisp bold black ink linework, dramatic cel-shaded lighting, glowing magenta rim light, kid-friendly inspiring tone. Pure illustration with strictly no text, no letters, no numbers, no logos, no speech bubbles, and no watermarks.",
+      "prompt": "Original all-ages science-fiction comic-book illustration. Bold clean ink outlines, cel shading with soft gradients, subtle halftone dots, glowing neon accents, expressive friendly faces with large eyes, dynamic but calm poses. Deep navy night palette with one bright role colour per character. No text, no letters, no logos, no emblems from existing franchises. Head-and-shoulders character portrait of Juno, an AI Designer (about 15 years old), matching the exact face, hairstyle, outfit, colours, and flatter cartoon linework of the attached approved character sheet: black bob with magenta streaks, light skin, dark violet suit with a flowing pink scarf, holding a glowing stylus that draws pink light lines. Friendly imaginative smile, centered head and shoulders with breathing room above her head so nothing is cropped, dark navy comic-book halftone background with soft hot-pink (#f472b6) glow accents. Clean borderless square portrait, no frames, no boxes, no text, no letters, no numbers, no logos.",
       "generatedBy": "gemini",
-      "generatedAt": "2026-12-03",
-      "reviewStatus": "rejected",
+      "generatedAt": "2026-12-04",
+      "reviewStatus": "pending",
       "approvedBy": null,
       "approvedAt": null,
-      "notes": "Made before Phase 2 approval. The original prompt named real franchises (redacted above as [franchise removed]); marked rejected so it is regenerated cleanly in Step 3 from the approved character sheet."
+      "notes": "Regenerated in Step 3 (1 try) from Mani-approved sheet-designer (tools/story-art/sheets/designer.webp) as reference image, resized to 384x384 WebP. Pending Mani review."
     },
     {
       "id": "portrait-navigator",
@@ -162,13 +162,13 @@
       "character": "navigator",
       "file": "/cosmos/story/characters/navigator.webp",
       "model": "gemini-3.1-flash-image",
-      "prompt": "Heroic bust and shoulders-up character portrait in a unified modern [franchise removed] comic book meets high-budget Japanese anime style ([franchise removed] and [franchise removed] aesthetic). Subject: Orin, an adventurous teenage space-hero navigator, around 15 years old, fearless optimistic expression, windswept tousled brown hair, wearing a cobalt-blue (#60a5fa) futuristic star-pilot exo-suit with a sleek metallic brass and glowing cyan collar. Over one eye he wears a transparent glowing cyan-blue holographic compass eyepiece showing abstract circular target reticles. Background: Deep cobalt-blue space starfield with glowing abstract orbital compass rings (pure geometric rings, no cardinal letters or numbers) and subtle comic-book Ben-Day halftone dots in the shadows. Technique: Crisp bold black ink linework, dramatic cel-shaded lighting, luminous cobalt-blue rim light, kid-friendly inspiring tone. Pure illustration with strictly no text, no letters, no numbers, no logos, no speech bubbles, and no watermarks.",
+      "prompt": "Original all-ages science-fiction comic-book illustration. Bold clean ink outlines, cel shading with soft gradients, subtle halftone dots, glowing neon accents, expressive friendly faces with large eyes, dynamic but calm poses. Deep navy night palette with one bright role colour per character. No text, no letters, no logos, no emblems from existing franchises. Head-and-shoulders character portrait of Orin, an AI Navigator (about 15 years old), matching the exact face, hairstyle, outfit, colours, and flatter cartoon linework of the attached approved character sheet: wavy brown hair, light skin, a cyan holographic monocle over one eye, blue flight suit with a gold collar ring and teal lights, star-map orbits around him. Friendly steady smile, centered head and shoulders with breathing room above his head so nothing is cropped, dark navy comic-book halftone background with soft sky-blue (#60a5fa) glow accents and subtle abstract orbit arcs. Clean borderless square portrait, no frames, no boxes, no text, no letters, no numbers, no logos.",
       "generatedBy": "gemini",
-      "generatedAt": "2026-12-03",
-      "reviewStatus": "rejected",
+      "generatedAt": "2026-12-04",
+      "reviewStatus": "pending",
       "approvedBy": null,
       "approvedAt": null,
-      "notes": "Made before Phase 2 approval. The original prompt named real franchises (redacted above as [franchise removed]); marked rejected so it is regenerated cleanly in Step 3 from the approved character sheet."
+      "notes": "Regenerated in Step 3 (1 try) from Mani-approved sheet-navigator (tools/story-art/sheets/navigator.webp) as reference image, resized to 384x384 WebP. Pending Mani review."
     },
     {
       "id": "portrait-envoy",
@@ -176,13 +176,13 @@
       "character": "envoy",
       "file": "/cosmos/story/characters/envoy.webp",
       "model": "gemini-3.1-flash-image",
-      "prompt": "Heroic bust and shoulders-up character portrait in a unified modern [franchise removed] comic book meets high-budget Japanese anime style ([franchise removed] and [franchise removed] aesthetic). Subject: Sela, a warm and inspiring Southeast Asian teenage space-heroine community envoy, around 15 years old, radiant confident smile, dark flowing hair, wearing a cosmic-violet (#a78bfa) diplomatic commander mantle draped over sleek white-and-violet futuristic explorer armor, with a glowing golden-violet geometric star-shield emblem on the center of her chest armor. Background: Radiant cosmic-violet and warm gold comic-book aura with subtle Ben-Day halftone dots in the shadows. Technique: Crisp bold black ink linework, dramatic cel-shaded lighting, glowing violet-gold rim light, kid-friendly inspiring tone. Pure illustration with strictly no text, no letters, no numbers, no logos, no speech bubbles, and no watermarks.",
+      "prompt": "Original all-ages science-fiction comic-book illustration. Bold clean ink outlines, cel shading with soft gradients, subtle halftone dots, glowing neon accents, expressive friendly faces with large eyes, dynamic but calm poses. Deep navy night palette with one bright role colour per character. No text, no letters, no logos, no emblems from existing franchises. Head-and-shoulders character portrait of Sela, an AI Community Envoy (about 15 years old), matching the exact face, hairstyle, outfit, colours, and flatter cartoon linework of the attached approved character sheet: long dark wavy hair, brown skin, lavender-and-white suit with a short violet cape and a four-point star badge on the chest (an original emblem, not a franchise one). Warm welcoming smile, centered head and shoulders with breathing room above her head so nothing is cropped, dark navy comic-book halftone background with soft violet (#a78bfa) glow accents. Clean borderless square portrait, no frames, no boxes, no text, no letters, no numbers, no logos.",
       "generatedBy": "gemini",
-      "generatedAt": "2026-12-03",
-      "reviewStatus": "rejected",
+      "generatedAt": "2026-12-04",
+      "reviewStatus": "pending",
       "approvedBy": null,
       "approvedAt": null,
-      "notes": "Made before Phase 2 approval. The original prompt named real franchises (redacted above as [franchise removed]); marked rejected so it is regenerated cleanly in Step 3 from the approved character sheet."
+      "notes": "Regenerated in Step 3 (1 try) from Mani-approved sheet-envoy (tools/story-art/sheets/envoy.webp) as reference image, resized to 384x384 WebP. Pending Mani review."
     },
     {
       "id": "portrait-control",
@@ -190,13 +190,13 @@
       "character": "control",
       "file": "/cosmos/story/characters/control.webp",
       "model": "gemini-3.1-flash-image",
-      "prompt": "Heroic bust and shoulders-up character portrait in a unified modern [franchise removed] comic book meets high-budget Japanese anime style ([franchise removed] and [franchise removed] aesthetic). Subject: Thalassa Control, a calm, heroic adult space-mission commander, composed reassuring expression, wearing a sleek silver and sky-blue (#38bdf8) futuristic orbital commander uniform and a glowing translucent holographic comms headset over one ear. Framing: Framed inside a subtle glowing sky-blue circular holographic comms ring with faint horizontal holographic scanlines. Background: Deep midnight-blue starship command-bridge silhouette in shadow with subtle comic-book Ben-Day halftone dots. Technique: Crisp bold black ink linework, dramatic cel-shaded lighting, glowing sky-blue rim light, inspiring tone. Pure illustration with strictly no text, no letters, no numbers, no logos, no speech bubbles, and no watermarks.",
+      "prompt": "Original all-ages science-fiction comic-book illustration. Bold clean ink outlines, cel shading with soft gradients, subtle halftone dots, glowing neon accents, expressive friendly faces with large eyes, dynamic but calm poses. Deep navy night palette with one bright role colour per character. No text, no letters, no logos, no emblems from existing franchises. Head-and-shoulders character portrait of Thalassa Control (an encouraging adult mission controller), matching the exact face, hairstyle, uniform, colours, and flatter cartoon linework of the attached approved character sheet: short dark-blue hair, light skin, silver-and-white uniform, a glowing earpiece with a thin microphone, shown inside a round sky-blue (#38bdf8) hologram frame. Warm clear encouraging expression, centered round hologram with breathing room on all sides, dark navy comic-book halftone background with soft sky-blue glow rings. Clean borderless square portrait, no corner boxes, no text, no letters, no numbers, no logos.",
       "generatedBy": "gemini",
-      "generatedAt": "2026-12-03",
-      "reviewStatus": "rejected",
+      "generatedAt": "2026-12-04",
+      "reviewStatus": "pending",
       "approvedBy": null,
       "approvedAt": null,
-      "notes": "Made before Phase 2 approval. The original prompt named real franchises (redacted above as [franchise removed]); marked rejected so it is regenerated cleanly in Step 3 from the approved character sheet."
+      "notes": "Regenerated in Step 3 (1 try) from Mani-approved sheet-control (tools/story-art/sheets/control.webp) as reference image, resized to 384x384 WebP. Pending Mani review."
     },
     {
       "id": "scene-radio",
@@ -246,13 +246,13 @@
       "mood": "base",
       "file": "/cosmos/story/scenes/base.webp",
       "model": "gemini-3.1-flash-image",
-      "prompt": "Widescreen 16:9 comic-book scene background illustration in a bold Anime meets Modern [franchise removed] comic book style ([franchise removed] and [franchise removed] aesthetic blended with [franchise removed] graphic novels). Heroic wide interior shot of a sleek circular futuristic starship command deck featuring six glowing color-coded hexagonal role stations arranged symmetrically in a ring (glowing amber, emerald green, bright cyan, vivid magenta, cobalt blue, and cosmic violet). Brilliant luminous energy beams shoot from all six hexagonal stations toward the center of the deck, projecting a large radiant holographic geodesic dome storm shelter rising from the central floor emitter. Bold crisp black ink outlines, dynamic wide-angle comic perspective, dramatic neon rim lighting, subtle Ben-Day halftone dot shading in the dark upper bulkheads and floor shadows, rich saturated colors. Leave clean visual breathing room in the dark top-left ceiling area and bottom-left deck floor edge for comic caption placement. Pure illustrated scene art only: absolutely NO text, NO words, NO letters, NO numbers, NO screen lettering, NO speech bubbles, NO watermarks.",
+      "prompt": "Original all-ages science-fiction comic-book illustration. Bold clean ink outlines, cel shading with soft gradients, subtle halftone dots, glowing neon accents, flatter cartoon comic-book style matching a clean modern sci-fi adventure. Deep navy night palette with glowing amber, emerald, cyan, pink, blue, and violet accents. No text, no letters, no numbers, no glyphs, no logos, no emblems from existing franchises. Wide 16:9 establishing interior view of a futuristic circular crew command deck inside a small coastal planetary base: six glowing curved role stations arranged in a ring around a central pedestal projecting a clean translucent sky-blue hologram of a geodesic storm shelter dome, panoramic arched window in the upper background showing stormy twilight clouds over a dark sea. NO characters or people in the scene. Keep the bottom third calm, darker deep navy, and uncluttered to leave clear room for dialogue overlays. Full-bleed edge-to-edge art, no borders, no blank boxes, no speech bubbles, no text, no letters, no numbers.",
       "generatedBy": "gemini",
-      "generatedAt": "2026-12-03",
-      "reviewStatus": "rejected",
+      "generatedAt": "2026-12-04",
+      "reviewStatus": "pending",
       "approvedBy": null,
       "approvedAt": null,
-      "notes": "Made before Phase 2 approval. The original prompt named real franchises (redacted above as [franchise removed]); marked rejected so it is regenerated cleanly in Step 3. This image was also patched by mirroring the top-left and bottom-left corners."
+      "notes": "Regenerated in Step 3 (1 try) in the approved flatter cartoon style, 960x540 WebP, no characters, calm bottom third for speech bubbles. Pending Mani review."
     },
     {
       "id": "scene-dawn",
@@ -260,13 +260,13 @@
       "mood": "dawn",
       "file": "/cosmos/story/scenes/dawn.webp",
       "model": "gemini-3.1-flash-image",
-      "prompt": "Widescreen 16:9 comic-book scene background illustration in a bold Anime meets Modern [franchise removed] comic book style ([franchise removed] and [franchise removed] aesthetic blended with [franchise removed] graphic novels). Breathtaking golden-orange and warm-amber sunrise breaking through parting deep purple-and-gold storm clouds over a calm, sparkling turquoise alien ocean on Thalassa. On the coastal shore toward the right-center, a sturdy futuristic geodesic dome storm shelter and a braced gleaming solar panel array stand heroically bathed in warm golden morning sunbeams. Bold crisp black ink outlines, dynamic heroic comic perspective, luminous anime lens-flare sunbeams, subtle Ben-Day halftone dot shading in the parting purple clouds and cliff shadows, rich saturated colors. Keep the top-left parting sky and bottom-left shoreline shadow area relatively open and uncluttered for comic caption placement. Pure illustrated scene art only: absolutely NO text, NO words, NO letters, NO numbers, NO speech bubbles, NO comic sound effect lettering, NO watermarks.",
+      "prompt": "Original all-ages science-fiction comic-book illustration. Bold clean ink outlines, cel shading with soft gradients, subtle halftone dots, glowing warm sunrise accents, flatter cartoon comic-book style matching a clean modern sci-fi adventure. Deep navy fading into warm golden-amber and apricot dawn sky over a calm turquoise sea. No text, no letters, no numbers, no logos, no emblems from existing franchises. Wide 16:9 scenic establishing view of a peaceful sunrise after a storm on an ocean planet: golden-orange sunlight breaking through parting clouds over a calm glittering sea, with a gleaming silver-and-amber geodesic storm shelter dome and unfolded solar arrays standing safely on the coastal ridge, soft warm light reflecting off the water. NO characters or people in the scene. Keep the bottom third calm, deep navy water and soft shadow, uncluttered to leave clear room for dialogue overlays. Full-bleed edge-to-edge art, no borders, no blank boxes, no speech bubbles, no text, no letters, no numbers.",
       "generatedBy": "gemini",
-      "generatedAt": "2026-12-03",
-      "reviewStatus": "rejected",
+      "generatedAt": "2026-12-04",
+      "reviewStatus": "pending",
       "approvedBy": null,
       "approvedAt": null,
-      "notes": "Made before Phase 2 approval. The original prompt named real franchises (redacted above as [franchise removed]); marked rejected so it is regenerated cleanly in Step 3."
+      "notes": "Regenerated in Step 3 (2 tries; 1st try had a horizontal line artifact across the water) in the approved flatter cartoon style, 960x540 WebP, no characters, calm bottom third for speech bubbles. Pending Mani review."
     }
   ]
 }
