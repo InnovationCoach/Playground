@@ -5,6 +5,29 @@
  * Both SceneArt and StoryPlayer fall back gracefully to SVG/icons if an image fails to load.
  */
 
+/**
+ * Images a person has approved, by served path. Learners only ever see these; anything else falls
+ * back to the SVG scene or the role badge. Keep it in step with the `approved` entries in
+ * art-manifest.json (a test checks both ways). Approving art means adding it here, in a reviewed change.
+ */
+export const APPROVED_ART = new Set([]);
+
+let reviewMode = false;
+
+/**
+ * Preview harnesses only: show art that is still pending review, so it can be looked at in place.
+ * The app never calls this.
+ */
+export function setArtReviewMode(on) {
+  reviewMode = Boolean(on);
+}
+
+/** `src` if a learner may see it (approved, or the preview is in review mode), else null. */
+export function servableArt(src) {
+  if (!src) return null;
+  return reviewMode || APPROVED_ART.has(src) ? src : null;
+}
+
 export const CHARACTER_ART = {
   engineer: {
     id: 'engineer',
@@ -94,9 +117,9 @@ const ROLE_PORTRAIT_KINDS = new Set(['ai', 'learner', 'classmate', 'remote']);
  */
 export function portraitSrcFor(speaker, who) {
   if (!speaker) return null;
-  if (speaker.kind === 'cast') return CHARACTER_ART[who]?.src || null;
+  if (speaker.kind === 'cast') return servableArt(CHARACTER_ART[who]?.src);
   if (!ROLE_PORTRAIT_KINDS.has(speaker.kind)) return null;
-  return CHARACTER_ART[speaker.roleId]?.src || null;
+  return servableArt(CHARACTER_ART[speaker.roleId]?.src);
 }
 
 /**
@@ -114,7 +137,12 @@ export const PANEL_ART = {
 };
 
 export function panelArtFor(storyId, sceneId, n) {
-  return PANEL_ART[storyId]?.[`${sceneId}-${n}`] || null;
+  return servableArt(PANEL_ART[storyId]?.[`${sceneId}-${n}`]);
+}
+
+/** The mood background a learner may see, or null (the player then draws the SVG scene). */
+export function moodArtSrcFor(mood) {
+  return servableArt(SCENE_ART[mood]?.src);
 }
 
 export function sceneArtFor(mood) {

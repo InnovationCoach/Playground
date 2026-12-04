@@ -115,7 +115,7 @@
   text-overflow: ellipsis;
 }
 .sp-cast-role {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: .04em;
@@ -131,7 +131,7 @@
   background: #fde047;
   color: #0f172a;
   border: 1.5px solid #0f172a;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 900;
   letter-spacing: .08em;
   box-shadow: 1px 1px 0 #020617;
@@ -252,7 +252,7 @@
   background: var(--c);
   color: #020617;
   border: 2px solid #020617;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 900;
   letter-spacing: .06em;
   text-transform: uppercase;
@@ -374,7 +374,7 @@
   background: color-mix(in srgb, var(--c) 20%, #f1f5f9);
   border: 1px solid color-mix(in srgb, var(--c) 55%, #0f172a);
   color: #0f172a;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: .04em;
   text-transform: uppercase;

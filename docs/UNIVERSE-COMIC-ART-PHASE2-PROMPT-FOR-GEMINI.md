@@ -22,7 +22,7 @@ Claude's Phase 2 groundwork is on `feature/universe-comic-art`. **Start only onc
 it is committed.** Then make your own worktree and branch, and leave the shared folder alone:
 
 ```bash
-cd /Users/admin/Desktop/Saving_app/HearIsland
+# from the root of the main checkout
 git worktree add -b feature/universe-comic-art-phase2 .gemini/worktrees/comic-art-phase2 feature/universe-comic-art
 cd .gemini/worktrees/comic-art-phase2
 npm ci

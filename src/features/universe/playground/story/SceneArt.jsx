@@ -1,5 +1,5 @@
-import { useEffect, useId, useState } from 'react';
-import { sceneArtFor } from './storyArt.js';
+import { useId, useState } from 'react';
+import { moodArtSrcFor } from './storyArt.js';
 
 /**
  * Comic-book scene art: a panel illustration when one exists, else one widescreen illustration per mood.
@@ -80,18 +80,16 @@ function FallbackSvgScene({ mood, motion }) {
 }
 
 /**
- * `src` is an optional panel illustration. If it is missing or fails, the mood background is used,
- * and if that fails too, the inline SVG scene.
+ * `src` is an optional panel illustration (already checked for approval by panelArtFor). If it is
+ * missing or fails, the approved mood background is used, and if there is none, the inline SVG scene.
  */
 export function SceneArt({ mood = 'base', motion = true, priority = false, src = null }) {
-  const moodSrc = sceneArtFor(mood)?.src || null;
+  const moodSrc = moodArtSrcFor(mood);
   const sources = [src, moodSrc].filter(Boolean);
   const key = sources.join('|');
-  const [failed, setFailed] = useState(0);
-
-  useEffect(() => {
-    setFailed(0);
-  }, [key]);
+  // The failure count belongs to one set of sources; a new set starts again at 0 in the same render.
+  const [fail, setFail] = useState({ key, count: 0 });
+  const failed = fail.key === key ? fail.count : 0;
 
   const current = sources[failed];
   if (!current) {
@@ -109,7 +107,7 @@ export function SceneArt({ mood = 'base', motion = true, priority = false, src =
         height="540"
         decoding="async"
         fetchpriority={priority ? 'high' : undefined}
-        onError={() => setFailed((n) => n + 1)}
+        onError={() => setFail({ key, count: failed + 1 })}
       />
       <span className="sa-fx" />
       <span className="sa-scrim" />
