@@ -1,8 +1,11 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { STORIES, storyForMission } from '../src/features/universe/playground/story/stories.js';
 import {
-  advanceStory, canGoBack, findLeaks, speakerFor, startStory, storyBack, tallyVotes, validateStory, visiblePanels
+  MOODS, STORY_ROLES, advanceStory, canGoBack, findLeaks, speakerFor, startStory, storyBack, tallyVotes, validateStory, visiblePanels
 } from '../src/features/universe/playground/story/storyModel.js';
+import { CHARACTER_ART, SCENE_ART, characterArtFor, sceneArtFor } from '../src/features/universe/playground/story/storyArt.js';
 import { assembleCrew, evaluateCrewMission, missionById, taskId } from '../src/features/universe/playground/crewMissions.js';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -133,4 +136,29 @@ describe('comic stories', () => {
     expect(tallyVotes(options, { a: 'ridge', b: 'quarry' }, 'a')).toMatchObject({ optionId: 'ridge', tie: true });
     expect(tallyVotes(options, {}, 'a').optionId).toBe('ridge');
   });
+
+  it('ships an Anime x Marvel character portrait on disk for every crew role and Mission Control', () => {
+    for (const who of [...STORY_ROLES, 'control']) {
+      const art = CHARACTER_ART[who];
+      expect(art).toBeTruthy();
+      expect(art.src).toMatch(/^\/cosmos\/story\/characters\/.+\.webp$/);
+      expect(characterArtFor(who).src).toBe(art.src);
+      const diskPath = path.join(process.cwd(), 'public', art.src.replace(/^\//, ''));
+      expect(fs.existsSync(diskPath), `missing character asset: ${diskPath}`).toBe(true);
+    }
+    expect(characterArtFor('unknown-speaker')).toEqual(CHARACTER_ART.control);
+  });
+
+  it('ships an Anime x Marvel scene illustration on disk for every story mood', () => {
+    for (const mood of MOODS) {
+      const art = SCENE_ART[mood];
+      expect(art).toBeTruthy();
+      expect(art.src).toMatch(/^\/cosmos\/story\/scenes\/.+\.webp$/);
+      expect(sceneArtFor(mood)?.src).toBe(art.src);
+      const diskPath = path.join(process.cwd(), 'public', art.src.replace(/^\//, ''));
+      expect(fs.existsSync(diskPath), `missing scene asset: ${diskPath}`).toBe(true);
+    }
+    expect(sceneArtFor('nonexistent-mood')).toBeNull();
+  });
 });
+

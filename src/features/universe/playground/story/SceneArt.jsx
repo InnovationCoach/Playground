@@ -1,13 +1,14 @@
-import { useId } from 'react';
+import { useEffect, useId, useState } from 'react';
+import { sceneArtFor } from './storyArt.js';
 
 /**
- * Placeholder scene art drawn in SVG, one look per mood. Phase 2 swaps these for approved
- * illustrations; panels keep working with these if an image ever fails to load.
- * Decorative only: the panel carries its own alt text.
+ * Anime × Marvel comic-book scene art, one widescreen illustration per mood.
+ * Falls back cleanly to inline SVG art if an illustration is unavailable or fails to load.
+ * Decorative only: the parent ComicPanel carries the accessible alt text.
  */
 const ROLE = ['#f59e0b', '#22c55e', '#22d3ee', '#f472b6', '#60a5fa', '#a78bfa'];
 
-export function SceneArt({ mood = 'base', motion = true }) {
+function FallbackSvgScene({ mood, motion }) {
   const uid = useId().replace(/:/g, '');
   const g = (n) => `${n}-${uid}`;
   const anim = motion ? ' sa-anim' : '';
@@ -75,5 +76,35 @@ export function SceneArt({ mood = 'base', motion = true }) {
       </>}
       <rect width="320" height="180" className="sa-halftone" />
     </svg>
+  );
+}
+
+export function SceneArt({ mood = 'base', motion = true, priority = false }) {
+  const art = sceneArtFor(mood);
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [mood]);
+
+  if (!art || imgFailed) {
+    return <FallbackSvgScene mood={mood} motion={motion} />;
+  }
+
+  return (
+    <div className={`sa sa-illustrated sa-${mood}${motion ? ' sa-anim' : ''}`} aria-hidden="true">
+      <img
+        className="sa-img"
+        src={art.src}
+        alt=""
+        width="960"
+        height="540"
+        decoding="async"
+        fetchPriority={priority ? 'high' : undefined}
+        onError={() => setImgFailed(true)}
+      />
+      <span className="sa-fx" />
+      <span className="sa-scrim" />
+    </div>
   );
 }
