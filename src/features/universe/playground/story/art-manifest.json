@@ -447,6 +447,66 @@
       "approvedBy": null,
       "approvedAt": null,
       "notes": "Storm Shelter panel s7-1 (1 try) using Mani-approved sheet-engineer, sheet-designer, and sheet-navigator as reference images; outer white/black frame border cropped cleanly to full-bleed 960x540 WebP. Pending Mani review."
+    },
+    {
+      "id": "panel-storm-shelter-s8-fail-1",
+      "kind": "panel",
+      "storyId": "crew-storm-shelter",
+      "panel": "s8-fail-1",
+      "file": "/cosmos/story/panels/crew-storm-shelter/s8-fail-1.webp",
+      "model": "gemini-3.1-flash-image",
+      "prompt": "Original all-ages science-fiction comic-book illustration. Bold clean ink outlines, cel shading with soft gradients, subtle halftone dots, glowing neon accents, expressive friendly faces with large eyes, dynamic but calm poses. Deep navy night palette with one bright role colour per character. No text, no letters, no logos, no emblems from existing franchises. Clean flatter cartoon comic-book style widescreen 16:9 story panel with NO characters or people in the scene. Outdoors on a dark rainy coastal site under storm clouds, a strong gust of bright pale-cyan wind streaks sweeps against an unfinished, half-built silver-and-amber geodesic storm shelter frame. One upper strut has come loose and wobbles slightly with clean curved comic motion lines and a couple of tiny harmless amber sparks at an unfastened joint — clearly an engineering fit problem, not violent destruction, and nobody is hurt. Keep the bottom third calm dark ground shadow to leave room for speech bubbles. Full-bleed edge-to-edge artwork filling the entire 16:9 canvas with NO white border, NO black frame, NO comic sound-effect words, NO blank boxes, NO speech bubbles, NO text, NO letters, NO numbers, NO logos.",
+      "generatedBy": "gemini",
+      "generatedAt": "2026-12-05",
+      "reviewStatus": "pending",
+      "approvedBy": null,
+      "approvedAt": null,
+      "notes": "Storm Shelter panel s8-fail-1 (1 try), 960x540 WebP, no characters. Pending Mani review."
+    },
+    {
+      "id": "panel-storm-shelter-s8-fail-2",
+      "kind": "panel",
+      "storyId": "crew-storm-shelter",
+      "panel": "s8-fail-2",
+      "file": "/cosmos/story/panels/crew-storm-shelter/s8-fail-2.webp",
+      "model": "gemini-3.1-flash-image",
+      "prompt": "Original all-ages science-fiction comic-book illustration. Bold clean ink outlines, cel shading with soft gradients, subtle halftone dots, glowing neon accents, expressive friendly faces with large eyes, dynamic but calm poses. Deep navy night palette with one bright role colour per character. No text, no letters, no logos, no emblems from existing franchises. Clean flatter cartoon comic-book style widescreen 16:9 story panel. Outdoors at twilight beside the partially built silver-and-amber geodesic shelter frame visible softly in the background under gathering clouds. In the foreground medium shot stands Sela, an AI Community Envoy (about 15 years old), matching the exact face, hairstyle, outfit, colours, and flatter cartoon linework of the attached approved character sheet: long dark wavy hair, brown skin, lavender-and-white suit with a short violet cape and a four-point star badge on the chest (an original emblem, not a franchise one). She has a warm, determined, encouraging smile and holds one hand open in an inspiring rallying gesture toward the crew, surrounded by a soft hopeful violet (#a78bfa) rim glow. Keep the bottom third calm dark twilight shadow to leave room for speech bubbles. Full-bleed edge-to-edge artwork filling the entire 16:9 canvas with NO white border, NO black frame, NO blank boxes, NO speech bubbles, NO text, NO letters, NO numbers, NO logos.",
+      "generatedBy": "gemini",
+      "generatedAt": "2026-12-05",
+      "reviewStatus": "pending",
+      "approvedBy": null,
+      "approvedAt": null,
+      "notes": "Storm Shelter panel s8-fail-2 (1 try) using Mani-approved sheet-envoy as reference image, 960x540 WebP. Pending Mani review."
+    },
+    {
+      "id": "panel-storm-shelter-s8-win-1",
+      "kind": "panel",
+      "storyId": "crew-storm-shelter",
+      "panel": "s8-win-1",
+      "file": "/cosmos/story/panels/crew-storm-shelter/s8-win-1.webp",
+      "model": "gemini-3.1-flash-image",
+      "prompt": "Original all-ages science-fiction comic-book illustration. Bold clean ink outlines, cel shading with soft gradients, subtle halftone dots, glowing neon accents, expressive friendly faces with large eyes, dynamic but calm poses. Deep navy night palette with one bright role colour per character. No text, no letters, no logos, no emblems from existing franchises. Clean flatter cartoon comic-book style widescreen 16:9 story panel with NO characters or people in the scene. Dramatic all-ages storm night on the ocean planet Thalassa: a bright golden-yellow lightning bolt branches across thick deep-navy thunderclouds in the upper sky while heavy diagonal cyan rain pours over a completed, tightly sealed silver-and-amber geodesic storm shelter dome standing completely solid and unshaken on the rocky coast. Cozy warm golden-amber light glows safely from its reinforced round porthole windows inside, showing everyone is warm and protected. Weather shown as awe-inspiring natural force, never scary or violent. Keep the bottom third calm dark wet rock shadow to leave room for speech bubbles. Full-bleed edge-to-edge artwork filling the entire 16:9 canvas with NO white border, NO black frame, NO comic sound-effect words, NO blank boxes, NO speech bubbles, NO text, NO letters, NO numbers, NO logos.",
+      "generatedBy": "gemini",
+      "generatedAt": "2026-12-05",
+      "reviewStatus": "pending",
+      "approvedBy": null,
+      "approvedAt": null,
+      "notes": "Storm Shelter panel s8-win-1 (1 try), 960x540 WebP, no characters. Pending Mani review."
+    },
+    {
+      "id": "panel-storm-shelter-s8-win-2",
+      "kind": "panel",
+      "storyId": "crew-storm-shelter",
+      "panel": "s8-win-2",
+      "file": "/cosmos/story/panels/crew-storm-shelter/s8-win-2.webp",
+      "model": "gemini-3.1-flash-image",
+      "prompt": "Original all-ages science-fiction comic-book illustration. Bold clean ink outlines, cel shading with soft gradients, subtle halftone dots, glowing neon accents, expressive friendly faces with large eyes, dynamic but calm poses. Deep navy night palette with one bright role colour per character. No text, no letters, no logos, no emblems from existing franchises. Clean flatter cartoon comic-book style widescreen 16:9 story panel. High on a tall rocky coastal ridge under storm rain and dramatic navy clouds, the completed silver-and-amber geodesic storm shelter dome stands rock-solid and glowing warmly on top of the cliff while tall choppy white-crested turquoise storm waves crash safely far below at the cliff base, unable to reach the ridge. On the right side in a warm-lit sheltered doorway/observation window alcove of the dome stands Orin, an AI Navigator (about 15 years old), matching the exact face, hairstyle, outfit, colours, and flatter cartoon linework of the attached approved character sheet: wavy brown hair, light skin, a cyan holographic monocle over one eye, blue flight suit with a gold collar ring and teal lights, looking out at the waves below with a relieved steady smile. Keep the bottom third calm dark cliffside shadow to leave room for speech bubbles. Full-bleed edge-to-edge artwork filling the entire 16:9 canvas with NO white border, NO black frame, NO blank boxes, NO speech bubbles, NO text, NO letters, NO numbers, NO logos.",
+      "generatedBy": "gemini",
+      "generatedAt": "2026-12-05",
+      "reviewStatus": "pending",
+      "approvedBy": null,
+      "approvedAt": null,
+      "notes": "Storm Shelter panel s8-win-2 (1 try) using Mani-approved sheet-navigator as reference image, 960x540 WebP. Pending Mani review."
     }
   ]
 }
