@@ -1,4 +1,4 @@
-/* Comic story player — Anime × Marvel graphic novel styling on Crew Deck's deep navy. */
+/* Comic story player — graphic novel styling on Crew Deck's deep navy. */
 .sp { display: flex; flex-direction: column; gap: 14px; }
 .sp-head { display: flex; flex-direction: column; gap: 6px; }
 .sp-stage {
@@ -40,7 +40,7 @@
   text-shadow: 3px 3px 0 #020617, 0 0 18px rgba(56, 189, 248, .28);
 }
 
-/* Opening Anime × Marvel Crew Hero Roster */
+/* Opening crew roster */
 .sp-cast {
   background:
     radial-gradient(circle at 12% 15%, rgba(56, 189, 248, .14), transparent 55%),
@@ -222,7 +222,7 @@
   user-select: none;
 }
 
-/* Marvel × Anime Character Spotlight Cut-In */
+/* Character spotlight cut-in */
 .sp-cutin {
   margin-left: auto;
   display: flex;
@@ -305,6 +305,11 @@
   place-items: center;
   color: var(--c);
 }
+/* Role badge: fallback when a portrait is missing or fails to load. */
+.is-badge {
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--c) 38%, #0f172a), #020617 78%);
+}
+.is-badge .sp-portrait-fallback { color: var(--accent, var(--c)); }
 
 .sp-bubble {
   position: relative;
@@ -419,7 +424,7 @@
 .sp-actions { justify-content: space-between; }
 .sp-left { display: inline-flex; gap: 8px; }
 
-/* Scene Art (Illustrated Anime × Marvel + SVG Fallback) */
+/* Scene Art (illustration + SVG fallback) */
 .sp-panel .sa {
   position: absolute;
   inset: 0;

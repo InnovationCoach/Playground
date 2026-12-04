@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { BookOpen, ChevronLeft, ChevronRight, Compass, Cpu, FlaskConical, Lightbulb, Palette, Radio, Rocket, SkipForward, Sparkles, Users, Wrench } from 'lucide-react';
 import { STORY_ROLES, canGoBack, speakerFor, visiblePanels } from './storyModel.js';
 import { SceneArt } from './SceneArt.jsx';
-import { characterArtFor } from './storyArt.js';
+import { characterArtFor, panelArtFor, portraitSrcFor } from './storyArt.js';
 import { ROLE_COLORS } from '../missionStage3d.jsx';
 import './story.css';
 
@@ -14,23 +14,27 @@ const STAGE_LABEL = {
 
 function CharacterPortrait({ who, speaker, variant = 'bubble' }) {
   const art = characterArtFor(speaker?.roleId || who);
+  const src = portraitSrcFor(speaker, who);
   const Icon = speaker?.roleId ? ICON[speaker.roleId] : Radio;
   const color = speaker?.roleId ? (ROLE_COLORS[speaker.roleId] || art.color) : art.color;
   const [imgFailed, setImgFailed] = useState(false);
 
   useEffect(() => {
     setImgFailed(false);
-  }, [art.src]);
+  }, [src]);
 
   const cls = variant === 'cutin' ? 'sp-cutin-frame' : variant === 'card' ? 'sp-cast-img-wrap' : 'sp-avatar';
   const size = variant === 'cutin' ? 88 : variant === 'card' ? 76 : 52;
+  const iconSize = variant === 'cutin' ? 34 : variant === 'card' ? 30 : 20;
+  const drawn = src && !imgFailed;
 
+  // Every crew role shows its hero portrait; the badge is only a fallback when an image is missing or fails.
   return (
-    <span className={cls} style={{ '--c': color, '--accent': art.accent }} aria-hidden="true">
-      {!imgFailed ? (
+    <span className={`${cls}${drawn ? '' : ' is-badge'}`} style={{ '--c': color, '--accent': art.accent }} aria-hidden="true" data-portrait={drawn ? 'art' : 'badge'}>
+      {drawn ? (
         <img
           className="sp-portrait-img"
-          src={art.src}
+          src={src}
           alt=""
           width={size}
           height={size}
@@ -38,7 +42,7 @@ function CharacterPortrait({ who, speaker, variant = 'bubble' }) {
           onError={() => setImgFailed(true)}
         />
       ) : (
-        <span className="sp-portrait-fallback">{Icon ? <Icon size={20} /> : who[0]}</span>
+        <span className="sp-portrait-fallback">{Icon ? <Icon size={iconSize} /> : (speaker?.name || who)[0]}</span>
       )}
     </span>
   );
@@ -72,7 +76,7 @@ function CrewCastStrip({ crew, cast }) {
   );
 }
 
-function ComicPanel({ panel, mood, crew, cast, motion, index }) {
+function ComicPanel({ panel, mood, crew, cast, motion, index, artSrc }) {
   const leadDialogue = panel.dialogue?.length === 1 && !panel.sfx ? panel.dialogue[0] : null;
   const leadSpeaker = leadDialogue ? speakerFor(leadDialogue.who, crew, cast) : null;
   const leadArt = leadDialogue ? characterArtFor(leadSpeaker?.roleId || leadDialogue.who) : null;
@@ -80,7 +84,7 @@ function ComicPanel({ panel, mood, crew, cast, motion, index }) {
   return (
     <figure className={`sp-panel${panel.sfx ? ' has-sfx' : ''}${leadDialogue ? ' has-cutin' : ''}`} style={{ '--i': index }}>
       <span className="cd-sr">{panel.alt}</span>
-      <SceneArt mood={panel.mood || mood} motion={motion} priority={index === 0} />
+      <SceneArt mood={panel.mood || mood} motion={motion} priority={index === 0} src={artSrc} />
 
       <div className="sp-top">
         {panel.narrator && <p className="sp-caption">{panel.narrator}</p>}
@@ -120,7 +124,7 @@ function ComicPanel({ panel, mood, crew, cast, motion, index }) {
 }
 
 /**
- * Shows one story scene as comic panels with Anime × Marvel hero characters and a clear Next button.
+ * Shows one story scene as comic panels with comic-style characters and a clear Next button.
  * Scoring never happens here: `onAdvance` hands the scene's gate back to the Crew Deck.
  */
 export function StoryPlayer({ story, at, crew = [], motion = true, onAdvance, onBack, onSkip, won = false }) {
@@ -154,7 +158,7 @@ export function StoryPlayer({ story, at, crew = [], motion = true, onAdvance, on
       )}
 
       <div className={`sp-panels n-${panels.length}`}>
-        {panels.map((p, i) => <ComicPanel key={i} index={i} panel={p} mood={scene.mood} crew={crew} cast={story.cast} motion={motion} />)}
+        {panels.map((p, i) => <ComicPanel key={i} index={i} panel={p} mood={scene.mood} crew={crew} cast={story.cast} motion={motion} artSrc={panelArtFor(story.storyId, at.sceneId, scene.panels.indexOf(p) + 1)} />)}
       </div>
 
       {scene.context && <p className="sp-context"><Lightbulb size={15} aria-hidden="true" /> {scene.context}</p>}

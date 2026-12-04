@@ -1,6 +1,7 @@
 /**
- * Static Anime × Marvel comic-book artwork manifest for My Universe stories.
- * Each role has its own character portrait and each scene mood has a widescreen illustration.
+ * Static comic-book artwork manifest for My Universe stories.
+ * Each AI crew role and Mission Control has a character portrait; each scene mood has a widescreen illustration.
+ * Every crew role, whoever holds it, shows that role's hero portrait; learners keep their own names.
  * Both SceneArt and StoryPlayer fall back gracefully to SVG/icons if an image fails to load.
  */
 
@@ -80,6 +81,35 @@ export const SCENE_ART = {
 
 export function characterArtFor(who) {
   return CHARACTER_ART[who] || CHARACTER_ART.control;
+}
+
+/** Speaker kinds that wear their role's hero portrait: the AI crew and real crewmates alike. */
+const ROLE_PORTRAIT_KINDS = new Set(['ai', 'learner', 'classmate', 'remote']);
+
+/**
+ * The portrait image for a speaker from `speakerFor`. Every crew role shows its hero portrait,
+ * whoever holds it (Mani's decision, 2026-12-04): a learner or classmate keeps their own name but wears
+ * the role's AI hero face as an avatar. The portraits are original characters, never likenesses of real
+ * children. A cast member with no portrait gets null, and the player shows a badge instead.
+ */
+export function portraitSrcFor(speaker, who) {
+  if (!speaker) return null;
+  if (speaker.kind === 'cast') return CHARACTER_ART[who]?.src || null;
+  if (!ROLE_PORTRAIT_KINDS.has(speaker.kind)) return null;
+  return CHARACTER_ART[speaker.roleId]?.src || null;
+}
+
+/**
+ * Panel illustrations, by story and then by `<sceneId>-<n>`, where n counts the scene's panels from 1
+ * in the story file (including panels hidden by `when`). Only reviewed art from the art manifest is
+ * listed here; any panel without an entry shows its mood background.
+ */
+export const PANEL_ART = {
+  'crew-storm-shelter': {}
+};
+
+export function panelArtFor(storyId, sceneId, n) {
+  return PANEL_ART[storyId]?.[`${sceneId}-${n}`] || null;
 }
 
 export function sceneArtFor(mood) {

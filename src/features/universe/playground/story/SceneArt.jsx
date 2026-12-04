@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import { sceneArtFor } from './storyArt.js';
 
 /**
- * Anime × Marvel comic-book scene art, one widescreen illustration per mood.
+ * Comic-book scene art: a panel illustration when one exists, else one widescreen illustration per mood.
  * Falls back cleanly to inline SVG art if an illustration is unavailable or fails to load.
  * Decorative only: the parent ComicPanel carries the accessible alt text.
  */
@@ -79,29 +79,37 @@ function FallbackSvgScene({ mood, motion }) {
   );
 }
 
-export function SceneArt({ mood = 'base', motion = true, priority = false }) {
-  const art = sceneArtFor(mood);
-  const [imgFailed, setImgFailed] = useState(false);
+/**
+ * `src` is an optional panel illustration. If it is missing or fails, the mood background is used,
+ * and if that fails too, the inline SVG scene.
+ */
+export function SceneArt({ mood = 'base', motion = true, priority = false, src = null }) {
+  const moodSrc = sceneArtFor(mood)?.src || null;
+  const sources = [src, moodSrc].filter(Boolean);
+  const key = sources.join('|');
+  const [failed, setFailed] = useState(0);
 
   useEffect(() => {
-    setImgFailed(false);
-  }, [mood]);
+    setFailed(0);
+  }, [key]);
 
-  if (!art || imgFailed) {
+  const current = sources[failed];
+  if (!current) {
     return <FallbackSvgScene mood={mood} motion={motion} />;
   }
 
   return (
-    <div className={`sa sa-illustrated sa-${mood}${motion ? ' sa-anim' : ''}`} aria-hidden="true">
+    <div className={`sa sa-illustrated sa-${mood}${motion ? ' sa-anim' : ''}`} aria-hidden="true" data-art={current === src ? 'panel' : 'mood'}>
       <img
+        key={current}
         className="sa-img"
-        src={art.src}
+        src={current}
         alt=""
         width="960"
         height="540"
         decoding="async"
-        fetchPriority={priority ? 'high' : undefined}
-        onError={() => setImgFailed(true)}
+        fetchpriority={priority ? 'high' : undefined}
+        onError={() => setFailed((n) => n + 1)}
       />
       <span className="sa-fx" />
       <span className="sa-scrim" />
