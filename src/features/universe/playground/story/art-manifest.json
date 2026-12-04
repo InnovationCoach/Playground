@@ -11,9 +11,9 @@
       "prompt": "Original all-ages science-fiction comic-book illustration. Bold clean ink outlines, cel shading with soft gradients, subtle halftone dots, glowing neon accents, expressive friendly faces with large eyes, dynamic but calm poses. Deep navy night palette with one bright role colour per character. No text, no letters, no logos, no emblems from existing franchises. Character turnaround reference sheet on a plain very light off-white studio background, wide 2:1 layout. Left half: three full-body standing turnaround views (front view, side profile view, back view) of Kai, a friendly AI crewmate appearing about 15 years old, practical space work gear: spiky black hair, warm brown eyes, amber flight goggles pushed up on the forehead, amber-and-charcoal armoured work suit with hexagon panels, one glowing amber glove holding a wrench of light. Calm, confident, practical pose, never angry and never holding the wrench as a weapon. Role colour #f59e0b amber with #fde68a glow accents. Right half: 2x2 grid of four head-and-shoulders expression portraits of the exact same character (happy smile, focused thinking, surprised wide eyes, encouraging thumbs-up smile). Strictly zero text, zero labels, zero letters, zero numbers, zero watermarks anywhere.",
       "generatedBy": "gemini",
       "generatedAt": "2026-12-04",
-      "reviewStatus": "pending",
-      "approvedBy": null,
-      "approvedAt": null,
+      "reviewStatus": "approved",
+      "approvedBy": "Mani",
+      "approvedAt": "2026-12-04",
       "notes": "Phase 2 character sheet (1 try). Generated at 16:9 (tool schema rejects 2:1) and padded horizontally with matching off-white studio background to 2048x1024 WebP. Ready for Mani's approval."
     },
     {
@@ -25,9 +25,9 @@
       "prompt": "Original all-ages science-fiction comic-book illustration. Bold clean ink outlines, cel shading with soft gradients, subtle halftone dots, glowing neon accents, expressive friendly faces with large eyes, dynamic but calm poses. Deep navy night palette with one bright role colour per character. No text, no letters, no logos, no emblems from existing franchises. Character turnaround reference sheet on a plain very light off-white studio background, wide 2:1 layout. Left half: three full-body standing turnaround views (front view, side profile view, back view) of Mira, a friendly AI crewmate appearing about 15 years old, practical space science work gear: long dark braid, brown skin, green lab goggles with round lenses on her head, green and silver lab suit with shoulder plates, holding a glowing sample vial. Calm and curious posture. Role colour #22c55e green with #bbf7d0 glow accents. Right half: 2x2 grid of four head-and-shoulders expression portraits of the exact same character (happy smile, focused analytical look, surprised wide eyes, warm encouraging smile). Strictly zero text, zero labels, zero letters, zero numbers, zero watermarks anywhere.",
       "generatedBy": "gemini",
       "generatedAt": "2026-12-04",
-      "reviewStatus": "pending",
-      "approvedBy": null,
-      "approvedAt": null,
+      "reviewStatus": "approved",
+      "approvedBy": "Mani",
+      "approvedAt": "2026-12-04",
       "notes": "Phase 2 character sheet (1 try). Generated at 16:9 (tool schema rejects 2:1) and padded horizontally with matching off-white studio background to 2048x1024 WebP. Ready for Mani's approval."
     },
     {
@@ -36,13 +36,13 @@
       "character": "technologist",
       "file": "tools/story-art/sheets/technologist.webp",
       "model": "gemini-3.1-flash-image",
-      "prompt": "Original all-ages science-fiction comic-book illustration. Bold clean ink outlines, cel shading with soft gradients, subtle halftone dots, glowing neon accents, expressive friendly faces with large eyes, dynamic but calm poses. Deep navy night palette with one bright role colour per character. No text, no letters, no logos, no emblems from existing franchises. Character turnaround reference sheet on a plain very light off-white studio background, wide 2:1 layout. Left half: three full-body standing turnaround views (front view, side profile view, back view) of Byte, a friendly AI crewmate appearing about 15 years old, practical space tech work gear: short twisted locs, dark skin, cyan hooded tech jacket with glowing circuit lines, fingerless cyan gloves, floating holographic code rings around both hands (pure abstract geometric rings, no letters or numbers). Quick and playful yet calm posture. Role colour #22d3ee cyan with #cffafe glow accents. Right half: 2x2 grid of four head-and-shoulders expression portraits of the exact same character (happy smile, focused concentration, surprised wide eyes, encouraging smile). Strictly zero text, zero labels, zero letters, zero numbers, zero watermarks anywhere.",
+      "prompt": "Original all-ages science-fiction comic-book illustration. Bold clean ink outlines, cel shading with soft gradients, subtle halftone dots, glowing neon accents, expressive friendly faces with large eyes, dynamic but calm poses. Deep navy night palette with one bright role colour per character. No text, no letters, no logos, no emblems from existing franchises. Clean flatter cartoon style matching a character turnaround reference sheet drawn directly on one continuous, uniform, plain very light off-white studio background with NO dark boxes, NO navy panels, NO framed rectangles, and NO background shapes behind the figures or faces. Wide layout. Left half: three full-body standing turnaround views (front view, side profile view, back view) of Byte, a friendly AI crewmate appearing about 15 years old, practical space tech work gear: short twisted locs, dark skin, cyan hooded tech jacket with glowing circuit lines, fingerless cyan gloves, floating holographic code rings around both hands (pure abstract geometric rings, no letters or numbers). Quick and playful yet calm posture. Role colour #22d3ee cyan with #cffafe glow accents. Right half: 2x2 grid of four floating head-and-shoulders expression portraits of the exact same character directly on the plain off-white background with no boxes behind them (happy smile, focused concentration, surprised wide eyes, encouraging smile). Strictly zero text, zero labels, zero letters, zero numbers, zero watermarks, zero background boxes anywhere.",
       "generatedBy": "gemini",
       "generatedAt": "2026-12-04",
       "reviewStatus": "pending",
       "approvedBy": null,
       "approvedAt": null,
-      "notes": "Phase 2 character sheet (1 try). Generated at 16:9 (tool schema rejects 2:1) and padded horizontally with matching off-white studio background to 2048x1024 WebP. Includes dark navy backing boxes behind the turnaround and expression portraits (outer page is light off-white); flag if Mani prefers plain light backing throughout."
+      "notes": "Phase 2 character sheet retry (2nd try overall; 1st try had dark backing boxes). Redone on a continuous plain off-white studio background with no dark boxes, matching the approved flatter cartoon style of the other six sheets. Generated at 16:9 and padded horizontally to 2048x1024 WebP. Ready for Mani approval."
     },
     {
       "id": "sheet-designer",
@@ -53,9 +53,9 @@
       "prompt": "Original all-ages science-fiction comic-book illustration. Bold clean ink outlines, cel shading with soft gradients, subtle halftone dots, glowing neon accents, expressive friendly faces with large eyes, dynamic but calm poses. Deep navy night palette with one bright role colour per character. No text, no letters, no logos, no emblems from existing franchises. Character turnaround reference sheet on a plain very light off-white studio background, wide 2:1 layout. Left half: three full-body standing turnaround views (front view, side profile view, back view) of Juno, a friendly AI crewmate appearing about 15 years old, practical space designer work gear: black bob with magenta streaks, light skin, dark violet suit with a flowing pink scarf, holding a glowing stylus that draws pink light lines. Imaginative, calm, and friendly posture. Role colour #f472b6 pink with #fbcfe8 glow accents. Right half: 2x2 grid of four head-and-shoulders expression portraits of the exact same character (happy smile, focused sketching look, surprised wide eyes, encouraging smile). Strictly zero text, zero labels, zero letters, zero numbers, zero watermarks anywhere.",
       "generatedBy": "gemini",
       "generatedAt": "2026-12-04",
-      "reviewStatus": "pending",
-      "approvedBy": null,
-      "approvedAt": null,
+      "reviewStatus": "approved",
+      "approvedBy": "Mani",
+      "approvedAt": "2026-12-04",
       "notes": "Phase 2 character sheet (1 try). Generated at 16:9 (tool schema rejects 2:1) and padded horizontally with matching off-white studio background to 2048x1024 WebP. Ready for Mani's approval."
     },
     {
@@ -67,9 +67,9 @@
       "prompt": "Original all-ages science-fiction comic-book illustration. Bold clean ink outlines, cel shading with soft gradients, subtle halftone dots, glowing neon accents, expressive friendly faces with large eyes, dynamic but calm poses. Deep navy night palette with one bright role colour per character. No text, no letters, no logos, no emblems from existing franchises. Character turnaround reference sheet on a plain very light off-white studio background, wide 2:1 layout. Left half: three full-body standing turnaround views (front view, side profile view, back view) of Orin, a friendly AI crewmate appearing about 15 years old, practical space pilot work gear: wavy brown hair, light skin, a cyan holographic monocle over one eye, blue flight suit with a gold collar ring and teal lights, star-map orbits around him (pure geometric rings, no letters or numbers). Steady, calm, reassuring posture. Role colour #60a5fa blue with #bfdbfe glow accents. Right half: 2x2 grid of four head-and-shoulders expression portraits of the exact same character (happy smile, focused planning look, surprised wide eyes, encouraging smile). Strictly zero text, zero labels, zero letters, zero numbers, zero watermarks anywhere.",
       "generatedBy": "gemini",
       "generatedAt": "2026-12-04",
-      "reviewStatus": "pending",
-      "approvedBy": null,
-      "approvedAt": null,
+      "reviewStatus": "approved",
+      "approvedBy": "Mani",
+      "approvedAt": "2026-12-04",
       "notes": "Phase 2 character sheet (1 try). Generated at 16:9 (tool schema rejects 2:1) and padded horizontally with matching off-white studio background to 2048x1024 WebP. Ready for Mani's approval."
     },
     {
@@ -81,9 +81,9 @@
       "prompt": "Original all-ages science-fiction comic-book illustration. Bold clean ink outlines, cel shading with soft gradients, subtle halftone dots, glowing neon accents, expressive friendly faces with large eyes, dynamic but calm poses. Deep navy night palette with one bright role colour per character. No text, no letters, no logos, no emblems from existing franchises. Character turnaround reference sheet on a plain very light off-white studio background, wide 2:1 layout. Left half: three full-body standing turnaround views (front view, side profile view, back view) of Sela, a friendly AI crewmate appearing about 15 years old, practical space envoy work gear: long dark wavy hair, brown skin, lavender-and-white suit with a short violet cape and a four-point star badge on the chest (an original emblem, not a franchise one). Warm, welcoming, fair posture. Role colour #a78bfa violet with #ddd6fe glow accents. Right half: 2x2 grid of four head-and-shoulders expression portraits of the exact same character (happy smile, focused attentive listening, surprised wide eyes, warm encouraging smile). Strictly zero text, zero labels, zero letters, zero numbers, zero watermarks anywhere.",
       "generatedBy": "gemini",
       "generatedAt": "2026-12-04",
-      "reviewStatus": "pending",
-      "approvedBy": null,
-      "approvedAt": null,
+      "reviewStatus": "approved",
+      "approvedBy": "Mani",
+      "approvedAt": "2026-12-04",
       "notes": "Phase 2 character sheet (1 try). Generated at 16:9 (tool schema rejects 2:1) and padded horizontally with matching off-white studio background to 2048x1024 WebP. Ready for Mani's approval."
     },
     {
@@ -95,9 +95,9 @@
       "prompt": "Original all-ages science-fiction comic-book illustration. Bold clean ink outlines, cel shading with soft gradients, subtle halftone dots, glowing neon accents, expressive friendly faces with large eyes, dynamic but calm poses. Deep navy night palette with one bright role colour per character. No text, no letters, no logos, no emblems from existing franchises. Character turnaround reference sheet on a plain very light off-white studio background, wide 2:1 layout. Left half: three head-and-shoulders turnaround views (front view, side profile view, back view) of Thalassa Control, a calm encouraging adult space-mission controller: short dark-blue hair, light skin, silver-and-white uniform, a glowing earpiece with a thin microphone, shown inside a round hologram frame. An adult (the only one in the cast) because this is mission control; always on a screen or radio, never on site. Role colour #38bdf8 sky with #bae6fd glow accents. Right half: 2x2 grid of four head-and-shoulders expression portraits of the exact same character inside subtle round sky-blue hologram rings (happy smile, focused briefing look, surprised attentive look, warm encouraging smile, never scolding). Strictly zero text, zero labels, zero letters, zero numbers, zero watermarks anywhere.",
       "generatedBy": "gemini",
       "generatedAt": "2026-12-04",
-      "reviewStatus": "pending",
-      "approvedBy": null,
-      "approvedAt": null,
+      "reviewStatus": "approved",
+      "approvedBy": "Mani",
+      "approvedAt": "2026-12-04",
       "notes": "Phase 2 character sheet (1 try). Generated at 16:9 (tool schema rejects 2:1) and padded horizontally with matching off-white studio background to 2048x1024 WebP. Ready for Mani's approval."
     },
     {
@@ -106,13 +106,13 @@
       "character": "engineer",
       "file": "/cosmos/story/characters/engineer.webp",
       "model": "gemini-3.1-flash-image",
-      "prompt": "Heroic bust and shoulders-up character portrait in a unified modern [franchise removed] comic book meets high-budget Japanese anime style ([franchise removed] and [franchise removed] aesthetic). Subject: Kai, an energetic East Asian teenage space-hero engineer, around 15 years old, confident grin, expressive anime eyes, spiky dark hair, wearing a futuristic armored flight jacket in amber-gold (#f59e0b) and dark charcoal panels, with high-tech engineering visor goggles pushed up on his forehead. He raises one forearm wearing a sleek glowing holographic wrench-gauntlet emitting bright golden-amber sparks and energy arcs. Background: Warm amber and gold radiant energy aura with subtle comic-book Ben-Day halftone dots in the shadows and faint abstract geometric hexagonal blueprint grid lines (no numbers or labels). Technique: Crisp bold black ink linework, dramatic cel-shaded lighting, vibrant amber-gold glowing rim light along his shoulders and hair, kid-friendly inspiring tone. Pure illustration with strictly no text, no letters, no numbers, no logos, no speech bubbles, and no watermarks.",
+      "prompt": "Original all-ages science-fiction comic-book illustration. Bold clean ink outlines, cel shading with soft gradients, subtle halftone dots, glowing neon accents, expressive friendly faces with large eyes, dynamic but calm poses. Deep navy night palette with one bright role colour per character. No text, no letters, no logos, no emblems from existing franchises. Square 1:1 head-and-shoulders portrait with the face centered in the top half, matching the exact flatter cartoon style, face, hair, and outfit of the attached character sheet for Kai, a friendly AI crewmate appearing about 15 years old: spiky black hair, warm brown eyes, amber flight goggles pushed up on the forehead, amber-and-charcoal armoured work suit with hexagon panels, one glowing amber glove holding a wrench of light. Calm, confident, friendly smile, never angry and never using the wrench as a weapon. Deep navy background with warm #f59e0b amber and #fde68a neon halftone glow accents. Strictly no text, no letters, no numbers, no logos, no watermarks.",
       "generatedBy": "gemini",
-      "generatedAt": "2026-12-03",
-      "reviewStatus": "rejected",
+      "generatedAt": "2026-12-04",
+      "reviewStatus": "pending",
       "approvedBy": null,
       "approvedAt": null,
-      "notes": "Made before Phase 2 approval. The original prompt named real franchises (redacted above as [franchise removed]); marked rejected so it is regenerated cleanly in Step 3 from the approved character sheet."
+      "notes": "Regenerated in Step 3 (1 try) from Mani-approved sheet-engineer (tools/story-art/sheets/engineer.webp) as reference image, resized to 384x384 WebP. Pending Mani review."
     },
     {
       "id": "portrait-scientist",
@@ -204,13 +204,13 @@
       "mood": "radio",
       "file": "/cosmos/story/scenes/radio.webp",
       "model": "gemini-3.1-flash-image",
-      "prompt": "Widescreen 16:9 comic-book scene background illustration in a bold Anime meets Modern [franchise removed] comic book style ([franchise removed] and [franchise removed] aesthetic blended with [franchise removed] graphic novels). Dramatic twilight vista of the alien ocean planet Thalassa. On dark jagged basalt cliffs beside churning bioluminescent teal ocean waves sits a futuristic coastal landing pad and a small glowing geodesic sea-settlement. On the right third of the frame, a tall futuristic steel sci-fi radio mast crackles with vibrant glowing lime-green concentric energy signal arcs shooting upward into a deep starry midnight-blue sky. Bold crisp black ink outlines, dynamic comic perspective, dramatic rim lighting, subtle Ben-Day halftone dot shading in the twilight sky and cliff shadows, rich saturated colors. Keep the top-left sky and bottom-left coastal shadows relatively open and uncluttered for comic caption placement. Pure illustrated scene art only: absolutely NO text, NO words, NO letters, NO numbers, NO speech bubbles, NO comic sound effect lettering, NO UI overlays, NO watermarks.",
+      "prompt": "Original all-ages science-fiction comic-book illustration. Bold clean ink outlines, cel shading with soft gradients, subtle halftone dots, glowing neon accents, expressive friendly faces with large eyes, dynamic but calm poses. Deep navy night palette with one bright role colour per character. No text, no letters, no logos, no emblems from existing franchises. Clean flatter cartoon style widescreen 16:9 environment background with no characters. Evening view of the alien ocean planet Thalassa: a small futuristic coastal sea-settlement with rounded dome roofs and a landing pad on rocky cliffs beside calm dark teal ocean water. On the right, a tall steel radio mast emits glowing bright lime-green concentric signal arcs into a deep navy starry twilight sky. Keep the bottom third calm dark water and shadow for speech bubbles. Full-bleed edge-to-edge art with no borders, no boxes, no text, no letters, no watermarks.",
       "generatedBy": "gemini",
-      "generatedAt": "2026-12-03",
-      "reviewStatus": "rejected",
+      "generatedAt": "2026-12-04",
+      "reviewStatus": "pending",
       "approvedBy": null,
       "approvedAt": null,
-      "notes": "Made before Phase 2 approval. The original prompt named real franchises (redacted above as [franchise removed]); marked rejected so it is regenerated cleanly in Step 3."
+      "notes": "Regenerated in Step 3 (1 try) using the Character Bible house style line in the approved flatter cartoon style, 960x540 WebP, no characters, calm bottom third for speech bubbles. Pending Mani review."
     },
     {
       "id": "scene-storm",
@@ -218,13 +218,13 @@
       "mood": "storm",
       "file": "/cosmos/story/scenes/storm.webp",
       "model": "gemini-3.1-flash-image",
-      "prompt": "Full-bleed borderless widescreen 16:9 comic-book scene background illustration in a bold Anime meets Modern [franchise removed] comic book style ([franchise removed] and [franchise removed] aesthetic blended with [franchise removed] graphic novels). Epic superstorm raging over an alien ocean planet. Towering ink-black thunderhead storm clouds swirl overhead while dramatic golden-yellow jagged lightning bolts split the dark sky on the right. Intense diagonal luminous electric-blue rain streaks slash across the scene as massive foaming turquoise waves crash violently against a rugged dark sea-cliff futuristic outpost whose warm amber hazard beacons glow brightly through the tempest. Bold crisp black ink outlines, dynamic cinematic perspective, dramatic high-contrast lighting, subtle Ben-Day halftone dot shading in the clouds and shadows, rich saturated colors. Keep the top-left storm clouds and bottom-left dark ocean waves simple and unobstructed. Full-bleed edge-to-edge artwork: NO white borders, NO comic panel frames, NO caption boxes, NO text, NO words, NO letters, NO numbers, NO speech bubbles, NO watermarks.",
+      "prompt": "Original all-ages science-fiction comic-book illustration. Bold clean ink outlines, cel shading with soft gradients, subtle halftone dots, glowing neon accents, expressive friendly faces with large eyes, dynamic but calm poses. Deep navy night palette with one bright role colour per character. No text, no letters, no logos, no emblems from existing franchises. Clean flatter cartoon style widescreen 16:9 environment background with no characters. Dramatic all-ages storm weather rolling over the alien ocean planet Thalassa: thick deep-navy thunderclouds in the upper sky, bright yellow lightning branching on the right, clean diagonal cyan-blue rain streaks, and choppy turquoise waves below a cliffside futuristic outpost with glowing amber beacon lights. Weather shown as natural force, never scary or violent. Keep the bottom third calm dark ocean gradient for speech bubbles. Full-bleed edge-to-edge art with no borders, no boxes, no text, no letters, no watermarks.",
       "generatedBy": "gemini",
-      "generatedAt": "2026-12-03",
-      "reviewStatus": "rejected",
+      "generatedAt": "2026-12-04",
+      "reviewStatus": "pending",
       "approvedBy": null,
       "approvedAt": null,
-      "notes": "Made before Phase 2 approval (2nd try, full-bleed). The original prompt named real franchises (redacted above as [franchise removed]); marked rejected so it is regenerated cleanly in Step 3."
+      "notes": "Regenerated in Step 3 (1 try) using the Character Bible house style line in the approved flatter cartoon style, 960x540 WebP, no characters, calm bottom third for speech bubbles. Pending Mani review."
     },
     {
       "id": "scene-map",
@@ -232,13 +232,13 @@
       "mood": "map",
       "file": "/cosmos/story/scenes/map.webp",
       "model": "gemini-3.1-flash-image",
-      "prompt": "Widescreen 16:9 comic-book scene background illustration in a bold Anime meets Modern [franchise removed] comic book style ([franchise removed] and [franchise removed] aesthetic blended with [franchise removed] graphic novels). Dramatic angled close-up inside a sleek dark futuristic starship bridge looking down toward the center-right at a glowing cyan-and-gold 3D holographic terrain projection table. The radiant hologram clearly depicts a rugged alien coastal terrain: a high jagged cliff ridge overlooking a stormy ocean bay on one side and a deep circular rock-walled quarry basin on the other, surrounded by glowing holographic contour rings and upward light beams in a darkened metallic command room. Bold crisp black ink outlines, dynamic cinematic comic perspective, dramatic cyan and gold glow lighting, subtle Ben-Day halftone dot shading in the dark bridge interior shadows, rich saturated colors. Keep the top-left dark ceiling shadows and bottom-left table edge uncluttered for comic caption placement. Pure illustrated scene art only: absolutely NO text, NO words, NO letters, NO numbers, NO labels, NO speech bubbles, NO watermarks.",
+      "prompt": "Original all-ages science-fiction comic-book illustration. Bold clean ink outlines, cel shading with soft gradients, subtle halftone dots, glowing neon accents, expressive friendly faces with large eyes, dynamic but calm poses. Deep navy night palette with one bright role colour per character. No text, no letters, no logos, no emblems from existing franchises. Clean flatter cartoon style widescreen 16:9 environment background with no characters. Inside a clean dark-navy starship briefing room looking down at a glowing cyan-and-amber 3D holographic terrain table showing a coastal island with a high cliff ridge overlooking a bay on one side and a deep circular rock-walled quarry on the other, with glowing geometric contour rings and light beams. Keep the bottom third simple dark metallic table edge for speech bubbles. Full-bleed edge-to-edge art with no borders, no boxes, no text, no letters, no numbers, no labels, no watermarks.",
       "generatedBy": "gemini",
-      "generatedAt": "2026-12-03",
-      "reviewStatus": "rejected",
+      "generatedAt": "2026-12-04",
+      "reviewStatus": "pending",
       "approvedBy": null,
       "approvedAt": null,
-      "notes": "Made before Phase 2 approval. The original prompt named real franchises (redacted above as [franchise removed]); marked rejected so it is regenerated cleanly in Step 3."
+      "notes": "Regenerated in Step 3 (1 try) using the Character Bible house style line in the approved flatter cartoon style, 960x540 WebP, no characters, calm bottom third for speech bubbles. Pending Mani review."
     },
     {
       "id": "scene-base",
