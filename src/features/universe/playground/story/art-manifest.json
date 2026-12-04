@@ -327,6 +327,66 @@
       "approvedBy": null,
       "approvedAt": null,
       "notes": "Storm Shelter panel s2-2 (1 try) using Mani-approved sheet-envoy as reference image, 960x540 WebP. Pending Mani review."
+    },
+    {
+      "id": "panel-storm-shelter-s3-1",
+      "kind": "panel",
+      "storyId": "crew-storm-shelter",
+      "panel": "s3-1",
+      "file": "/cosmos/story/panels/crew-storm-shelter/s3-1.webp",
+      "model": "gemini-3.1-flash-image",
+      "prompt": "Original all-ages science-fiction comic-book illustration. Bold clean ink outlines, cel shading with soft gradients, subtle halftone dots, glowing neon accents, expressive friendly faces with large eyes, dynamic but calm poses. Deep navy night palette with one bright role colour per character. No text, no letters, no logos, no emblems from existing franchises. Clean flatter cartoon comic-book style widescreen 16:9 story panel. Inside a dark-navy briefing room beside a glowing cyan holographic terrain map table showing a coastal island with a high cliff ridge above a bay on the left and a low rock-walled quarry basin on the right (pure geometric contour lines, strictly NO text, NO letters, NO numbers, NO labels on the map). Standing beside the map table and pointing steadily at the two locations is Orin, an AI Navigator (about 15 years old), matching the exact face, hairstyle, outfit, colours, and flatter cartoon linework of the attached approved character sheet: wavy brown hair, light skin, a cyan holographic monocle over one eye, blue flight suit with a gold collar ring and teal lights, star-map orbits around him (pure geometric arcs, no letters or numbers). Calm focused expression. Keep the bottom third calm darker foreground table edge to leave room for speech bubbles. Full-bleed edge-to-edge art, no borders, no blank boxes, no speech bubbles, no text, no letters, no numbers, no logos.",
+      "generatedBy": "gemini",
+      "generatedAt": "2026-12-05",
+      "reviewStatus": "pending",
+      "approvedBy": null,
+      "approvedAt": null,
+      "notes": "Storm Shelter panel s3-1 (1 try) using Mani-approved sheet-navigator as reference image, 960x540 WebP. Pending Mani review."
+    },
+    {
+      "id": "panel-storm-shelter-s3-2",
+      "kind": "panel",
+      "storyId": "crew-storm-shelter",
+      "panel": "s3-2",
+      "file": "/cosmos/story/panels/crew-storm-shelter/s3-2.webp",
+      "model": "gemini-3.1-flash-image",
+      "prompt": "Original all-ages science-fiction comic-book illustration. Bold clean ink outlines, cel shading with soft gradients, subtle halftone dots, glowing neon accents, expressive friendly faces with large eyes, dynamic but calm poses. Deep navy night palette with one bright role colour per character. No text, no letters, no logos, no emblems from existing franchises. Clean flatter cartoon comic-book style widescreen 16:9 story panel. Two teenage AI crewmates standing on opposite sides of a glowing holographic terrain map table inside a dark-navy briefing room, comparing a high coastal ridge and a low rock-walled quarry on the map (pure glowing contour lines, strictly NO text, NO letters, NO numbers). On the left is Juno, an AI Designer (about 15 years old), matching the exact face, hairstyle, outfit, colours, and flatter cartoon linework of her attached approved character sheet: black bob with magenta streaks, light skin, dark violet suit with a flowing pink scarf, holding a glowing stylus that draws pink light lines in the air above the ridge. On the right is Byte, an AI Systems Technologist (about 15 years old), matching the exact face, hairstyle, navy jacket, colours, and flatter cartoon linework of his attached approved character sheet: short twisted locs, dark skin, navy hooded tech jacket with glowing cyan circuit lines, fingerless cyan gloves, floating rings of abstract light around both wrists, with no letters or numbers. Both have friendly engaged expressions as they compare the two sites. Keep the bottom third calm darker foreground table edge to leave room for speech bubbles. Full-bleed edge-to-edge art, no borders, no blank boxes, no speech bubbles, no text, no letters, no numbers, no glyphs, no logos.",
+      "generatedBy": "gemini",
+      "generatedAt": "2026-12-05",
+      "reviewStatus": "pending",
+      "approvedBy": null,
+      "approvedAt": null,
+      "notes": "Storm Shelter panel s3-2 (1 try) using Mani-approved sheet-designer and sheet-technologist as reference images, with Byte in his approved navy jacket and abstract light rings around both wrists (no letters or numbers), 960x540 WebP. Pending Mani review."
+    },
+    {
+      "id": "panel-storm-shelter-s4-1",
+      "kind": "panel",
+      "storyId": "crew-storm-shelter",
+      "panel": "s4-1",
+      "file": "/cosmos/story/panels/crew-storm-shelter/s4-1.webp",
+      "model": "gemini-3.1-flash-image",
+      "prompt": "Original all-ages science-fiction comic-book illustration. Bold clean ink outlines, cel shading with soft gradients, subtle halftone dots, glowing neon accents, expressive friendly faces with large eyes, dynamic but calm poses. Deep navy night palette with one bright role colour per character. No text, no letters, no logos, no emblems from existing franchises. Clean flatter cartoon comic-book style widescreen 16:9 story panel. View across a glowing cyan holographic terrain map table showing two distinct possible shelter spots highlighted by glowing abstract geometric beacon rings: an amber light ring marking the high ridge above the bay on the left, and an emerald-green light ring marking the low rock-walled quarry on the right (pure geometric markers, strictly NO text, NO letters, NO numbers, NO labels). Floating calmly above the center of the map is a clear round sky-blue (#38bdf8) hologram of Thalassa Control, matching the exact face, hairstyle, uniform, colours, and flatter cartoon linework of the attached approved character sheet: short dark-blue hair, light skin, silver-and-white uniform, a glowing earpiece with a thin microphone, shown inside a round hologram frame. An adult (the only one in the cast) because this is mission control; always on a screen or radio, never on site. Clear encouraging expression. Keep the bottom third calm dark metallic table edge to leave room for speech bubbles. Full-bleed edge-to-edge art, no borders, no blank boxes, no speech bubbles, no text, no letters, no numbers, no logos.",
+      "generatedBy": "gemini",
+      "generatedAt": "2026-12-05",
+      "reviewStatus": "pending",
+      "approvedBy": null,
+      "approvedAt": null,
+      "notes": "Storm Shelter panel s4-1 (1 try) using Mani-approved sheet-control as reference image; outer white/black frame border cropped cleanly to full-bleed 960x540 WebP. Pending Mani review."
+    },
+    {
+      "id": "panel-storm-shelter-s5-ridge-1",
+      "kind": "panel",
+      "storyId": "crew-storm-shelter",
+      "panel": "s5-ridge-1",
+      "file": "/cosmos/story/panels/crew-storm-shelter/s5-ridge-1.webp",
+      "model": "gemini-3.1-flash-image",
+      "prompt": "Original all-ages science-fiction comic-book illustration. Bold clean ink outlines, cel shading with soft gradients, subtle halftone dots, glowing neon accents, expressive friendly faces with large eyes, dynamic but calm poses. Deep navy night palette with one bright role colour per character. No text, no letters, no logos, no emblems from existing franchises. Clean flatter cartoon comic-book style widescreen 16:9 story panel. High on a windswept rocky coastal ridge overlooking a stormy dark-teal bay under thick rolling storm clouds, bright breezy wind streaks sweep across the hilltop. Leading in the foreground is Kai, an AI Engineer (about 15 years old), matching the exact face, hairstyle, outfit, colours, and flatter cartoon linework of the attached approved character sheet: spiky black hair, warm brown eyes, amber flight goggles pushed up on the forehead, amber-and-charcoal armoured work suit with hexagon panels, one glowing amber glove steadying a lightweight silver-and-amber shelter frame strut carried across his shoulder (with his wrench of light clipped calmly at his belt; confident and practical expression, never angry and never using the wrench as a weapon). Behind him along the ridge path, two fellow crewmates in sleek space work suits carry another shelter frame beam up the windy slope. Weather shown as natural wind, inspiring teamwork, nobody hurt. Keep the bottom third calm darker ridge ground shadow to leave room for speech bubbles. Full-bleed edge-to-edge art, no borders, no blank boxes, no speech bubbles, no text, no letters, no numbers, no logos.",
+      "generatedBy": "gemini",
+      "generatedAt": "2026-12-05",
+      "reviewStatus": "pending",
+      "approvedBy": null,
+      "approvedAt": null,
+      "notes": "Storm Shelter panel s5-ridge-1 (1 try) using Mani-approved sheet-engineer as reference image, 960x540 WebP. Pending Mani review."
     }
   ]
 }
