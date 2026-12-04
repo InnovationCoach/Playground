@@ -39,10 +39,10 @@
       "prompt": "Original all-ages science-fiction comic-book illustration. Bold clean ink outlines, cel shading with soft gradients, subtle halftone dots, glowing neon accents, expressive friendly faces with large eyes, dynamic but calm poses. Deep navy night palette with one bright role colour per character. No text, no letters, no logos, no emblems from existing franchises. Clean flatter cartoon style matching a character turnaround reference sheet drawn directly on one continuous, uniform, plain very light off-white studio background with NO dark boxes, NO navy panels, NO framed rectangles, and NO background shapes behind the figures or faces. Wide layout. Left half: three full-body standing turnaround views (front view, side profile view, back view) of Byte, a friendly AI crewmate appearing about 15 years old, practical space tech work gear: short twisted locs, dark skin, cyan hooded tech jacket with glowing circuit lines, fingerless cyan gloves, floating holographic code rings around both hands (pure abstract geometric rings, no letters or numbers). Quick and playful yet calm posture. Role colour #22d3ee cyan with #cffafe glow accents. Right half: 2x2 grid of four floating head-and-shoulders expression portraits of the exact same character directly on the plain off-white background with no boxes behind them (happy smile, focused concentration, surprised wide eyes, encouraging smile). Strictly zero text, zero labels, zero letters, zero numbers, zero watermarks, zero background boxes anywhere.",
       "generatedBy": "gemini",
       "generatedAt": "2026-12-04",
-      "reviewStatus": "pending",
-      "approvedBy": null,
-      "approvedAt": null,
-      "notes": "Phase 2 character sheet retry (2nd try overall; 1st try had dark backing boxes). Redone on a continuous plain off-white studio background with no dark boxes, matching the approved flatter cartoon style of the other six sheets. Generated at 16:9 and padded horizontally to 2048x1024 WebP. Ready for Mani approval."
+      "reviewStatus": "approved",
+      "approvedBy": "Mani",
+      "approvedAt": "2026-12-04",
+      "notes": "Phase 2 character sheet retry (2nd try overall; 1st try had dark backing boxes). Redone on a continuous plain off-white studio background with no dark boxes, navy hooded tech jacket with glowing cyan circuit lines, matching the approved flatter cartoon style of the other six sheets. Generated at 16:9 and padded horizontally to 2048x1024 WebP. Approved by Mani."
     },
     {
       "id": "sheet-designer",
