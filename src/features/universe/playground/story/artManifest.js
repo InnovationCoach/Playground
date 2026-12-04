@@ -8,11 +8,25 @@ import { CHARACTER_ART, PANEL_ART, SCENE_ART } from './storyArt.js';
 export const ART_KINDS = ['portrait', 'scene', 'panel', 'sheet'];
 export const REVIEW_STATUSES = ['pending', 'approved', 'rejected'];
 
-/** Words that must never appear in a prompt or note: real franchises and studios. */
+/**
+ * Words that must never appear in a prompt or note: real franchises and studios. Names that are also
+ * everyday phrases (such as one franchise called "one piece") are left out, because they would flag
+ * ordinary prompts; the person reviewing each image still checks for those.
+ */
 export const BANNED_ART_WORDS = [
   'marvel', 'dc comics', 'disney', 'pixar', 'dreamworks', 'ghibli', 'avengers', 'spider-man', 'spiderman',
-  'iron man', 'batman', 'superman', 'naruto', 'one piece', 'dragon ball', 'pokemon', 'pokémon', 'star wars', 'nintendo'
+  'iron man', 'batman', 'superman', 'naruto', 'dragon ball', 'pokemon', 'pokémon', 'star wars', 'nintendo'
 ];
+
+const escape = (w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// Whole words or phrases only, so "marvellous" or "iron mantle" are not flagged. Letters
+// with accents count as word characters, so "pokémon" still matches as one word.
+const BANNED_RE = BANNED_ART_WORDS.map((w) => [w, new RegExp(`(?<![\\p{L}\\p{N}])${escape(w)}(?![\\p{L}\\p{N}])`, 'iu')]);
+
+/** The banned franchise words that appear as whole words or phrases in `text`. */
+export function bannedWordsIn(text) {
+  return BANNED_RE.filter(([, re]) => re.test(text || '')).map(([w]) => w);
+}
 
 const SHIPPED_PREFIX = '/cosmos/story/';
 const SHEET_PREFIX = 'tools/story-art/sheets/';
@@ -41,8 +55,7 @@ export function manifestProblems(manifest) {
       if (!a.approvedBy || !a.approvedAt) out.push(`${at}: approved art needs approvedBy and approvedAt.`);
       if (!a.model || !a.prompt) out.push(`${at}: approved art needs the model and prompt it was made with.`);
     }
-    const text = `${a?.prompt || ''} ${a?.notes || ''}`.toLowerCase();
-    for (const w of BANNED_ART_WORDS) if (text.includes(w)) out.push(`${at}: mentions "${w}". Prompts must not name real franchises.`);
+    for (const w of bannedWordsIn(`${a?.prompt || ''} ${a?.notes || ''}`)) out.push(`${at}: mentions "${w}". Prompts must not name real franchises.`);
   }
   return out;
 }

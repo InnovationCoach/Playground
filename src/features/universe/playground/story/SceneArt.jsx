@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import { moodArtSrcFor } from './storyArt.js';
 
 /**
@@ -87,11 +87,9 @@ export function SceneArt({ mood = 'base', motion = true, priority = false, src =
   const moodSrc = moodArtSrcFor(mood);
   const sources = [src, moodSrc].filter(Boolean);
   const key = sources.join('|');
-  const [failed, setFailed] = useState(0);
-
-  useEffect(() => {
-    setFailed(0);
-  }, [key]);
+  // The failure count belongs to one set of sources; a new set starts again at 0 in the same render.
+  const [fail, setFail] = useState({ key, count: 0 });
+  const failed = fail.key === key ? fail.count : 0;
 
   const current = sources[failed];
   if (!current) {
@@ -109,7 +107,7 @@ export function SceneArt({ mood = 'base', motion = true, priority = false, src =
         height="540"
         decoding="async"
         fetchpriority={priority ? 'high' : undefined}
-        onError={() => setFailed((n) => n + 1)}
+        onError={() => setFail({ key, count: failed + 1 })}
       />
       <span className="sa-fx" />
       <span className="sa-scrim" />

@@ -7,7 +7,7 @@ import {
 } from '../src/features/universe/playground/story/storyModel.js';
 import { APPROVED_ART, CHARACTER_ART, PANEL_ART, SCENE_ART, characterArtFor, moodArtSrcFor, panelArtFor, portraitSrcFor, sceneArtFor, servableArt, setArtReviewMode } from '../src/features/universe/playground/story/storyArt.js';
 import manifest from '../src/features/universe/playground/story/art-manifest.json';
-import { badPanelKeys, manifestProblems, referencedArt, releaseBlockers } from '../src/features/universe/playground/story/artManifest.js';
+import { badPanelKeys, bannedWordsIn, manifestProblems, referencedArt, releaseBlockers } from '../src/features/universe/playground/story/artManifest.js';
 import { assembleCrew, evaluateCrewMission, missionById, taskId } from '../src/features/universe/playground/crewMissions.js';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -201,6 +201,8 @@ describe('comic stories', () => {
     const problems = manifestProblems(bad);
     expect(problems.some((p) => p.includes('approvedBy'))).toBe(true);
     expect(problems.some((p) => p.includes('marvel'))).toBe(true);
+    expect(bannedWordsIn('A marvellous sunrise; crew carrying one piece of the frame past an iron mantle')).toEqual([]);
+    expect(bannedWordsIn('In the style of Marvel and Pokémon, a Spider-Man pose')).toEqual(['marvel', 'spider-man', 'pokémon']);
     expect(releaseBlockers({ assets: [{ id: 'a', kind: 'scene', reviewStatus: 'pending' }, { id: 's', kind: 'sheet', reviewStatus: 'pending' }] })).toEqual(['a: not approved yet']);
   });
 

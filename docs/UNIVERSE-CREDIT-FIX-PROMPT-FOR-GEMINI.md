@@ -5,12 +5,12 @@ Read AGENTS.md first. Its rules apply in full: no deploys, no production data, n
 
 ## Where to work
 
-The shared folder `/Users/admin/Desktop/Saving_app/HearIsland` is in use by Claude on
+The shared working folder (the main checkout of this repository) is in use by Claude on
 `feature/universe-comic-art`, with uncommitted work. **Do not switch branches there and do not touch
 those files.** Make your own worktree instead:
 
 ```bash
-cd /Users/admin/Desktop/Saving_app/HearIsland
+# from the root of the main checkout
 git fetch origin
 git worktree add .gemini/worktrees/crew-relay-credits backend/universe-crew-relay
 cd .gemini/worktrees/crew-relay-credits

@@ -71,8 +71,9 @@ Each character is an AI crewmate: a friendly holographic helper with a human loo
 - **Personality:** calm and curious, reads data before deciding. Says "What does the data say?"
 
 ### Byte, AI Systems Technologist (technologist)
-- **Look:** short twisted locs, dark skin, cyan hooded tech jacket with glowing circuit lines,
-  fingerless cyan gloves, floating holographic code rings around both hands.
+- **Look:** short twisted locs, dark skin, navy hooded tech jacket with glowing cyan circuit lines,
+  fingerless cyan gloves, floating rings of abstract light around both wrists, with no letters or
+  numbers.
 - **Personality:** quick and playful, loves sensors and rules. Says "If this, then that."
 
 ### Juno, AI Designer (designer)

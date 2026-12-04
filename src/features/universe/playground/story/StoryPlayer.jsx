@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { BookOpen, ChevronLeft, ChevronRight, Compass, Cpu, FlaskConical, Lightbulb, Palette, Radio, Rocket, SkipForward, Sparkles, Users, Wrench } from 'lucide-react';
 import { STORY_ROLES, canGoBack, speakerFor, visiblePanels } from './storyModel.js';
 import { SceneArt } from './SceneArt.jsx';
@@ -49,11 +49,12 @@ function CharacterPortrait({ who, speaker, variant = 'bubble' }) {
 }
 
 function CrewCastStrip({ crew, cast }) {
+  const headId = useId();
   return (
-    <div className="sp-cast" aria-label="Your crew heroes">
+    <section className="sp-cast" aria-labelledby={headId}>
       <div className="sp-cast-head">
         <Sparkles size={14} aria-hidden="true" />
-        <span>Meet Your Crew</span>
+        <span id={headId}>Meet your crew</span>
       </div>
       <ul className="sp-cast-grid">
         {STORY_ROLES.map((roleId) => {
@@ -72,7 +73,7 @@ function CrewCastStrip({ crew, cast }) {
           );
         })}
       </ul>
-    </div>
+    </section>
   );
 }
 
