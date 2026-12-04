@@ -105,7 +105,12 @@ export function portraitSrcFor(speaker, who) {
  * listed here; any panel without an entry shows its mood background.
  */
 export const PANEL_ART = {
-  'crew-storm-shelter': {}
+  'crew-storm-shelter': {
+    's1-1': '/cosmos/story/panels/crew-storm-shelter/s1-1.webp',
+    's1-2': '/cosmos/story/panels/crew-storm-shelter/s1-2.webp',
+    's2-1': '/cosmos/story/panels/crew-storm-shelter/s2-1.webp',
+    's2-2': '/cosmos/story/panels/crew-storm-shelter/s2-2.webp'
+  }
 };
 
 export function panelArtFor(storyId, sceneId, n) {
