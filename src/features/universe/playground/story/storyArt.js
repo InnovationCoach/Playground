@@ -144,7 +144,8 @@ export const PANEL_ART = {
     's8-fail-1': '/cosmos/story/panels/crew-storm-shelter/s8-fail-1.webp',
     's8-fail-2': '/cosmos/story/panels/crew-storm-shelter/s8-fail-2.webp',
     's8-win-1': '/cosmos/story/panels/crew-storm-shelter/s8-win-1.webp',
-    's8-win-2': '/cosmos/story/panels/crew-storm-shelter/s8-win-2.webp'
+    's8-win-2': '/cosmos/story/panels/crew-storm-shelter/s8-win-2.webp',
+    's8-win-3': '/cosmos/story/panels/crew-storm-shelter/s8-win-3.webp'
   }
 };
 

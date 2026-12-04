@@ -507,6 +507,21 @@
       "approvedBy": null,
       "approvedAt": null,
       "notes": "Storm Shelter panel s8-win-2 (1 try) using Mani-approved sheet-navigator as reference image, 960x540 WebP. Pending Mani review."
+    },
+    {
+      "id": "panel-storm-shelter-s8-win-3",
+      "kind": "panel",
+      "storyId": "crew-storm-shelter",
+      "panel": "s8-win-3",
+      "file": "/cosmos/story/panels/crew-storm-shelter/s8-win-3.webp",
+      "model": "gemini-3.1-flash-image",
+      "prompt": "Original all-ages science-fiction comic-book illustration. Bold clean ink outlines, cel shading with soft gradients, subtle halftone dots, glowing neon accents, expressive friendly faces with large eyes, dynamic but calm poses. Deep navy night palette with one bright role colour per character. No text, no letters, no logos, no emblems from existing franchises. Clean flatter cartoon comic-book style widescreen 16:9 story panel. Deep inside a sheltered low stone quarry ringed by tall steep rock walls at storm night: dramatic pale-cyan wind streaks and dark storm clouds howl harmlessly high above the top rim of the quarry cliffs, while down on the sheltered quarry floor the completed silver-and-amber geodesic storm shelter dome sits snug, dry, and glowing with cozy warm golden light on a raised platform beside sealed clean silver-and-emerald drinking water tanks. Standing safely in the warm-lit shelter doorway alcove is Mira, an AI Scientist (about 15 years old), matching the exact face, hairstyle, outfit, colours, and flatter cartoon linework of the attached approved character sheet: long dark braid, brown skin, green lab goggles with round lenses on her head, green and silver lab suit with shoulder plates, holding a glowing sample vial with a calm relieved smile. Keep the bottom third calm dark quarry floor shadow to leave room for speech bubbles. Full-bleed edge-to-edge artwork filling the entire 16:9 canvas with NO white border, NO black frame, NO blank boxes, NO speech bubbles, NO text, NO letters, NO numbers, NO logos.",
+      "generatedBy": "gemini",
+      "generatedAt": "2026-12-05",
+      "reviewStatus": "pending",
+      "approvedBy": null,
+      "approvedAt": null,
+      "notes": "Storm Shelter panel s8-win-3 (1 try) using Mani-approved sheet-scientist as reference image, 960x540 WebP. Pending Mani review."
     }
   ]
 }
