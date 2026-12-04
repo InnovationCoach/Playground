@@ -387,6 +387,66 @@
       "approvedBy": null,
       "approvedAt": null,
       "notes": "Storm Shelter panel s5-ridge-1 (1 try) using Mani-approved sheet-engineer as reference image, 960x540 WebP. Pending Mani review."
+    },
+    {
+      "id": "panel-storm-shelter-s5-quarry-1",
+      "kind": "panel",
+      "storyId": "crew-storm-shelter",
+      "panel": "s5-quarry-1",
+      "file": "/cosmos/story/panels/crew-storm-shelter/s5-quarry-1.webp",
+      "model": "gemini-3.1-flash-image",
+      "prompt": "Original all-ages science-fiction comic-book illustration. Bold clean ink outlines, cel shading with soft gradients, subtle halftone dots, glowing neon accents, expressive friendly faces with large eyes, dynamic but calm poses. Deep navy night palette with one bright role colour per character. No text, no letters, no logos, no emblems from existing franchises. Clean flatter cartoon comic-book style widescreen 16:9 story panel. Inside a wide low stone quarry basin surrounded by tall steep dark rock walls that shield the floor from wind while storm clouds roll overhead. Shimmering streams of rainwater trickle down the rock walls into shallow puddles on the rocky quarry floor. Standing calmly beside sealed silver-and-emerald drinking water tanks on a low raised platform is Mira, an AI Scientist (about 15 years old), matching the exact face, hairstyle, outfit, colours, and flatter cartoon linework of the attached approved character sheet: long dark braid, brown skin, green lab goggles with round lenses on her head, green and silver lab suit with shoulder plates, holding a glowing sample vial as she checks the clean water tanks with calm curious focus. Weather shown as natural rain, never scary. Keep the bottom third calm dark stone floor shadow to leave room for speech bubbles. Full-bleed edge-to-edge artwork filling the entire 16:9 canvas with NO white border, NO black frame, NO blank boxes, NO speech bubbles, NO text, NO letters, NO numbers, NO logos.",
+      "generatedBy": "gemini",
+      "generatedAt": "2026-12-05",
+      "reviewStatus": "pending",
+      "approvedBy": null,
+      "approvedAt": null,
+      "notes": "Storm Shelter panel s5-quarry-1 (1 try) using Mani-approved sheet-scientist as reference image, 960x540 WebP. Pending Mani review."
+    },
+    {
+      "id": "panel-storm-shelter-s6-1",
+      "kind": "panel",
+      "storyId": "crew-storm-shelter",
+      "panel": "s6-1",
+      "file": "/cosmos/story/panels/crew-storm-shelter/s6-1.webp",
+      "model": "gemini-3.1-flash-image",
+      "prompt": "Original all-ages science-fiction comic-book illustration. Bold clean ink outlines, cel shading with soft gradients, subtle halftone dots, glowing neon accents, expressive friendly faces with large eyes, dynamic but calm poses. Deep navy night palette with one bright role colour per character. No text, no letters, no logos, no emblems from existing franchises. Clean flatter cartoon comic-book style widescreen 16:9 story panel. Inside a circular dark-navy futuristic crew command deck, six glowing colour-coded curved crew stations (amber, emerald, cyan, pink, blue, violet) form a ring around a central pedestal projecting a clean translucent sky-blue hologram of a geodesic storm shelter plan (pure geometric dome lines, strictly NO text, NO letters, NO numbers). Standing calmly in focus at three of the stations studying the hologram plan are three teenage AI crewmates matching their attached approved character sheets: on the left, Kai (spiky black hair, warm brown eyes, amber flight goggles pushed up on the forehead, amber-and-charcoal armoured work suit with hexagon panels, one glowing amber glove); in the center-back, Mira (long dark braid, brown skin, green lab goggles with round lenses on her head, green and silver lab suit with shoulder plates); on the right, Orin (wavy brown hair, light skin, cyan holographic monocle over one eye, blue flight suit with a gold collar ring and teal lights). Friendly focused teamwork. Keep the bottom third calm dark navy command-deck floor to leave room for speech bubbles. Full-bleed edge-to-edge artwork filling the entire 16:9 canvas with NO white border, NO black frame, NO blank boxes, NO speech bubbles, NO text, NO letters, NO numbers, NO logos.",
+      "generatedBy": "gemini",
+      "generatedAt": "2026-12-05",
+      "reviewStatus": "pending",
+      "approvedBy": null,
+      "approvedAt": null,
+      "notes": "Storm Shelter panel s6-1 (1 try) using Mani-approved sheet-engineer, sheet-scientist, and sheet-navigator as reference images (3 heroes in focus), 960x540 WebP. Pending Mani review."
+    },
+    {
+      "id": "panel-storm-shelter-s6-2",
+      "kind": "panel",
+      "storyId": "crew-storm-shelter",
+      "panel": "s6-2",
+      "file": "/cosmos/story/panels/crew-storm-shelter/s6-2.webp",
+      "model": "gemini-3.1-flash-image",
+      "prompt": "Original all-ages science-fiction comic-book illustration. Bold clean ink outlines, cel shading with soft gradients, subtle halftone dots, glowing neon accents, expressive friendly faces with large eyes, dynamic but calm poses. Deep navy night palette with one bright role colour per character. No text, no letters, no logos, no emblems from existing franchises. Clean flatter cartoon comic-book style widescreen 16:9 story panel. Medium waist-up shot inside the glowing dark-navy crew command deck with soft violet and sky-blue holographic light arcs in the background. Centered slightly to the right is Sela, an AI Community Envoy (about 15 years old), matching the exact face, hairstyle, outfit, colours, and flatter cartoon linework of the attached approved character sheet: long dark wavy hair, brown skin, lavender-and-white suit with a short violet cape and a four-point star badge on the chest (an original emblem, not a franchise one). She has a bright warm encouraging smile and gives the viewer a friendly enthusiastic thumbs up. Keep the bottom third calm darker navy shadow to leave room for speech bubbles. Full-bleed edge-to-edge artwork filling the entire 16:9 canvas with NO white border, NO black frame, NO blank boxes, NO speech bubbles, NO text, NO letters, NO numbers, NO logos.",
+      "generatedBy": "gemini",
+      "generatedAt": "2026-12-05",
+      "reviewStatus": "pending",
+      "approvedBy": null,
+      "approvedAt": null,
+      "notes": "Storm Shelter panel s6-2 (1 try) using Mani-approved sheet-envoy as reference image, 960x540 WebP. Pending Mani review."
+    },
+    {
+      "id": "panel-storm-shelter-s7-1",
+      "kind": "panel",
+      "storyId": "crew-storm-shelter",
+      "panel": "s7-1",
+      "file": "/cosmos/story/panels/crew-storm-shelter/s7-1.webp",
+      "model": "gemini-3.1-flash-image",
+      "prompt": "Original all-ages science-fiction comic-book illustration. Bold clean ink outlines, cel shading with soft gradients, subtle halftone dots, glowing neon accents, expressive friendly faces with large eyes, dynamic but calm poses. Deep navy night palette with one bright role colour per character. No text, no letters, no logos, no emblems from existing franchises. Clean flatter cartoon comic-book style widescreen 16:9 story panel. Outdoors on a rocky coastal site under dark storm clouds as the first diagonal cyan raindrops begin to fall, a silver-and-amber geodesic storm shelter frame is half-assembled and rising into shape. Three teenage AI crewmates work together calmly and enthusiastically, matching their attached approved character sheets: on the left, Kai (spiky black hair, warm brown eyes, amber flight goggles pushed up on the forehead, amber-and-charcoal armoured work suit with hexagon panels, one glowing amber glove holding a wrench of light) fastening a bright amber frame joint (practical and focused, never angry); in the middle, Juno (black bob with magenta streaks, light skin, dark violet suit with a flowing pink scarf, holding a glowing stylus that draws pink light lines) tracing glowing pink alignment arcs along a dome strut; on the right, Orin (wavy brown hair, light skin, cyan holographic monocle over one eye, blue flight suit with a gold collar ring and teal lights) lifting a curved silver frame beam into place. Inspiring teamwork, nobody hurt. Keep the bottom third calm darker ground shadow to leave room for speech bubbles. Full-bleed edge-to-edge artwork filling the entire 16:9 canvas with NO white border, NO black frame, NO comic sound-effect words, NO blank boxes, NO speech bubbles, NO text, NO letters, NO numbers, NO logos.",
+      "generatedBy": "gemini",
+      "generatedAt": "2026-12-05",
+      "reviewStatus": "pending",
+      "approvedBy": null,
+      "approvedAt": null,
+      "notes": "Storm Shelter panel s7-1 (1 try) using Mani-approved sheet-engineer, sheet-designer, and sheet-navigator as reference images; outer white/black frame border cropped cleanly to full-bleed 960x540 WebP. Pending Mani review."
     }
   ]
 }

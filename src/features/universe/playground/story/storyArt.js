@@ -136,7 +136,11 @@ export const PANEL_ART = {
     's3-1': '/cosmos/story/panels/crew-storm-shelter/s3-1.webp',
     's3-2': '/cosmos/story/panels/crew-storm-shelter/s3-2.webp',
     's4-1': '/cosmos/story/panels/crew-storm-shelter/s4-1.webp',
-    's5-ridge-1': '/cosmos/story/panels/crew-storm-shelter/s5-ridge-1.webp'
+    's5-ridge-1': '/cosmos/story/panels/crew-storm-shelter/s5-ridge-1.webp',
+    's5-quarry-1': '/cosmos/story/panels/crew-storm-shelter/s5-quarry-1.webp',
+    's6-1': '/cosmos/story/panels/crew-storm-shelter/s6-1.webp',
+    's6-2': '/cosmos/story/panels/crew-storm-shelter/s6-2.webp',
+    's7-1': '/cosmos/story/panels/crew-storm-shelter/s7-1.webp'
   }
 };
 
