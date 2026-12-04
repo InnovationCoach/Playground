@@ -1,11 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { STORIES, storyForMission } from '../src/features/universe/playground/story/stories.js';
 import {
   MOODS, STORY_ROLES, advanceStory, canGoBack, findLeaks, speakerFor, startStory, storyBack, tallyVotes, validateStory, visiblePanels
 } from '../src/features/universe/playground/story/storyModel.js';
-import { CHARACTER_ART, PANEL_ART, SCENE_ART, characterArtFor, panelArtFor, portraitSrcFor, sceneArtFor } from '../src/features/universe/playground/story/storyArt.js';
+import { APPROVED_ART, CHARACTER_ART, PANEL_ART, SCENE_ART, characterArtFor, moodArtSrcFor, panelArtFor, portraitSrcFor, sceneArtFor, servableArt, setArtReviewMode } from '../src/features/universe/playground/story/storyArt.js';
 import manifest from '../src/features/universe/playground/story/art-manifest.json';
 import { badPanelKeys, manifestProblems, referencedArt, releaseBlockers } from '../src/features/universe/playground/story/artManifest.js';
 import { assembleCrew, evaluateCrewMission, missionById, taskId } from '../src/features/universe/playground/crewMissions.js';
@@ -152,6 +152,7 @@ describe('comic stories', () => {
   });
 
   it('gives every crew role its hero portrait, students included, and keeps their own name', () => {
+    setArtReviewMode(true);
     const crew = [
       { roleId: 'navigator', kind: 'learner', name: 'You' },
       { roleId: 'engineer', kind: 'classmate', name: 'Ben' },
@@ -208,5 +209,41 @@ describe('comic stories', () => {
     expect(PANEL_ART['crew-storm-shelter']).toBeTruthy();
     expect(panelArtFor('crew-storm-shelter', 'no-such-scene', 1)).toBeNull();
     expect(panelArtFor('no-such-story', 's1', 1)).toBeNull();
+  });
+
+  afterEach(() => setArtReviewMode(false));
+
+  it('shows learners only approved art, and pending art only in preview review mode', () => {
+    setArtReviewMode(false);
+    const pending = manifest.assets.find((a) => a.kind !== 'sheet' && a.reviewStatus !== 'approved');
+    if (pending) {
+      expect(APPROVED_ART.has(pending.file)).toBe(false);
+      expect(servableArt(pending.file)).toBeNull();
+    }
+    const crew = [{ roleId: 'navigator', kind: 'learner', name: 'You' }];
+    for (const who of STORY_ROLES) {
+      const src = portraitSrcFor(speakerFor(who, crew, {}), who);
+      expect(src === null || APPROVED_ART.has(src)).toBe(true);
+    }
+    for (const mood of MOODS) {
+      const src = moodArtSrcFor(mood);
+      expect(src === null || APPROVED_ART.has(src)).toBe(true);
+    }
+    for (const [storyId, byPanel] of Object.entries(PANEL_ART)) {
+      for (const key of Object.keys(byPanel)) {
+        const [, sceneId, n] = /^(.+)-(\d+)$/.exec(key);
+        const src = panelArtFor(storyId, sceneId, Number(n));
+        expect(src === null || APPROVED_ART.has(src)).toBe(true);
+      }
+    }
+    setArtReviewMode(true);
+    expect(portraitSrcFor(speakerFor('engineer', crew, {}), 'engineer')).toBe(CHARACTER_ART.engineer.src);
+    expect(moodArtSrcFor('storm')).toBe(SCENE_ART.storm.src);
+    expect(servableArt(null)).toBeNull();
+  });
+
+  it('keeps APPROVED_ART in step with the approved entries in the art manifest', () => {
+    const approved = manifest.assets.filter((a) => a.kind !== 'sheet' && a.reviewStatus === 'approved').map((a) => a.file).sort();
+    expect([...APPROVED_ART].sort()).toEqual(approved);
   });
 });
