@@ -27,6 +27,9 @@ import {
   unlockFacilityServer
 } from '../lib/universe/livingProgression.js';
 import { simulateSpaceshipDesign } from '../../src/features/universe/lab/spaceshipSim.js';
+import { CREW_CREDITS, galaxyInfo, missionById } from '../../src/features/universe/playground/crewMissions.js';
+import { BUILD_CREDITS } from '../../src/features/universe/playground/missionBuilds.js';
+import { MATHS_CHALLENGES, MATHS_CREDITS } from '../../src/features/universe/playground/mathsChallenges.js';
 
 const MAX_PLANETS = 32;
 const MAX_LOG_ENTRIES = 30;
@@ -40,6 +43,7 @@ const KNOWN_PARTS = {
 };
 
 const GOAL_CREDIT_MAP = new Map(GOAL_REWARDS.map((g) => [g.id, g.credits]));
+const VALID_MATHS_CHALLENGE_IDS = new Set(MATHS_CHALLENGES.map((c) => c.id));
 
 function playgroundDocRef(db, orgId, uid) {
   return db.collection('orgs').doc(orgId).collection('universePlayground').doc(uid);
@@ -443,7 +447,44 @@ export function createUniversePlaygroundRouter({ getDb = getFirestore } = {}) {
       const newlyAidedCount = clean.aidedThisWeek.filter((id) => !existingAided.has(id)).length;
       const aidCredits = newlyAidedCount * 10;
 
-      const maxAllowedCredits = prevCredits + newlyAddedGoalRewards + sparkCredits + aidCredits;
+      const existingCrewMissions =
+        existing.crewMissions && typeof existing.crewMissions === 'object' ? existing.crewMissions : {};
+      let crewWinCredits = 0;
+      let crewBuildCredits = 0;
+      for (const [missionId, rec] of Object.entries(clean.crewMissions || {})) {
+        const mission = missionById(missionId);
+        if (!mission) continue;
+        const prevRec = existingCrewMissions[missionId];
+        const wasWon = prevRec?.status === 'success';
+        const isWon = rec?.status === 'success';
+        if (isWon && !wasWon) {
+          const tier = galaxyInfo(mission.galaxyId)?.tier;
+          crewWinCredits += CREW_CREDITS[tier] ?? 0;
+        }
+        if (rec?.built === true && prevRec?.built !== true && (isWon || wasWon)) {
+          crewBuildCredits += BUILD_CREDITS;
+        }
+      }
+
+      const existingMathsSolved = new Set(
+        Array.isArray(existing.mathsSolved) ? existing.mathsSolved : []
+      );
+      let mathsCredits = 0;
+      for (const challengeId of clean.mathsSolved || []) {
+        if (!existingMathsSolved.has(challengeId) && VALID_MATHS_CHALLENGE_IDS.has(challengeId)) {
+          existingMathsSolved.add(challengeId);
+          mathsCredits += MATHS_CREDITS;
+        }
+      }
+
+      const maxAllowedCredits =
+        prevCredits +
+        newlyAddedGoalRewards +
+        sparkCredits +
+        aidCredits +
+        crewWinCredits +
+        crewBuildCredits +
+        mathsCredits;
       const authorizedCredits = Math.max(0, Math.min(clean.credits, maxAllowedCredits));
 
       // Server-authoritative progression fields cannot be forged via PUT /state
