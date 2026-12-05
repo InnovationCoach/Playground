@@ -45,6 +45,7 @@ import { evaluateUniverseSubmissionWithAi } from '../lib/universe/aiEvaluator.js
 import { computeDevelopmentStage } from '../lib/universe/livingProgression.js';
 import { initialPlaygroundState } from '../../src/features/universe/playground/playgroundModel.js';
 import { createUniversePlaygroundRouter } from './universePlayground.js';
+import { createUniverseCrewRouter } from './universeCrew.js';
 
 const LEARNER_ROLES = ['student', 'learner'];
 // Reserve worst-case review metadata overhead (4-byte UTF-8 1000-char note + reviewer fields + outcome)
@@ -173,6 +174,7 @@ export function createUniverseRouter({ getRegistry = () => PUBLISHED_RELEASES, g
   router.use(universeTransportGuard);
   router.use(requireUniverseAuth);
   router.use('/playground', createUniversePlaygroundRouter());
+  router.use('/crew', createUniverseCrewRouter());
 
   /**
    * GET /api/universe/missions/:missionId/availability

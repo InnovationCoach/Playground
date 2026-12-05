@@ -12,6 +12,13 @@ export const DEFAULT_ALLOCATION_CONFIG = {
   disabledPlanetIds: []
 };
 
+export const UNIVERSE_GALAXIES = Object.freeze([
+  { id: 'lyra-spiral', name: 'Lyra Spiral', planetCount: 5 },
+  { id: 'aurora-elliptical', name: 'Aurora Elliptical', planetCount: 5 },
+  { id: 'cygnus-nebula', name: 'Cygnus Vortex', planetCount: 5 },
+  { id: 'helix-rift', name: 'Helix Rift', planetCount: 2 }
+]);
+
 export const PLANET_GALAXY_MAP = {
   thalassa: 'lyra-spiral',
   ignis: 'lyra-spiral',
@@ -27,7 +34,9 @@ export const PLANET_GALAXY_MAP = {
   koralis: 'cygnus-nebula',
   frostholm: 'cygnus-nebula',
   zephyria: 'cygnus-nebula',
-  'obsidian-reach': 'cygnus-nebula'
+  'obsidian-reach': 'cygnus-nebula',
+  tempestra: 'helix-rift',
+  vulcara: 'helix-rift'
 };
 
 /**

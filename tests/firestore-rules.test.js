@@ -1561,3 +1561,38 @@ describe('WLS & WHS Cohort boundaries and join codes', () => {
     });
   });
 });
+
+describe('My Universe crew relay events (orgs/{orgId}/universeCrewEvents)', () => {
+  it('denies signed-in learners from reading, querying, or writing crew relay events', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'orgs', 'org1', 'universeCrewEvents', 'evt_1'), {
+        type: 'invite',
+        from: { id: 'student_a2', name: 'Abe' },
+        toUids: ['student_a'],
+        classIds: [CLASS_A],
+        payload: { inviteId: 'inv-1', crewId: 'crew-1' }
+      });
+    });
+
+    const learnerDb = studentA().firestore();
+    const evtRef = doc(learnerDb, 'orgs', 'org1', 'universeCrewEvents', 'evt_1');
+    const newEvtRef = doc(learnerDb, 'orgs', 'org1', 'universeCrewEvents', 'evt_forged');
+
+    // Learner cannot get or list crew relay events
+    await assertFails(getDoc(evtRef));
+    await assertFails(getDocs(query(
+      collection(learnerDb, 'orgs', 'org1', 'universeCrewEvents'),
+      where('toUids', 'array-contains', 'student_a')
+    )));
+
+    // Learner cannot create, update, or delete crew relay events
+    await assertFails(setDoc(newEvtRef, {
+      type: 'presence',
+      from: { id: 'student_a', name: 'Ann' },
+      toUids: ['student_a2']
+    }));
+    await assertFails(updateDoc(evtRef, { type: 'leave' }));
+    await assertFails(deleteDoc(evtRef));
+  });
+});
+
