@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { runStorm } from '../src/features/universe/playground/stormModel.js';
 import {
-  REPLAY_SECONDS, SURGE, crestAt, pulseArrival, surgeRise, waterHeight, downwind, floodLevel, leanRotation, lightning, partTilt, replayPlan, ringShown, settleTilt, stormIntensity
+  REPLAY_SECONDS, SURGE, puddleFill, crestAt, pulseArrival, surgeRise, waterHeight, downwind, floodLevel, leanRotation, lightning, partTilt, replayPlan, ringShown, settleTilt, stormIntensity
 } from '../src/features/universe/playground/stormReplay.js';
 
 const pod = (x, z) => ({ partId: 'shelter-pod', x, z, rot: 0 });
@@ -86,5 +86,12 @@ describe('storm replay timeline', () => {
     expect(surgeRise(REPLAY_SECONDS)).toBeGreaterThan(0.9);
     expect(waterHeight(0, 5, 6)).toBe(0);
     expect(waterHeight(1, 30, REPLAY_SECONDS)).toBeGreaterThan(waterHeight(0.2, 30, REPLAY_SECONDS));
+  });
+
+  it('lava plain puddles fill up through the storm', () => {
+    expect(puddleFill(0)).toBe(0);
+    expect(puddleFill(4)).toBeGreaterThan(0);
+    expect(puddleFill(4)).toBeLessThan(1);
+    expect(puddleFill(REPLAY_SECONDS)).toBeGreaterThan(0.95);
   });
 });

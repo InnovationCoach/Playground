@@ -16,7 +16,7 @@ export const STORM_SITES = {
   quarry: { id: 'quarry', name: 'Old quarry', gust: 60, flood: 'corner', blurb: 'Low and sheltered. Gusts of 60 km/h, heavy rain that pools in the south-east corner.' },
   // Planet surface sites: used when the storm hits the learner's base on their own planet.
   sea: { id: 'sea', name: 'Sea platform', gust: 110, flood: 'surge', planet: true, blurb: 'Out on the open sea. Gusts of 110 km/h, and storm waves wash over the edge that faces the wind.' },
-  plain: { id: 'plain', name: 'Lava plain', gust: 100, flood: 'terrain', planet: true, blurb: 'Open plain. Gusts of 100 km/h, and rain runs downhill to the lowest ground.' }
+  plain: { id: 'plain', name: 'Lava plain', gust: 100, flood: 'terrain', planet: true, blurb: 'Open plain. Gusts of 100 km/h and 6 cm of rain that runs downhill into puddles. Storm frames dam the water.' }
 };
 
 /** Sites learners can pick in the Build Bay (planet sites come from where the base stands). */
@@ -110,21 +110,51 @@ export function rowsFromWindward(x, z, windFrom) {
 }
 
 /**
- * Low ground from real heights (heights[z][x], any units). Water runs to the lowest
- * cells however small the drop, so this ranks cells rather than using fixed depths.
+ * Rain runoff over real ground (heights[z][x] in metres). Each cell gets 6 cm of rain;
+ * water then flows to neighbours whose water surface is lower, again and again, so it
+ * runs downhill, fills dips into flat puddles and drains slowly off the edges. Storm
+ * frames stand on the ground like low walls: water cannot cross them, so it dams up on
+ * the uphill side. Returns depth[z][x] (metres) and flow[z][x] (direction water is moving).
  */
-function lowGround(heights) {
+export const RAIN_DEPTH = 0.06;
+export function rainRunoff(heights, byCell) {
   if (!heights) return null;
-  const cells = [];
-  for (let z = 0; z < GRID_SIZE; z += 1) for (let x = 0; x < GRID_SIZE; x += 1) {
-    const h = heights[z]?.[x];
-    if (Number.isFinite(h) && !(x === 4 && z === 4)) cells.push(h);
+  const ITER = 120, RATE = 0.22, DRAIN = 0.03;
+  const wall = (x, z) => byCell.get(`${x},${z}`)?.partId === 'storm-frame';
+  const ok = (x, z) => x >= 0 && z >= 0 && x < GRID_SIZE && z < GRID_SIZE && Number.isFinite(heights[z]?.[x]);
+  const grid = (v) => Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(v));
+  const w = Array.from({ length: GRID_SIZE }, (_, z) => Array.from({ length: GRID_SIZE }, (_, x) => (ok(x, z) && !wall(x, z) ? RAIN_DEPTH : 0)));
+  const flow = Array.from({ length: GRID_SIZE }, () => Array.from({ length: GRID_SIZE }, () => [0, 0]));
+  for (let it = 0; it < ITER; it += 1) {
+    const d = grid(0);
+    const last = it === ITER - 1;
+    for (let z = 0; z < GRID_SIZE; z += 1) for (let x = 0; x < GRID_SIZE; x += 1) {
+      if (!ok(x, z) || wall(x, z) || w[z][x] <= 0) continue;
+      const surface = heights[z][x] + w[z][x];
+      const outs = [];
+      let total = 0;
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, nz = z + dz;
+        let m = 0;
+        if (!ok(nx, nz)) m = w[z][x] * DRAIN; // off the edge of the base
+        else if (!wall(nx, nz)) m = Math.max(0, surface - heights[nz][nx] - w[nz][nx]) * RATE;
+        if (m > 0) { outs.push([nx, nz, dx, dz, m]); total += m; }
+      }
+      const k = total > w[z][x] ? w[z][x] / total : 1;
+      for (const [nx, nz, dx, dz, m] of outs) {
+        d[z][x] -= m * k;
+        if (ok(nx, nz)) d[nz][nx] += m * k;
+        if (last) { flow[z][x][0] += dx * m * k; flow[z][x][1] += dz * m * k; }
+      }
+    }
+    for (let z = 0; z < GRID_SIZE; z += 1) for (let x = 0; x < GRID_SIZE; x += 1) w[z][x] = Math.max(0, w[z][x] + d[z][x]);
   }
-  if (cells.length < 4) return null;
-  const sorted = [...cells].sort((a, b) => a - b);
-  const mean = cells.reduce((s, h) => s + h, 0) / cells.length;
-  return { lowest: sorted[Math.floor(sorted.length * 0.12)], low: sorted[Math.floor(sorted.length * 0.25)], mean };
+  const depth = w.map((row) => row.map((v) => Math.round(v * 1000) / 1000));
+  const unit = flow.map((row) => row.map(([fx, fz]) => { const n = Math.hypot(fx, fz); return n > 1e-5 ? [Math.round((fx / n) * 100) / 100, Math.round((fz / n) * 100) / 100] : [0, 0]; }));
+  return { depth, flow: unit };
 }
+
+const neighbours = (x, z) => [[x + 1, z], [x - 1, z], [x, z + 1], [x, z - 1]];
 
 /** Grid cell for row r (0 = windward edge) and lane l across the wind. */
 function laneCell(r, l, windFrom) {
@@ -182,16 +212,17 @@ function floodAt(x, z, place, windFrom, ground, heights, surge) {
     if (d >= 0.3) return { level, reason: 'Waves wash in here' };
     if (level) return { level, reason: 'Shallow water reaches here' };
   } else if (place.flood === 'terrain' && ground) {
-    const h = heights[z]?.[x];
-    if (Number.isFinite(h) && h < ground.mean) {
-      if (h <= ground.lowest) return { level: 0.45, reason: 'Lowest ground here: rainwater pools' };
-      if (h <= ground.low) return { level: 0.2, reason: 'Low ground: rainwater runs in' };
-    }
+    const d = ground.depth[z][x];
+    const level = d >= 0.008 ? Math.min(0.5, (d / 0.08) * 0.5) : 0;
+    const dammed = d >= 0.02 && neighbours(x, z).some(([nx, nz]) => ground.byCell.get(`${nx},${nz}`)?.partId === 'storm-frame');
+    if (dammed) return { level, reason: 'Rainwater is dammed up behind the storm frame' };
+    if (d >= 0.05) return { level, reason: 'Low ground: a deep puddle forms here' };
+    if (d >= 0.02) return { level, reason: 'Rainwater collects here' };
+    if (level) return { level, reason: 'Runoff streams through here' };
   }
   return { level: 0, reason: null };
 }
 
-const neighbours = (x, z) => [[x + 1, z], [x - 1, z], [x, z + 1], [x, z - 1]];
 
 /**
  * Runs the storm over a layout.
@@ -205,7 +236,8 @@ export function runStorm(items, { site = 'ridge', windFrom = 'N', heights = null
   const byCell = new Map(list.map((it) => [`${it.x},${it.z}`, it]));
   const analysis = analyseLayout(list);
   const off = new Set(analysis.disconnected.map((d) => `${d.x},${d.z}`));
-  const ground = place.flood === 'terrain' ? lowGround(heights) : null;
+  const runoff = place.flood === 'terrain' ? rainRunoff(heights, byCell) : null;
+  const ground = runoff ? { ...runoff, byCell } : null;
   const surge = place.flood === 'surge' ? surgeDepth(byCell, wind.id) : null;
 
   const parts = list.map((it) => {
@@ -252,7 +284,7 @@ export function runStorm(items, { site = 'ridge', windFrom = 'N', heights = null
   }
 
   return {
-    site: place.id, floodCells, surge: surge ? surge.depth : null, siteName: place.name, windFrom: wind.id, windWord: wind.word, gust: place.gust,
+    site: place.id, floodCells, surge: surge ? surge.depth : null, runoff, siteName: place.name, windFrom: wind.id, windWord: wind.word, gust: place.gust,
     parts,
     score: scored.length ? round(100 - avg) : null,
     scoreLabel: pods.length ? 'Shelter score' : 'Base score',

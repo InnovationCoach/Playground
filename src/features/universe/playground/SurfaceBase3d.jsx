@@ -28,6 +28,11 @@ export function SurfaceBase({ items = [], base, groundAt, motion = false, build 
   const heights = useMemo(() => cellHeights(base, groundAt), [base, groundAt]);
   useEffect(() => { onHeights?.(heights); }, [heights, onHeights]);
   const localY = useCallback((x, z) => (heights[z][x] - ay) / base.scale, [heights, ay, base.scale]);
+  // Ground height at any point in the base's own units, so storm water can follow the real terrain.
+  const groundAtLocal = useCallback((x, z) => {
+    const wy = groundAt(ax + x * base.scale, az + z * base.scale);
+    return ((base.floor == null ? wy : Math.max(wy, base.floor)) - ay) / base.scale;
+  }, [groundAt, ax, ay, az, base.scale, base.floor]);
 
   if (!build && !storm) {
     if (!items.length) return null;
@@ -40,7 +45,7 @@ export function SurfaceBase({ items = [], base, groundAt, motion = false, build 
   const ghostCell = build?.armed && !build.remove && hover && !occupied.has(`${hover[0]},${hover[1]}`) ? hover : null;
 
   return <group position={[ax, ay, az]} scale={base.scale}>
-    {storm ? <StormReplay storm={storm.result} items={items} motion={motion} runId={storm.runId} onDone={storm.onDone} groundY={localY} /> : <>
+    {storm ? <StormReplay storm={storm.result} items={items} motion={motion} runId={storm.runId} onDone={storm.onDone} groundY={localY} groundAtLocal={groundAtLocal} /> : <>
       <group position={[0, localY(PAD_CELL.x, PAD_CELL.z), 0]}><HomePad /></group>
       {items.map((it) => { const [wx, wz] = cellToWorld(it.x, it.z); return <group key={`${it.x},${it.z}`} position={[wx, localY(it.x, it.z), wz]} rotation={[0, (it.rot || 0) * (Math.PI / 2), 0]}>
         <PartModel partId={it.partId} motion={motion} />

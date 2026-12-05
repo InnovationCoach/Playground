@@ -145,3 +145,8 @@ export function pulseArrival(along, t) {
   }
   return null;
 }
+
+/** How full the lava-plain puddles are (0 to 1): rain keeps running in through the storm. */
+export function puddleFill(t) {
+  return smooth((t - 1.2) / 6);
+}

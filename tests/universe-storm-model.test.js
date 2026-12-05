@@ -124,16 +124,32 @@ describe('storm model', () => {
     expect(behindPod.surge[2][4]).toBeLessThan(alone.surge[2][4]);
   });
 
-  it('on a plain rain pools at the lowest real ground', () => {
+  it('on a plain rain runs downhill into puddles', () => {
     // Ground slopes down towards the south-east; tiny drops still steer the water.
     const heights = Array.from({ length: 9 }, (_, z) => Array.from({ length: 9 }, (_, x) => -0.02 * (x + z)));
     const res = runStorm([pod(8, 8), pod(0, 0)], { site: 'plain', windFrom: 'N', heights });
-    expect(find(res, 8, 8).reasons.join(' ')).toMatch(/Lowest ground/);
-    expect(find(res, 0, 0).reasons.join(' ')).not.toMatch(/ground/);
-    expect(res.floodCells.length).toBeGreaterThan(0);
+    expect(res.runoff.depth[8][8]).toBeGreaterThan(res.runoff.depth[0][0]);
+    expect(find(res, 8, 8).reasons.join(' ')).toMatch(/puddle|collects/);
+    expect(find(res, 0, 0).reasons.join(' ')).not.toMatch(/puddle|collects|streams/);
+    expect(find(res, 8, 8).damage).toBeGreaterThan(find(res, 0, 0).damage);
+    // Water moves downhill (towards +x and +z) on the slope.
+    const moving = res.runoff.flow.flat().filter(([fx, fz]) => fx || fz);
+    expect(moving.length).toBeGreaterThan(0);
+    expect(moving.every(([fx, fz]) => fx + fz > 0)).toBe(true);
     expect(res.floodCells.some((c) => c.x === 8 && c.z === 8)).toBe(true);
     // Without heights a plain storm has no flood.
     expect(runStorm([pod(8, 8)], { site: 'plain' }).floodCells).toEqual([]);
+  });
+
+  it('storm frames dam the runoff on the uphill side', () => {
+    const heights = Array.from({ length: 9 }, (_, z) => Array.from({ length: 9 }, () => -0.03 * z)); // downhill to the south
+    const wall = [0, 1, 2, 3, 5, 6, 7, 8].map((x) => frame(x, 5, 0)).concat([frame(4, 5, 0)]);
+    const open = runStorm([pod(2, 4), pod(2, 7)], { site: 'plain', heights });
+    const dammed = runStorm([pod(2, 4), pod(2, 7), ...wall], { site: 'plain', heights });
+    expect(dammed.runoff.depth[4][2]).toBeGreaterThan(open.runoff.depth[4][2]);
+    expect(dammed.runoff.depth[7][2]).toBeLessThan(open.runoff.depth[7][2]);
+    expect(find(dammed, 2, 4).reasons.join(' ')).toMatch(/dammed up behind the storm frame/);
+    expect(dammed.runoff.depth[5][3]).toBe(0); // no water stands inside a frame
   });
 
   it('storm frames never take flood damage', () => {

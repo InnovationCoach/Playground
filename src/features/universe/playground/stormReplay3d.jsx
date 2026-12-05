@@ -5,7 +5,7 @@ import { CELL, GRID_SIZE, PAD_CELL, cellToWorld } from './buildBay.js';
 import { HomePad, PartModel } from './buildParts3d.jsx';
 import { WIND_DIRS, damageBand, frameAcross } from './stormModel.js';
 import {
-  REPLAY_SECONDS, crestAt, downwind, floodLevel, pulseArrival, waterHeight, leanRotation, lightning, partTilt, replayPlan, ringShown, stormIntensity
+  REPLAY_SECONDS, crestAt, downwind, floodLevel, puddleFill, pulseArrival, waterHeight, leanRotation, lightning, partTilt, replayPlan, ringShown, stormIntensity
 } from './stormReplay.js';
 
 const BAND_COLOR = { low: '#22c55e', mid: '#f59e0b', high: '#ef4444' };
@@ -194,6 +194,64 @@ function SeaSurge({ clock, depth, windFrom, groundY }) {
   </mesh>;
 }
 
+const PUDDLE_DEEP = new THREE.Color('#1c2a33');
+const PUDDLE_SHALLOW = new THREE.Color('#5d6d75');
+const PUDDLE_SHINE = new THREE.Color('#d3e1e7');
+/** Puddle depth is shown about 8 times deeper than the model's centimetres so it can be seen. */
+const PUDDLE_SCALE = 8;
+
+/**
+ * Rain runoff on the lava plain: water follows the real ground, fills the dips into flat
+ * dark puddles and dams up behind storm frames, exactly where the model put it. Streaks
+ * move the way the water flows and raindrops dimple the surface.
+ */
+function RainPuddles({ clock, runoff, groundY, groundAtLocal }) {
+  const geo = useMemo(() => {
+    const g = new THREE.PlaneGeometry(SIZE, SIZE, SEG, SEG);
+    g.rotateX(-Math.PI / 2);
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 4), 4));
+    return g;
+  }, []);
+  const info = useMemo(() => {
+    const pos = geo.attributes.position;
+    return Array.from({ length: pos.count }, (_, i) => {
+      const x = pos.getX(i), z = pos.getZ(i);
+      const cx = Math.round(Math.max(0, Math.min(GRID_SIZE - 1, x / CELL + PAD_CELL.x)));
+      const cz = Math.round(Math.max(0, Math.min(GRID_SIZE - 1, z / CELL + PAD_CELL.z)));
+      const [fx, fz] = runoff.flow[cz][cx];
+      return { x, z, d: sampleDepth(runoff.depth, x, z), fx, fz, gy: groundAtLocal ? groundAtLocal(x, z) : groundY(cx, cz) };
+    });
+  }, [geo, runoff, groundY, groundAtLocal]);
+  useEffect(() => () => geo.dispose(), [geo]);
+  const col = new THREE.Color();
+
+  useFrame(() => {
+    const t = clock.current.t;
+    const fill = puddleFill(t), k = stormIntensity(t);
+    const pos = geo.attributes.position, color = geo.attributes.color;
+    for (let i = 0; i < info.length; i += 1) {
+      const v = info[i];
+      const depth = v.d * fill;
+      const wet = Math.max(0, Math.min(1, (depth - 0.004) / 0.01));
+      const moving = v.fx || v.fz ? 1 : 0;
+      const streak = moving ? 0.5 + 0.5 * Math.sin((v.x * v.fx + v.z * v.fz) * 1.6 - t * 4) : 0;
+      const drops = 0.02 * Math.sin(v.x * 7.1 + t * 17) * Math.sin(v.z * 6.3 - t * 13) * k;
+      const h = depth * PUDDLE_SCALE * wet;
+      pos.setY(i, wet > 0 ? v.gy + h + drops - 0.03 : v.gy - 0.2);
+      const shine = moving ? streak * 0.35 * Math.max(0, 1 - depth / 0.05) : 0;
+      col.copy(PUDDLE_SHALLOW).lerp(PUDDLE_DEEP, Math.min(1, depth / 0.05)).lerp(PUDDLE_SHINE, shine);
+      color.setXYZW(i, col.r, col.g, col.b, wet * Math.min(0.92, 0.35 + depth * 11 + shine * 0.3));
+    }
+    pos.needsUpdate = true;
+    color.needsUpdate = true;
+    geo.computeVertexNormals();
+  });
+
+  return <mesh geometry={geo} renderOrder={2}>
+    <meshStandardMaterial vertexColors transparent roughness={0.05} metalness={0.2} depthWrite={false} />
+  </mesh>;
+}
+
 /**
  * Spray where waves hit: along the windward edge and higher where a storm frame across
  * the wind stands in their way.
@@ -286,7 +344,7 @@ const FLAT = () => 0;
  * can stand on uneven planet ground; the Build Bay leaves it flat. `showPad` is off on
  * planets that draw their own pad.
  */
-export function StormReplay({ storm, items, motion = true, runId, onDone, groundY = FLAT, showPad = true }) {
+export function StormReplay({ storm, items, motion = true, runId, onDone, groundY = FLAT, groundAtLocal = null, showPad = true }) {
   const clock = useRef({ t: motion ? 0 : REPLAY_SECONDS, done: false });
   const plan = useMemo(() => replayPlan(storm), [storm]);
   const byKey = useMemo(() => new Map(plan.map((e) => [e.key, e])), [plan]);
@@ -313,6 +371,7 @@ export function StormReplay({ storm, items, motion = true, runId, onDone, ground
     {motion && <WindStreaks clock={clock} windFrom={storm.windFrom} gust={storm.gust} />}
     {motion && <Rain clock={clock} windFrom={storm.windFrom} heavy={storm.site !== 'ridge'} />}
     {storm.surge ? <SeaSurge clock={clock} depth={storm.surge} windFrom={storm.windFrom} groundY={groundY} />
+      : storm.runoff ? <RainPuddles clock={clock} runoff={storm.runoff} groundY={groundY} groundAtLocal={groundAtLocal} />
       : storm.floodCells?.length > 0 && <Flood clock={clock} cells={storm.floodCells} groundY={groundY} />}
     {storm.surge && motion && <SurgeSpray clock={clock} depth={storm.surge} items={items} windFrom={storm.windFrom} groundY={groundY} />}
     {motion && <Lightning clock={clock} site={storm.site} />}
