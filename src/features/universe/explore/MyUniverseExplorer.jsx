@@ -35,6 +35,7 @@ import { CrewInviteToast } from '../playground/CrewInviteToast.jsx';
 import {
   loadClassmatePlanets,
   loadRemotePlaygroundState,
+  runWeeklyEventRemote,
   saveRemotePlaygroundState,
   sendCoopAidRemote,
   visitClassmatePlanet
@@ -213,6 +214,20 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
     savePlaygroundState(storageUid, next);
     if (viewer?.uid) saveRemotePlaygroundState({ auth: firebase.auth, baseUrl: API_BASE, state: next });
   }, [storageUid, viewer?.uid]);
+
+  // Signed-in learners advance the week on the server (it owns the week and the hazards).
+  // Save the device copy first so progress made since the last save is not replaced.
+  const handleRunWeeklyEvent = useCallback(async (planetIds) => {
+    if (!viewer?.uid) return { status: 'unavailable' };
+    await saveRemotePlaygroundState({ auth: firebase.auth, baseUrl: API_BASE, state: playgroundState });
+    const runFn = coopClient?.runWeeklyEvent || runWeeklyEventRemote;
+    const res = await runFn({ auth: firebase.auth, baseUrl: API_BASE, planetIds });
+    if (res?.status !== 'ok' || !res.state) return { status: res?.status === 'too-soon' ? 'too-soon' : 'unavailable' };
+    const merged = mergeRemotePlaygroundState(playgroundState, res.state);
+    setPlaygroundState(merged);
+    savePlaygroundState(storageUid, merged);
+    return { status: 'ok', state: merged };
+  }, [viewer?.uid, playgroundState, coopClient, storageUid]);
 
   const refreshRemotePlayground = useCallback(async () => {
     if (!enablePlayground || !viewer?.uid) return null;
@@ -824,6 +839,7 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
           onVisitPeer={handleVisitPeer}
           onExitVisit={handleExitVisit}
           onSendCoopAid={handleSendCoopAid}
+          onRunWeeklyEvent={viewer?.uid ? handleRunWeeklyEvent : null}
           onOpenBuildBay={openBuildBay}
           onOpenCrewDeck={() => setCrewDeck(true)}
           motion={motion}
