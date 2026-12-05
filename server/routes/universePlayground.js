@@ -414,13 +414,71 @@ function resolveCreditLedger(existing = {}) {
     : seedCreditLedgerFromExisting(existing);
 }
 
-function preserveServerFields(existing = {}, nextState = {}, callerDisplayName = '', { creditLedger = null } = {}) {
+export function defaultMinWeekGapHours() {
+  const raw = process.env.UNIVERSE_MIN_WEEK_GAP_HOURS;
+  if (raw === undefined || raw === null || String(raw).trim() === '') return 0;
+  const n = Number(raw);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+function resolveServerWeek(existing, requestedWeek, nowMs, minWeekGapMs) {
+  const storedWeek = Number.isInteger(existing?.week) && existing.week >= 1 ? existing.week : 1;
+  const prevAdvancedAt =
+    typeof existing?.weekAdvancedAt === 'number' && Number.isFinite(existing.weekAdvancedAt) && existing.weekAdvancedAt > 0
+      ? existing.weekAdvancedAt
+      : null;
+
+  if (!Number.isInteger(requestedWeek) || requestedWeek <= storedWeek) {
+    return { week: storedWeek, weekAdvancedAt: prevAdvancedAt, advanced: false };
+  }
+
+  if (minWeekGapMs > 0 && prevAdvancedAt !== null && nowMs - prevAdvancedAt < minWeekGapMs) {
+    return { week: storedWeek, weekAdvancedAt: prevAdvancedAt, advanced: false };
+  }
+
+  const nextWeek = Math.min(requestedWeek, storedWeek + 1);
+  return { week: nextWeek, weekAdvancedAt: nowMs, advanced: true };
+}
+
+function hasStoredHazardForWeek(existing, planetId, week) {
+  if (!existing || typeof existing !== 'object' || !planetId) return false;
+  const storedPlanet = existing.planets && typeof existing.planets === 'object' ? existing.planets[planetId] : null;
+  if (storedPlanet?.activeHazard && typeof storedPlanet.activeHazard === 'object') {
+    const hazardWeek = Number.isInteger(storedPlanet.activeHazard.week) ? storedPlanet.activeHazard.week : null;
+    if (hazardWeek === week) return true;
+  }
+  if (Array.isArray(existing.weeklyBulletin)) {
+    return existing.weeklyBulletin.some(
+      (ev) => ev && typeof ev === 'object' && ev.planetId === planetId && ev.week === week
+    );
+  }
+  return false;
+}
+
+function preserveServerFields(
+  existing = {},
+  nextState = {},
+  callerDisplayName = '',
+  { creditLedger = null, weekAdvancedAt } = {}
+) {
   const labelCandidate = callerDisplayName || existing?.stewardLabel || '';
   const stewardLabel = labelCandidate ? formatCoopStewardName(labelCandidate, 'Classmate') : (existing?.stewardLabel || 'Classmate');
-  const { creditLedger: _ignoredClientLedger, ...safeNextState } = nextState || {};
+  const {
+    creditLedger: _ignoredClientLedger,
+    weekAdvancedAt: _ignoredClientWeekAdvancedAt,
+    ...safeNextState
+  } = nextState || {};
   const preservedLedger = creditLedger
     ? sanitizeCreditLedger(creditLedger)
     : (isStoredCreditLedger(existing?.creditLedger) ? sanitizeCreditLedger(existing.creditLedger) : null);
+  const existingWeekAdvancedAt =
+    typeof existing?.weekAdvancedAt === 'number' && Number.isFinite(existing.weekAdvancedAt) && existing.weekAdvancedAt > 0
+      ? existing.weekAdvancedAt
+      : null;
+  const preservedWeekAdvancedAt =
+    typeof weekAdvancedAt === 'number' && Number.isFinite(weekAdvancedAt) && weekAdvancedAt > 0
+      ? Math.round(weekAdvancedAt)
+      : (weekAdvancedAt === null ? null : existingWeekAdvancedAt);
   return {
     ...safeNextState,
     stewardLabel,
@@ -430,7 +488,8 @@ function preserveServerFields(existing = {}, nextState = {}, callerDisplayName =
     developmentStage: existing?.developmentStage || 'initial_settlement',
     developmentHistory: Array.isArray(existing?.developmentHistory) ? existing.developmentHistory : [],
     missionHistory: Array.isArray(existing?.missionHistory) ? existing.missionHistory : [],
-    ...(preservedLedger ? { creditLedger: preservedLedger } : {})
+    ...(preservedLedger ? { creditLedger: preservedLedger } : {}),
+    ...(preservedWeekAdvancedAt !== null ? { weekAdvancedAt: preservedWeekAdvancedAt } : {})
   };
 }
 
@@ -455,8 +514,17 @@ async function resolvePeerStewardName(db, peerUid, pgData) {
   return formatCoopStewardName(pgData?.stewardLabel || '', 'Classmate');
 }
 
-export function createUniversePlaygroundRouter({ getDb = getFirestore } = {}) {
+export function createUniversePlaygroundRouter({
+  getDb = getFirestore,
+  getMinWeekGapHours = defaultMinWeekGapHours,
+  now = () => Date.now()
+} = {}) {
   const router = Router();
+
+  function resolveMinWeekGapMs() {
+    const hours = Number(getMinWeekGapHours());
+    return Number.isFinite(hours) && hours > 0 ? hours * 60 * 60 * 1000 : 0;
+  }
 
   router.get('/', async (req, res) => {
     const caller = req.universeCaller;
@@ -525,12 +593,27 @@ export function createUniversePlaygroundRouter({ getDb = getFirestore } = {}) {
         }
       }
 
-      const aidWeek = Number.isInteger(clean.week) && clean.week >= 1 ? clean.week : 1;
+      const nowMs = now();
+      const minWeekGapMs = resolveMinWeekGapMs();
+      const { week: serverWeek, weekAdvancedAt: nextWeekAdvancedAt } = resolveServerWeek(
+        existing,
+        clean.week,
+        nowMs,
+        minWeekGapMs
+      );
+
       const ledgerAid = new Set(baseLedger.aid);
       let aidCredits = 0;
+      const existingClaimedPlanetId = typeof existing?.claimedPlanetId === 'string' ? existing.claimedPlanetId : null;
       for (const id of clean.aidedThisWeek) {
         if (!id) continue;
-        const aidKey = `${aidWeek}:${id}`;
+        // Classmate aid keys (peerId:planetId) are paid exclusively by POST /aid.
+        if (id.includes(':')) continue;
+        // Never pay for aiding the learner's own planet.
+        if (id === clean.claimedPlanetId || (existingClaimedPlanetId && id === existingClaimedPlanetId)) continue;
+        // Require a stored hazard on this planet for serverWeek.
+        if (!hasStoredHazardForWeek(existing, id, serverWeek)) continue;
+        const aidKey = `${serverWeek}:${id}`;
         if (!ledgerAid.has(aidKey)) {
           ledgerAid.add(aidKey);
           aidCredits += 10;
@@ -585,10 +668,11 @@ export function createUniversePlaygroundRouter({ getDb = getFirestore } = {}) {
         mathsCredits;
       const authorizedCredits = Math.max(0, Math.min(clean.credits, maxAllowedCredits));
 
-      // Server-authoritative progression fields and creditLedger cannot be forged via PUT /state
+      // Server-authoritative progression fields, week, weekAdvancedAt, and creditLedger cannot be forged via PUT /state
       const merged = {
-        ...preserveServerFields(existing, { ...clean, credits: authorizedCredits }, caller.displayName, {
-          creditLedger: nextLedger
+        ...preserveServerFields(existing, { ...clean, week: serverWeek, credits: authorizedCredits }, caller.displayName, {
+          creditLedger: nextLedger,
+          weekAdvancedAt: nextWeekAdvancedAt
         }),
         updatedAt: new Date().toISOString()
       };
@@ -616,8 +700,20 @@ export function createUniversePlaygroundRouter({ getDb = getFirestore } = {}) {
       const ref = playgroundDocRef(db, caller.orgId, caller.uid);
       const snap = await ref.get();
       const existingData = snap.exists ? snap.data() : {};
+      const nowMs = now();
+      const minWeekGapMs = resolveMinWeekGapMs();
+      const prevAdvancedAt =
+        typeof existingData?.weekAdvancedAt === 'number' && Number.isFinite(existingData.weekAdvancedAt) && existingData.weekAdvancedAt > 0
+          ? existingData.weekAdvancedAt
+          : null;
+      if (minWeekGapMs > 0 && prevAdvancedAt !== null && nowMs - prevAdvancedAt < minWeekGapMs) {
+        return sendUniverseError(req, res, 429, 'RATE_LIMITED', 'Weekly event cannot advance again yet.');
+      }
+
       const current = snap.exists ? (sanitizePlaygroundState(existingData) || initialPlaygroundState(planetIds[0])) : initialPlaygroundState(planetIds[0]);
-      const next = preserveServerFields(existingData, runWeeklyUniverseEvent(current, planetIds), caller.displayName);
+      const next = preserveServerFields(existingData, runWeeklyUniverseEvent(current, planetIds), caller.displayName, {
+        weekAdvancedAt: nowMs
+      });
       await ref.set({ ...next, updatedAt: new Date().toISOString() });
       return res.status(200).json({ ok: true, state: next });
     } catch (err) {
@@ -1220,13 +1316,15 @@ export function createUniversePlaygroundRouter({ getDb = getFirestore } = {}) {
       const callerLedger = resolveCreditLedger(existingData);
       const ledgerAidKey = `${callerWeek}:${targetPlanetId}`;
       const alreadyPaidAid = callerLedger.aid.includes(ledgerAidKey);
-      const effectiveDelta = alreadyPaidAid ? 0 : result.creditDelta;
-      const nextCallerLedger = alreadyPaidAid
-        ? callerLedger
-        : sanitizeCreditLedger({ ...callerLedger, aid: [...callerLedger.aid, ledgerAidKey] });
-      const adjustedState = alreadyPaidAid
-        ? { ...result.state, credits: current.credits }
-        : result.state;
+      const isCurrentWeekHazard = hasStoredHazardForWeek(existingData, targetPlanetId, callerWeek);
+      const canPayAid = !alreadyPaidAid && isCurrentWeekHazard;
+      const effectiveDelta = canPayAid ? result.creditDelta : 0;
+      const nextCallerLedger = canPayAid
+        ? sanitizeCreditLedger({ ...callerLedger, aid: [...callerLedger.aid, ledgerAidKey] })
+        : callerLedger;
+      const adjustedState = canPayAid
+        ? result.state
+        : { ...result.state, credits: current.credits };
 
       const nextState = preserveServerFields(existingData, adjustedState, caller.displayName, {
         creditLedger: nextCallerLedger
