@@ -38,6 +38,7 @@ import {
   runWeeklyEventRemote,
   saveRemotePlaygroundState,
   sendCoopAidRemote,
+  sendHazardAidRemote,
   visitClassmatePlanet
 } from '../playground/playgroundClient.js';
 import './explorer.css';
@@ -227,6 +228,32 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
     setPlaygroundState(merged);
     savePlaygroundState(storageUid, merged);
     return { status: 'ok', state: merged };
+  }, [viewer?.uid, playgroundState, coopClient, storageUid]);
+
+  // Signed-in learners send hazard aid through the server, which checks the stored hazard and pays.
+  // Save the device copy first so progress made since the last save is not replaced.
+  const handleSendHazardAid = useCallback(async (planetId) => {
+    if (!viewer?.uid || !planetId) return { status: 'unavailable' };
+    await saveRemotePlaygroundState({ auth: firebase.auth, baseUrl: API_BASE, state: playgroundState });
+    const sendFn = coopClient?.sendHazardAid || sendHazardAidRemote;
+    const res = await sendFn({ auth: firebase.auth, baseUrl: API_BASE, targetPlanetId: planetId });
+    if (res?.status === 'rejected') {
+      // The device copy is behind the server (aid already sent, or the hazard is gone): catch up.
+      const remote = await loadRemotePlaygroundState({ auth: firebase.auth, baseUrl: API_BASE });
+      if (remote) {
+        setPlaygroundState((prev) => {
+          const caughtUp = mergeRemotePlaygroundState(prev, remote);
+          savePlaygroundState(storageUid, caughtUp);
+          return caughtUp;
+        });
+      }
+      return { status: 'rejected', reason: res.reason };
+    }
+    if (res?.status !== 'ok' || !res.state) return { status: 'unavailable' };
+    const merged = mergeRemotePlaygroundState(playgroundState, res.state);
+    setPlaygroundState(merged);
+    savePlaygroundState(storageUid, merged);
+    return { status: 'ok', state: merged, creditDelta: res.creditDelta };
   }, [viewer?.uid, playgroundState, coopClient, storageUid]);
 
   const refreshRemotePlayground = useCallback(async () => {
@@ -840,6 +867,7 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
           onExitVisit={handleExitVisit}
           onSendCoopAid={handleSendCoopAid}
           onRunWeeklyEvent={viewer?.uid ? handleRunWeeklyEvent : null}
+          onSendHazardAid={viewer?.uid ? handleSendHazardAid : null}
           onOpenBuildBay={openBuildBay}
           onOpenCrewDeck={() => setCrewDeck(true)}
           motion={motion}

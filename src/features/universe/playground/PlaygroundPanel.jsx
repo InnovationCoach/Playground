@@ -112,6 +112,7 @@ export function PlaygroundPanel({
   onExitVisit = null,
   onSendCoopAid = null,
   onRunWeeklyEvent = null,
+  onSendHazardAid = null,
   onOpenBuildBay = null,
   onOpenCrewDeck = null,
   motion = true
@@ -128,6 +129,7 @@ export function PlaygroundPanel({
   const [advisorBusy, setAdvisorBusy] = useState(false);
   const [aidBusyPeerId, setAidBusyPeerId] = useState(null);
   const [weekBusy, setWeekBusy] = useState(false);
+  const [hazardAidBusyId, setHazardAidBusyId] = useState(null);
   // null = default for the tab (open on AI Crew, collapsed elsewhere); true/false = learner's choice.
   const [hazardOpen, setHazardOpen] = useState(null);
   const prevCreditsRef = useRef(state.credits);
@@ -270,6 +272,35 @@ export function PlaygroundPanel({
       else notify("Couldn't reach the Universe Creator. Try again in a moment.");
     } finally {
       setWeekBusy(false);
+    }
+  };
+
+  const HAZARD_AID_REJECTED = {
+    'already-aided': 'Aid already sent this week.',
+    'no-hazard': 'That hazard has already passed.',
+    'own-planet': "You can't send aid to your own planet."
+  };
+
+  const handleHazardAid = async (planetId, steward, planetName) => {
+    const sent = `Sent emergency aid to ${steward} on ${planetName}! (+10 Teamwork Cr)`;
+    if (!onSendHazardAid) {
+      // Signed out or preview: aid stays on this device.
+      const res = sendPlanetaryAid(state, planetId);
+      if (res.ok) {
+        onChange(res.state);
+        notify(sent);
+      }
+      return;
+    }
+    if (hazardAidBusyId) return;
+    setHazardAidBusyId(planetId);
+    try {
+      const res = await onSendHazardAid(planetId);
+      if (res?.status === 'ok') notify(res.creditDelta > 0 ? sent : `Sent emergency aid to ${steward} on ${planetName}.`);
+      else if (res?.status === 'rejected') notify(HAZARD_AID_REJECTED[res.reason] || "Couldn't send aid. Try again in a moment.");
+      else notify("Couldn't send aid. Try again in a moment.");
+    } finally {
+      setHazardAidBusyId(null);
     }
   };
 
@@ -1012,16 +1043,11 @@ export function PlaygroundPanel({
                           <button
                             type="button"
                             className={`upg-btn${aided ? ' upg-btn-complete' : ' upg-btn-primary'}`}
-                            disabled={aided}
-                            onClick={() => {
-                              const res = sendPlanetaryAid(state, ev.planetId);
-                              if (res.ok) {
-                                onChange(res.state);
-                                notify(`Sent emergency aid to ${steward} on ${p?.name || ev.planetId}! (+10 Teamwork Cr)`);
-                              }
-                            }}
+                            disabled={aided || hazardAidBusyId !== null}
+                            aria-busy={hazardAidBusyId === ev.planetId || undefined}
+                            onClick={() => handleHazardAid(ev.planetId, steward, p?.name || ev.planetId)}
                           >
-                            {aided ? 'Aid Sent ✓' : 'Send Aid (+10 Cr)'}
+                            {aided ? 'Aid Sent ✓' : hazardAidBusyId === ev.planetId ? 'Sending aid…' : 'Send Aid (+10 Cr)'}
                           </button>
                         )}
                       </div>
