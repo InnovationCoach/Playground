@@ -93,3 +93,27 @@ export async function sendCoopAidRemote({ auth, baseUrl = '', targetPlanetId, ta
     return null;
   }
 }
+
+/**
+ * Asks the server to run the Universe Creator's weekly event (next week, new hazards).
+ * The server owns the week, so a signed-in learner never advances it on the device.
+ * Returns { status: 'ok', state } | { status: 'too-soon' } | { status: 'unavailable' }.
+ */
+export async function runWeeklyEventRemote({ auth, baseUrl = '', planetIds } = {}) {
+  try {
+    if (!Array.isArray(planetIds) || planetIds.length === 0) return { status: 'unavailable' };
+    const headers = await authHeaders(auth);
+    if (!headers) return { status: 'unavailable' };
+    const res = await fetch(`${baseUrl}/api/universe/playground/weekly-event`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ contractVersion: API_CONTRACT_VERSION, planetIds })
+    });
+    if (res.status === 429) return { status: 'too-soon' };
+    if (!res.ok) return { status: 'unavailable' };
+    const data = await res.json();
+    return data?.ok && data.state ? { status: 'ok', state: data.state } : { status: 'unavailable' };
+  } catch {
+    return { status: 'unavailable' };
+  }
+}

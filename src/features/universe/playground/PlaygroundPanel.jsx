@@ -111,6 +111,7 @@ export function PlaygroundPanel({
   onVisitPeer = null,
   onExitVisit = null,
   onSendCoopAid = null,
+  onRunWeeklyEvent = null,
   onOpenBuildBay = null,
   onOpenCrewDeck = null,
   motion = true
@@ -126,6 +127,7 @@ export function PlaygroundPanel({
   const [advisorThread, setAdvisorThread] = useState([]);
   const [advisorBusy, setAdvisorBusy] = useState(false);
   const [aidBusyPeerId, setAidBusyPeerId] = useState(null);
+  const [weekBusy, setWeekBusy] = useState(false);
   // null = default for the tab (open on AI Crew, collapsed elsewhere); true/false = learner's choice.
   const [hazardOpen, setHazardOpen] = useState(null);
   const prevCreditsRef = useRef(state.credits);
@@ -244,12 +246,31 @@ export function PlaygroundPanel({
     notify(`Built ${feature.name} on ${activePlanet.name}! Now place it on your base in the Build Bay.`);
   };
 
-  const handleWeeklyEvent = () => {
+  const announceWeek = (next) => {
+    const bulletin = Array.isArray(next.weeklyBulletin) ? next.weeklyBulletin : [];
+    const names = bulletin.map((e) => cosmos.planetById(e.planetId)?.name || e.planetId).join(', ');
+    notify(`Week ${next.week} Universe Event: ${bulletin.length} planets affected (${names}).`);
+  };
+
+  const handleWeeklyEvent = async () => {
     const allIds = cosmos.planets.map((p) => p.id);
-    const next = runWeeklyUniverseEvent(state, allIds);
-    onChange(next);
-    const names = next.weeklyBulletin.map((e) => cosmos.planetById(e.planetId)?.name || e.planetId).join(', ');
-    notify(`Week ${next.week} Universe Event: 3 planets affected (${names}).`);
+    if (!onRunWeeklyEvent) {
+      // Signed out or preview: the week stays on this device.
+      const next = runWeeklyUniverseEvent(state, allIds);
+      onChange(next);
+      announceWeek(next);
+      return;
+    }
+    if (weekBusy) return;
+    setWeekBusy(true);
+    try {
+      const res = await onRunWeeklyEvent(allIds);
+      if (res?.status === 'ok' && res.state) announceWeek(res.state);
+      else if (res?.status === 'too-soon') notify("The next week isn't ready yet. The Universe Creator will run again later.");
+      else notify("Couldn't reach the Universe Creator. Try again in a moment.");
+    } finally {
+      setWeekBusy(false);
+    }
   };
 
   const handleResolveDilemma = () => {
@@ -962,8 +983,8 @@ export function PlaygroundPanel({
               <p className="upg-muted">
                 Every week, the Universe Creator triggers random cosmic storms, lab fires, or radiation hazards across 3 random exoplanets.
               </p>
-              <button type="button" className="upg-btn upg-btn-primary" onClick={handleWeeklyEvent}>
-                <Flame size={14} aria-hidden="true" /> Simulate Next Week (3 Random Planets)
+              <button type="button" className="upg-btn upg-btn-primary" onClick={handleWeeklyEvent} disabled={weekBusy} aria-busy={weekBusy || undefined}>
+                <Flame size={14} aria-hidden="true" /> {weekBusy ? 'Running the Universe Creator…' : 'Simulate Next Week (3 Random Planets)'}
               </button>
               <ul className="upg-list">
                 {state.weeklyBulletin.length === 0 && (
