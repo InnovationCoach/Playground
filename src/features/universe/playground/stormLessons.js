@@ -167,7 +167,7 @@ export function stormStory(result, { prediction = null, compare = null, nextWind
   if (compare) {
     panels.push({
       id: 'compare', tone: compare.delta > 0 ? 'good' : compare.delta < 0 ? 'bad' : 'think', title: 'Layout A or this one?',
-      text: `In the same storm from the ${compare.windWord}, Layout A scores ${compare.a.score ?? '–'} and this layout scores ${compare.b.score ?? '–'}. ${compare.verdict}`
+      text: `In the same storm from the ${compare.windWord}, ${compare.from ? `Layout A (${compare.from}'s layout)` : 'Layout A'} scores ${compare.a.score ?? '–'} and this layout scores ${compare.b.score ?? '–'}. ${compare.verdict}`
     });
   }
   const settled = result.scoreLabel === 'Shelter score'

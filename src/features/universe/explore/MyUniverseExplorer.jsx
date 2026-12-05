@@ -28,6 +28,7 @@ import { loadPlaygroundState, mergeRemotePlaygroundState, savePlaygroundState, s
 import { newlyUnlockedParts, getLayout } from '../playground/buildBay.js';
 import { SURFACE_BASES, stormShot, surfaceBaseFor } from '../playground/surfaceStorm.js';
 import { SurfaceStormHud, useSurfaceStormSession } from '../playground/SurfaceStormHud.jsx';
+import { createRemoteGalleryStore } from '../playground/stormGallery.js';
 import { galaxyInfo } from '../playground/crewMissions.js';
 import { markMissionBuilt } from '../playground/missionBuilds.js';
 import { createRemoteCrewTransport, crewDisplayName } from '../playground/crewLink.js';
@@ -186,7 +187,7 @@ export function MyUniverseExplorer({ catalogUrl = CATALOG_URL, loadCatalog = loa
  * complete text view.
  */
 function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = true, calm = false, active = true, onClose, showMetrics = false, forceTextView = false, failLanding = false, loadEnvironment = defaultLoader,
-  missionRegistry = [], missionClient, coopClient = null, crewTransport = undefined, viewer = null, uid = null, initialMission = null, initialArrival = null, allowInReviewMissions = false,
+  missionRegistry = [], missionClient, coopClient = null, crewTransport = undefined, galleryStore = undefined, viewer = null, uid = null, initialMission = null, initialArrival = null, allowInReviewMissions = false,
   arrivalVideos = ARRIVAL_VIDEOS, trustArrivalVideos = false, missionPlan = null, enablePlayground = false, achievedGoals = [] }) {
   // Mission service calls are bound to one learner in one verified organization. Until the host
   // supplies both, nothing is requested and no mission opens (fail closed).
@@ -206,6 +207,13 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
     return createRemoteCrewTransport({ auth: firebase.auth, baseUrl: API_BASE });
   }, [enablePlayground, crewMe, crewTransport]);
   const crewLink = useCrewLink(linkTransport, crewMe);
+  // Class storm gallery: signed-in learners use the class API; a host can pass its own store
+  // (the preview uses one on this device with sample entries), or null for off.
+  const stormGallery = useMemo(() => {
+    if (!enablePlayground) return null;
+    if (galleryStore !== undefined) return galleryStore;
+    return crewMe ? createRemoteGalleryStore({ auth: firebase.auth, baseUrl: API_BASE }) : null;
+  }, [enablePlayground, galleryStore, crewMe]);
   const [introOpen, setIntroOpen] = useState(() => enablePlayground && !directMissionArrival && !hasSeenUniverseIntro(storageUid));
   const [playgroundState, setPlaygroundState] = useState(() => loadPlaygroundState(storageUid, cosmos.planets[0]?.id || 'thalassa'));
   const [classmatePeers, setClassmatePeers] = useState([]);
@@ -821,7 +829,7 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
         notice={noticeElement} onLand={land} playgroundPlanets={activePlanetsMap}
         onShow3d={(level, id) => { const path = pathTo(level, id, cosmos); if (path) { go({ type: 'jump', path }); setView('3d'); } }} />}
       {in3d && !stormActive && arrivalCard(false)}
-      {stormActive && <SurfaceStormHud planetName={cosmos.planetById(environment.planetId)?.name || 'your planet'} base={stormBase} run={stormRun}
+      {stormActive && <SurfaceStormHud planetName={cosmos.planetById(environment.planetId)?.name || 'your planet'} base={stormBase} run={stormRun} gallery={stormGallery} meId={crewMe?.id || (galleryStore ? 'preview-me' : null)}
         onOpenPlotMap={() => openBuildBay()} onClose={() => setStormNavKey(`closed:${shotKey}`)} />}
       {enablePlayground && introOpen && (
         <UniverseOnboardingModal

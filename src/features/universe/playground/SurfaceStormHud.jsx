@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, CloudLightning, Hammer, Map as MapIcon, RotateCw, Timer, Trash2, Undo2, X, Zap } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CloudLightning, Hammer, Map as MapIcon, RotateCw, Timer, Trash2, Undo2, Users, X, Zap } from 'lucide-react';
 import { BUILD_PARTS, getLayout, partAllowance } from './buildBay.js';
 import { STORM_SITES, WIND_DIRS, damageBand } from './stormModel.js';
 import { StormResults } from './StormResults.jsx';
+import { ShareToGallery, StormGallery } from './StormGallery.jsx';
 import { PREDICT_BANDS, compareLayouts, predictChoices, predictionReady, stormStory } from './stormLessons.js';
 import {
   WARNING_SECONDS, countdownLabel, forecastWind, saveSurfaceLayout, secondsLeft, surfacePick, surfaceStorm
@@ -51,7 +52,7 @@ export function useSurfaceStormSession({ active = true, state, planetId, base, o
       return {
         ...s, phase: 'storm', endsAt: null, runId: s.runId + 1, story: 0, stormItems: now,
         result: surfaceStorm(now, base, windFrom, heights),
-        compare: s.layoutA ? compareLayouts(s.layoutA.items, now, { site: base.site, windFrom, heights }) : null,
+        compare: s.layoutA ? { ...compareLayouts(s.layoutA.items, now, { site: base.site, windFrom, heights }), from: s.layoutA.from || null } : null,
         message: `The storm is here, from the ${WIND_DIRS[windFrom].word}!`
       };
     });
@@ -81,6 +82,7 @@ export function useSurfaceStormSession({ active = true, state, planetId, base, o
     predict: (patch) => set((s) => ({ prediction: { ...(s.prediction || {}), ...patch } })),
     story: (i) => set({ story: i }),
     keepA: () => set((s) => (s.stormItems ? { layoutA: { items: s.stormItems, score: s.result?.score ?? null, windWord: s.result?.windWord }, message: 'Saved as Layout A. Change the layout and the next storm compares the two.' } : {})),
+    useAsA: (entry) => set({ layoutA: { items: entry.items, score: null, windWord: null, from: entry.authorName }, message: `${entry.authorName}'s layout is now Layout A. Your next storm compares it with yours.` }),
     clearA: () => set({ layoutA: null, compare: null, message: 'Layout A cleared.' }),
     restoreA: () => {
       const a = sessionRef.current.layoutA;
@@ -101,12 +103,13 @@ export function useSurfaceStormSession({ active = true, state, planetId, base, o
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [active, building, session.result, session.runId]);
 
-  return { session, items, allowance, forecast, secondsLeft: secondsLeft(session.endsAt, now), heights, setHeights, sceneBuild, sceneStorm, actions };
+  return { session, planetId, items, allowance, forecast, secondsLeft: secondsLeft(session.endsAt, now), heights, setHeights, sceneBuild, sceneStorm, actions };
 }
 
 /** Panel over the planet view for building and storm testing on the surface. */
-export function SurfaceStormHud({ planetName, base, run, onOpenPlotMap, onClose }) {
-  const { session, items, allowance, forecast, secondsLeft: left, actions } = run;
+export function SurfaceStormHud({ planetName, base, run, gallery = null, meId = null, onOpenPlotMap, onClose }) {
+  const { session, planetId, items, allowance, forecast, heights, secondsLeft: left, actions } = run;
+  const [galleryOpen, setGalleryOpen] = useState(false);
   const site = STORM_SITES[base.site];
   const wind = WIND_DIRS[forecast];
   const parts = BUILD_PARTS.filter((p) => allowance[p.id] > 0).sort((a, b) => KIT_FIRST(a) - KIT_FIRST(b));
@@ -145,7 +148,10 @@ export function SurfaceStormHud({ planetName, base, run, onOpenPlotMap, onClose 
         <button type="button" className="su-btn" onClick={actions.turn}><RotateCw size={14} aria-hidden="true" /> Turn ({session.rot * 90}°)</button>
         <button type="button" className={`su-btn${session.remove ? ' is-on' : ''}`} aria-pressed={session.remove} onClick={actions.toggleRemove}><Trash2 size={14} aria-hidden="true" /> Remove</button>
         {onOpenPlotMap && <button type="button" className="su-btn" onClick={onOpenPlotMap}><MapIcon size={14} aria-hidden="true" /> Plot map</button>}
+        {gallery && <button type="button" className={`su-btn${galleryOpen ? ' is-open' : ''}`} aria-expanded={galleryOpen} onClick={() => setGalleryOpen((o) => !o)}><Users size={14} aria-hidden="true" /> Class gallery</button>}
       </div>
+      {gallery && galleryOpen && <StormGallery store={gallery} site={base.site} windFrom={forecast} heights={heights} meId={meId}
+        onUseAsA={(entry) => { actions.useAsA(entry); setGalleryOpen(false); }} />}
       {session.layoutA && <LayoutANote layoutA={session.layoutA} actions={actions} />}
       {session.phase === 'build' && <PredictStep prediction={session.prediction} choices={choices} onPredict={actions.predict} />}
       {session.phase === 'build' && <button type="button" className="su-btn su-primary" onClick={actions.startWarning} aria-disabled={!ready}><CloudLightning size={15} aria-hidden="true" /> {ready ? `Start the storm warning (${WARNING_SECONDS} s)` : 'Predict first, then start the storm'}</button>}
@@ -162,6 +168,7 @@ export function SurfaceStormHud({ planetName, base, run, onOpenPlotMap, onClose 
         <button type="button" className="su-btn su-primary" onClick={actions.rebuild}><Hammer size={15} aria-hidden="true" /> Build again</button>
         <button type="button" className="su-btn" onClick={actions.keepA}>{session.layoutA ? 'Make this Layout A' : 'Keep as Layout A'}</button>
       </div>
+      {gallery && <ShareToGallery key={session.runId} store={gallery} planetId={planetId} site={base.site} items={session.stormItems} storm={result} />}
       <details className="su-every">
         <summary>Every part, with reasons</summary>
         <StormResults storm={result} note="Build again to face the next forecast." />
@@ -191,9 +198,11 @@ function PredictStep({ prediction, choices, onPredict }) {
 
 function LayoutANote({ layoutA, actions }) {
   return <div className="su-layout-a">
-    <p><strong>Layout A saved</strong> (score {layoutA.score ?? '–'} in the storm from the {layoutA.windWord}). The next storm tests it again next to your new layout, in the same wind.</p>
+    {layoutA.from
+      ? <p><strong>Layout A: {layoutA.from}'s layout</strong> from the class gallery. The next storm tests it next to yours, in the same wind.</p>
+      : <p><strong>Layout A saved</strong> (score {layoutA.score ?? '–'} in the storm from the {layoutA.windWord}). The next storm tests it again next to your new layout, in the same wind.</p>}
     <div className="su-tools">
-      <button type="button" className="su-btn" onClick={actions.restoreA}><Undo2 size={14} aria-hidden="true" /> Put Layout A back</button>
+      {!layoutA.from && <button type="button" className="su-btn" onClick={actions.restoreA}><Undo2 size={14} aria-hidden="true" /> Put Layout A back</button>}
       <button type="button" className="su-btn" onClick={actions.clearA}><X size={14} aria-hidden="true" /> Forget Layout A</button>
     </div>
   </div>;
@@ -222,7 +231,7 @@ function CompareTable({ compare }) {
     <h4>Fair test: same storm from the {compare.windWord}</h4>
     <table>
       <thead><tr><th scope="col">Layout</th><th scope="col">Score</th><th scope="col">Hardest hit</th><th scope="col">Parts</th></tr></thead>
-      <tbody>{rowFor('A', a)}{rowFor('This one', b)}</tbody>
+      <tbody>{rowFor(compare.from ? `A (${compare.from})` : 'A', a)}{rowFor('This one', b)}</tbody>
     </table>
     <p className={compare.delta > 0 ? 'is-low' : compare.delta < 0 ? 'is-high' : ''}>{compare.verdict}</p>
     {!changes.same && <ul className="su-changes">{changes.lines.map((l) => <li key={l}>{l}</li>)}</ul>}
