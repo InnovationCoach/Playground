@@ -712,6 +712,8 @@ export function mergeRemotePlaygroundState(local, remote) {
     buildLayouts: layouts,
     buildSeenParts: union(remote.buildSeenParts, local?.buildSeenParts),
     mathsSolved: union(remote.mathsSolved, local?.mathsSolved),
+    // Mission journey progress (character, crews, lab, storm scores) is kept on the device for now.
+    ...(remote.journey || local?.journey ? { journey: remote.journey || local.journey } : {}),
     crewMissions: mergeCrewMissions(remote.crewMissions, local?.crewMissions),
     ...(remote.crewRole || local?.crewRole ? { crewRole: remote.crewRole || local.crewRole } : {}),
     ...(remote.mathsBand || local?.mathsBand ? { mathsBand: remote.mathsBand || local.mathsBand } : {})

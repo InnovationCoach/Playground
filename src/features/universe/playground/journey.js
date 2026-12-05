@@ -1,0 +1,213 @@
+/**
+ * Mission journey: the path a learner follows through My Universe.
+ *
+ * Everyone starts in the first galaxy. Each galaxy has a planet and, in order:
+ *   1. lab   – set up a field lab with wind sensors and a rain gauge (Build Bay checklist)
+ *   2. storm – face a storm on the planet surface and score at least STORM_PASS_SCORE
+ *              (only on planets that have a storm site)
+ *   3. crew  – win the galaxy's crew mission with a crew of live classmates or AI crewmates
+ * Each step also has a mission maths checkpoint (journeyMaths.js, Grade 6+). A step is done only
+ * when its activity and its maths are both done.
+ * Finishing every step opens the next galaxy. Locked galaxies can be viewed, not played.
+ * Before landing the learner picks a character, a role and a crew, then reads the opening of the
+ * comic story (where the galaxy has one) up to the point where the roles start work.
+ *
+ * Pure model, no React. Journey progress lives in state.journey on the device (the server does
+ * not store it yet; see docs) and never pays credits on its own.
+ */
+
+import { CREW_GALAXIES, galaxyInfo, missionById } from './crewMissions.js';
+import { getLayout } from './buildBay.js';
+import { LAB_BUILD_ID, checkMissionBuild } from './missionBuilds.js';
+import { missionMaths, missionMathsById } from './journeyMaths.js';
+
+export const STORM_PASS_SCORE = 60;
+
+/** The planet each galaxy's journey lands on (the planet of its crew mission). */
+export const JOURNEY_PLANETS = {
+  'lyra-spiral': 'thalassa',
+  'aurora-elliptical': 'aurelia',
+  'cygnus-nebula': 'nyxara',
+  'helix-rift': 'tempestra'
+};
+
+/** Planets whose surface has a storm site (see surfaceStorm.js SURFACE_BASES). */
+export const STORM_PLANETS = new Set(['thalassa', 'ignis']);
+
+export const STEP_INFO = {
+  lab: { title: 'Set up the field lab', short: 'Field lab', hint: 'Place a lab, two wind sensors and a rain gauge, joined to your pad.' },
+  storm: { title: 'Survive the storm', short: 'Storm test', hint: `Build on the ground, predict, then face the storm. Score ${STORM_PASS_SCORE} or more to pass.` },
+  crew: { title: 'Win the crew mission', short: 'Crew mission', hint: 'Solve your role’s tasks with your crew. Every role must be right.' }
+};
+
+/** Original characters (no existing anime look-alikes). Each fits one crew role, but anyone can pick any. */
+export const CHARACTERS = [
+  { id: 'nova', name: 'Nova', hair: 'bob', hairColor: '#5b3df5', skin: '#f6d2b8', suit: '#22d3ee', role: 'scientist' },
+  { id: 'kiro', name: 'Kiro', hair: 'spiky', hairColor: '#1f2937', skin: '#e9b48f', suit: '#f97316', role: 'engineer' },
+  { id: 'amaya', name: 'Amaya', hair: 'twin', hairColor: '#ec4899', skin: '#c98d6b', suit: '#a3e635', role: 'designer' },
+  { id: 'tavi', name: 'Tavi', hair: 'curly', hairColor: '#7c2d12', skin: '#8d5a3b', suit: '#facc15', role: 'navigator' },
+  { id: 'rin', name: 'Rin', hair: 'pony', hairColor: '#0ea5e9', skin: '#f3c9a6', suit: '#8b5cf6', role: 'technologist' },
+  { id: 'sol', name: 'Sol', hair: 'swept', hairColor: '#f59e0b', skin: '#a86b4c', suit: '#14b8a6', role: 'envoy' }
+];
+export const SUIT_COLORS = ['#22d3ee', '#f97316', '#a3e635', '#facc15', '#8b5cf6', '#14b8a6', '#f43f5e', '#e2e8f0'];
+export const characterById = (id) => CHARACTERS.find((c) => c.id === id) || null;
+
+const journeyOf = (state) => (state?.journey && typeof state.journey === 'object' ? state.journey : {});
+
+export function getCharacter(state) {
+  const pick = journeyOf(state).character;
+  const base = characterById(pick?.id);
+  return base ? { ...base, suit: SUIT_COLORS.includes(pick.suit) ? pick.suit : base.suit } : null;
+}
+
+export function setCharacter(state, id, suit = null) {
+  const base = characterById(id);
+  if (!base) return state;
+  const j = journeyOf(state);
+  return { ...state, journey: { ...j, character: { id, suit: SUIT_COLORS.includes(suit) ? suit : base.suit } } };
+}
+
+export const journeyPlanet = (galaxyId) => JOURNEY_PLANETS[galaxyId] || null;
+
+/** The steps for a galaxy, in order. The storm step only where the planet has a storm site. */
+export function journeySteps(galaxyId) {
+  const planetId = journeyPlanet(galaxyId);
+  return STORM_PLANETS.has(planetId) ? ['lab', 'storm', 'crew'] : ['lab', 'crew'];
+}
+
+export function labStatus(state, planetId) {
+  return checkMissionBuild(LAB_BUILD_ID, getLayout(state, planetId));
+}
+
+export function bestStorm(state, planetId) {
+  const s = journeyOf(state).storms?.[planetId];
+  return Number.isFinite(s?.best) ? s.best : null;
+}
+
+/** The activity part of a step: the lab built, the storm passed or the crew mission won. */
+export function activityDone(state, galaxyId, step) {
+  const planetId = journeyPlanet(galaxyId);
+  const info = galaxyInfo(galaxyId);
+  if (step === 'lab') return Boolean(journeyOf(state).labs?.[planetId]) || labStatus(state, planetId).done;
+  if (step === 'storm') return (bestStorm(state, planetId) ?? -1) >= STORM_PASS_SCORE;
+  if (step === 'crew') return state?.crewMissions?.[info?.missionId]?.status === 'success';
+  return false;
+}
+
+/** The maths checkpoint of a step (true when the step has none). */
+export function mathsDone(state, galaxyId, step) {
+  const m = missionMaths(galaxyId, step);
+  return !m || Boolean(journeyOf(state).maths?.[m.id]);
+}
+
+export const stepDone = (state, galaxyId, step) => activityDone(state, galaxyId, step) && mathsDone(state, galaxyId, step);
+
+/** Records a solved mission maths checkpoint. Gives no credits. */
+export function solveMissionMaths(state, mathsId, now = Date.now()) {
+  if (!missionMathsById(mathsId)) return state;
+  const j = journeyOf(state);
+  if (j.maths?.[mathsId]) return state;
+  return { ...state, journey: { ...j, maths: { ...(j.maths || {}), [mathsId]: now } } };
+}
+
+/** Where the comic story stopped before landing (resumes after the crew tasks). */
+export const storyPrelude = (state, galaxyId) => journeyOf(state).stories?.[galaxyId] || null;
+
+export function saveStoryPrelude(state, galaxyId, at, skipped = false) {
+  if (!galaxyInfo(galaxyId)) return state;
+  const j = journeyOf(state);
+  const entry = at ? { sceneId: at.sceneId, segment: at.segment, decisions: at.decisions || {} } : { skipped: true };
+  return { ...state, journey: { ...j, stories: { ...(j.stories || {}), [galaxyId]: skipped ? { ...entry, skipped: true } : entry } } };
+}
+
+/** Steps with done/open flags. A step opens when every step before it is done. */
+export function galaxyProgress(state, galaxyId) {
+  const ids = journeySteps(galaxyId);
+  let open = true;
+  const steps = ids.map((id) => {
+    const activity = activityDone(state, galaxyId, id);
+    const maths = mathsDone(state, galaxyId, id);
+    const done = activity && maths;
+    const out = { id, done, activity, maths, mathsId: missionMaths(galaxyId, id)?.id || null, open: open || done, ...STEP_INFO[id] };
+    if (!done) open = false;
+    return out;
+  });
+  const doneCount = steps.filter((s) => s.done).length;
+  return { steps, doneCount, total: steps.length, complete: doneCount === steps.length, next: steps.find((s) => !s.done) || null };
+}
+
+/**
+ * The first galaxy is always open. A later galaxy opens when every step of the one before is done.
+ * A galaxy whose crew mission the learner already won stays open, so no one loses access they had.
+ */
+export function isGalaxyUnlocked(state, galaxyId) {
+  const info = galaxyInfo(galaxyId);
+  if (!info) return false;
+  if (info.tier === 1) return true;
+  if (state?.crewMissions?.[info.missionId]?.status === 'success') return true;
+  const below = CREW_GALAXIES.find((g) => g.tier === info.tier - 1);
+  return below ? galaxyProgress(state, below.galaxyId).complete : false;
+}
+
+/** The galaxy to suggest: the highest open galaxy that is not finished yet, else the last open one. */
+export function currentGalaxy(state) {
+  const open = CREW_GALAXIES.filter((g) => isGalaxyUnlocked(state, g.galaxyId));
+  return (open.find((g) => !galaxyProgress(state, g.galaxyId).complete) || open[open.length - 1] || CREW_GALAXIES[0]).galaxyId;
+}
+
+export function galaxiesWon(state) {
+  return CREW_GALAXIES.filter((g) => galaxyProgress(state, g.galaxyId).complete).length;
+}
+
+/** Crew picked before landing: the learner's role and classmates on this device. */
+export function journeyCrew(state, galaxyId) {
+  const c = journeyOf(state).crews?.[galaxyId];
+  return c && typeof c === 'object' ? { roleId: c.roleId || null, classmates: Array.isArray(c.classmates) ? c.classmates : [] } : null;
+}
+
+export function setJourneyCrew(state, galaxyId, roleId, classmates = []) {
+  const j = journeyOf(state);
+  const clean = classmates.filter((m) => m && m.name && m.roleId).map((m) => ({ name: String(m.name).slice(0, 20), roleId: m.roleId })).slice(0, 5);
+  return { ...state, crewRole: roleId || state.crewRole, journey: { ...j, crews: { ...(j.crews || {}), [galaxyId]: { roleId, classmates: clean } } } };
+}
+
+/** Marks the galaxy the learner is now playing (the one the on-planet task card follows). */
+export function setActiveGalaxy(state, galaxyId) {
+  if (!galaxyInfo(galaxyId)) return state;
+  const j = journeyOf(state);
+  return { ...state, journey: { ...j, active: galaxyId, landed: { ...(j.landed || {}), [galaxyId]: true } } };
+}
+
+export const activeGalaxy = (state) => (galaxyInfo(journeyOf(state).active) ? journeyOf(state).active : null);
+export const hasLanded = (state, galaxyId) => Boolean(journeyOf(state).landed?.[galaxyId]);
+
+/**
+ * Records the lab as set up once its checklist is done (so later edits to the base keep the step done),
+ * and sends the galaxy's mission kit (for Lyra Spiral: shelter pods, storm frames, alarm, rain tank)
+ * so the learner can build for the storm. The kit used to arrive only after a crew win.
+ */
+export function markLabDone(state, galaxyId, now = Date.now()) {
+  const planetId = journeyPlanet(galaxyId);
+  const missionId = galaxyInfo(galaxyId)?.missionId;
+  if (!planetId || !missionId) return state;
+  const j = journeyOf(state);
+  if (j.labs?.[planetId] && j.kits?.[missionId]) return state;
+  return { ...state, journey: { ...j, labs: { ...(j.labs || {}), [planetId]: j.labs?.[planetId] || now }, kits: { ...(j.kits || {}), [missionId]: true } } };
+}
+
+/** Keeps the best storm score per planet. Gives no credits. */
+export function recordStormResult(state, planetId, result, now = Date.now()) {
+  const score = Number(result?.score);
+  if (!planetId || !Number.isFinite(score)) return state;
+  const j = journeyOf(state);
+  const prev = j.storms?.[planetId] || {};
+  const best = Math.max(Number.isFinite(prev.best) ? prev.best : -1, score);
+  return { ...state, journey: { ...j, storms: { ...(j.storms || {}), [planetId]: { best, runs: (prev.runs || 0) + 1, lastAt: now } } } };
+}
+
+/** Text for a galaxy card. */
+export function galaxySummary(state, galaxyId) {
+  const info = galaxyInfo(galaxyId);
+  const mission = missionById(info?.missionId);
+  return { info, mission, planetId: journeyPlanet(galaxyId), unlocked: isGalaxyUnlocked(state, galaxyId), progress: galaxyProgress(state, galaxyId) };
+}

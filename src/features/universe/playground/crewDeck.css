@@ -220,3 +220,30 @@
 .tv-ruler-bar { fill: #f97316; }
 .tv-ticks { margin-top: -4px; }
 @media (prefers-reduced-motion: reduce) { .cd-build-cta, .tv-group, .cd-stage-loading { animation: none; } }
+
+/* Mission journey: step chips on galaxy cards, the explorer picker. */
+.jy-steps { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
+.jy-step { display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 999px; font-size: 0.72rem; font-weight: 600;
+  color: #94a3b8; background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(148, 163, 184, 0.2); }
+.jy-step.is-next { color: #fff; border-color: var(--g, #96d700); }
+.jy-step.is-done { color: #0f172a; background: #96d700; border-color: #96d700; }
+.jy-me { display: flex; align-items: center; gap: 10px; }
+.jy-me .jc-svg { border-radius: 999px; background: rgba(148, 163, 184, 0.15); }
+.jy-char-pick { display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: start; }
+.jy-char-big { display: grid; place-items: center; width: 200px; height: 200px; border-radius: 24px;
+  background: radial-gradient(circle at 50% 35%, rgba(150, 215, 0, 0.25), rgba(15, 23, 42, 0.8)); border: 1px solid rgba(148, 163, 184, 0.25); }
+.jy-chars { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+.jy-char { display: grid; justify-items: center; gap: 4px; width: 100%; padding: 8px 6px; border-radius: 14px; cursor: pointer; color: #e2e8f0; font-weight: 600;
+  background: rgba(15, 23, 42, 0.7); border: 2px solid rgba(148, 163, 184, 0.2); }
+.jy-char:hover { border-color: rgba(150, 215, 0, 0.5); }
+.jy-char.is-picked { border-color: #96d700; background: rgba(150, 215, 0, 0.12); }
+.jy-char:focus-visible, .jy-suit:focus-visible { outline: 3px solid #fde047; outline-offset: 2px; }
+.jy-suits { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; padding: 0; border: 0; }
+.jy-suits legend { font-size: 0.82rem; color: #cbd5e1; margin-bottom: 6px; }
+.jy-suit { width: 30px; height: 30px; border-radius: 999px; border: 2px solid rgba(15, 23, 42, 0.8); cursor: pointer; }
+.jy-suit.is-picked { box-shadow: 0 0 0 3px #fff; }
+.cd-member .jc-svg { flex: none; border-radius: 999px; background: rgba(148, 163, 184, 0.15); }
+@media (max-width: 640px) {
+  .jy-char-pick { grid-template-columns: 1fr; }
+  .jy-char-big { width: 150px; height: 150px; margin: 0 auto; }
+}

@@ -128,7 +128,7 @@ function ComicPanel({ panel, mood, crew, cast, motion, index, artSrc }) {
  * Shows one story scene as comic panels with comic-style characters and a clear Next button.
  * Scoring never happens here: `onAdvance` hands the scene's gate back to the Crew Deck.
  */
-export function StoryPlayer({ story, at, crew = [], motion = true, onAdvance, onBack, onSkip, won = false }) {
+export function StoryPlayer({ story, at, crew = [], motion = true, onAdvance, onBack, onSkip, won = false, rolesLabel = null }) {
   const scene = story.scenes[at.sceneId];
   const headRef = useRef(null);
   useEffect(() => { headRef.current?.focus(); }, [at.sceneId]);
@@ -136,7 +136,7 @@ export function StoryPlayer({ story, at, crew = [], motion = true, onAdvance, on
   const panels = visiblePanels(scene, at.decisions);
   const n = scene.next || {};
   const first = at.sceneId === story.start && at.history.length === 0;
-  const nextLabel = n.gate === 'roles' ? <>Start your tasks <ChevronRight size={14} aria-hidden="true" /></>
+  const nextLabel = n.gate === 'roles' ? <>{rolesLabel || 'Start your tasks'} <ChevronRight size={14} aria-hidden="true" /></>
     : n.gate === 'result' ? <><Rocket size={14} aria-hidden="true" /> See what happens</>
       : n.end === 'success' ? <>See your crew’s results <ChevronRight size={14} aria-hidden="true" /></>
         : n.end === 'fail' ? <>See what went wrong <ChevronRight size={14} aria-hidden="true" /></>
