@@ -56,14 +56,14 @@ Tag ids: `frames-across`, `sea-wall`, `joined-pad`, `pods-behind`, `high-ground`
 
 - Collection `universeStormGallery/{classId}_{site}_{uid}`: one doc per learner per class and site, so replace is a single write.
 - Fields: the Entry fields plus `classId`. Only the server writes. Learners never read Firestore directly.
-- Reads: only learners whose verified `classIds` include `classId` (the same check as `/classmates` and `/aid`), plus that class's teachers.
-- Optional teacher tool: `DELETE /api/universe/storm-gallery/:id` for a teacher of that class, to remove an entry.
+- Reads: only learners whose verified `classIds` include `classId` (the same check as `/classmates` and `/aid`).
+- Teacher reads and a teacher remove (`DELETE /api/universe/storm-gallery/:id`) change permissions, so they wait for Mani's written approval. See `docs/UNIVERSE-STORM-GALLERY-PROMPT-FOR-GEMINI.md` section 8.
 - Delete a learner's entries when they leave the class or their account is removed.
 
 ## Tests to add (server)
 
 - Share, list and replace for one learner and site. A second site keeps its own entry.
-- A learner in another class cannot see the entry. A teacher of the class can.
+- A learner in another class cannot see the entry.
 - Validation rejects an unknown part, the pad cell, two items on one plot, 81 items, an unknown tag, 3 tags and an unknown site.
 - The server overwrites `authorId` and `authorName` sent by the client.
 - 404 when the feature is off for the class.
