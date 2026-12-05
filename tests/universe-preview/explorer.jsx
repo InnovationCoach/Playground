@@ -13,12 +13,13 @@ const SCENARIOS = [
   ['?fail=1', 'Landing fails (retry and text-view recovery)'],
   ['?text=1', 'No WebGL 2 (text view only)'],
   ['?catalog=missing', 'Catalog cannot load (error and Retry)'],
-  ['?metrics=0', 'Metrics hidden']
+  ['?metrics=0', 'Metrics hidden'],
+  ['?playground=1', 'Learner playground on (Build, Storm test on the surface)']
 ];
 
 function Harness() {
   const [open, setOpen] = useState(true);
-  if (open) return <MyUniverseExplorer preview catalogUrl={flags.get('catalog') === 'missing' ? '/cosmos/v1/missing.json' : catalogUrl} calm={on('calm')} failLanding={on('fail')} forceTextView={on('text')}
+  if (open) return <MyUniverseExplorer preview catalogUrl={flags.get('catalog') === 'missing' ? '/cosmos/v1/missing.json' : catalogUrl} calm={on('calm')} failLanding={on('fail')} forceTextView={on('text')} enablePlayground={on('playground')}
     showMetrics={flags.get('metrics') !== '0'} onClose={() => setOpen(false)}
     onOpenActivity={(id, opts) => { if (id === 'hexgrid' && opts?.scenario === 'thalassa-station') location.href = './hexgrid-thalassa.html'; }} />;
   return <main className="spike-home">

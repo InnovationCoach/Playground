@@ -101,3 +101,5 @@
 .bb-storm-bar .is-high { background: #ef4444; }
 .bb-storm-why { margin: 0; font-size: 0.74rem; color: #cbd5e1; }
 .bb-storm-row strong { white-space: nowrap; }
+.bb-storm-play { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+.bb-storm-running { margin: 8px 0; padding: 8px 10px; border-radius: 8px; background: rgba(56, 189, 248, 0.12); color: #bae6fd; font-size: 0.82rem; }

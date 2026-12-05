@@ -1,0 +1,91 @@
+import { GRID_SIZE, cellToWorld, partAllowance, partById, placePart, removeAt, rotateAt, saveLayout } from './buildBay.js';
+import { runStorm } from './stormModel.js';
+
+/**
+ * Storm test on the planet surface: the learner builds on the real ground around
+ * their base, starts a storm warning, keeps building while it counts down, then
+ * watches the storm hit. Pure helpers only; the 3D and the panel live elsewhere.
+ * Nothing here gives credits or writes anything new to the server: placing parts
+ * saves the layout exactly as the Build Bay does.
+ */
+
+/** Where the base stands in each surface scene, and which storm site that ground is. */
+export const SURFACE_BASES = {
+  'ocean-station': { anchor: [30, 0.8, -12], scale: 0.6, site: 'sea', floor: 0.8 },
+  'basalt-fissures': { anchor: [30, 0, -30], scale: 0.6, site: 'plain', floor: null }
+};
+
+export function surfaceBaseFor(sceneKind) {
+  return SURFACE_BASES[sceneKind] || null;
+}
+
+export const WARNING_SECONDS = 60;
+const FORECASTS = ['N', 'E', 'S', 'W'];
+
+/** The forecast changes for each new storm so learners have to think about the wind again. */
+export function forecastWind(stormsRun = 0) {
+  return FORECASTS[((stormsRun % 4) + 4) % 4];
+}
+
+export function secondsLeft(endsAt, now) {
+  if (!endsAt) return WARNING_SECONDS;
+  return Math.max(0, Math.ceil((endsAt - now) / 1000));
+}
+
+export function countdownLabel(seconds) {
+  const s = Math.max(0, Math.round(seconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+/** World position of a cell's centre for a surface base. */
+export function cellWorld(base, x, z) {
+  const [dx, dz] = cellToWorld(x, z);
+  return [base.anchor[0] + dx * base.scale, base.anchor[2] + dz * base.scale];
+}
+
+/** Real ground height (metres) under every cell: heights[z][x]. */
+export function cellHeights(base, groundAt) {
+  return Array.from({ length: GRID_SIZE }, (_, z) => Array.from({ length: GRID_SIZE }, (_, x) => {
+    const [wx, wz] = cellWorld(base, x, z);
+    const h = groundAt(wx, wz);
+    return base.floor == null ? h : Math.max(h, base.floor);
+  }));
+}
+
+/** Camera framing that looks down on the base from the south-east. */
+export function stormShot(base) {
+  const [ax, ay, az] = base.anchor;
+  return { position: [ax + 16, ay + 20, az + 24], target: [ax, ay, az], min: 10, max: 70, minPolar: 0.04, maxPolar: 1.4 };
+}
+
+/** Runs the storm for the surface: the site and ground come from where the base stands. */
+export function surfaceStorm(items, base, windFrom, heights) {
+  return runStorm(items, { site: base.site, windFrom, heights });
+}
+
+/**
+ * What a click on a plot does while building on the surface:
+ * empty plot places the chosen part, a filled plot turns it (or removes it in remove mode).
+ * Returns { items, message, changed, armedLeft }.
+ */
+export function surfacePick(state, planetId, items, { armed, rot = 0, remove = false }, x, z) {
+  const existing = items.find((it) => it.x === x && it.z === z);
+  if (existing) {
+    const name = partById(existing.partId)?.name || 'Part';
+    if (remove) return { items: removeAt(items, x, z), message: `Removed the ${name}.`, changed: true };
+    return { items: rotateAt(items, x, z), message: `Turned the ${name}.`, changed: true };
+  }
+  if (x === 4 && z === 4) return { items, message: 'The landing pad stays in the middle.', changed: false };
+  if (remove) return { items, message: 'Remove mode is on. Pick a part to remove it.', changed: false };
+  if (!armed) return { items, message: 'Choose a part first.', changed: false };
+  const allowance = partAllowance(state, planetId);
+  const res = placePart(items, allowance, armed, x, z, rot);
+  if (!res.ok) return { items, message: res.reason === 'limit' ? 'You have placed all of that part.' : 'That part cannot go there.', changed: false };
+  const left = allowance[armed] - res.items.filter((it) => it.partId === armed).length;
+  return { items: res.items, message: `Placed the ${partById(armed)?.name}.${left > 0 ? ` ${left} more to place.` : ''}`, changed: true, armedLeft: left };
+}
+
+/** Saves a surface change the same way the Build Bay saves. */
+export function saveSurfaceLayout(state, planetId, items) {
+  return saveLayout(state, planetId, items);
+}

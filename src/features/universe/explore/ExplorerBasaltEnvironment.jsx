@@ -3,12 +3,14 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { fbm, glowTexture, seeded } from './proceduralTextures.js';
 import { Sky, Beacon, Equipment, PlaygroundStructures } from './environmentKit.jsx';
-import { BaseLayout3D } from '../playground/buildParts3d.jsx';
+import { SurfaceBase } from '../playground/SurfaceBase3d.jsx';
+import { SURFACE_BASES } from '../playground/surfaceStorm.js';
 import { CELL, GRID_SIZE } from '../playground/buildBay.js';
 
-/** Where the learner's Build Bay base stands in this scene, clear of the inspectable places. */
-const BASE_ANCHOR = [30, 0, -30];
-const BASE_SCALE = 0.6;
+/** Where the learner's Build Bay base stands in this scene (shared with the surface storm test). */
+const BASE = SURFACE_BASES['basalt-fissures'];
+const BASE_ANCHOR = BASE.anchor;
+const BASE_SCALE = BASE.scale;
 
 /**
  * Ignis basalt fissure field (sceneKind 'basalt-fissures'): a dark lava plain cut
@@ -173,7 +175,7 @@ function Station({ x, z }) {
   </group>;
 }
 
-export default function ExplorerBasaltEnvironment({ environment, selected, onSelect, motion, low, ultra = false, equipment = null, playgroundFeatures = [], unlockedFacilities = [], activeHazard = null, baseLayout = [] }) {
+export default function ExplorerBasaltEnvironment({ environment, selected, onSelect, motion, low, ultra = false, equipment = null, playgroundFeatures = [], unlockedFacilities = [], activeHazard = null, baseLayout = [], surfaceBuild = null, surfaceStorm = null, onBaseHeights }) {
   const byId = Object.fromEntries(environment.locations.map((l) => [l.id, l]));
   const st = byId['sensor-station'].position;
   return <group>
@@ -189,7 +191,7 @@ export default function ExplorerBasaltEnvironment({ environment, selected, onSel
     <Station x={st[0]} z={st[2]} />
     {environment.locations.map((l) => <Beacon key={l.id} location={l} selected={selected === l.id} onSelect={onSelect} groundAt={heightAt} />)}
     <Equipment equipment={equipment} standAt={heightAt} motion={motion} />
-    {baseLayout.length > 0 && <BaseLayout3D items={baseLayout} anchor={BASE_ANCHOR} groundAt={heightAt} scale={BASE_SCALE} motion={motion} />}
+    <SurfaceBase items={baseLayout} base={BASE} groundAt={heightAt} motion={motion} build={surfaceBuild} storm={surfaceStorm} onHeights={onBaseHeights} />
     <PlaygroundStructures features={baseLayout.length ? [] : playgroundFeatures} unlockedFacilities={baseLayout.length ? [] : unlockedFacilities} anchor={[st[0], heightAt(st[0], st[2]), st[2]]} activeHazard={activeHazard} />
   </group>;
 }
