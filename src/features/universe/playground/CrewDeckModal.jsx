@@ -2,9 +2,13 @@ import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { Bot, Check, ChevronRight, Compass, Cpu, FlaskConical, Hammer, Lock, Palette, Radio, RotateCcw, Rocket, Send, UserPlus, Users, Wifi, Wrench, X, XCircle } from 'lucide-react';
 import {
   AI_CREW, CREW_CREDITS, CREW_GALAXIES, CREW_ROLES, aiReports, assembleCrew, checkCrewTask, cleanCrewName,
-  evaluateCrewMission, galaxyInfo, isGalaxyOpen, missionForGalaxy, recommendedTier, recordCrewResult, roleById, taskId
+  evaluateCrewMission, galaxyInfo, missionForGalaxy, recordCrewResult, roleById, taskId
 } from './crewMissions.js';
-import { MATHS_BANDS, setMathsBand } from './mathsChallenges.js';
+import {
+  CHARACTERS, SUIT_COLORS, characterById, currentGalaxy, galaxiesWon, galaxyProgress, getCharacter, hasLanded,
+  isGalaxyUnlocked, journeyCrew, setActiveGalaxy, setCharacter, setJourneyCrew
+} from './journey.js';
+import { JourneyCharacter } from './JourneyCharacter.jsx';
 import { remoteCrewEntries, waitingOn } from './crewLink.js';
 import { CrewMemberView } from './CrewMemberView.jsx';
 import { TaskVisual } from './TaskVisual.jsx';
@@ -25,6 +29,8 @@ import './crewDeck.css';
 
 const ROLE_ICON = { engineer: Wrench, scientist: FlaskConical, technologist: Cpu, designer: Palette, navigator: Compass, envoy: Users };
 const STEPS = ['Galaxy', 'Role', 'Crew', 'Tasks', 'Crew check', 'Launch'];
+// Before landing: pick a character and a crew, then land. The crew mission itself comes after the lab and storm.
+const PREP_STEPS = ['Galaxy', 'Character', 'Role', 'Crew', 'Land'];
 
 function RoleIcon({ roleId, size = 16 }) {
   const Icon = ROLE_ICON[roleId] || Users;
@@ -75,21 +81,35 @@ function inviteLabel(inv, now) {
   return { accepted: 'Joined', declined: 'Said no', expired: 'No answer', cancelled: 'Cancelled' }[inv.status] || inv.status;
 }
 
-export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyNames = {}, onBuild = null, notify, link = null, motion: motionProp }) {
+/**
+ * Also the landing page of My Universe. journey (optional):
+ *   onLand(galaxyId)      – crew picked: close and fly to the galaxy's planet
+ *   onContinue(galaxyId)  – already landed and the next step is on the planet (lab or storm)
+ *   onView(galaxyId)      – a locked galaxy: fly there to look, nothing to play
+ *   start: { galaxyId }   – open straight at the crew mission for this galaxy (from the planet task card)
+ */
+export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyNames = {}, onBuild = null, notify, link = null, motion: motionProp, journey = null }) {
   const motion = motionProp ?? !reducedMotion();
   const dialogRef = useRef(null);
   const closeRef = useRef(null);
   // Closing as captain ends the crew for everyone, so members are told.
   const close = () => { if (link?.mode === 'captain') link.leave(); onClose(); };
   const onDialogKey = useDialogFocus(dialogRef, close, closeRef);
+  const gxName = (id) => galaxyNames[id] || String(id || '').split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
   const linkOn = link?.status === 'online';
   const captain = link?.mode === 'captain' ? link.session : null;
   const [inviteRole, setInviteRole] = useState({}); // peerId -> roleId
 
-  const [step, setStep] = useState(0);
-  const [galaxyId, setGalaxyId] = useState(null);
-  const [roleId, setRoleId] = useState(state.crewRole || null);
-  const [classmates, setClassmates] = useState([]); // [{ name, roleId }]
+  const startCrew = journey?.start?.galaxyId ? journeyCrew(state, journey.start.galaxyId) : null;
+  const [step, setStep] = useState(journey?.start?.galaxyId ? 2 : 0);
+  const [galaxyId, setGalaxyId] = useState(journey?.start?.galaxyId || null);
+  const [roleId, setRoleId] = useState(startCrew?.roleId || state.crewRole || null);
+  const [classmates, setClassmates] = useState(startCrew?.classmates || []); // [{ name, roleId }]
+  // 'prep' = character and crew before landing; 'mission' = the crew mission on the planet.
+  const [phase, setPhase] = useState(journey?.start?.galaxyId ? 'mission' : 'prep');
+  const [charOpen, setCharOpen] = useState(false);
+  const character = getCharacter(state);
+  const [charDraft, setCharDraft] = useState(() => ({ id: character?.id || CHARACTERS[0].id, suit: character?.suit || null }));
   const [draftName, setDraftName] = useState('');
   const [draftRole, setDraftRole] = useState('');
   const [turn, setTurn] = useState(0);
@@ -117,7 +137,7 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
   // The crew check covers each AI crewmate's task that has a known slip, so it stays short.
   const checkIds = mission ? crew.filter((m) => m.kind === 'ai').flatMap((m) => mission.tasks[m.roleId].map((t, i) => (t.slip ? taskId(m.roleId, i) : null)).filter(Boolean)) : [];
   const failedIds = new Set(result && !result.success ? result.roles.flatMap((r) => r.tasks.filter((t) => !t.ok).map((t) => t.id)) : []);
-  const recTier = recommendedTier(state);
+  const hereGalaxy = currentGalaxy(state);
   // On a retry only crewmates with something to fix take a turn.
   const humans = result && !result.success
     ? allHumans.filter((h) => mission.tasks[h.roleId].some((_, i) => failedIds.has(taskId(h.roleId, i))))
@@ -145,6 +165,33 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
   }, [mission, crew, step, result, reviews, checkIds, answers, captain, waiting, humans, turn]);
 
   const startMission = (gid) => { setGalaxyId(gid); setAnswers({}); setReviews({}); setResult(null); setReward(null); setAttempt(0); setStoryAt(null); setStoryResume(null); setStep(1); };
+  /** A galaxy card: locked ones are view-only; open ones go to the next step of the journey. */
+  const pickGalaxy = (gid) => {
+    if (!journey) { startMission(gid); return; }
+    if (!isGalaxyUnlocked(state, gid)) { journey.onView?.(gid); return; }
+    const progress = galaxyProgress(state, gid);
+    const saved = journeyCrew(state, gid);
+    const ready = hasLanded(state, gid) && saved?.roleId && character;
+    if (!ready) {
+      setGalaxyId(gid); setPhase('prep'); setCharOpen(true);
+      if (saved?.roleId) { setRoleId(saved.roleId); setClassmates(saved.classmates); }
+      return;
+    }
+    if (progress.next && progress.next.id !== 'crew') { onChange(setActiveGalaxy(state, gid)); journey.onContinue?.(gid); return; }
+    // Crew mission next, or everything done (play again): your saved crew, then the tasks.
+    setPhase('mission'); setRoleId(saved.roleId); setClassmates(saved.classmates);
+    startMission(gid); setStep(2);
+  };
+  // Opened at the crew mission from the planet: reconnect the live crew if it is not open yet.
+  useEffect(() => {
+    if (journey?.start?.galaxyId && linkOn && !captain && mission && roleId) link.openCrew({ missionId: mission.id, galaxyId, roleId });
+  }, [linkOn]); // eslint-disable-line react-hooks/exhaustive-deps
+  const saveCharacter = () => { onChange(setCharacter(state, charDraft.id, charDraft.suit)); setCharOpen(false); setStep(1); };
+  /** Crew picked before landing: save it, mark this galaxy as the one being played, and land. The live crew stays connected. */
+  const land = () => {
+    onChange(setActiveGalaxy(setJourneyCrew(state, galaxyId, roleId, classmates), galaxyId));
+    journey?.onLand?.(galaxyId);
+  };
   const addClassmate = (e) => {
     e?.preventDefault();
     const name = cleanCrewName(draftName);
@@ -212,7 +259,10 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
   };
 
   // Retry keeps `result` until the next launch so only failed tasks reopen; clear it on a new mission.
-  const resetToGalaxies = () => { if (captain) link.leave(); setStep(0); setGalaxyId(null); setResult(null); setReward(null); setWaiting(false); setStoryAt(null); setStoryResume(null); };
+  const resetToGalaxies = () => { if (captain) link.leave(); setStep(0); setGalaxyId(null); setResult(null); setReward(null); setWaiting(false); setStoryAt(null); setStoryResume(null); setCharOpen(false); setPhase('prep'); };
+  const prep = Boolean(journey) && phase === 'prep';
+  const stripSteps = prep ? PREP_STEPS : STEPS;
+  const stripAt = prep ? (step === 0 && !charOpen ? 0 : charOpen ? 1 : step === 1 ? 2 : 3) : step;
 
   if (link?.mode === 'member') {
     return (
@@ -227,8 +277,8 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
     <div className="bb-overlay cd-overlay" role="dialog" aria-modal="true" aria-labelledby="cd-title" ref={dialogRef} onKeyDown={onDialogKey}>
       <header className="bb-head">
         <div>
-          <span className="bb-eyebrow"><Rocket size={14} aria-hidden="true" /> Crew Deck{mission ? ` · ${galaxyNames[galaxyId] || galaxyId} · ${info.rank}` : ''}</span>
-          <h2 id="cd-title">{mission ? `${mission.title} on ${mission.planet}` : 'Choose your galaxy'}</h2>
+          <span className="bb-eyebrow"><Rocket size={14} aria-hidden="true" /> Crew Deck{mission ? ` · ${gxName(galaxyId)} · ${info.rank}` : ''}</span>
+          <h2 id="cd-title">{charOpen ? 'Choose your explorer' : mission ? `${mission.title} on ${mission.planet}` : journey ? 'My Universe' : 'Choose your galaxy'}</h2>
         </div>
         <div className="bb-head-actions">
           <button type="button" className="bb-btn bb-icon" ref={closeRef} onClick={close} aria-label="Close Crew Deck"><X size={16} aria-hidden="true" /></button>
@@ -236,10 +286,10 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
       </header>
 
       <ol className="cd-steps" aria-label="Mission steps">
-        {STEPS.map((label, i) => <li key={label} className={i === step ? 'is-current' : i < step ? 'is-done' : ''} aria-current={i === step ? 'step' : undefined}>{i < step ? <Check size={12} aria-hidden="true" /> : <span>{i + 1}</span>} {label}</li>)}
+        {stripSteps.map((label, i) => <li key={label} className={i === stripAt ? 'is-current' : i < stripAt ? 'is-done' : ''} aria-current={i === stripAt ? 'step' : undefined}>{i < stripAt ? <Check size={12} aria-hidden="true" /> : <span>{i + 1}</span>} {label}</li>)}
       </ol>
 
-      {mission && !storyAt && (
+      {mission && !storyAt && !charOpen && (
         <Suspense fallback={<div className="cd-stage cd-stage-loading" aria-hidden="true" />}>
           <MissionStage missionId={mission.id} kind={PLANET_KIND[mission.id]} roleStatus={roleStatus} outcome={result ? (result.success ? 'success' : 'fail') : null} motion={motion}
             label={`${mission.title}: ${Object.values(roleStatus).filter((x) => x === 'done').length} of 6 roles finished`} />
@@ -252,44 +302,51 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
             onSkip={skipStory} won={state.crewMissions?.[mission.id]?.status === 'success'} />
         )}
         {!storyAt && <>
-        {step === 0 && (
+        {step === 0 && !charOpen && (
           <section aria-labelledby="cd-g">
             <div className="cd-gx-intro">
-              <h3 id="cd-g" className="cd-h">Four galaxies, four ranks. Start with your grade.</h3>
-              <p className="cd-gx-progress">{CREW_GALAXIES.filter((g) => state.crewMissions?.[g.missionId]?.status === 'success').length} of {CREW_GALAXIES.length} galaxies won</p>
+              <h3 id="cd-g" className="cd-h">{journey ? 'Start in Lyra Spiral. Finish every step to open the next galaxy.' : 'Four galaxies, four ranks.'}</h3>
+              <p className="cd-gx-progress">{galaxiesWon(state)} of {CREW_GALAXIES.length} galaxies done</p>
             </div>
-            {!state.mathsBand && (
-              <p className="cd-note">
-                <label>Your grade: <select className="cd-input cd-select" value="" onChange={(e) => onChange(setMathsBand(state, e.target.value))}>
-                  <option value="" disabled>Choose…</option>
-                  {MATHS_BANDS.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}
-                </select></label>
-              </p>
+            {journey && character && (
+              <p className="cd-note jy-me"><JourneyCharacter character={character} size={40} /> <span>Exploring as <strong>{character.name}</strong></span>
+                <button type="button" className="bb-btn cd-small" onClick={() => { setGalaxyId(null); setCharOpen(true); }}>Change</button></p>
             )}
             <ul className="cd-galaxies">
               {CREW_GALAXIES.map((g) => {
                 const m = missionForGalaxy(g.galaxyId);
-                const open = isGalaxyOpen(state, g.galaxyId);
-                const rec = state.crewMissions?.[g.missionId];
+                const open = isGalaxyUnlocked(state, g.galaxyId);
+                const progress = galaxyProgress(state, g.galaxyId);
                 const col = GALAXY_COLORS[g.galaxyId];
+                const below = CREW_GALAXIES.find((x) => x.tier === g.tier - 1);
+                const cta = !open
+                  ? <><Lock size={13} aria-hidden="true" /> View only · finish {(below ? gxName(below.galaxyId) : 'the galaxy before')} to open</>
+                  : progress.complete ? <>Play again <ChevronRight size={16} aria-hidden="true" /></>
+                    : progress.doneCount === 0 && !hasLanded(state, g.galaxyId) ? <>Start mission <ChevronRight size={16} aria-hidden="true" /></>
+                      : <>Next: {progress.next.short} <ChevronRight size={16} aria-hidden="true" /></>;
                 return (
                   <li key={g.galaxyId}>
-                    <button type="button" className={`cd-galaxy tier-${g.tier}${open ? '' : ' is-locked'}${g.tier === recTier ? ' is-yours' : ''}`} disabled={!open} onClick={() => startMission(g.galaxyId)}
+                    <button type="button" className={`cd-galaxy tier-${g.tier}${open ? '' : ' is-locked'}${g.galaxyId === hereGalaxy ? ' is-yours' : ''}`}
+                      disabled={!open && !journey?.onView} onClick={() => pickGalaxy(g.galaxyId)}
+                      aria-label={`${gxName(g.galaxyId)}, rank ${g.tier}. ${open ? `${progress.doneCount} of ${progress.total} steps done` : 'Locked, view only'}`}
                       style={col ? { '--g': col.main, '--g-light': col.light, '--g-deep': col.deep } : undefined}>
                       <span className="cd-gx-art">
                         <GalaxyIcon galaxyId={g.galaxyId} size={88} spin={motion && open} />
                         {!open && <span className="cd-gx-lock"><Lock size={16} aria-hidden="true" /></span>}
                       </span>
-                      <span className="cd-rank">Rank {g.tier} · {g.rank}{g.tier === recTier && <span className="cd-badge">Your level</span>}{rec?.status === 'success' && <span className="cd-badge is-won">{rec.built ? 'Won · Built' : 'Won'}</span>}</span>
-                      <strong className="cd-gx-name">{galaxyNames[g.galaxyId] || g.galaxyId}</strong>
+                      <span className="cd-rank">Rank {g.tier} · {g.rank}{g.galaxyId === hereGalaxy && open && !progress.complete && <span className="cd-badge">You are here</span>}{progress.complete && <span className="cd-badge is-won">Done</span>}</span>
+                      <strong className="cd-gx-name">{gxName(g.galaxyId)}</strong>
                       <span className="cd-gx-mission">{m.title} <span className="cd-gx-planet">on {m.planet}</span></span>
+                      {journey && (
+                        <span className="jy-steps" aria-hidden="true">
+                          {progress.steps.map((st, i) => <span key={st.id} className={`jy-step${st.done ? ' is-done' : st.open && open ? ' is-next' : ''}`}>{st.done ? <Check size={11} /> : i + 1} {st.short}</span>)}
+                        </span>
+                      )}
                       <span className="cd-gx-meta">
                         <span className="cd-pill">{g.grades}</span>
                         <span className="cd-pill is-credit">{CREW_CREDITS[g.tier]} Cr first win</span>
                       </span>
-                      <span className="cd-gx-cta">{open
-                        ? <>{rec?.status === 'success' ? 'Play again' : 'Start mission'} <ChevronRight size={16} aria-hidden="true" /></>
-                        : <><Lock size={13} aria-hidden="true" /> Win the rank {g.tier - 1} mission to open</>}</span>
+                      <span className="cd-gx-cta">{cta}</span>
                     </button>
                   </li>
                 );
@@ -298,7 +355,41 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
           </section>
         )}
 
-        {step === 1 && mission && (
+        {charOpen && (
+          <section aria-labelledby="cd-char">
+            <h3 id="cd-char" className="cd-h">Pick the explorer you play as. Your crew sees them on the mission.</h3>
+            <div className="jy-char-pick">
+              <div className="jy-char-big"><JourneyCharacter character={{ ...characterById(charDraft.id), suit: charDraft.suit || characterById(charDraft.id).suit }} size={168} /></div>
+              <div>
+                <ul className="jy-chars" aria-label="Explorers">
+                  {CHARACTERS.map((c) => (
+                    <li key={c.id}>
+                      <button type="button" className={`jy-char${charDraft.id === c.id ? ' is-picked' : ''}`} aria-pressed={charDraft.id === c.id} onClick={() => setCharDraft({ id: c.id, suit: null })}>
+                        <JourneyCharacter character={{ ...c, suit: charDraft.id === c.id && charDraft.suit ? charDraft.suit : c.suit }} size={72} title={c.name} />
+                        <span>{c.name}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <fieldset className="jy-suits">
+                  <legend>Suit colour</legend>
+                  {SUIT_COLORS.map((col) => (
+                    <button key={col} type="button" className={`jy-suit${(charDraft.suit || characterById(charDraft.id).suit) === col ? ' is-picked' : ''}`} style={{ background: col }}
+                      aria-label={`Suit colour ${col}`} aria-pressed={(charDraft.suit || characterById(charDraft.id).suit) === col} onClick={() => setCharDraft((d) => ({ ...d, suit: col }))} />
+                  ))}
+                </fieldset>
+              </div>
+            </div>
+            <div className="cd-actions">
+              <button type="button" className="bb-btn" onClick={() => { setCharOpen(false); if (!galaxyId) return; resetToGalaxies(); }}>Back</button>
+              <button type="button" className="bb-btn bb-btn-primary" onClick={() => { if (galaxyId) saveCharacter(); else { onChange(setCharacter(state, charDraft.id, charDraft.suit)); setCharOpen(false); } }}>
+                {galaxyId ? <>Next: your role <ChevronRight size={14} aria-hidden="true" /></> : 'Save'}
+              </button>
+            </div>
+          </section>
+        )}
+
+        {step === 1 && mission && !charOpen && (
           <section aria-labelledby="cd-r">
             <p className="cd-brief">{mission.brief}</p>
             <h3 id="cd-r" className="cd-h">Choose your role. You get that role’s tasks.</h3>
@@ -314,7 +405,7 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
               ))}
             </ul>
             <div className="cd-actions">
-              <button type="button" className="bb-btn" onClick={resetToGalaxies}>Back</button>
+              <button type="button" className="bb-btn" onClick={() => (prep ? setCharOpen(true) : resetToGalaxies())}>Back</button>
               <button type="button" className="bb-btn bb-btn-primary" disabled={!roleId} onClick={enterCrewStep}>Next: your crew <ChevronRight size={14} aria-hidden="true" /></button>
             </div>
           </section>
@@ -326,8 +417,8 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
             <ul className="cd-crew">
               {crew.map((m) => (
                 <li key={m.roleId} className={`cd-member is-${m.kind}`}>
-                  <RoleIcon roleId={m.roleId} size={18} />
-                  <span><strong>{m.kind === 'learner' ? 'You' : m.name}</strong> · {roleById(m.roleId).name}</span>
+                  {m.kind === 'learner' && character ? <JourneyCharacter character={character} size={30} /> : <RoleIcon roleId={m.roleId} size={18} />}
+                  <span><strong>{m.kind === 'learner' ? (character ? `You (${character.name})` : 'You') : m.name}</strong> · {roleById(m.roleId).name}</span>
                   <span className="cd-kind">{m.kind === 'ai' ? <><Bot size={13} aria-hidden="true" /> {AI_CREW[m.roleId].title}</> : m.kind === 'remote' ? <><Wifi size={13} aria-hidden="true" /> On their device</> : m.kind === 'classmate' ? 'Classmate here' : 'You'}</span>
                   {m.kind === 'classmate' && <button type="button" className="bb-btn cd-small" onClick={() => setClassmates((l) => l.filter((c) => c.roleId !== m.roleId))} aria-label={`Remove ${m.name}`}>Remove</button>}
                 </li>
@@ -395,7 +486,9 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
             </form>
             <div className="cd-actions">
               <button type="button" className="bb-btn" onClick={() => setStep(1)}>Back</button>
-              <button type="button" className="bb-btn bb-btn-primary" disabled={pendingRoles.size > 0} title={pendingRoles.size ? 'Wait for answers to your invites, or cancel them' : undefined} onClick={beginMission}>Start the mission <ChevronRight size={14} aria-hidden="true" /></button>
+              {prep
+                ? <button type="button" className="bb-btn bb-btn-primary" disabled={pendingRoles.size > 0} title={pendingRoles.size ? 'Wait for answers to your invites, or cancel them' : undefined} onClick={land}><Rocket size={14} aria-hidden="true" /> Land on {mission.planet}</button>
+                : <button type="button" className="bb-btn bb-btn-primary" disabled={pendingRoles.size > 0} title={pendingRoles.size ? 'Wait for answers to your invites, or cancel them' : undefined} onClick={beginMission}>Start the mission <ChevronRight size={14} aria-hidden="true" /></button>}
             </div>
           </section>
         )}

@@ -23,6 +23,11 @@ export const BUILD_PARTS = [
   { id: 'crew-pod', name: 'Crew Pod', look: 'pod', power: -2, crew: 2, max: 6, source: { type: 'starter' }, summary: 'Sleeps two crew. Uses 2 kW.' },
   { id: 'battery-bank', name: 'Battery Bank', look: 'battery', power: 0, crew: 0, max: 4, storage: 20, source: { type: 'starter' }, summary: 'Stores 20 kWh for the night.' },
 
+  // Field lab kit: every learner sets up a small weather lab first when they land (mission journey, task 1).
+  { id: 'field-lab', name: 'Field Lab', look: 'lab', power: -2, crew: 1, max: 1, source: { type: 'journey' }, summary: 'Small lab for your first readings. Uses 2 kW.' },
+  { id: 'wind-sensor', name: 'Wind Sensor', look: 'anemometer', power: 0, crew: 0, max: 2, source: { type: 'journey' }, summary: 'Spinning cups measure the wind speed.' },
+  { id: 'rain-gauge', name: 'Rain Gauge', look: 'gauge', power: 0, crew: 0, max: 1, source: { type: 'journey' }, summary: 'Measures how much rain falls.' },
+
   // Feature Forge builds (credits): one part each.
   { id: 'geodesic-biodome', name: 'Geodesic Biodome', look: 'dome', power: -4, crew: 4, max: 2, source: { type: 'feature', id: 'geodesic-biodome' }, summary: 'Glass dome for four crew. Uses 4 kW.' },
   { id: 'solar-float-array', name: 'Solar Array', look: 'solar', power: 6, crew: 0, max: 6, source: { type: 'feature', id: 'solar-float-array' }, summary: 'Makes 6 kW in daylight.' },
@@ -87,12 +92,13 @@ export const partById = (id) => BUILD_PARTS.find((p) => p.id === id) || null;
 export function unlockReason(part) {
   const s = part.source;
   if (s.type === 'starter') return 'Starter part';
+  if (s.type === 'journey') return 'Field lab kit';
   if (s.type === 'feature') return 'Built in the Feature Forge';
   if (s.type === 'facility') return 'Unlocked by a completed STEM mission';
   if (s.type === 'mission') return 'Earned by completing a STEM mission';
   if (s.type === 'species') return 'You cultivated life here';
   if (s.type === 'crew') return 'Win a crew mission with your crew';
-  if (s.type === 'crewkit') return 'Mission kit from a crew mission win';
+  if (s.type === 'crewkit') return 'Mission kit: set up the field lab or win the crew mission';
   if (s.type === 'maths') {
     const ch = MATHS_CHALLENGES.find((c) => c.reward === s.id);
     return ch ? `Solved "${ch.title}" in the Maths Lab` : 'Maths Lab reward';
@@ -111,14 +117,14 @@ export function partAllowance(state, planetId) {
     const s = part.source;
     let unlocked = false;
     let cap = part.max;
-    if (s.type === 'starter') unlocked = true;
+    if (s.type === 'starter' || s.type === 'journey') unlocked = true;
     else if (s.type === 'feature') unlocked = record.features.includes(s.id);
     else if (s.type === 'facility') unlocked = (state.unlockedFacilities || []).includes(s.id);
     else if (s.type === 'mission') { unlocked = missions > 0; cap = Math.min(part.max, missions); }
     else if (s.type === 'species') { unlocked = record.cultivatedSpecies.length > 0; cap = Math.min(part.max, record.cultivatedSpecies.length); }
     else if (s.type === 'maths') unlocked = solvedRewards.has(s.id);
     else if (s.type === 'crew') { unlocked = crewWon > 0; cap = Math.min(part.max, crewWon); }
-    else if (s.type === 'crewkit') unlocked = state.crewMissions?.[s.id]?.status === 'success';
+    else if (s.type === 'crewkit') unlocked = state.crewMissions?.[s.id]?.status === 'success' || state.journey?.kits?.[s.id] === true;
     out[part.id] = unlocked ? cap : 0;
   }
   return out;
@@ -218,7 +224,8 @@ export function saveLayout(state, planetId, items) {
 export function newlyUnlockedParts(state, planetId) {
   const allowance = partAllowance(state, planetId);
   const seen = new Set(state.buildSeenParts || []);
-  return BUILD_PARTS.filter((p) => p.source.type !== 'starter' && allowance[p.id] > 0 && !seen.has(p.id));
+  // Starter parts and the field lab kit are always there, so they are never "new".
+  return BUILD_PARTS.filter((p) => p.source.type !== 'starter' && p.source.type !== 'journey' && allowance[p.id] > 0 && !seen.has(p.id));
 }
 
 /** Marks parts as acknowledged without building (the learner chose "Later"). */

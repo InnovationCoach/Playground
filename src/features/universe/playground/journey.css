@@ -1,0 +1,30 @@
+/* Mission card on the planet (JourneyTracker). */
+.jy-tracker {
+  position: absolute; left: 16px; bottom: 16px; z-index: 6; width: min(340px, calc(100vw - 32px));
+  padding: 12px 14px; border-radius: 16px; color: #e2e8f0;
+  background: rgba(8, 15, 32, 0.9); border: 1px solid rgba(150, 215, 0, 0.35);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); backdrop-filter: blur(8px);
+}
+.jy-tracker-head { display: flex; align-items: center; gap: 10px; }
+.jy-tracker-head > div { flex: 1; min-width: 0; }
+.jy-tracker-head .jc-svg { flex: none; border-radius: 999px; background: rgba(148, 163, 184, 0.15); }
+.jy-tracker h3 { margin: 0; font-size: 0.98rem; color: #fff; }
+.jy-eyebrow { display: block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #96d700; }
+.jy-icon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 999px; border: 1px solid rgba(148, 163, 184, 0.3);
+  background: transparent; color: #e2e8f0; cursor: pointer; }
+.jy-list { list-style: none; margin: 10px 0 6px; padding: 0; display: grid; gap: 8px; }
+.jy-list li { display: grid; grid-template-columns: 26px 1fr; gap: 8px; align-items: start; }
+.jy-list strong { display: inline-flex; align-items: center; gap: 5px; font-size: 0.88rem; color: #fff; }
+.jy-list li.is-locked strong { color: #94a3b8; }
+.jy-num { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
+  background: rgba(148, 163, 184, 0.18); color: #cbd5e1; }
+.jy-list li.is-next .jy-num { background: #96d700; color: #0f172a; }
+.jy-list li.is-done .jy-num { background: rgba(150, 215, 0, 0.25); color: #bef264; }
+.jy-hint { display: block; font-size: 0.8rem; color: #a3b1c6; line-height: 1.35; margin-top: 2px; }
+.jy-go { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 7px 12px; border-radius: 10px; border: 0; cursor: pointer;
+  font-weight: 700; font-size: 0.85rem; background: #96d700; color: #0f172a; }
+.jy-go:hover { background: #b4f00f; }
+.jy-done { margin: 4px 0; font-weight: 700; color: #bef264; font-size: 0.86rem; }
+.jy-link { display: inline-flex; align-items: center; gap: 5px; margin-top: 4px; padding: 4px 0; border: 0; background: none; color: #7dd3fc; cursor: pointer; font-size: 0.82rem; }
+.jy-tracker button:focus-visible { outline: 3px solid #fde047; outline-offset: 2px; }
+@media (max-width: 640px) { .jy-tracker { left: 8px; right: 8px; bottom: 8px; width: auto; } }

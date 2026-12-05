@@ -494,12 +494,45 @@ function Probe() {
   </group>;
 }
 
+/** Wind sensor: a mast with three spinning cups and a wind vane. */
+function Anemometer({ motion }) {
+  const cups = useRef();
+  useFrame((_, dt) => { if (motion && cups.current) cups.current.rotation.y += dt * 3; });
+  return <group>
+    <mesh position={[0, 0.1, 0]}><cylinderGeometry args={[0.5, 0.6, 0.2, 12]} /><Mat m={CONCRETE} /></mesh>
+    <mesh position={[0, 1.6, 0]}><cylinderGeometry args={[0.06, 0.08, 3, 8]} /><Mat m={M.steel} /></mesh>
+    <group ref={cups} position={[0, 3.1, 0]}>
+      {[0, 1, 2].map((i) => <group key={i} rotation={[0, (i * Math.PI * 2) / 3, 0]}>
+        <mesh position={[0.4, 0, 0]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.025, 0.025, 0.8, 5]} /><Mat m={M.steel} /></mesh>
+        <mesh position={[0.8, 0, 0]} rotation={[Math.PI / 2, 0, 0]}><sphereGeometry args={[0.16, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2]} /><Mat m={SAFETY} /></mesh>
+      </group>)}
+      <mesh><sphereGeometry args={[0.1, 8, 6]} /><Mat m={M.dark} /></mesh>
+    </group>
+    <group position={[0, 2.5, 0]}>
+      <mesh position={[0.35, 0, 0]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.02, 0.02, 0.7, 5]} /><Mat m={M.steel} /></mesh>
+      <mesh position={[0.72, 0, 0]}><boxGeometry args={[0.04, 0.25, 0.3]} /><Mat m={M.lime} /></mesh>
+    </group>
+  </group>;
+}
+
+/** Rain gauge: a funnel on a short post over a clear measuring tube. */
+function Gauge() {
+  return <group>
+    <mesh position={[0, 0.05, 0]}><cylinderGeometry args={[0.5, 0.5, 0.1, 12]} /><Mat m={CONCRETE} /></mesh>
+    <mesh position={[0, 0.7, 0]}><cylinderGeometry args={[0.18, 0.18, 1.2, 12]} /><Mat m={M.glass} /></mesh>
+    <mesh position={[0, 0.45, 0]}><cylinderGeometry args={[0.16, 0.16, 0.7, 12]} /><meshStandardMaterial color="#38bdf8" transparent opacity={0.7} /></mesh>
+    <mesh position={[0, 1.45, 0]}><cylinderGeometry args={[0.45, 0.18, 0.4, 14, 1, true]} /><meshStandardMaterial color="#e2e8f0" metalness={0.5} roughness={0.3} side={THREE.DoubleSide} /></mesh>
+    {[0.35, 0.6, 0.85].map((y) => <mesh key={y} position={[0, y, 0.185]}><boxGeometry args={[0.12, 0.02, 0.01]} /><Mat m={M.dark} /></mesh>)}
+  </group>;
+}
+
 const LOOKS = {
   corridor: Corridor, pod: Pod, battery: Battery, dome: Dome, solar: Solar, greenhouse: Greenhouse, spire: Spire,
   pool: Pool, seeder: Seeder, scanner: Scanner, lab: Lab, deflector: Deflector, shield: Shield, garage: Garage,
   workshop: Workshop, tower: Tower, innovation: Innovation, monument: Monument, garden: Garden, turbine: Turbine,
   tank: Tank, mast: Mast, crates: Crates, observatory: Observatory, geo: Geo, pad: Pad,
-  shelter: Shelter, truss: Truss, alarm: Alarm, ramp: Ramp, rescue: Rescue, rod: Rod, clinic: Clinic, pump: Pump, probe: Probe
+  shelter: Shelter, truss: Truss, alarm: Alarm, ramp: Ramp, rescue: Rescue, rod: Rod, clinic: Clinic, pump: Pump, probe: Probe,
+  anemometer: Anemometer, gauge: Gauge
 };
 
 /** One part, by id. */

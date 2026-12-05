@@ -97,6 +97,28 @@ export const MISSION_BUILDS = {
   }
 };
 
+/** Task 1 of every mission journey: set up a small weather lab before the storm. Not a crew mission build, so no credits. */
+const TALL = new Set(['lab', 'dome', 'tower', 'workshop', 'innovation', 'observatory', 'spire']);
+const cellsApart = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.z - b.z));
+export const LAB_BUILD_ID = 'journey-lab';
+MISSION_BUILDS[LAB_BUILD_ID] = {
+  thing: 'field lab',
+  title: 'Set up your field lab',
+  intro: 'Before the storm comes, scientists measure it. Set up a lab, two wind sensors and a rain gauge, and join them to your landing pad.',
+  kit: ['field-lab', 'wind-sensor', 'rain-gauge', 'corridor'],
+  journey: true,
+  goals: [
+    { id: 'lab', label: 'Place the field lab', check: (items) => count(items, 'field-lab') >= 1 },
+    { id: 'wind', label: 'Place 2 wind sensors at least 3 plots apart, so you can compare readings', check: (items) => {
+      const s = items.filter((it) => it.partId === 'wind-sensor');
+      return s.length >= 2 && cellsApart(s[0], s[1]) >= 3;
+    } },
+    { id: 'rain', label: 'Put the rain gauge in the open: no building right next to it', check: (items) => items.some((g) => g.partId === 'rain-gauge'
+      && !items.some((o) => near(o, g) && TALL.has(partById(o.partId)?.look))) },
+    { id: 'joined', label: 'Join every part to the landing pad with corridors', check: (items, a) => joined(items, a) }
+  ]
+};
+
 export const buildForMission = (missionId) => MISSION_BUILDS[missionId] || null;
 
 /** Live goal status for the Build Bay. */
