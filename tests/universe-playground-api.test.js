@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import express from 'express';
 import { EventEmitter } from 'node:events';
 import { createUniversePlaygroundRouter, defaultMinWeekGapHours } from '../server/routes/universePlayground.js';
-import { initialPlaygroundState, runWeeklyUniverseEvent } from '../src/features/universe/playground/playgroundModel.js';
+import { initialPlaygroundState } from '../src/features/universe/playground/playgroundModel.js';
 
 function makeHazardPlanet(planetId, week) {
   return {
@@ -587,34 +587,38 @@ describe('Universe Playground Server API (Phase 5)', () => {
     expect(sparkReplay.status).toBe(200);
     expect(sparkReplay.json.state.credits).toBe(275);
 
-    // 6. Aid (+10 in week 1 for a real stored hazard), then remove & add back in same week -> must pay +0
-    const aidHazardSetup = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
-      state: {
-        ...sparkReplay.json.state,
-        planets: {
-          ...sparkReplay.json.state.planets,
-          ignis: makeHazardPlanet('ignis', 1)
-        }
-      }
+    // 6. Aid (+10 via POST /weekly-event + POST /aid); PUT cannot clear aidedThisWeek or replay aid
+    const weekEvent = await invokeRouter(app, 'POST', '/api/universe/playground/weekly-event', {
+      planetIds: ['thalassa', 'ignis', 'boreas']
     });
-    expect(aidHazardSetup.status).toBe(200);
+    expect(weekEvent.status).toBe(200);
 
-    const aid1 = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
-      state: { ...aidHazardSetup.json.state, credits: 285, aidedThisWeek: ['ignis'] }
+    const aid1 = await invokeRouter(app, 'POST', '/api/universe/playground/aid', {
+      targetPlanetId: 'ignis'
     });
     expect(aid1.status).toBe(200);
+    expect(aid1.json.creditDelta).toBe(10);
     expect(aid1.json.state.credits).toBe(285);
 
+    // PUT attempting to clear aidedThisWeek cannot remove server-owned aidedThisWeek
     const aidOff = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
       state: { ...aid1.json.state, aidedThisWeek: [] }
     });
     expect(aidOff.status).toBe(200);
+    expect(aidOff.json.state.aidedThisWeek).toContain('ignis');
 
-    const aidReplay = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+    // Replaying via PUT pays +0, and replaying via POST /aid returns 409 already-aided
+    const aidPutReplay = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
       state: { ...aidOff.json.state, credits: 295, aidedThisWeek: ['ignis'] }
     });
-    expect(aidReplay.status).toBe(200);
-    expect(aidReplay.json.state.credits).toBe(285);
+    expect(aidPutReplay.status).toBe(200);
+    expect(aidPutReplay.json.state.credits).toBe(285);
+
+    const aidPostReplay = await invokeRouter(app, 'POST', '/api/universe/playground/aid', {
+      targetPlanetId: 'ignis'
+    });
+    expect(aidPostReplay.status).toBe(409);
+    expect(aidPostReplay.json.error.details.reason).toBe('already-aided');
   });
 
   it('stale second device saving older state A after newer state B cannot re-earn credits when B saves again', async () => {
@@ -799,7 +803,7 @@ describe('Universe Playground Server API (Phase 5)', () => {
     expect(replayRes.json.state.credits).toBe(120);
   });
 
-  it('pays aid again next week for the same target, blocks same-week replay (including across POST /aid), and caps ledger lists at 200', async () => {
+  it('pays aid again next week after POST /weekly-event, blocks same-week replay, and caps creditLedger.aid at 200', async () => {
     const db = makeMemoryDb();
     const app = express();
     app.use((req, _res, next) => {
@@ -808,100 +812,44 @@ describe('Universe Playground Server API (Phase 5)', () => {
     });
     app.use('/api/universe/playground', createUniversePlaygroundRouter({ getDb: () => db }));
 
-    const base = initialPlaygroundState('thalassa');
-
-    // Week 1 hazard setup on ignis, then aid -> +10 (110)
-    const week1Setup = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
-      state: {
-        ...base,
-        week: 1,
-        planets: { ...base.planets, ignis: makeHazardPlanet('ignis', 1) }
-      }
-    });
-    expect(week1Setup.status).toBe(200);
-
-    const week1Aid = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
-      state: { ...week1Setup.json.state, week: 1, credits: 110, aidedThisWeek: ['ignis'] }
-    });
-    expect(week1Aid.status).toBe(200);
-    expect(week1Aid.json.state.credits).toBe(110);
-
-    // Remove and re-add in week 1 -> +0 (stays 110)
-    const week1Clear = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
-      state: { ...week1Aid.json.state, week: 1, aidedThisWeek: [] }
-    });
-    expect(week1Clear.status).toBe(200);
-
-    const week1Replay = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
-      state: { ...week1Clear.json.state, week: 1, credits: 120, aidedThisWeek: ['ignis'] }
-    });
-    expect(week1Replay.status).toBe(200);
-    expect(week1Replay.json.state.credits).toBe(110);
-
-    // Advance to week 2 via POST /weekly-event (creates hazards on thalassa, ignis, boreas) and aid 'ignis' again -> +10 (120)
-    const weekRes = await invokeRouter(app, 'POST', '/api/universe/playground/weekly-event', {
+    // Trigger week 2 hazards on thalassa, ignis, boreas via server
+    const week2 = await invokeRouter(app, 'POST', '/api/universe/playground/weekly-event', {
       planetIds: ['thalassa', 'ignis', 'boreas']
     });
-    expect(weekRes.status).toBe(200);
-    expect(weekRes.json.state.week).toBe(2);
+    expect(week2.status).toBe(200);
+    expect(week2.json.state.week).toBe(2);
 
-    const week2Aid = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
-      state: { ...weekRes.json.state, credits: 120, aidedThisWeek: ['ignis'] }
+    // Aid ignis in week 2 via POST /aid -> +10 (110)
+    const aidW2 = await invokeRouter(app, 'POST', '/api/universe/playground/aid', { targetPlanetId: 'ignis' });
+    expect(aidW2.status).toBe(200);
+    expect(aidW2.json.creditDelta).toBe(10);
+    expect(aidW2.json.state.credits).toBe(110);
+
+    // PUT cannot clear aidedThisWeek, and repeating POST /aid returns 409 already-aided
+    const putClear = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: { ...aidW2.json.state, aidedThisWeek: [] }
     });
-    expect(week2Aid.status).toBe(200);
-    expect(week2Aid.json.state.credits).toBe(120);
+    expect(putClear.status).toBe(200);
+    expect(putClear.json.state.aidedThisWeek).toContain('ignis');
 
-    // Cross-endpoint check: aid via POST /aid on a hazarded planet in week 3, clear aidedThisWeek via PUT, re-add in week 3 -> +0
-    const week3Setup = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
-      state: {
-        ...week2Aid.json.state,
-        week: 3,
-        aidedThisWeek: [],
-        planets: {
-          ...week2Aid.json.state.planets,
-          boreas: makeHazardPlanet('boreas', 3)
-        }
-      }
+    const replayW2 = await invokeRouter(app, 'POST', '/api/universe/playground/aid', { targetPlanetId: 'ignis' });
+    expect(replayW2.status).toBe(409);
+    expect(replayW2.json.error.details.reason).toBe('already-aided');
+
+    // Advance to week 3 via POST /weekly-event (resets aidedThisWeek) and aid ignis again -> +10 (120)
+    const week3 = await invokeRouter(app, 'POST', '/api/universe/playground/weekly-event', {
+      planetIds: ['thalassa', 'ignis', 'boreas']
     });
-    expect(week3Setup.status).toBe(200);
+    expect(week3.status).toBe(200);
+    expect(week3.json.state.week).toBe(3);
+    expect(week3.json.state.aidedThisWeek).toEqual([]);
 
-    const postAidRes = await invokeRouter(app, 'POST', '/api/universe/playground/aid', {
-      targetPlanetId: 'boreas'
-    });
-    expect(postAidRes.status).toBe(200);
-    expect(postAidRes.json.creditDelta).toBe(10);
-    expect(postAidRes.json.state.credits).toBe(130);
+    const aidW3 = await invokeRouter(app, 'POST', '/api/universe/playground/aid', { targetPlanetId: 'ignis' });
+    expect(aidW3.status).toBe(200);
+    expect(aidW3.json.creditDelta).toBe(10);
+    expect(aidW3.json.state.credits).toBe(120);
 
-    // Clear aidedThisWeek and try to replay boreas in week 3 via PUT /state -> +0
-    const clearWeek3 = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
-      state: { ...postAidRes.json.state, aidedThisWeek: [] }
-    });
-    expect(clearWeek3.status).toBe(200);
-
-    const replayWeek3 = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
-      state: { ...clearWeek3.json.state, credits: 140, aidedThisWeek: ['boreas'] }
-    });
-    expect(replayWeek3.status).toBe(200);
-    expect(replayWeek3.json.state.credits).toBe(130);
-
-    // Ledger size cap: advance to week 4 with 5 hazard planets, pre-populate 199 aid entries, add 5 -> capped at 200, dropping oldest first
-    const week4Setup = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
-      state: {
-        ...replayWeek3.json.state,
-        week: 4,
-        aidedThisWeek: [],
-        planets: {
-          ...replayWeek3.json.state.planets,
-          p1: makeHazardPlanet('p1', 4),
-          p2: makeHazardPlanet('p2', 4),
-          p3: makeHazardPlanet('p3', 4),
-          p4: makeHazardPlanet('p4', 4),
-          p5: makeHazardPlanet('p5', 4)
-        }
-      }
-    });
-    expect(week4Setup.status).toBe(200);
-
+    // Ledger size cap: pre-populate 199 aid entries, then aid boreas (week 3) and ignis+boreas (week 4) -> capped at 200 dropping oldest first
     const docKey = 'orgs/org-spark/universePlayground/learner-aid-weeks';
     const currentStored = db.store.get(docKey);
     const seedAid = Array.from({ length: 199 }, (_, idx) => `${idx + 10}:planet-old`);
@@ -913,110 +861,149 @@ describe('Universe Playground Server API (Phase 5)', () => {
       }
     });
 
-    const capRes = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
-      state: {
-        ...week4Setup.json.state,
-        week: 4,
-        credits: 180,
-        aidedThisWeek: ['p1', 'p2', 'p3', 'p4', 'p5']
-      }
+    const capAid1 = await invokeRouter(app, 'POST', '/api/universe/playground/aid', { targetPlanetId: 'boreas' });
+    expect(capAid1.status).toBe(200);
+    expect(capAid1.json.state.credits).toBe(130);
+
+    await invokeRouter(app, 'POST', '/api/universe/playground/weekly-event', {
+      planetIds: ['thalassa', 'ignis', 'boreas']
     });
-    expect(capRes.status).toBe(200);
-    expect(capRes.json.state.credits).toBe(180);
+    const capAid2 = await invokeRouter(app, 'POST', '/api/universe/playground/aid', { targetPlanetId: 'ignis' });
+    const capAid3 = await invokeRouter(app, 'POST', '/api/universe/playground/aid', { targetPlanetId: 'boreas' });
+    expect(capAid2.status).toBe(200);
+    expect(capAid3.status).toBe(200);
+    expect(capAid3.json.state.credits).toBe(150);
+
     const storedAfterCap = db.store.get(docKey);
     expect(storedAfterCap.creditLedger.aid).toHaveLength(200);
-    expect(storedAfterCap.creditLedger.aid[0]).toBe('14:planet-old');
-    expect(storedAfterCap.creditLedger.aid.slice(-5)).toEqual([
-      '4:p1',
-      '4:p2',
-      '4:p3',
-      '4:p4',
-      '4:p5'
-    ]);
+    expect(storedAfterCap.creditLedger.aid[0]).toBe('12:planet-old');
+    expect(storedAfterCap.creditLedger.aid.slice(-3)).toEqual(['3:boreas', '4:ignis', '4:boreas']);
   });
 
-  it('blocks Claude reproduction: five PUTs with week 1->5 and same aid id pay +0 without hazard, or +10 once with a week-1 hazard only', async () => {
-    // Part 1: No hazard on ignis at all -> 5 PUTs with week 1..5 pay +0
-    const dbNoHazard = makeMemoryDb();
-    const appNoHazard = express();
-    appNoHazard.use((req, _res, next) => {
-      req.universeCaller = { uid: 'learner-repro-no-hazard', orgId: 'org-spark', role: 'student' };
-      next();
-    });
-    appNoHazard.use('/api/universe/playground', createUniversePlaygroundRouter({ getDb: () => dbNoHazard }));
-
-    let cur = initialPlaygroundState('thalassa');
-    for (let w = 1; w <= 5; w += 1) {
-      const res = await invokeRouter(appNoHazard, 'PUT', '/api/universe/playground/state', {
-        state: { ...cur, week: w, credits: cur.credits + 10, aidedThisWeek: ['ignis'] }
-      });
-      expect(res.status).toBe(200);
-      cur = res.json.state;
-    }
-    expect(cur.credits).toBe(100);
-
-    // Part 2: Hazard on ignis in week 1 only -> 5 PUTs with week 1..5 pay +10 once (110), not +50 (150)
-    const dbWeek1Hazard = makeMemoryDb();
-    const appWeek1Hazard = express();
-    appWeek1Hazard.use((req, _res, next) => {
-      req.universeCaller = { uid: 'learner-repro-w1-hazard', orgId: 'org-spark', role: 'student' };
-      next();
-    });
-    appWeek1Hazard.use('/api/universe/playground', createUniversePlaygroundRouter({ getDb: () => dbWeek1Hazard }));
-
-    const base = initialPlaygroundState('thalassa');
-    const setup = await invokeRouter(appWeek1Hazard, 'PUT', '/api/universe/playground/state', {
-      state: { ...base, week: 1, planets: { ...base.planets, ignis: makeHazardPlanet('ignis', 1) } }
-    });
-    expect(setup.status).toBe(200);
-
-    let cur2 = setup.json.state;
-    for (let w = 1; w <= 5; w += 1) {
-      const res = await invokeRouter(appWeek1Hazard, 'PUT', '/api/universe/playground/state', {
-        state: { ...cur2, week: w, credits: cur2.credits + 10, aidedThisWeek: ['ignis'] }
-      });
-      expect(res.status).toBe(200);
-      cur2 = res.json.state;
-    }
-    expect(cur2.credits).toBe(110);
-  });
-
-  it('clamps week jumps of +5 to existing.week + 1 and keeps stored week when client sends a lower week', async () => {
+  it('blocks Claude reproduction: five rounds of planting hazards + bumping week + aiding via PUT pay 0 and leave week, hazards, and bulletin unchanged', async () => {
     const db = makeMemoryDb();
-    let clock = 1_700_000_000_000;
     const app = express();
     app.use((req, _res, next) => {
-      req.universeCaller = { uid: 'learner-week-clamp', orgId: 'org-spark', role: 'student' };
+      req.universeCaller = { uid: 'learner-repro-plant', orgId: 'org-spark', role: 'student' };
       next();
     });
-    app.use('/api/universe/playground', createUniversePlaygroundRouter({ getDb: () => db, now: () => clock }));
+    app.use('/api/universe/playground', createUniversePlaygroundRouter({ getDb: () => db }));
 
     const init = await invokeRouter(app, 'GET', '/api/universe/playground');
-    expect(init.status).toBe(200);
-    expect(init.json.state.week).toBe(1);
+    let cur = init.json.state;
+    expect(cur.week).toBe(1);
+    expect(cur.credits).toBe(100);
 
-    // Jump week by +5 (1 -> 6) -> server clamps to existing.week + 1 (2) and records weekAdvancedAt
-    const jumpRes = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
-      state: { ...init.json.state, week: 6, claimedPlanetId: 'nyxara' }
-    });
-    expect(jumpRes.status).toBe(200);
-    expect(jumpRes.json.state.week).toBe(2);
-    expect(jumpRes.json.state.weekAdvancedAt).toBe(clock);
-    expect(jumpRes.json.state.claimedPlanetId).toBe('nyxara');
+    for (let round = 1; round <= 5; round += 1) {
+      const targetWeek = round + 1;
+      const plantedHazard = makeHazardPlanet('ignis', targetWeek);
+      const plantRes = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+        state: {
+          ...cur,
+          week: targetWeek,
+          planets: { ...cur.planets, ignis: plantedHazard },
+          weeklyBulletin: [{ planetId: 'ignis', id: plantedHazard.activeHazard.id, week: targetWeek, name: 'Solar Flare' }]
+        }
+      });
+      expect(plantRes.status).toBe(200);
+      cur = plantRes.json.state;
 
-    // Send a lower week (1 < 2) -> keeps stored week 2 without rejecting the save (other progress still persists)
-    clock += 10_000;
-    const lowerRes = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
-      state: { ...jumpRes.json.state, week: 1, mathsBand: 'g4-5', weekAdvancedAt: 999 }
-    });
-    expect(lowerRes.status).toBe(200);
-    expect(lowerRes.json.state.week).toBe(2);
-    expect(lowerRes.json.state.mathsBand).toBe('g4-5');
-    // Server-only weekAdvancedAt ignores client spoof and remains the original advance timestamp
-    expect(lowerRes.json.state.weekAdvancedAt).toBe(1_700_000_000_000);
+      const aidRes = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+        state: {
+          ...cur,
+          week: targetWeek,
+          credits: cur.credits + 10,
+          aidedThisWeek: ['ignis']
+        }
+      });
+      expect(aidRes.status).toBe(200);
+      cur = aidRes.json.state;
+    }
+
+    expect(cur.credits).toBe(100);
+    expect(cur.week).toBe(1);
+    expect(cur.planets.ignis.activeHazard).toBeNull();
+    expect(cur.weeklyBulletin).toEqual([]);
+    expect(cur.aidedThisWeek).toEqual([]);
   });
 
-  it('normal play: advancing one week with fresh hazards pays +10 for hazard planet, +0 for non-hazard planet, and +0 for own planet', async () => {
+  it('keeps week, hazards, and weeklyBulletin server-owned on PUT while allowing PUT to clear a stored hazard and preserving real hazard fields', async () => {
+    const db = makeMemoryDb();
+    const app = express();
+    app.use((req, _res, next) => {
+      req.universeCaller = { uid: 'learner-server-owned', orgId: 'org-spark', role: 'student' };
+      next();
+    });
+    app.use('/api/universe/playground', createUniversePlaygroundRouter({ getDb: () => db }));
+
+    // Advance week on server so thalassa, ignis, boreas get real server-generated hazards
+    const weekRes = await invokeRouter(app, 'POST', '/api/universe/playground/weekly-event', {
+      planetIds: ['thalassa', 'ignis', 'boreas']
+    });
+    expect(weekRes.status).toBe(200);
+    expect(weekRes.json.state.week).toBe(2);
+    const originalIgnisHazard = weekRes.json.state.planets.ignis.activeHazard;
+    const originalBulletin = weekRes.json.state.weeklyBulletin;
+    expect(originalIgnisHazard.name).toBeTruthy();
+    expect(originalIgnisHazard.summary).toBeTruthy();
+    expect(originalIgnisHazard.type).toBeTruthy();
+    expect(originalIgnisHazard.recommendedRole).toBeTruthy();
+
+    // GET / preserves the full runWeeklyUniverseEvent hazard shape (name, summary, type, recommendedRole, damage, week)
+    const getRes = await invokeRouter(app, 'GET', '/api/universe/playground');
+    expect(getRes.status).toBe(200);
+    expect(getRes.json.state.planets.ignis.activeHazard).toEqual(originalIgnisHazard);
+
+    // PUT attempting to bump week (+1), add a hazard on nyxara, tamper ignis hazard week/damage, and replace weeklyBulletin
+    const tamperRes = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: {
+        ...getRes.json.state,
+        week: 3,
+        mathsBand: 'g4-5',
+        planets: {
+          ...getRes.json.state.planets,
+          nyxara: makeHazardPlanet('nyxara', 2),
+          ignis: {
+            ...getRes.json.state.planets.ignis,
+            activeHazard: {
+              ...originalIgnisHazard,
+              week: 99,
+              damage: 50,
+              name: 'Forged Hazard'
+            }
+          }
+        },
+        weeklyBulletin: [{ planetId: 'nyxara', id: 'fake', week: 3 }]
+      }
+    });
+    expect(tamperRes.status).toBe(200);
+    // Other progress saves cleanly, but week, hazards, and bulletin remain server-owned
+    expect(tamperRes.json.state.mathsBand).toBe('g4-5');
+    expect(tamperRes.json.state.week).toBe(2);
+    expect(tamperRes.json.state.planets.nyxara.activeHazard).toBeNull();
+    expect(tamperRes.json.state.planets.ignis.activeHazard).toEqual(originalIgnisHazard);
+    expect(tamperRes.json.state.weeklyBulletin).toEqual(originalBulletin);
+
+    // PUT may clear a stored hazard (activeHazard: null) when the learner resolves it
+    const clearHazardRes = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: {
+        ...tamperRes.json.state,
+        planets: {
+          ...tamperRes.json.state.planets,
+          thalassa: {
+            ...tamperRes.json.state.planets.thalassa,
+            activeHazard: null
+          }
+        }
+      }
+    });
+    expect(clearHazardRes.status).toBe(200);
+    expect(clearHazardRes.json.state.planets.thalassa.activeHazard).toBeNull();
+    // Other planet's stored hazard remains intact
+    expect(clearHazardRes.json.state.planets.ignis.activeHazard).toEqual(originalIgnisHazard);
+  });
+
+  it('normal play via POST /weekly-event and POST /aid awards +10 credits and +10 habitability, rejects duplicates/non-hazards/own-planet without mutating state, and pays again next week', async () => {
     const db = makeMemoryDb();
     const app = express();
     app.use((req, _res, next) => {
@@ -1025,40 +1012,59 @@ describe('Universe Playground Server API (Phase 5)', () => {
     });
     app.use('/api/universe/playground', createUniversePlaygroundRouter({ getDb: () => db }));
 
-    const base = initialPlaygroundState('thalassa');
-    // Simulate normal client handleWeeklyEvent across 3 planets (own thalassa + ignis + boreas; nyxara has no hazard)
-    const afterWeekly = runWeeklyUniverseEvent(base, ['thalassa', 'ignis', 'boreas'], { seed: 42 });
-    expect(afterWeekly.week).toBe(2);
-
-    const putWeek2 = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
-      state: afterWeekly
+    // Trigger week 2 hazards on thalassa (own), ignis, boreas; nyxara has no hazard
+    const week2 = await invokeRouter(app, 'POST', '/api/universe/playground/weekly-event', {
+      planetIds: ['thalassa', 'ignis', 'boreas']
     });
-    expect(putWeek2.status).toBe(200);
-    expect(putWeek2.json.state.week).toBe(2);
+    expect(week2.status).toBe(200);
+    expect(week2.json.state.week).toBe(2);
+    const ignisHabBefore = week2.json.state.planets.ignis.habitability;
 
-    // Aid hazard planet ignis -> +10 (110)
-    const aidHazard = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
-      state: { ...putWeek2.json.state, credits: 110, aidedThisWeek: ['ignis'] }
-    });
-    expect(aidHazard.status).toBe(200);
-    expect(aidHazard.json.state.credits).toBe(110);
+    // POST /aid on ignis -> +10 credits, +10 habitability, aidedThisWeek has ignis
+    const aidOk = await invokeRouter(app, 'POST', '/api/universe/playground/aid', { targetPlanetId: 'ignis' });
+    expect(aidOk.status).toBe(200);
+    expect(aidOk.json.creditDelta).toBe(10);
+    expect(aidOk.json.state.credits).toBe(110);
+    expect(aidOk.json.state.planets.ignis.habitability).toBe(Math.min(100, ignisHabBefore + 10));
+    expect(aidOk.json.state.aidedThisWeek).toContain('ignis');
 
-    // Aid planet without a hazard (nyxara) -> +0 (stays 110)
-    const aidNoHazard = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
-      state: { ...aidHazard.json.state, credits: 120, aidedThisWeek: ['ignis', 'nyxara'] }
-    });
-    expect(aidNoHazard.status).toBe(200);
-    expect(aidNoHazard.json.state.credits).toBe(110);
+    const snapshotAfterAid = JSON.stringify(db.store.get('orgs/org-spark/universePlayground/learner-normal-play'));
 
-    // Aid learner's own planet (thalassa, even though it has a week-2 hazard) -> +0 (stays 110)
-    const aidOwn = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
-      state: { ...aidNoHazard.json.state, credits: 120, aidedThisWeek: ['ignis', 'thalassa'] }
+    // Same aid again -> 409 already-aided, nothing changes
+    const aidDup = await invokeRouter(app, 'POST', '/api/universe/playground/aid', { targetPlanetId: 'ignis' });
+    expect(aidDup.status).toBe(409);
+    expect(aidDup.json.error.code).toBe('AID_REJECTED');
+    expect(aidDup.json.error.details.reason).toBe('already-aided');
+    expect(JSON.stringify(db.store.get('orgs/org-spark/universePlayground/learner-normal-play'))).toBe(snapshotAfterAid);
+
+    // Planet with no stored hazard (nyxara) -> 400 no-hazard, nothing changes
+    const aidNoHazard = await invokeRouter(app, 'POST', '/api/universe/playground/aid', { targetPlanetId: 'nyxara' });
+    expect(aidNoHazard.status).toBe(400);
+    expect(aidNoHazard.json.error.code).toBe('AID_REJECTED');
+    expect(aidNoHazard.json.error.details.reason).toBe('no-hazard');
+    expect(JSON.stringify(db.store.get('orgs/org-spark/universePlayground/learner-normal-play'))).toBe(snapshotAfterAid);
+
+    // Learner's own planet (thalassa, even with a hazard) -> 400 own-planet, nothing changes
+    const aidOwn = await invokeRouter(app, 'POST', '/api/universe/playground/aid', { targetPlanetId: 'thalassa' });
+    expect(aidOwn.status).toBe(400);
+    expect(aidOwn.json.error.code).toBe('AID_REJECTED');
+    expect(aidOwn.json.error.details.reason).toBe('own-planet');
+    expect(JSON.stringify(db.store.get('orgs/org-spark/universePlayground/learner-normal-play'))).toBe(snapshotAfterAid);
+
+    // Next week (another POST /weekly-event): same planet with a new hazard pays +10 again
+    const week3 = await invokeRouter(app, 'POST', '/api/universe/playground/weekly-event', {
+      planetIds: ['thalassa', 'ignis', 'boreas']
     });
-    expect(aidOwn.status).toBe(200);
-    expect(aidOwn.json.state.credits).toBe(110);
+    expect(week3.status).toBe(200);
+    expect(week3.json.state.week).toBe(3);
+
+    const aidW3 = await invokeRouter(app, 'POST', '/api/universe/playground/aid', { targetPlanetId: 'ignis' });
+    expect(aidW3.status).toBe(200);
+    expect(aidW3.json.creditDelta).toBe(10);
+    expect(aidW3.json.state.credits).toBe(120);
   });
 
-  it('pays 0 for classmate aid keys (peerId:planetId) on PUT /state, pays once via POST /aid, and adds nothing on a later PUT', async () => {
+  it('classmate aid pays once per week per target via POST /aid, and PUT /state cannot add or remove its keys', async () => {
     const db = makeMemoryDb();
     const app = express();
     app.use((req, _res, next) => {
@@ -1082,20 +1088,15 @@ describe('Universe Playground Server API (Phase 5)', () => {
 
     const base = initialPlaygroundState('thalassa');
 
-    // Sending classmate aid key peer-2:ignis directly via PUT /state pays 0
+    // Sending classmate aid key peer-2:ignis via PUT /state pays 0 and does not add it to aidedThisWeek
     const forgedPeerPut = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
       state: { ...base, credits: 110, aidedThisWeek: ['peer-2:ignis'] }
     });
     expect(forgedPeerPut.status).toBe(200);
     expect(forgedPeerPut.json.state.credits).toBe(100);
+    expect(forgedPeerPut.json.state.aidedThisWeek).toEqual([]);
 
-    // Clear aidedThisWeek so legitimate POST /aid can run
-    const cleared = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
-      state: { ...forgedPeerPut.json.state, aidedThisWeek: [] }
-    });
-    expect(cleared.status).toBe(200);
-
-    // Legitimate POST /aid pays +10 once (110)
+    // Legitimate POST /aid pays +10 once (110) and records peer-2:ignis
     const peerAidRes = await invokeRouter(app, 'POST', '/api/universe/playground/aid', {
       targetPeerId: 'peer-2',
       targetPlanetId: 'ignis'
@@ -1103,28 +1104,28 @@ describe('Universe Playground Server API (Phase 5)', () => {
     expect(peerAidRes.status).toBe(200);
     expect(peerAidRes.json.creditDelta).toBe(10);
     expect(peerAidRes.json.state.credits).toBe(110);
+    expect(peerAidRes.json.state.aidedThisWeek).toEqual(['peer-2:ignis']);
 
-    // Subsequent PUT with peer-2:ignis adds 0
-    const afterPut = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
-      state: { ...peerAidRes.json.state, credits: 120, aidedThisWeek: ['peer-2:ignis'] }
+    // PUT /state cannot remove peer-2:ignis from aidedThisWeek or earn extra credits
+    const clearAttempt = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: { ...peerAidRes.json.state, credits: 120, aidedThisWeek: [] }
     });
-    expect(afterPut.status).toBe(200);
-    expect(afterPut.json.state.credits).toBe(110);
+    expect(clearAttempt.status).toBe(200);
+    expect(clearAttempt.json.state.credits).toBe(110);
+    expect(clearAttempt.json.state.aidedThisWeek).toEqual(['peer-2:ignis']);
 
-    // Even clearing aidedThisWeek and calling POST /aid again in the same week pays 0
-    await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
-      state: { ...afterPut.json.state, aidedThisWeek: [] }
-    });
+    // Second POST /aid in the same week returns 409 already-aided and does not mutate peer or caller
+    const peerHabBefore = db.store.get('orgs/org-spark/universePlayground/peer-2').planets.ignis.habitability;
     const replayPeerAid = await invokeRouter(app, 'POST', '/api/universe/playground/aid', {
       targetPeerId: 'peer-2',
       targetPlanetId: 'ignis'
     });
-    expect(replayPeerAid.status).toBe(200);
-    expect(replayPeerAid.json.creditDelta).toBe(0);
-    expect(replayPeerAid.json.state.credits).toBe(110);
+    expect(replayPeerAid.status).toBe(409);
+    expect(replayPeerAid.json.error.details.reason).toBe('already-aided');
+    expect(db.store.get('orgs/org-spark/universePlayground/peer-2').planets.ignis.habitability).toBe(peerHabBefore);
   });
 
-  it('enforces UNIVERSE_MIN_WEEK_GAP_HOURS=20 on a second week advance and allows immediate advance when unset', async () => {
+  it('enforces UNIVERSE_MIN_WEEK_GAP_HOURS=20 on POST /weekly-event (429 within 20h, nothing changes) and allows immediate advance when unset', async () => {
     const HOUR_MS = 60 * 60 * 1000;
     const origEnv = process.env.UNIVERSE_MIN_WEEK_GAP_HOURS;
     try {
@@ -1154,35 +1155,35 @@ describe('Universe Playground Server API (Phase 5)', () => {
       })
     );
 
-    const base = initialPlaygroundState('thalassa');
-
-    // First advance (1 -> 2) succeeds and records weekAdvancedAt
-    const adv1 = await invokeRouter(appGapped, 'PUT', '/api/universe/playground/state', {
-      state: { ...base, week: 2 }
+    // First POST /weekly-event advances 1 -> 2 and records weekAdvancedAt
+    const adv1 = await invokeRouter(appGapped, 'POST', '/api/universe/playground/weekly-event', {
+      planetIds: ['thalassa', 'ignis', 'boreas']
     });
     expect(adv1.status).toBe(200);
     expect(adv1.json.state.week).toBe(2);
     expect(adv1.json.state.weekAdvancedAt).toBe(clock);
 
-    // Second advance within 20 hours (19h later) keeps week 2 without losing other progress
-    clock += 19 * HOUR_MS;
-    const advTooSoon = await invokeRouter(appGapped, 'PUT', '/api/universe/playground/state', {
-      state: { ...adv1.json.state, week: 3, mathsBand: 'g6-7' }
-    });
-    expect(advTooSoon.status).toBe(200);
-    expect(advTooSoon.json.state.week).toBe(2);
-    expect(advTooSoon.json.state.mathsBand).toBe('g6-7');
+    const snapshotBeforeBlocked = JSON.stringify(dbGapped.store.get('orgs/org-spark/universePlayground/learner-gap'));
 
-    // After 20 hours (+1h more = 20h total), advance to week 3 succeeds
+    // Second POST /weekly-event within 20h (19h later) -> 429 RATE_LIMITED, nothing changes
+    clock += 19 * HOUR_MS;
+    const advTooSoon = await invokeRouter(appGapped, 'POST', '/api/universe/playground/weekly-event', {
+      planetIds: ['thalassa', 'ignis', 'boreas']
+    });
+    expect(advTooSoon.status).toBe(429);
+    expect(advTooSoon.json.error.code).toBe('RATE_LIMITED');
+    expect(JSON.stringify(dbGapped.store.get('orgs/org-spark/universePlayground/learner-gap'))).toBe(snapshotBeforeBlocked);
+
+    // After 20h (+1h more = 20h total) -> 200, advances 2 -> 3
     clock += 1 * HOUR_MS;
-    const advAfterGap = await invokeRouter(appGapped, 'PUT', '/api/universe/playground/state', {
-      state: { ...advTooSoon.json.state, week: 3 }
+    const advAfterGap = await invokeRouter(appGapped, 'POST', '/api/universe/playground/weekly-event', {
+      planetIds: ['thalassa', 'ignis', 'boreas']
     });
     expect(advAfterGap.status).toBe(200);
     expect(advAfterGap.json.state.week).toBe(3);
     expect(advAfterGap.json.state.weekAdvancedAt).toBe(clock);
 
-    // With setting unset (0), consecutive advances succeed immediately
+    // With setting unset (0), consecutive POST /weekly-event calls succeed immediately
     const dbUnset = makeMemoryDb();
     const appUnset = express();
     appUnset.use((req, _res, next) => {
@@ -1197,12 +1198,19 @@ describe('Universe Playground Server API (Phase 5)', () => {
         now: () => clock
       })
     );
-    const u1 = await invokeRouter(appUnset, 'PUT', '/api/universe/playground/state', { state: { ...base, week: 2 } });
+    const u1 = await invokeRouter(appUnset, 'POST', '/api/universe/playground/weekly-event', {
+      planetIds: ['thalassa', 'ignis', 'boreas']
+    });
+    expect(u1.status).toBe(200);
     expect(u1.json.state.week).toBe(2);
-    const u2 = await invokeRouter(appUnset, 'PUT', '/api/universe/playground/state', { state: { ...u1.json.state, week: 3 } });
+    const u2 = await invokeRouter(appUnset, 'POST', '/api/universe/playground/weekly-event', {
+      planetIds: ['thalassa', 'ignis', 'boreas']
+    });
+    expect(u2.status).toBe(200);
     expect(u2.json.state.week).toBe(3);
   });
 });
+
 
 
 
