@@ -34,6 +34,7 @@ export const APPROVED_ART = new Set([
   '/cosmos/story/panels/crew-storm-shelter/s5-quarry-1.webp',
   '/cosmos/story/panels/crew-storm-shelter/s6-1.webp',
   '/cosmos/story/panels/crew-storm-shelter/s6-2.webp',
+  '/cosmos/story/panels/crew-storm-shelter/s7-1.webp',
   '/cosmos/story/panels/crew-storm-shelter/s8-fail-1.webp',
   '/cosmos/story/panels/crew-storm-shelter/s8-fail-2.webp',
   '/cosmos/story/panels/crew-storm-shelter/s8-win-1.webp',
