@@ -11,6 +11,9 @@ import { TaskVisual } from './TaskVisual.jsx';
 import { buildForMission } from './missionBuilds.js';
 import { taskVisual } from './crewMissions.js';
 import { ROLE_COLORS } from './missionStage3d.jsx';
+import { StoryPlayer } from './story/StoryPlayer.jsx';
+import { storyForMission } from './story/stories.js';
+import { advanceStory, startStory, storyBack } from './story/storyModel.js';
 
 const MissionStage = lazy(() => import('./missionStage3d.jsx').then((m) => ({ default: m.MissionStage })));
 const PLANET_KIND = { 'crew-storm-shelter': 'ocean', 'crew-greenhouse-colony': 'ocean', 'crew-ice-rescue': 'ice', 'crew-storm-grid': 'ocean' };
@@ -95,8 +98,13 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState(null);
   const [reward, setReward] = useState(null);
+  // Comic story: storyAt is the scene on screen (null = no story showing). storyResume is where
+  // the story picks up after launch; the role tasks and scoring run unchanged in between.
+  const [storyAt, setStoryAt] = useState(null);
+  const [storyResume, setStoryResume] = useState(null);
 
   const mission = galaxyId ? missionForGalaxy(galaxyId) : null;
+  const story = mission ? storyForMission(mission.id) : null;
   const info = galaxyId ? galaxyInfo(galaxyId) : null;
   const remote = useMemo(() => (captain ? remoteCrewEntries(captain) : []), [captain]);
   const crew = useMemo(() => (roleId ? assembleCrew(roleId, [...remote, ...classmates]) : []), [roleId, classmates, remote]);
@@ -135,7 +143,7 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
     return out;
   }, [mission, crew, step, result, reviews, checkIds, answers, captain, waiting, humans, turn]);
 
-  const startMission = (gid) => { setGalaxyId(gid); setAnswers({}); setReviews({}); setResult(null); setReward(null); setAttempt(0); setStep(1); };
+  const startMission = (gid) => { setGalaxyId(gid); setAnswers({}); setReviews({}); setResult(null); setReward(null); setAttempt(0); setStoryAt(null); setStoryResume(null); setStep(1); };
   const addClassmate = (e) => {
     e?.preventDefault();
     const name = cleanCrewName(draftName);
@@ -157,7 +165,15 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
   const beginMission = () => {
     if (captain) link.startTasks([]);
     setTurn(0); setHandoff(false); setStep(3);
+    if (story) { setStoryAt(startStory(story)); setStoryResume(null); }
   };
+  const storyAdvance = (input) => {
+    const r = advanceStory(story, storyAt, { ...input, result });
+    if (r.pause === 'roles') { setStoryResume(r.at); setStoryAt(null); return; }
+    if (r.end) { setStoryAt(null); return; }
+    setStoryAt(r.at);
+  };
+  const skipStory = () => { setStoryAt(null); setStoryResume(null); };
 
   const current = humans[turn];
   const currentTasks = current && mission ? mission.tasks[current.roleId].map((t, i) => ({ task: t, id: taskId(current.roleId, i) })) : [];
@@ -179,6 +195,7 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
     setReward(out.firstWin ? out.credits : null);
     if (out.firstWin) notify?.(`Mission success! +${out.credits} Cr and a Crew Beacon for your base.`);
     setStep(5);
+    if (story && storyResume) setStoryAt(storyResume);
   };
   const retry = () => {
     // Keep right answers, clear wrong ones, and fly again with a fresh AI crew check.
@@ -194,7 +211,7 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
   };
 
   // Retry keeps `result` until the next launch so only failed tasks reopen; clear it on a new mission.
-  const resetToGalaxies = () => { if (captain) link.leave(); setStep(0); setGalaxyId(null); setResult(null); setReward(null); setWaiting(false); };
+  const resetToGalaxies = () => { if (captain) link.leave(); setStep(0); setGalaxyId(null); setResult(null); setReward(null); setWaiting(false); setStoryAt(null); setStoryResume(null); };
 
   if (link?.mode === 'member') {
     return (
@@ -221,7 +238,7 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
         {STEPS.map((label, i) => <li key={label} className={i === step ? 'is-current' : i < step ? 'is-done' : ''} aria-current={i === step ? 'step' : undefined}>{i < step ? <Check size={12} aria-hidden="true" /> : <span>{i + 1}</span>} {label}</li>)}
       </ol>
 
-      {mission && (
+      {mission && !storyAt && (
         <Suspense fallback={<div className="cd-stage cd-stage-loading" aria-hidden="true" />}>
           <MissionStage missionId={mission.id} kind={PLANET_KIND[mission.id]} roleStatus={roleStatus} outcome={result ? (result.success ? 'success' : 'fail') : null} motion={motion}
             label={`${mission.title}: ${Object.values(roleStatus).filter((x) => x === 'done').length} of 6 roles finished`} />
@@ -229,6 +246,11 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
       )}
 
       <main className="cd-body">
+        {storyAt && story && (
+          <StoryPlayer story={story} at={storyAt} crew={crew} motion={motion} onAdvance={storyAdvance} onBack={() => setStoryAt(storyBack(storyAt))}
+            onSkip={skipStory} won={state.crewMissions?.[mission.id]?.status === 'success'} />
+        )}
+        {!storyAt && <>
         {step === 0 && (
           <section aria-labelledby="cd-g">
             <h3 id="cd-g" className="cd-h">Four galaxies, four ranks. Start with your grade.</h3>
@@ -491,6 +513,7 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
             </div>
           </section>
         )}
+        </>}
       </main>
     </div>
   );

@@ -9,6 +9,7 @@ import { CrewInviteToast } from '../../src/features/universe/playground/CrewInvi
 import { createLocalCrewTransport, crewDisplayName, newId } from '../../src/features/universe/playground/crewLink.js';
 import { useCrewLink } from '../../src/features/universe/playground/useCrewLink.js';
 import { markMissionBuilt } from '../../src/features/universe/playground/missionBuilds.js';
+import { setArtReviewMode } from '../../src/features/universe/playground/story/storyArt.js';
 import { ExplorerTextView } from '../../src/features/universe/explore/ExplorerTextView.jsx';
 import { buildFeature, completeGoal, getPlanetRecord, initialPlaygroundState } from '../../src/features/universe/playground/playgroundModel.js';
 import '../../src/features/universe/explore/explorer.css';
@@ -16,6 +17,9 @@ import '../../src/features/universe/explore/explorer.css';
 // Phase 4 harness: synthetic playground state only (Firebase is stubbed by this preview's Vite config).
 // ?hazard=0 starts without the hazard; ?text=1 shows the Text View parity badges instead of the panel.
 const flags = new URLSearchParams(location.search);
+// Comic art still pending review is shown here so it can be checked in place; ?art=approved shows only
+// what learners would see (approved art, else the SVG scenes and role badges).
+setArtReviewMode(flags.get('art') !== 'approved');
 const cosmos = buildCosmos(catalogV2);
 // Live crews between tabs: open this page in two tabs with ?name=Ana and ?name=Ravi.
 // Each tab is one learner; they find each other through a BroadcastChannel on this computer only.

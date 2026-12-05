@@ -6,7 +6,7 @@ import {
   BUILD_PARTS, CELL, GRID_SIZE, PAD_CELL, analyseLayout, buildChecklist, cellToWorld, getLayout,
   partAllowance, partById, placePart, removeAt, rotateAt, saveLayout, unlockReason
 } from './buildBay.js';
-import { BaseLayout3D, HomePad, PartModel } from './buildParts3d.jsx';
+import { BaseLayout3D, HomePad, PartModel, StudioLook } from './buildParts3d.jsx';
 import { useDialogFocus } from '../pilot/dialogFocus.js';
 import { buildForMission, checkMissionBuild } from './missionBuilds.js';
 import { Celebration, GoalMarker } from './missionStage3d.jsx';
@@ -55,7 +55,9 @@ function Scene({ kind, items, armed, armedRot, selectedCell, onPick, motion, mar
     <color attach="background" args={[SKY[kind] || SKY.ocean]} />
     <fog attach="fog" args={[SKY[kind] || SKY.ocean, 70, 140]} />
     <hemisphereLight args={['#e0f2fe', '#1e293b', 0.9]} />
-    <directionalLight position={[30, 40, 20]} intensity={2.2} castShadow />
+    <directionalLight position={[30, 40, 20]} intensity={2.2} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004}
+      shadow-camera-left={-26} shadow-camera-right={26} shadow-camera-top={26} shadow-camera-bottom={-26} shadow-camera-near={1} shadow-camera-far={110} />
+    <StudioLook envIntensity={0.4} />
     <mesh position={[0, -0.25, 0]} receiveShadow><boxGeometry args={[GRID_SIZE * CELL + 6, 0.5, GRID_SIZE * CELL + 6]} /><meshStandardMaterial color={GROUND[kind] || GROUND.ocean} roughness={1} /></mesh>
     <gridHelper args={[GRID_SIZE * CELL, GRID_SIZE, '#94a3b8', '#475569']} position={[0, 0.02, 0]} />
     {plots.map(([x, z]) => <Plot key={`${x},${z}`} x={x} z={z} color={occupied.has(`${x},${z}`) ? '#64748b' : '#cbd5e1'}
