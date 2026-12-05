@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
-import { Check, Circle, CloudLightning, Flag, Hammer, PartyPopper, RotateCw, Save, Trash2, X } from 'lucide-react';
+import { Check, Circle, CloudLightning, Play, Flag, Hammer, PartyPopper, RotateCw, Save, Trash2, X } from 'lucide-react';
 import {
   BUILD_PARTS, CELL, GRID_SIZE, PAD_CELL, analyseLayout, buildChecklist, cellToWorld, getLayout,
   partAllowance, partById, placePart, removeAt, rotateAt, saveLayout, unlockReason
@@ -11,6 +11,7 @@ import { useDialogFocus } from '../pilot/dialogFocus.js';
 import { buildForMission, checkMissionBuild } from './missionBuilds.js';
 import { Celebration, GoalMarker } from './missionStage3d.jsx';
 import { STORM_SITES, WIND_DIRS, damageBand, runStorm } from './stormModel.js';
+import { DamageRing, StormReplay, WindArrow } from './stormReplay3d.jsx';
 import './buildBay.css';
 
 const GROUND = { ocean: '#2f4a3a', basalt: '#2b2523', ice: '#5b7591' };
@@ -43,30 +44,7 @@ function Ghost({ partId, cell, rot }) {
   </group>;
 }
 
-const BAND_COLOR = { low: '#22c55e', mid: '#f59e0b', high: '#ef4444' };
-
-/** Coloured ring under each part after a storm test: green light, amber some, red heavy damage. */
-function DamageRing({ x, z, damage }) {
-  const [wx, wz] = cellToWorld(x, z);
-  const color = BAND_COLOR[damageBand(damage)];
-  return <mesh position={[wx, 0.05, wz]} rotation={[-Math.PI / 2, 0, 0]}>
-    <ringGeometry args={[CELL * 0.36, CELL * 0.47, 40]} />
-    <meshBasicMaterial color={color} transparent opacity={0.9} toneMapped={false} />
-  </mesh>;
-}
-
-/** Arrow on the ground showing where the wind comes from. */
-function WindArrow({ windFrom }) {
-  const half = (GRID_SIZE * CELL) / 2 + 2.2;
-  const [sx, sz] = WIND_DIRS[windFrom].step;
-  const angle = Math.atan2(-sx, -sz); // arrow points downwind
-  return <group position={[sx * half, 0.08, sz * half]} rotation={[0, angle, 0]}>
-    <mesh position={[0, 0.3, -1.2]}><boxGeometry args={[1.1, 0.3, 4]} /><meshBasicMaterial color="#7dd3fc" toneMapped={false} /></mesh>
-    <mesh position={[0, 0.3, 1.8]} rotation={[Math.PI / 2, 0, 0]}><coneGeometry args={[1.8, 2.2, 24]} /><meshBasicMaterial color="#7dd3fc" toneMapped={false} /></mesh>
-  </group>;
-}
-
-function Scene({ kind, items, armed, armedRot, selectedCell, onPick, motion, marker, celebrate, storm }) {
+function Scene({ kind, items, armed, armedRot, selectedCell, onPick, motion, marker, celebrate, storm, replay, onReplayDone }) {
   const [hover, setHover] = useState(null);
   const plots = useMemo(() => {
     const out = [];
@@ -87,12 +65,14 @@ function Scene({ kind, items, armed, armedRot, selectedCell, onPick, motion, mar
     {plots.map(([x, z]) => <Plot key={`${x},${z}`} x={x} z={z} color={occupied.has(`${x},${z}`) ? '#64748b' : '#cbd5e1'}
       hover={hover && hover[0] === x && hover[1] === z} selected={selectedCell && selectedCell[0] === x && selectedCell[1] === z}
       onPick={onPick} onHover={setHover} />)}
-    <BaseLayout3D items={items} motion={motion} />
-    {storm && storm.parts.map((p) => <DamageRing key={`${p.x},${p.z}`} x={p.x} z={p.z} damage={p.damage} />)}
-    {storm && <WindArrow windFrom={storm.windFrom} />}
+    {storm && replay ? <StormReplay storm={storm} items={items} motion={motion} runId={replay.runId} onDone={onReplayDone} /> : <>
+      <BaseLayout3D items={items} motion={motion} />
+      {storm && storm.parts.map((p) => <DamageRing key={`${p.x},${p.z}`} x={p.x} z={p.z} damage={p.damage} />)}
+      {storm && <WindArrow windFrom={storm.windFrom} />}
+    </>}
     {marker && <GoalMarker position={(() => { const [mx, mz] = cellToWorld(marker.x, marker.z); return [mx, 0, mz]; })()} motion={motion} />}
     {celebrate && <Celebration motion={motion} />}
-    {armed && hover && !occupied.has(`${hover[0]},${hover[1]}`) && <Ghost partId={armed} cell={hover} rot={armedRot} />}
+    {armed && !replay && hover && !occupied.has(`${hover[0]},${hover[1]}`) && <Ghost partId={armed} cell={hover} rot={armedRot} />}
     <OrbitControls makeDefault enablePan={false} minDistance={18} maxDistance={half * 4} maxPolarAngle={1.35} target={[0, 0, 0]} />
   </>;
 }
@@ -128,12 +108,18 @@ export function BuildBayModal({ state, planet, solarFactor = 1, newPartIds: newI
   const [stormSite, setStormSite] = useState('ridge');
   const [stormWind, setStormWind] = useState('N');
   const storm = useMemo(() => (stormOpen && items.length ? runStorm(items, { site: stormSite, windFrom: stormWind }) : null), [stormOpen, items, stormSite, stormWind]);
+  // Storm replay: { runId, done }. Any change to the storm or layout ends the replay.
+  const [replay, setReplay] = useState(null);
+  useEffect(() => { setReplay(null); }, [storm]);
+  const playStorm = () => { setReplay((r) => ({ runId: (r?.runId || 0) + 1, done: false })); setSelectedCell(null); setMessage(`The ${STORM_SITES[stormSite].name.toLowerCase()} storm is coming from the ${WIND_DIRS[stormWind].word}…`); };
+  const replayDone = () => { setReplay((r) => (r ? { ...r, done: true } : r)); setMessage('The storm has passed. Check the damage rings and the list.'); };
   const used = (id) => items.filter((it) => it.partId === id).length;
   const available = BUILD_PARTS.filter((p) => allowance[p.id] > 0);
   const locked = BUILD_PARTS.filter((p) => !(allowance[p.id] > 0));
   const itemAt = (x, z) => items.find((it) => it.x === x && it.z === z);
 
   const pick = (x, z) => {
+    if (replay) { setReplay(null); setMessage('Back to building. Change your layout and test again.'); return; }
     const existing = itemAt(x, z);
     if (existing) { setSelectedCell([x, z]); setMessage(`${partById(existing.partId)?.name}: rotate it or remove it.`); return; }
     if (!armed) { setSelectedCell(null); setMessage('Pick a part on the left first.'); return; }
@@ -226,7 +212,7 @@ export function BuildBayModal({ state, planet, solarFactor = 1, newPartIds: newI
           <div className="bb-canvas">
             <Canvas shadows dpr={[1, 2]} camera={{ position: [26, 30, 34], fov: 42 }} frameloop={motion ? 'always' : 'demand'}>
               <Suspense fallback={null}>
-                <Scene kind={planet?.kind} items={items} armed={armed} armedRot={armedRot} selectedCell={selectedCell} onPick={pick} motion={motion} marker={challenge?.marker} celebrate={celebrate} storm={storm} />
+                <Scene kind={planet?.kind} items={items} armed={armed} armedRot={armedRot} selectedCell={selectedCell} onPick={pick} motion={motion} marker={challenge?.marker} celebrate={celebrate} storm={storm} replay={replay} onReplayDone={replayDone} />
               </Suspense>
             </Canvas>
           </div>
@@ -235,12 +221,12 @@ export function BuildBayModal({ state, planet, solarFactor = 1, newPartIds: newI
             <button type="button" className="bb-btn" onClick={() => setArmedRot((r) => (r + 1) % 4)} disabled={!armed}><RotateCw size={14} aria-hidden="true" /> Turn new part</button>
             <button type="button" className="bb-btn" disabled={!selectedItem} onClick={() => { setItems(rotateAt(items, selectedCell[0], selectedCell[1])); setDirty(true); }}><RotateCw size={14} aria-hidden="true" /> Turn selected</button>
             <button type="button" className="bb-btn bb-danger" disabled={!selectedItem} onClick={() => { setItems(removeAt(items, selectedCell[0], selectedCell[1])); setSelectedCell(null); setDirty(true); setMessage('Removed.'); }}><Trash2 size={14} aria-hidden="true" /> Remove selected</button>
-            <button type="button" className={`bb-btn${stormOpen ? ' bb-btn-primary' : ''}`} aria-pressed={stormOpen} onClick={() => setStormOpen((o) => !o)}><CloudLightning size={14} aria-hidden="true" /> {stormOpen ? 'Hide storm test' : 'Storm test'}</button>
+            <button type="button" className={`bb-btn${stormOpen ? ' bb-btn-primary' : ''}`} aria-pressed={stormOpen} onClick={() => { setStormOpen((o) => !o); setReplay(null); }}><CloudLightning size={14} aria-hidden="true" /> {stormOpen ? 'Hide storm test' : 'Storm test'}</button>
           </div>
         </div>
 
         <aside className="bb-side bb-right" aria-label="Base numbers and plot map">
-          {stormOpen && <StormPanel storm={storm} site={stormSite} wind={stormWind} onSite={setStormSite} onWind={setStormWind} />}
+          {stormOpen && <StormPanel storm={storm} site={stormSite} wind={stormWind} onSite={setStormSite} onWind={setStormWind} replay={replay} onPlay={playStorm} onStop={() => setReplay(null)} />}
           <section className="bb-card">
             <h3>Base numbers</h3>
             <dl className="bb-stats">
@@ -277,7 +263,8 @@ export function BuildBayModal({ state, planet, solarFactor = 1, newPartIds: newI
   );
 }
 
-function StormPanel({ storm, site, wind, onSite, onWind }) {
+function StormPanel({ storm, site, wind, onSite, onWind, replay, onPlay, onStop }) {
+  const running = Boolean(replay && !replay.done);
   return <section className="bb-card bb-storm" aria-labelledby="bb-storm-h">
     <h3 id="bb-storm-h"><span><CloudLightning size={14} aria-hidden="true" /> Storm test</span>{storm?.score != null && <span className={`bb-count is-${damageBand(100 - storm.score)}`}>{storm.scoreLabel}: {storm.score}</span>}</h3>
     <div className="bb-storm-pick">
@@ -289,7 +276,11 @@ function StormPanel({ storm, site, wind, onSite, onWind }) {
       </select></label>
     </div>
     <p className="bb-note">{STORM_SITES[site].blurb}</p>
-    {!storm ? <p className="bb-note">Place some parts, then run the storm over them.</p> : <>
+    {storm && <div className="bb-storm-play">
+      <button type="button" className="bb-btn bb-btn-primary" onClick={onPlay} disabled={running}><Play size={14} aria-hidden="true" /> {replay ? 'Play it again' : 'Play the storm in 3D'}</button>
+      {replay && <button type="button" className="bb-btn" onClick={onStop}>Back to building</button>}
+    </div>}
+    {!storm ? <p className="bb-note">Place some parts, then run the storm over them.</p> : running ? <p className="bb-storm-running" role="status">The storm is hitting your base. Watch which parts shake the most…</p> : <>
       {storm.scoreLabel === 'Shelter score' ? <ul className="bb-storm-sum" role="status">
         <li className={storm.people.warned ? 'is-ok' : 'is-warn'}>{storm.people.warned ? 'The alarm warned everyone in time.' : 'No alarm: settlers may be caught outside.'}</li>
         <li className={storm.people.allFit ? 'is-ok' : 'is-warn'}>Safe shelter seats: {storm.people.seats} of {storm.people.settlers}</li>
