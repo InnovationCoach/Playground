@@ -1,4 +1,4 @@
-import { describe, it, beforeAll, afterAll, expect, beforeEach } from 'vitest';
+import { describe, it, beforeAll, afterAll, expect, beforeEach, vi } from 'vitest';
 import { Timestamp } from 'firebase-admin/firestore';
 import { setupApiTestEnv } from './api-test-helper.js';
 import { FIXTURE_RELEASES, REFERENCE_ARTIFACTS } from '../../shared/universe/fixtures/index.js';
@@ -999,4 +999,288 @@ describe('API: My Universe Pilot Contract 0.1.1 & G04 Findings B1-B6', () => {
       expect(seen).toEqual(['closure-page-1','closure-page-0']);
     });
   });
+
+  describe('Universe Auth: skip missing or wrong-org classes while failing closed otherwise', () => {
+    const WRONG_ORG_CLASS = 'class-wpr-11a';
+    const MISSING_CLASS = 'class-does-not-exist';
+
+    async function seedMixedUser(uid, { role, orgId, classIds, membershipOrgId = orgId, profileOrgId = orgId }) {
+      const token = await env.getIdToken(uid, { role, orgId, classIds, status: 'active' });
+      await env.db.collection('universeMemberships').doc(uid).set({
+        uid,
+        role,
+        orgId: membershipOrgId,
+        classIds,
+        status: 'active',
+        displayName: `Test ${uid}`
+      });
+      await env.db.collection('users').doc(uid).set({
+        uid,
+        role,
+        orgId: profileOrgId,
+        classIds,
+        displayName: `Test ${uid}`
+      });
+      return token;
+    }
+
+    it('allows a learner with [own-org active, wrong-org class-wpr-11a], logs sanitized warning, and excludes class-wpr-11a from verified classIds and storm gallery', async () => {
+      const uid = 'learner_mixed_wrong_org';
+      await env.db.collection('classes').doc(CLASS_A).set({
+        classId: CLASS_A,
+        orgId: ORG_A,
+        status: 'active',
+        coachIds: ['coach_alpha'],
+        learnerIds: ['learner_a', uid]
+      });
+      await env.db.collection('classes').doc(WRONG_ORG_CLASS).set({
+        classId: WRONG_ORG_CLASS,
+        orgId: ORG_B,
+        status: 'active',
+        coachIds: ['coach_beta'],
+        learnerIds: [uid]
+      });
+      const token = await seedMixedUser(uid, {
+        role: 'student',
+        orgId: ORG_A,
+        classIds: [CLASS_A, WRONG_ORG_CLASS]
+      });
+
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const prevGalleryFlag = process.env.UNIVERSE_STORM_GALLERY;
+      process.env.UNIVERSE_STORM_GALLERY = 'on';
+      try {
+        // Save a draft to inspect stored verified classIds written from req.universeCaller.classIds
+        const draftRes = await env.request('PUT', `/api/universe/missions/${SPACECRAFT_MISSION}/draft`, {
+          token,
+          headers: { 'Idempotency-Key': 'auth-skip-wrong-org-draft-1' },
+          body: guidedDraftExample
+        });
+        expect(draftRes.status).toBe(200);
+
+        const draftSnap = await env.db
+          .collection('missionDrafts')
+          .where('learnerUid', '==', uid)
+          .get();
+        expect(draftSnap.size).toBe(1);
+        expect(draftSnap.docs[0].data().classIds).toEqual([CLASS_A]);
+
+        // Verify warning logged with class id + shortened uid only (no email)
+        const skipWarnings = warnSpy.mock.calls.map((args) => String(args[0]));
+        expect(skipWarnings.some((msg) => msg === `[Universe Auth] skipped class ${WRONG_ORG_CLASS} for ${uid.slice(0, 8)}: wrong-org`)).toBe(true);
+        expect(skipWarnings.every((msg) => !msg.includes('@'))).toBe(true);
+
+        // Class-scoped route check: storm gallery returns only CLASS_A entries and cannot reach class-wpr-11a entries
+        await env.db.collection('orgs').doc(ORG_A).collection('universeStormGallery').doc(`${CLASS_A}_sea_learner_a`).set({
+          id: `sg_sea_learner_a`,
+          orgId: ORG_A,
+          classId: CLASS_A,
+          site: 'sea',
+          planetId: 'thalassa',
+          authorId: 'learner_a',
+          authorName: 'Learner A.',
+          items: [{ partId: 'steel-frame', x: 2, z: 2, rot: 0 }],
+          tags: ['compact'],
+          testedWind: 'N',
+          testedScore: 80,
+          sharedAt: Date.now()
+        });
+        await env.db.collection('orgs').doc(ORG_A).collection('universeStormGallery').doc(`${WRONG_ORG_CLASS}_sea_peer_x`).set({
+          id: `sg_sea_peer_x`,
+          orgId: ORG_A,
+          classId: WRONG_ORG_CLASS,
+          site: 'sea',
+          planetId: 'thalassa',
+          authorId: 'peer_x',
+          authorName: 'Secret X.',
+          items: [{ partId: 'steel-frame', x: 3, z: 3, rot: 0 }],
+          tags: ['sea-wall'],
+          testedWind: 'N',
+          testedScore: 95,
+          sharedAt: Date.now()
+        });
+        await env.db.collection('orgs').doc(ORG_B).collection('universeStormGallery').doc(`${WRONG_ORG_CLASS}_sea_peer_b`).set({
+          id: `sg_sea_peer_b`,
+          orgId: ORG_B,
+          classId: WRONG_ORG_CLASS,
+          site: 'sea',
+          planetId: 'thalassa',
+          authorId: 'peer_b',
+          authorName: 'Secret B.',
+          items: [{ partId: 'steel-frame', x: 3, z: 3, rot: 0 }],
+          tags: ['sea-wall'],
+          testedWind: 'N',
+          testedScore: 95,
+          sharedAt: Date.now()
+        });
+
+        const galleryRes = await env.request('GET', '/api/universe/storm-gallery', {
+          token,
+          query: { site: 'sea' }
+        });
+        expect(galleryRes.status).toBe(200);
+        expect(galleryRes.body.entries.map((e) => e.id)).toEqual(['sg_sea_learner_a']);
+        expect(galleryRes.body.entries.map((e) => e.authorId)).toEqual(['learner_a']);
+      } finally {
+        warnSpy.mockRestore();
+        if (prevGalleryFlag === undefined) delete process.env.UNIVERSE_STORM_GALLERY;
+        else process.env.UNIVERSE_STORM_GALLERY = prevGalleryFlag;
+      }
+    });
+
+    it('allows a learner with [own-org active, missing class doc], logs missing warning, and returns only own-org class', async () => {
+      const uid = 'learner_mixed_missing';
+      await env.db.collection('classes').doc(CLASS_A).set({
+        classId: CLASS_A,
+        orgId: ORG_A,
+        status: 'active',
+        coachIds: ['coach_alpha'],
+        learnerIds: ['learner_a', uid]
+      });
+      await env.db.collection('classes').doc(MISSING_CLASS).delete();
+
+      const token = await seedMixedUser(uid, {
+        role: 'student',
+        orgId: ORG_A,
+        classIds: [CLASS_A, MISSING_CLASS]
+      });
+
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      try {
+        const draftRes = await env.request('PUT', `/api/universe/missions/${SPACECRAFT_MISSION}/draft`, {
+          token,
+          headers: { 'Idempotency-Key': 'auth-skip-missing-draft-1' },
+          body: guidedDraftExample
+        });
+        expect(draftRes.status).toBe(200);
+
+        const draftSnap = await env.db
+          .collection('missionDrafts')
+          .where('learnerUid', '==', uid)
+          .get();
+        expect(draftSnap.size).toBe(1);
+        expect(draftSnap.docs[0].data().classIds).toEqual([CLASS_A]);
+
+        const skipWarnings = warnSpy.mock.calls.map((args) => String(args[0]));
+        expect(skipWarnings.some((msg) => msg === `[Universe Auth] skipped class ${MISSING_CLASS} for ${uid.slice(0, 8)}: missing`)).toBe(true);
+      } finally {
+        warnSpy.mockRestore();
+      }
+    });
+
+    it('returns 403 Active verified class membership required when a learner has ONLY a wrong-org class or ONLY a missing class', async () => {
+      const uidWrongOnly = 'learner_wrong_only';
+      await env.db.collection('classes').doc(WRONG_ORG_CLASS).set({
+        classId: WRONG_ORG_CLASS,
+        orgId: ORG_B,
+        status: 'active',
+        coachIds: ['coach_beta'],
+        learnerIds: [uidWrongOnly]
+      });
+      const wrongOnlyToken = await seedMixedUser(uidWrongOnly, {
+        role: 'student',
+        orgId: ORG_A,
+        classIds: [WRONG_ORG_CLASS]
+      });
+
+      const wrongOnlyRes = await env.request('GET', '/api/universe/playground', { token: wrongOnlyToken });
+      expect(wrongOnlyRes.status).toBe(403);
+      expect(wrongOnlyRes.body.error.message).toContain('Active verified class membership in your organization is required.');
+
+      const uidMissingOnly = 'learner_missing_only';
+      await env.db.collection('classes').doc(MISSING_CLASS).delete();
+      const missingOnlyToken = await seedMixedUser(uidMissingOnly, {
+        role: 'student',
+        orgId: ORG_A,
+        classIds: [MISSING_CLASS]
+      });
+
+      const missingOnlyRes = await env.request('GET', '/api/universe/playground', { token: missingOnlyToken });
+      expect(missingOnlyRes.status).toBe(403);
+      expect(missingOnlyRes.body.error.message).toContain('Active verified class membership in your organization is required.');
+    });
+
+    it('allows a teacher with [own-org coached class, wrong-org class] with only the own-org class verified', async () => {
+      const uid = 'coach_mixed_org';
+      await env.db.collection('classes').doc(CLASS_A).set({
+        classId: CLASS_A,
+        orgId: ORG_A,
+        status: 'active',
+        coachIds: ['coach_alpha', uid],
+        learnerIds: ['learner_a']
+      });
+      await env.db.collection('classes').doc(WRONG_ORG_CLASS).set({
+        classId: WRONG_ORG_CLASS,
+        orgId: ORG_B,
+        status: 'active',
+        coachIds: [uid],
+        learnerIds: ['learner_b']
+      });
+      const teacherToken = await seedMixedUser(uid, {
+        role: 'teacher',
+        orgId: ORG_A,
+        classIds: [CLASS_A, WRONG_ORG_CLASS]
+      });
+
+      const queueRes = await env.request('GET', '/api/coach/universe/submissions', {
+        token: teacherToken,
+        query: { status: 'submitted', classId: CLASS_A }
+      });
+      expect(queueRes.status).toBe(200);
+      expect(Array.isArray(queueRes.body.submissions)).toBe(true);
+
+      const wrongClassQueueRes = await env.request('GET', '/api/coach/universe/submissions', {
+        token: teacherToken,
+        query: { status: 'submitted', classId: WRONG_ORG_CLASS }
+      });
+      expect(wrongClassQueueRes.status).toBe(403);
+    });
+
+    it('regression: still fails closed (403) on org mismatches and malformed class docs even alongside a valid class', async () => {
+      // 1. Profile org mismatch -> 403 ORG_CONTEXT_REQUIRED
+      const uidOrgConflict = 'learner_org_conflict';
+      await env.db.collection('classes').doc(CLASS_A).set({
+        classId: CLASS_A,
+        orgId: ORG_A,
+        status: 'active',
+        coachIds: ['coach_alpha'],
+        learnerIds: [uidOrgConflict]
+      });
+      const conflictToken = await seedMixedUser(uidOrgConflict, {
+        role: 'student',
+        orgId: ORG_A,
+        classIds: [CLASS_A],
+        profileOrgId: ORG_B
+      });
+      const conflictRes = await env.request('GET', '/api/universe/playground', { token: conflictToken });
+      expect(conflictRes.status).toBe(403);
+      expect(conflictRes.body.error.code).toBe('ORG_CONTEXT_REQUIRED');
+
+      // 2. Malformed class doc alongside valid CLASS_A -> still fails closed with 403
+      const uidMalformed = 'learner_malformed_class';
+      const MALFORMED_CLASS = 'class-malformed-doc';
+      await env.db.collection('classes').doc(CLASS_A).set({
+        classId: CLASS_A,
+        orgId: ORG_A,
+        status: 'active',
+        coachIds: ['coach_alpha'],
+        learnerIds: [uidMalformed]
+      });
+      await env.db.collection('classes').doc(MALFORMED_CLASS).set({
+        classId: MALFORMED_CLASS,
+        orgId: ORG_A,
+        status: 'active',
+        coachIds: 'not-an-array',
+        learnerIds: 'not-an-array'
+      });
+      const malformedToken = await seedMixedUser(uidMalformed, {
+        role: 'student',
+        orgId: ORG_A,
+        classIds: [CLASS_A, MALFORMED_CLASS]
+      });
+      const malformedRes = await env.request('GET', '/api/universe/playground', { token: malformedToken });
+      expect(malformedRes.status).toBe(403);
+    });
+  });
 });
+
