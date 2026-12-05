@@ -1,7 +1,7 @@
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { PartModel } from './buildParts3d.jsx';
+import { PartModel, StudioLook } from './buildParts3d.jsx';
 import { CREW_ROLES } from './crewMissions.js';
 
 /**
@@ -29,33 +29,102 @@ const STAGE_BUILDS = {
 const GROUND = { ocean: '#1d4e5f', basalt: '#3a2a26', ice: '#9fb8cf' };
 const SKY = { ocean: '#0b2740', basalt: '#22110e', ice: '#13253d' };
 
+/** A small 3D emblem for each role, drawn in one shared material so its glow can follow the status. */
+function RoleIcon({ roleId, mat }) {
+  const m = { material: mat };
+  switch (roleId) {
+    case 'engineer': return <group>
+      <mesh {...m}><torusGeometry args={[0.42, 0.14, 10, 28]} /></mesh>
+      {Array.from({ length: 8 }, (_, i) => <mesh key={i} {...m} position={[Math.cos(i * Math.PI / 4) * 0.6, Math.sin(i * Math.PI / 4) * 0.6, 0]} rotation={[0, 0, i * Math.PI / 4]}><boxGeometry args={[0.22, 0.2, 0.24]} /></mesh>)}
+      <mesh {...m} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.14, 0.14, 0.34, 16]} /></mesh>
+    </group>;
+    case 'scientist': return <group position={[0, -0.1, 0]}>
+      <mesh {...m} position={[0, -0.22, 0]}><sphereGeometry args={[0.46, 24, 18]} /></mesh>
+      <mesh {...m} position={[0, 0.38, 0]}><cylinderGeometry args={[0.13, 0.16, 0.6, 16]} /></mesh>
+      <mesh {...m} position={[0, 0.7, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.16, 0.05, 8, 20]} /></mesh>
+      {[[0.22, 0.95, 0.08], [-0.12, 1.15, 0.06], [0.08, 1.35, 0.045]].map(([x, y, r]) => <mesh key={y} {...m} position={[x, y, 0]}><sphereGeometry args={[r, 12, 10]} /></mesh>)}
+    </group>;
+    case 'technologist': return <group>
+      <mesh {...m}><boxGeometry args={[0.95, 0.95, 0.14]} /></mesh>
+      <mesh {...m} position={[0, 0, 0.1]}><boxGeometry args={[0.5, 0.5, 0.08]} /></mesh>
+      {[-0.3, -0.1, 0.1, 0.3].flatMap((t) => [[t, 0.58, 0], [t, -0.58, 0], [0.58, t, 1], [-0.58, t, 1]]).map(([x, y, side], i) => <mesh key={i} {...m} position={[x, y, 0]} rotation={[0, 0, side ? Math.PI / 2 : 0]}><boxGeometry args={[0.07, 0.24, 0.06]} /></mesh>)}
+    </group>;
+    case 'designer': return <group>
+      <group rotation={[0, 0, -0.7]}>
+        <mesh {...m}><cylinderGeometry args={[0.1, 0.1, 1.05, 6]} /></mesh>
+        <mesh {...m} position={[0, -0.66, 0]} rotation={[Math.PI, 0, 0]}><coneGeometry args={[0.1, 0.26, 6]} /></mesh>
+        <mesh {...m} position={[0, 0.58, 0]}><cylinderGeometry args={[0.11, 0.11, 0.1, 12]} /></mesh>
+      </group>
+      <mesh {...m} position={[-0.15, -0.2, 0]} rotation={[0, 0, Math.PI * 0.95]}><torusGeometry args={[0.42, 0.035, 6, 24, Math.PI * 1.1]} /></mesh>
+    </group>;
+    case 'navigator': return <group>
+      <mesh {...m}><torusGeometry args={[0.6, 0.07, 10, 40]} /></mesh>
+      {[0, 1, 2, 3].map((i) => <mesh key={i} {...m} position={[Math.cos(i * Math.PI / 2) * 0.46, Math.sin(i * Math.PI / 2) * 0.46, 0]} rotation={[0, 0, i * Math.PI / 2]}><boxGeometry args={[0.14, 0.05, 0.05]} /></mesh>)}
+      <group rotation={[0, 0, -0.5]}>
+        <mesh {...m} position={[0, 0.22, 0]} scale={[1, 1, 0.35]}><coneGeometry args={[0.12, 0.44, 4]} /></mesh>
+        <mesh {...m} position={[0, -0.22, 0]} rotation={[Math.PI, 0, 0]} scale={[1, 1, 0.35]}><coneGeometry args={[0.12, 0.44, 4]} /></mesh>
+      </group>
+      <mesh {...m}><sphereGeometry args={[0.08, 12, 10]} /></mesh>
+    </group>;
+    default: return <group position={[0, -0.25, 0]}>{[[-0.42, 0.85], [0, 1], [0.42, 0.85]].map(([x, s]) => <group key={x} position={[x, 0, x === 0 ? 0.08 : 0]} scale={s}>
+      <mesh {...m} position={[0, 0.62, 0]}><sphereGeometry args={[0.17, 16, 12]} /></mesh>
+      <mesh {...m} position={[0, 0.18, 0]}><capsuleGeometry args={[0.19, 0.26, 6, 14]} /></mesh>
+    </group>)}</group>;
+  }
+}
+
+/**
+ * One role's console: a stepped metal plinth with a light strip, a slanted control desk with a
+ * screen, and a projector holding the role's emblem in a beam of light. Status drives the glow.
+ */
 function Station({ roleId, angle, status, motion }) {
-  const crystal = useRef();
-  const base = useRef();
+  const icon = useRef();
   const color = ROLE_COLORS[roleId];
+  const shown = status === 'fail' ? '#ef4444' : color;
   const r = 13;
   const pos = [Math.cos(angle) * r, 0, Math.sin(angle) * r];
+  const mats = useMemo(() => ({
+    icon: new THREE.MeshPhysicalMaterial({ color: shown, emissive: shown, emissiveIntensity: 0.3, metalness: 0.35, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.12 }),
+    glow: new THREE.MeshStandardMaterial({ color: shown, emissive: shown, emissiveIntensity: 0.5 }),
+    beam: new THREE.MeshBasicMaterial({ color: shown, transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+  }), [shown]);
+  useEffect(() => () => Object.values(mats).forEach((mt) => mt.dispose()), [mats]);
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
-    if (crystal.current) {
-      crystal.current.rotation.y = motion ? t * 1.2 : 0.6;
-      crystal.current.position.y = 3.2 + (motion && (status === 'active' || status === 'done') ? Math.sin(t * 2 + angle) * 0.25 : 0);
-      const flash = status === 'fail' && motion ? 0.6 + Math.abs(Math.sin(t * 6)) * 1.6 : status === 'fail' ? 1.4 : status === 'done' ? 1.6 : status === 'active' ? 1 : 0.25;
-      crystal.current.material.emissiveIntensity = flash;
+    const lit = status === 'fail' ? (motion ? 0.3 + Math.abs(Math.sin(t * 6)) : 1) : status === 'done' ? 1 : status === 'active' ? 0.65 : 0.12;
+    mats.icon.emissiveIntensity = 0.15 + lit * 0.9;
+    mats.glow.emissiveIntensity = 0.2 + lit * 2.2;
+    mats.beam.opacity = 0.04 + lit * 0.16;
+    if (icon.current) {
+      icon.current.rotation.y = motion ? t * 1.1 + angle : 0.5;
+      icon.current.position.y = 3.7 + (motion && (status === 'active' || status === 'done') ? Math.sin(t * 2 + angle) * 0.18 : 0);
     }
-    if (base.current) base.current.material.opacity = status === 'idle' ? 0.25 : 0.55;
   });
-  const shown = status === 'fail' ? '#ef4444' : color;
-  return <group position={pos}>
-    <mesh position={[0, 0.2, 0]}><cylinderGeometry args={[1.3, 1.5, 0.4, 6]} /><meshStandardMaterial color="#1e293b" metalness={0.5} roughness={0.4} /></mesh>
-    <mesh ref={base} position={[0, 1.4, 0]}><cylinderGeometry args={[0.9, 0.9, 2, 6, 1, true]} /><meshBasicMaterial color={shown} transparent opacity={0.3} side={THREE.DoubleSide} /></mesh>
-    <mesh ref={crystal} position={[0, 3.2, 0]}><octahedronGeometry args={[0.75, 0]} /><meshStandardMaterial color={shown} emissive={shown} emissiveIntensity={0.4} metalness={0.2} roughness={0.2} /></mesh>
+  // Face the desk outwards, towards the camera's orbit.
+  return <group position={pos} rotation={[0, Math.PI / 2 - angle, 0]}>
+    <mesh position={[0, 0.17, 0]}><cylinderGeometry args={[1.55, 1.7, 0.34, 6]} /><meshStandardMaterial color="#2b3440" metalness={0.75} roughness={0.38} /></mesh>
+    <mesh position={[0, 0.36, 0]}><cylinderGeometry args={[1.5, 1.5, 0.05, 6, 1, true]} /><primitive object={mats.glow} attach="material" /></mesh>
+    <mesh position={[0, 0.5, 0]}><cylinderGeometry args={[1.25, 1.4, 0.24, 6]} /><meshStandardMaterial color="#3b4654" metalness={0.8} roughness={0.3} /></mesh>
+    <mesh position={[0, 1.3, 0]}><cylinderGeometry args={[0.32, 0.45, 1.4, 16]} /><meshStandardMaterial color="#9aa5b4" metalness={0.85} roughness={0.28} /></mesh>
+    {/* projector head */}
+    <mesh position={[0, 2.08, 0]}><cylinderGeometry args={[0.62, 0.5, 0.26, 24]} /><meshStandardMaterial color="#2b3440" metalness={0.8} roughness={0.3} /></mesh>
+    <mesh position={[0, 2.22, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.5, 0.04, 8, 32]} /><primitive object={mats.glow} attach="material" /></mesh>
+    <mesh position={[0, 2.215, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.32, 24]} /><primitive object={mats.glow} attach="material" /></mesh>
+    <mesh position={[0, 2.9, 0]}><cylinderGeometry args={[0.95, 0.34, 1.35, 24, 1, true]} /><primitive object={mats.beam} attach="material" /></mesh>
+    {/* control desk with a screen and buttons */}
+    <group position={[0, 1.15, 0.85]} rotation={[0.55, 0, 0]}>
+      <mesh><boxGeometry args={[1.5, 0.1, 0.75]} /><meshStandardMaterial color="#1f2731" metalness={0.6} roughness={0.4} /></mesh>
+      <mesh position={[0, 0.056, -0.06]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[1.1, 0.48]} /><primitive object={mats.glow} attach="material" /></mesh>
+      {[-0.6, 0.6].map((x) => <mesh key={x} position={[x, 0.07, 0.2]}><cylinderGeometry args={[0.06, 0.06, 0.04, 12]} /><meshStandardMaterial color="#e2e8f0" metalness={0.4} roughness={0.3} /></mesh>)}
+    </group>
+    <mesh position={[0, 0.85, 0.6]} rotation={[0.3, 0, 0]}><boxGeometry args={[0.18, 0.8, 0.14]} /><meshStandardMaterial color="#2b3440" metalness={0.75} roughness={0.38} /></mesh>
+    <group ref={icon} position={[0, 3.7, 0]} scale={1.35}><RoleIcon roleId={roleId} mat={mats.icon} /></group>
   </group>;
 }
 
 function Beam({ angle, color, on }) {
   const r = 13;
-  const mid = [Math.cos(angle) * r / 2, 3.2, Math.sin(angle) * r / 2];
+  const mid = [Math.cos(angle) * r / 2, 3.7, Math.sin(angle) * r / 2];
   if (!on) return null;
   return <mesh position={mid} rotation={[0, -angle, Math.PI / 2]}>
     <cylinderGeometry args={[0.07, 0.07, r - 2, 6]} />
@@ -164,13 +233,15 @@ export function MissionStage({ missionId, kind = 'ocean', roleStatus = {}, outco
   const pieces = outcome === 'success' ? 6 : done;
   return (
     <div className="cd-stage" role="img" aria-label={label || `Mission stage: ${done} of 6 roles finished`}>
-      <Canvas dpr={[1, 2]} camera={{ position: [22, 14, 14], fov: 40 }} frameloop={motion ? 'always' : 'demand'} gl={{ antialias: true }}>
+      <Canvas shadows dpr={[1, 2]} camera={{ position: [22, 14, 14], fov: 40 }} frameloop={motion ? 'always' : 'demand'} gl={{ antialias: true }}>
         <color attach="background" args={[SKY[kind] || SKY.ocean]} />
         <fog attach="fog" args={[SKY[kind] || SKY.ocean, 30, 70]} />
         <hemisphereLight args={['#e0f2fe', '#0f172a', 0.9]} />
-        <directionalLight position={[10, 20, 8]} intensity={2} />
+        <directionalLight position={[10, 20, 8]} intensity={2} castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-0.0004}
+          shadow-camera-left={-20} shadow-camera-right={20} shadow-camera-top={20} shadow-camera-bottom={-20} shadow-camera-near={1} shadow-camera-far={60} />
+        <StudioLook envIntensity={0.4} />
         <pointLight position={[0, 6, 0]} intensity={outcome === 'success' ? 60 : 20} color={outcome === 'fail' ? '#ef4444' : '#96d700'} distance={30} />
-        <mesh rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[19, 48]} /><meshStandardMaterial color={GROUND[kind] || GROUND.ocean} roughness={1} /></mesh>
+        <mesh rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[19, 48]} /><meshStandardMaterial color={GROUND[kind] || GROUND.ocean} roughness={0.95} /></mesh>
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}><ringGeometry args={[12.2, 12.5, 64]} /><meshBasicMaterial color="#96d700" transparent opacity={0.35} /></mesh>
         {CREW_ROLES.map((r, i) => {
           const angle = (i / CREW_ROLES.length) * Math.PI * 2;

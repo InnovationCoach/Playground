@@ -1,6 +1,7 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { BUILD_PARTS, CELL, cellToWorld, partById } from './buildBay.js';
 
 /**
@@ -20,6 +21,50 @@ const M = {
   glow: (c) => ({ color: c, emissive: c, emissiveIntensity: 1.4 })
 };
 const Mat = ({ m }) => <meshStandardMaterial {...m} />;
+const CONCRETE = { color: '#a8a29e', roughness: 0.95, metalness: 0 };
+const GUNMETAL = { color: '#3f4855', metalness: 0.75, roughness: 0.38 };
+const SAFETY = { color: '#e2661c', metalness: 0.45, roughness: 0.42 };
+
+/** A round bar from one point to another (cables, lattice members, braces). */
+function Strut({ from, to, radius = 0.05, sides = 6, m = M.steel }) {
+  const a = new THREE.Vector3(...from), b = new THREE.Vector3(...to);
+  const dir = b.clone().sub(a);
+  const len = dir.length();
+  const quat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+  return <mesh position={a.add(b).multiplyScalar(0.5).toArray()} quaternion={quat}>
+    <cylinderGeometry args={[radius, radius, len, sides]} /><Mat m={m} />
+  </mesh>;
+}
+
+/**
+ * Studio lighting for a part scene: soft room reflections on metal and glass, and shadows from
+ * every solid mesh. Put it once inside a <Canvas shadows>.
+ */
+export function StudioLook({ envIntensity = 0.45 }) {
+  const { gl, scene, invalidate } = useThree();
+  useEffect(() => {
+    const pmrem = new THREE.PMREMGenerator(gl);
+    const room = new RoomEnvironment();
+    const env = pmrem.fromScene(room, 0.04).texture;
+    const prev = [scene.environment, scene.environmentIntensity];
+    scene.environment = env;
+    scene.environmentIntensity = envIntensity;
+    invalidate();
+    return () => {
+      [scene.environment, scene.environmentIntensity] = prev;
+      env.dispose(); room.dispose(); pmrem.dispose();
+    };
+  }, [gl, scene, envIntensity, invalidate]);
+  useFrame(() => {
+    scene.traverse((o) => {
+      if (!o.isMesh || o.userData.noShadow) return;
+      const solid = !o.material.transparent && !o.material.isMeshBasicMaterial;
+      o.castShadow = solid;
+      o.receiveShadow = !o.material.isMeshBasicMaterial;
+    });
+  });
+  return null;
+}
 
 function Corridor() {
   return <group>
@@ -202,10 +247,24 @@ function Turbine({ motion }) {
 }
 
 function Tank() {
+  const rings = [0.55, 0.9, 1.25, 1.6, 1.95, 2.3];
   return <group>
-    <mesh position={[0, 1.4, 0]}><cylinderGeometry args={[1.4, 1.4, 2.8, 18]} /><Mat m={M.hull} /></mesh>
-    <mesh position={[0, 2.85, 0]}><sphereGeometry args={[1.4, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2]} /><Mat m={M.hull} /></mesh>
-    <mesh position={[0, 1.4, 0]}><cylinderGeometry args={[1.42, 1.42, 0.3, 18]} /><meshStandardMaterial color="#38bdf8" emissive="#0369a1" emissiveIntensity={0.5} /></mesh>
+    <mesh position={[0, 0.1, 0]}><cylinderGeometry args={[1.7, 1.75, 0.2, 28]} /><Mat m={CONCRETE} /></mesh>
+    <mesh position={[0, 1.5, 0]}><cylinderGeometry args={[1.35, 1.35, 2.6, 40]} /><meshStandardMaterial color="#cfd8e3" metalness={0.65} roughness={0.32} /></mesh>
+    {rings.map((y) => <mesh key={y} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[1.36, 0.035, 6, 48]} /><Mat m={M.steel} /></mesh>)}
+    <mesh position={[0, 3.08, 0]}><coneGeometry args={[1.45, 0.55, 40]} /><meshStandardMaterial color="#64748b" metalness={0.6} roughness={0.35} /></mesh>
+    <mesh position={[0, 3.4, 0]}><cylinderGeometry args={[0.22, 0.22, 0.14, 16]} /><Mat m={GUNMETAL} /></mesh>
+    {/* rain inlet: gutter funnel on the roof feeding a downpipe */}
+    <mesh position={[0.75, 3.16, 0.55]} rotation={[Math.PI, 0, 0]}><coneGeometry args={[0.28, 0.32, 16, 1, true]} /><meshStandardMaterial color="#94a3b8" metalness={0.6} roughness={0.3} side={THREE.DoubleSide} /></mesh>
+    {/* sight gauge with the water level */}
+    <mesh position={[0, 1.4, 1.39]}><boxGeometry args={[0.16, 2.1, 0.06]} /><Mat m={GUNMETAL} /></mesh>
+    <mesh position={[0, 1.05, 1.43]}><boxGeometry args={[0.09, 1.3, 0.03]} /><meshStandardMaterial color="#38bdf8" emissive="#0284c7" emissiveIntensity={0.9} /></mesh>
+    {/* outlet tap and valve wheel */}
+    <mesh position={[0.95, 0.5, 1.1]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.07, 0.07, 0.6, 10]} /><Mat m={M.steel} /></mesh>
+    <mesh position={[0.95, 0.5, 1.42]}><torusGeometry args={[0.14, 0.03, 6, 16]} /><meshStandardMaterial color="#2563eb" metalness={0.3} roughness={0.4} /></mesh>
+    {/* access ladder */}
+    {[-0.22, 0.22].map((z) => <mesh key={z} position={[1.45, 1.75, z]}><cylinderGeometry args={[0.03, 0.03, 3.1, 6]} /><Mat m={M.steel} /></mesh>)}
+    {Array.from({ length: 9 }, (_, i) => <mesh key={i} position={[1.45, 0.45 + i * 0.32, 0]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.022, 0.022, 0.44, 5]} /><Mat m={M.steel} /></mesh>)}
   </group>;
 }
 
@@ -250,46 +309,118 @@ function Pad() {
 
 /* ---------- crew mission kit looks ---------- */
 
+const SHELL = { color: '#e07b24', roughness: 0.48, metalness: 0.12, clearcoat: 0.55, clearcoatRoughness: 0.35 };
+
+function Porthole({ yaw, pitch, r, y0 }) {
+  const p = [Math.sin(yaw) * Math.cos(pitch) * r, y0 + Math.sin(pitch) * r, Math.cos(yaw) * Math.cos(pitch) * r];
+  return <group position={p} rotation={[-pitch, yaw, 0, 'YXZ']}>
+    <mesh><torusGeometry args={[0.19, 0.045, 8, 20]} /><Mat m={GUNMETAL} /></mesh>
+    <mesh position={[0, 0, -0.01]}><circleGeometry args={[0.18, 20]} /><meshStandardMaterial color="#fde9b8" emissive="#fbbf24" emissiveIntensity={0.7} roughness={0.1} /></mesh>
+  </group>;
+}
+
 function Shelter() {
+  const R = 1.55, y0 = 0.32;
   return <group>
-    <mesh position={[0, 0.15, 0]}><cylinderGeometry args={[1.9, 2, 0.3, 8]} /><Mat m={M.dark} /></mesh>
-    <mesh position={[0, 0.3, 0]}><sphereGeometry args={[1.75, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial color="#f59e0b" roughness={0.6} metalness={0.2} /></mesh>
-    {[0, 1, 2, 3, 4, 5].map((i) => <mesh key={i} position={[Math.cos(i * Math.PI / 3) * 1.55, 0.9, Math.sin(i * Math.PI / 3) * 1.55]} rotation={[0, -i * Math.PI / 3, 0]}>
-      <boxGeometry args={[0.08, 1.2, 0.5]} /><Mat m={M.steel} /></mesh>)}
-    <mesh position={[0, 0.8, 1.62]}><boxGeometry args={[0.8, 1, 0.12]} /><Mat m={M.dark} /></mesh>
-    <mesh position={[0, 2.08, 0]}><sphereGeometry args={[0.16, 8, 6]} /><meshStandardMaterial {...M.glow('#7dd3fc')} /></mesh>
+    <mesh position={[0, 0.12, 0]}><cylinderGeometry args={[1.95, 2.02, 0.24, 8]} /><Mat m={CONCRETE} /></mesh>
+    <mesh position={[0, 0.28, 0]}><cylinderGeometry args={[1.66, 1.7, 0.08, 32]} /><Mat m={GUNMETAL} /></mesh>
+    <mesh position={[0, y0, 0]}><sphereGeometry args={[R, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshPhysicalMaterial {...SHELL} /></mesh>
+    {/* steel ribs and two tie rings */}
+    {[0, 1, 2, 3, 4, 5].map((i) => <mesh key={i} position={[0, y0, 0]} rotation={[0, i * Math.PI / 6, 0]}><torusGeometry args={[R + 0.015, 0.04, 6, 36, Math.PI]} /><Mat m={M.steel} /></mesh>)}
+    {[0.45, 0.95].map((phi) => <mesh key={phi} position={[0, y0 + Math.sin(phi) * R, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[Math.cos(phi) * R + 0.015, 0.035, 6, 48]} /><Mat m={M.steel} /></mesh>)}
+    {[0.75, -0.75, Math.PI - 0.9, Math.PI + 0.9].map((yaw) => <Porthole key={yaw} yaw={yaw} pitch={0.42} r={R + 0.02} y0={y0} />)}
+    {/* entrance tunnel with a door and an exit light */}
+    <mesh position={[0, y0, 1.55]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.66, 0.66, 0.9, 24, 1, true, Math.PI / 2, Math.PI]} /><meshPhysicalMaterial {...SHELL} side={THREE.DoubleSide} /></mesh>
+    {[1.15, 1.98].map((z) => <mesh key={z} position={[0, y0, z]}><torusGeometry args={[0.68, 0.045, 6, 24, Math.PI]} /><Mat m={M.steel} /></mesh>)}
+    <mesh position={[0, y0, 1.99]}><circleGeometry args={[0.66, 24, 0, Math.PI]} /><Mat m={GUNMETAL} /></mesh>
+    <mesh position={[0, y0 + 0.3, 2.01]}><boxGeometry args={[0.46, 0.6, 0.04]} /><meshStandardMaterial color="#94a3b8" metalness={0.7} roughness={0.3} /></mesh>
+    <mesh position={[0.15, y0 + 0.3, 2.05]}><boxGeometry args={[0.05, 0.14, 0.04]} /><Mat m={M.dark} /></mesh>
+    <mesh position={[0, y0 + 0.72, 2.02]}><boxGeometry args={[0.2, 0.08, 0.03]} /><meshStandardMaterial {...M.glow('#22c55e')} /></mesh>
+    {/* roof vent and beacon */}
+    <mesh position={[0, y0 + R + 0.05, 0]}><cylinderGeometry args={[0.28, 0.32, 0.16, 16]} /><Mat m={GUNMETAL} /></mesh>
+    <mesh position={[0, y0 + R + 0.17, 0]}><cylinderGeometry args={[0.36, 0.3, 0.06, 16]} /><Mat m={M.steel} /></mesh>
+    <mesh position={[0.5, y0 + R + 0.1, -0.3]}><cylinderGeometry args={[0.015, 0.015, 0.9, 5]} /><Mat m={M.steel} /></mesh>
+    <mesh position={[0.5, y0 + R + 0.57, -0.3]}><sphereGeometry args={[0.05, 8, 6]} /><meshStandardMaterial {...M.glow('#ef4444')} /></mesh>
+    {/* storm guy-wires to ground stakes */}
+    {[Math.PI / 4, -Math.PI / 4, 3 * Math.PI / 4, -3 * Math.PI / 4].map((a) => {
+      const top = [Math.sin(a) * R * 0.62, y0 + R * 0.78, Math.cos(a) * R * 0.62];
+      const stake = [Math.sin(a) * 1.92, 0.24, Math.cos(a) * 1.92];
+      return <group key={a}>
+        <Strut from={top} to={stake} radius={0.012} sides={4} m={M.dark} />
+        <mesh position={stake}><cylinderGeometry args={[0.05, 0.05, 0.1, 6]} /><Mat m={M.steel} /></mesh>
+      </group>;
+    })}
+  </group>;
+}
+
+function IBeam({ x1, y1, x2, y2 }) {
+  const len = Math.hypot(x2 - x1, y2 - y1);
+  return <group position={[(x1 + x2) / 2, (y1 + y2) / 2, 0]} rotation={[0, 0, Math.atan2(y2 - y1, x2 - x1)]}>
+    <mesh><boxGeometry args={[len, 0.14, 0.04]} /><Mat m={SAFETY} /></mesh>
+    {[-0.07, 0.07].map((y) => <mesh key={y} position={[0, y, 0]}><boxGeometry args={[len, 0.03, 0.16]} /><Mat m={SAFETY} /></mesh>)}
   </group>;
 }
 
 function Truss() {
-  // A braced triangle wall: three triangles in a row.
-  const beams = [];
-  for (let i = 0; i < 3; i += 1) {
-    const x0 = -1.8 + i * 1.2;
-    beams.push([[x0, 0.2], [x0 + 0.6, 2.4]], [[x0 + 0.6, 2.4], [x0 + 1.2, 0.2]]);
-  }
-  beams.push([[-1.8, 0.2], [1.8, 0.2]], [[-1.2, 2.4], [1.2, 2.4]]);
+  // A braced wind wall: steel columns, I-beam chords, triangle bracing and a wind mesh, on footings.
+  const bottom = 0.5, top = 2.55;
+  const nodes = [-1.8, -1.2, -0.6, 0, 0.6, 1.2, 1.8];
+  const diag = nodes.slice(0, -1).map((x, i) => (i % 2 ? [x, top, nodes[i + 1], bottom] : [x, bottom, nodes[i + 1], top]));
+  const joints = nodes.flatMap((x, i) => [[x, i % 2 ? top : bottom]]);
   return <group>
-    {beams.map(([[x1, y1], [x2, y2]], i) => {
-      const len = Math.hypot(x2 - x1, y2 - y1);
-      return <mesh key={i} position={[(x1 + x2) / 2, (y1 + y2) / 2, 0]} rotation={[0, 0, Math.atan2(y2 - y1, x2 - x1)]}>
-        <boxGeometry args={[len, 0.16, 0.16]} /><meshStandardMaterial color="#f97316" metalness={0.5} roughness={0.4} />
-      </mesh>;
-    })}
-    <mesh position={[0, 0.06, 0]}><boxGeometry args={[4, 0.12, 0.8]} /><Mat m={M.dark} /></mesh>
+    <mesh position={[0, 0.14, 0]}><boxGeometry args={[4.1, 0.28, 0.9]} /><Mat m={CONCRETE} /></mesh>
+    {[-1.92, 1.92].map((x) => <group key={x}>
+      <mesh position={[x, 0.31, 0]}><boxGeometry args={[0.4, 0.05, 0.4]} /><Mat m={M.steel} /></mesh>
+      <mesh position={[x, 1.6, 0]}><boxGeometry args={[0.18, 2.6, 0.18]} /><Mat m={SAFETY} /></mesh>
+    </group>)}
+    <IBeam x1={-1.92} y1={bottom} x2={1.92} y2={bottom} />
+    <IBeam x1={-1.92} y1={top} x2={1.92} y2={top} />
+    {diag.map(([x1, y1, x2, y2], i) => <IBeam key={i} x1={x1} y1={y1} x2={x2} y2={y2} />)}
+    {joints.map(([x, y], i) => <group key={i} position={[x, y, 0]}>
+      <mesh position={[0, 0, 0.09]}><boxGeometry args={[0.3, 0.26, 0.02]} /><Mat m={M.steel} /></mesh>
+      {[[-0.08, 0.06], [0.08, 0.06], [-0.08, -0.06], [0.08, -0.06]].map(([bx, by]) => <mesh key={`${bx}${by}`} position={[bx, by, 0.11]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.022, 0.022, 0.03, 6]} /><Mat m={M.dark} /></mesh>)}
+    </group>)}
+    {/* wind mesh behind the frame */}
+    <mesh position={[0, (top + bottom) / 2, -0.14]}><planeGeometry args={[3.7, top - bottom]} /><meshStandardMaterial color="#1f2937" transparent opacity={0.55} roughness={0.9} side={THREE.DoubleSide} /></mesh>
+    {/* raking back braces to the footing */}
+    {[-1.2, 1.2].map((x) => <Strut key={x} from={[x, top - 0.1, -0.08]} to={[x, 0.3, -1.25]} radius={0.06} m={SAFETY} />)}
+    {[-1.2, 1.2].map((x) => <mesh key={`f${x}`} position={[x, 0.15, -1.25]}><boxGeometry args={[0.4, 0.3, 0.4]} /><Mat m={CONCRETE} /></mesh>)}
   </group>;
 }
 
 function Alarm({ motion }) {
   const light = useRef();
   useFrame(({ clock }) => { if (motion && light.current) light.current.rotation.y = clock.elapsedTime * 4; });
+  const H = 4;
+  const legs = [0, 1, 2].map((i) => i * (2 * Math.PI / 3));
+  const at = (a, y) => { const r = 0.42 - 0.24 * (y / H); return [Math.cos(a) * r, y, Math.sin(a) * r]; };
+  const braces = [];
+  for (let k = 0; k < 8; k += 1) {
+    const y1 = 0.3 + k * 0.45, y2 = y1 + 0.45;
+    if (y2 > H) break;
+    legs.forEach((a, i) => braces.push([at(a, y1), at(legs[(i + 1) % 3], y2)]));
+  }
   return <group>
-    <mesh position={[0, 2, 0]}><cylinderGeometry args={[0.12, 0.2, 4, 8]} /><Mat m={M.steel} /></mesh>
-    <group ref={light} position={[0, 4.2, 0]}>
-      <mesh><cylinderGeometry args={[0.45, 0.45, 0.5, 14]} /><meshStandardMaterial color="#ef4444" emissive="#ef4444" emissiveIntensity={1.2} transparent opacity={0.85} /></mesh>
-      <mesh position={[0.5, 0, 0]}><boxGeometry args={[0.5, 0.1, 0.1]} /><meshStandardMaterial {...M.glow('#fde047')} /></mesh>
+    <mesh position={[0, 0.12, 0]}><boxGeometry args={[1.3, 0.24, 1.3]} /><Mat m={CONCRETE} /></mesh>
+    {legs.map((a) => <Strut key={a} from={at(a, 0.24)} to={at(a, H)} radius={0.045} m={M.steel} />)}
+    {braces.map(([f, t], i) => <Strut key={i} from={f} to={t} radius={0.02} sides={4} m={M.steel} />)}
+    <mesh position={[0, H, 0]}><cylinderGeometry args={[0.36, 0.36, 0.08, 20]} /><Mat m={GUNMETAL} /></mesh>
+    {/* control box with a status light */}
+    <mesh position={[0, 1.2, 0.36]}><boxGeometry args={[0.42, 0.55, 0.2]} /><meshStandardMaterial color="#d1d5db" metalness={0.4} roughness={0.45} /></mesh>
+    <mesh position={[0.12, 1.38, 0.47]}><sphereGeometry args={[0.03, 8, 6]} /><meshStandardMaterial {...M.glow('#22c55e')} /></mesh>
+    {/* two horn sirens */}
+    {[0.5, Math.PI + 0.5].map((a) => <group key={a} position={[0, 3.45, 0]} rotation={[0, a, 0]}>
+      <mesh position={[0.32, 0, 0]} rotation={[0, 0, -Math.PI / 2]}><cylinderGeometry args={[0.24, 0.07, 0.5, 16, 1, true]} /><meshStandardMaterial color="#e5e7eb" metalness={0.5} roughness={0.35} side={THREE.DoubleSide} /></mesh>
+      <mesh position={[0.06, 0, 0]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.1, 0.1, 0.12, 12]} /><Mat m={GUNMETAL} /></mesh>
+    </group>)}
+    {/* rotating beacon under a clear dome */}
+    <mesh position={[0, H + 0.12, 0]}><cylinderGeometry args={[0.3, 0.32, 0.16, 20]} /><Mat m={M.dark} /></mesh>
+    <group ref={light} position={[0, H + 0.38, 0]}>
+      <mesh><cylinderGeometry args={[0.07, 0.07, 0.3, 10]} /><meshStandardMaterial {...M.glow('#fde047')} /></mesh>
+      <mesh position={[0.13, 0, 0]} rotation={[0, 0, Math.PI / 2]}><coneGeometry args={[0.14, 0.18, 14, 1, true]} /><meshStandardMaterial color="#f8fafc" metalness={1} roughness={0.1} side={THREE.DoubleSide} /></mesh>
     </group>
-    <mesh position={[0, 3.2, 0.25]}><coneGeometry args={[0.35, 0.5, 10, 1, true]} /><meshStandardMaterial color="#e2e8f0" side={THREE.DoubleSide} /></mesh>
+    <mesh position={[0, H + 0.2, 0]}><sphereGeometry args={[0.29, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshPhysicalMaterial color="#ef4444" emissive="#dc2626" emissiveIntensity={0.9} transparent opacity={0.7} roughness={0.08} clearcoat={1} /></mesh>
+    <mesh position={[0, H + 0.75, 0]}><cylinderGeometry args={[0.012, 0.02, 0.5, 5]} /><Mat m={M.steel} /></mesh>
   </group>;
 }
 
