@@ -1353,6 +1353,12 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // My Universe Storm Gallery entries (server-only via Admin SDK in server/routes/universeStormGallery.js).
+    // No client (learner, coach, admin, or unauthenticated) may read or write.
+    match /orgs/{orgId}/universeStormGallery/{entryId} {
+      allow read, write: if false;
+    }
+
     // AI Course Maker / AI Usage logging (server-written, admin/supervisor-read only)
     match /ai_usage/{docId} {
       allow read: if isAdminOrSupervisor();
