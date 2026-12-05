@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { damageBand, damageFrom, runStorm, windLoad } from '../src/features/universe/playground/stormModel.js';
+import { BAY_SITES, damageBand, damageFrom, rowsFromWindward, runStorm, windLoad } from '../src/features/universe/playground/stormModel.js';
 
 // Landing pad is at (4,4). Row 0 is north.
 const pod = (x, z) => ({ partId: 'shelter-pod', x, z, rot: 0 });
@@ -85,5 +85,38 @@ describe('storm model', () => {
     expect(damageBand(10)).toBe('low');
     expect(damageBand(40)).toBe('mid');
     expect(damageBand(80)).toBe('high');
+  });
+
+  it('the Build Bay offers only the practice sites', () => {
+    expect(BAY_SITES.map((s) => s.id)).toEqual(['ridge', 'quarry']);
+  });
+
+  it('sea surge floods the edge facing the wind', () => {
+    expect(rowsFromWindward(3, 0, 'N')).toBe(0);
+    expect(rowsFromWindward(8, 3, 'E')).toBe(0);
+    const res = runStorm([pod(4, 0), pod(4, 1), pod(4, 3)], { site: 'sea', windFrom: 'N' });
+    expect(find(res, 4, 0).reasons.join(' ')).toMatch(/waves wash over/);
+    expect(find(res, 4, 1).reasons.join(' ')).toMatch(/Spray/);
+    expect(find(res, 4, 3).reasons.join(' ')).not.toMatch(/waves|Spray/);
+    expect(res.floodCells.filter((c) => c.z === 0)).toHaveLength(9);
+    const east = runStorm([pod(8, 4)], { site: 'sea', windFrom: 'E' });
+    expect(east.floodCells.every((c) => c.x >= 7)).toBe(true);
+  });
+
+  it('on a plain rain pools at the lowest real ground', () => {
+    // Ground slopes down towards the south-east; tiny drops still steer the water.
+    const heights = Array.from({ length: 9 }, (_, z) => Array.from({ length: 9 }, (_, x) => -0.02 * (x + z)));
+    const res = runStorm([pod(8, 8), pod(0, 0)], { site: 'plain', windFrom: 'N', heights });
+    expect(find(res, 8, 8).reasons.join(' ')).toMatch(/Lowest ground/);
+    expect(find(res, 0, 0).reasons.join(' ')).not.toMatch(/ground/);
+    expect(res.floodCells.length).toBeGreaterThan(0);
+    expect(res.floodCells.some((c) => c.x === 8 && c.z === 8)).toBe(true);
+    // Without heights a plain storm has no flood.
+    expect(runStorm([pod(8, 8)], { site: 'plain' }).floodCells).toEqual([]);
+  });
+
+  it('storm frames never take flood damage', () => {
+    const res = runStorm([frame(4, 0)], { site: 'sea', windFrom: 'N' });
+    expect(find(res, 4, 0).reasons.join(' ')).not.toMatch(/waves/);
   });
 });

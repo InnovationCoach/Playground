@@ -10,8 +10,9 @@ import { BaseLayout3D, HomePad, PartModel, StudioLook } from './buildParts3d.jsx
 import { useDialogFocus } from '../pilot/dialogFocus.js';
 import { buildForMission, checkMissionBuild } from './missionBuilds.js';
 import { Celebration, GoalMarker } from './missionStage3d.jsx';
-import { STORM_SITES, WIND_DIRS, damageBand, runStorm } from './stormModel.js';
+import { BAY_SITES, STORM_SITES, WIND_DIRS, damageBand, runStorm } from './stormModel.js';
 import { DamageRing, StormReplay, WindArrow } from './stormReplay3d.jsx';
+import { StormResults } from './StormResults.jsx';
 import './buildBay.css';
 
 const GROUND = { ocean: '#2f4a3a', basalt: '#2b2523', ice: '#5b7591' };
@@ -269,7 +270,7 @@ function StormPanel({ storm, site, wind, onSite, onWind, replay, onPlay, onStop 
     <h3 id="bb-storm-h"><span><CloudLightning size={14} aria-hidden="true" /> Storm test</span>{storm?.score != null && <span className={`bb-count is-${damageBand(100 - storm.score)}`}>{storm.scoreLabel}: {storm.score}</span>}</h3>
     <div className="bb-storm-pick">
       <label>Site <select className="bb-select" value={site} onChange={(e) => onSite(e.target.value)}>
-        {Object.values(STORM_SITES).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+        {BAY_SITES.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
       </select></label>
       <label>Wind from <select className="bb-select" value={wind} onChange={(e) => onWind(e.target.value)}>
         {Object.values(WIND_DIRS).map((d) => <option key={d.id} value={d.id}>{d.word[0].toUpperCase() + d.word.slice(1)}</option>)}
@@ -281,19 +282,7 @@ function StormPanel({ storm, site, wind, onSite, onWind, replay, onPlay, onStop 
       {replay && <button type="button" className="bb-btn" onClick={onStop}>Back to building</button>}
     </div>}
     {!storm ? <p className="bb-note">Place some parts, then run the storm over them.</p> : running ? <p className="bb-storm-running" role="status">The storm is hitting your base. Watch which parts shake the most…</p> : <>
-      {storm.scoreLabel === 'Shelter score' ? <ul className="bb-storm-sum" role="status">
-        <li className={storm.people.warned ? 'is-ok' : 'is-warn'}>{storm.people.warned ? 'The alarm warned everyone in time.' : 'No alarm: settlers may be caught outside.'}</li>
-        <li className={storm.people.allFit ? 'is-ok' : 'is-warn'}>Safe shelter seats: {storm.people.seats} of {storm.people.settlers}</li>
-        <li className={storm.water.clean ? 'is-ok' : 'is-warn'}>{storm.water.clean ? 'Drinking water stays clean in the sealed tank.' : 'No sealed tank: drinking water is at risk.'}</li>
-      </ul> : <p className="bb-note" role="status">Base score is 100 minus the average damage. Add storm shelter pods to test a shelter.</p>}
-      <ol className="bb-storm-list">
-        {storm.parts.map((p) => <li key={`${p.x},${p.z}`}>
-          <div className="bb-storm-row"><span>{p.name} <span className="bb-storm-cell">row {p.z + 1}, col {p.x + 1}</span></span><strong>{p.damage}% damage</strong></div>
-          <div className="bb-storm-bar" aria-hidden="true"><span className={`is-${damageBand(p.damage)}`} style={{ width: `${Math.max(2, p.damage)}%` }} /></div>
-          <p className="bb-storm-why">{p.reasons.join('. ')}.</p>
-        </li>)}
-      </ol>
-      <p className="bb-note">Wind push grows with speed squared: a {storm.gust} km/h gust pushes {Math.round((storm.gust / 60) ** 2 * 10) / 10}× as hard as a 60 km/h one. Storm damage is to buildings only. Turn or move parts and the test updates.</p>
+      <StormResults storm={storm} />
     </>}
   </section>;
 }

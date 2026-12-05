@@ -94,10 +94,10 @@ export function leanRotation(tilt, windFrom) {
   return [tilt * dz, -tilt * dx];
 }
 
-/** Moments of a lightning flash (ridge storms only), for a short bright light. */
+/** Moments of a lightning flash (not in the sheltered quarry), for a short bright light. */
 export const LIGHTNING_AT = [2.8, 4.3, 5.1];
 export function lightning(t, site) {
-  if (site !== 'ridge') return 0;
+  if (site === 'quarry') return 0;
   for (const at of LIGHTNING_AT) {
     const d = t - at;
     if (d >= 0 && d < 0.25) return 1 - d / 0.25;

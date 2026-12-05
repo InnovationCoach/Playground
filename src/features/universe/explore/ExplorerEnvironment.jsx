@@ -3,12 +3,14 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { fbm, glowTexture } from './proceduralTextures.js';
 import { Sky, Beacon, Equipment, PlaygroundStructures } from './environmentKit.jsx';
-import { BaseLayout3D } from '../playground/buildParts3d.jsx';
+import { SurfaceBase } from '../playground/SurfaceBase3d.jsx';
+import { SURFACE_BASES } from '../playground/surfaceStorm.js';
 import { CELL, GRID_SIZE } from '../playground/buildBay.js';
 
-/** Where the learner's Build Bay base stands in this scene, clear of the inspectable places. */
-const BASE_ANCHOR = [30, 0.8, -12];
-const BASE_SCALE = 0.6;
+/** Where the learner's Build Bay base stands in this scene (shared with the surface storm test). */
+const BASE = SURFACE_BASES['ocean-station'];
+const BASE_ANCHOR = BASE.anchor;
+const BASE_SCALE = BASE.scale;
 
 /**
  * Thalassa Research Station: the spike's one enterable environment, loaded as
@@ -155,7 +157,7 @@ function Vent({ x, z }) {
   </group>;
 }
 
-export default function ExplorerEnvironment({ environment, selected, onSelect, motion, low, ultra = false, equipment = null, playgroundFeatures = [], unlockedFacilities = [], activeHazard = null, baseLayout = [] }) {
+export default function ExplorerEnvironment({ environment, selected, onSelect, motion, low, ultra = false, equipment = null, playgroundFeatures = [], unlockedFacilities = [], activeHazard = null, baseLayout = [], surfaceBuild = null, surfaceStorm = null, onBaseHeights }) {
   const byId = Object.fromEntries(environment.locations.map((l) => [l.id, l]));
   const icy = /\b(ice|glaci|cryo|brine|aurora)\b/i.test(environment.biome || '');
   // Planned equipment rests on the platform deck, on land, or on a small float at the waterline.
@@ -176,8 +178,8 @@ export default function ExplorerEnvironment({ environment, selected, onSelect, m
     <Vent x={byId.vent.position[0]} z={byId.vent.position[2]} />
     {environment.locations.map((l) => <Beacon key={l.id} location={l} selected={selected === l.id} onSelect={onSelect} groundAt={heightAt} />)}
     <Equipment equipment={equipment} standAt={standAt} water={water} motion={motion} />
-    {baseLayout.length > 0 && <mesh position={[BASE_ANCHOR[0], 0.45, BASE_ANCHOR[2]]}><cylinderGeometry args={[GRID_SIZE * CELL * BASE_SCALE * 0.74, GRID_SIZE * CELL * BASE_SCALE * 0.74, 0.7, 8]} /><meshStandardMaterial color="#9aa7b4" metalness={0.3} roughness={0.6} /></mesh>}
-    {baseLayout.length > 0 && <BaseLayout3D items={baseLayout} anchor={BASE_ANCHOR} groundAt={(x, z) => Math.max(heightAt(x, z), 0.8)} scale={BASE_SCALE} motion={motion} />}
+    {(baseLayout.length > 0 || surfaceBuild || surfaceStorm) && <mesh position={[BASE_ANCHOR[0], 0.45, BASE_ANCHOR[2]]}><cylinderGeometry args={[GRID_SIZE * CELL * BASE_SCALE * 0.74, GRID_SIZE * CELL * BASE_SCALE * 0.74, 0.7, 8]} /><meshStandardMaterial color="#9aa7b4" metalness={0.3} roughness={0.6} /></mesh>}
+    <SurfaceBase items={baseLayout} base={BASE} groundAt={heightAt} motion={motion} build={surfaceBuild} storm={surfaceStorm} onHeights={onBaseHeights} />
     <PlaygroundStructures features={baseLayout.length ? [] : playgroundFeatures} unlockedFacilities={baseLayout.length ? [] : unlockedFacilities} anchor={[deck[0], 0.8, deck[2]]} activeHazard={activeHazard} />
   </group>;
 }

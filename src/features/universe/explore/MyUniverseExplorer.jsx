@@ -1,7 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Canvas } from '@react-three/fiber';
-import { ArrowLeft, ChevronRight, ChevronDown, ChevronUp, List, Box, RotateCcw, LogOut, Lock, PlayCircle, Sparkles, RefreshCw, Hammer, Users } from 'lucide-react';
+import { ArrowLeft, ChevronRight, ChevronDown, ChevronUp, List, Box, RotateCcw, LogOut, Lock, PlayCircle, Sparkles, RefreshCw, Hammer, Users, CloudLightning } from 'lucide-react';
 import { SpaceLevel, Starfield, MilkyWay, Nebulae, CameraRig, SpikeMetrics, shotFor } from './ExplorerScene.jsx';
 import { CATALOG_URL, loadCosmos } from './cosmosCatalog.js';
 import * as firebase from '../../../firebase.js';
@@ -26,6 +26,8 @@ import { PlaygroundPanel } from '../playground/PlaygroundPanel.jsx';
 import { UniverseOnboardingModal, hasSeenUniverseIntro } from '../playground/UniverseOnboardingModal.jsx';
 import { loadPlaygroundState, mergeRemotePlaygroundState, savePlaygroundState, starModifiersForClass, syncAchievedGoals } from '../playground/playgroundModel.js';
 import { newlyUnlockedParts, getLayout } from '../playground/buildBay.js';
+import { SURFACE_BASES, stormShot, surfaceBaseFor } from '../playground/surfaceStorm.js';
+import { SurfaceStormHud, useSurfaceStormSession } from '../playground/SurfaceStormHud.jsx';
 import { galaxyInfo } from '../playground/crewMissions.js';
 import { markMissionBuilt } from '../playground/missionBuilds.js';
 import { createRemoteCrewTransport, crewDisplayName } from '../playground/crewLink.js';
@@ -75,6 +77,8 @@ export function autoQuality() {
   const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
   return cores >= 8 && dpr >= 2 ? 'ultra' : 'high';
 }
+/** Camera move into and out of the surface storm test: from where the camera is now, not a new landing. */
+const STORM_TRAVEL = { from: 'current', duration: 1.2 };
 const QUALITY_NEXT = { standard: 'high', high: 'ultra', ultra: 'standard' };
 const QUALITY_LABEL = { standard: 'Standard', high: 'High', ultra: 'Ultra' };
 
@@ -191,6 +195,7 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
   const directMissionArrival = Boolean(initialMission?.id || initialArrival?.missionId);
   const [playgroundOpen, setPlaygroundOpen] = useState(false);
   const [buildBay, setBuildBay] = useState(null); // { partIds } while the Build Bay is open
+  const [stormNavKey, setStormNavKey] = useState(null); // shot key when the surface storm test opened; null when closed
   const [crewDeck, setCrewDeck] = useState(false);
   // Live crews: presence and invites while My Universe is open. Signed-in learners use the class
   // relay; a host can pass its own transport (previews use tabs on one computer), or null for off.
@@ -696,6 +701,17 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
   const surfaceLayout = enablePlayground && !isVisitingSurface && environment ? getLayout(playgroundState, environment.planetId) : [];
   const ownPlanet = cosmos.planetById(playgroundState.claimedPlanetId) || cosmos.planets[0];
   const pendingParts = enablePlayground && ownPlanet ? newlyUnlockedParts(playgroundState, ownPlanet.id) : [];
+  // Storm test on the planet surface: build on the real ground, then face a forecast storm.
+  const stormBase = environment ? surfaceBaseFor(environment.sceneKind) : null;
+  const canStormTest = enablePlayground && !isVisitingSurface && Boolean(stormBase) && in3d;
+  const stormActive = canStormTest && stormNavKey !== null && stormNavKey === shotKey;
+  const stormRun = useSurfaceStormSession({ active: stormActive, state: playgroundState, planetId: environment?.planetId, base: stormBase || SURFACE_BASES['ocean-station'], onChange: updatePlayground });
+  const stormCam = useMemo(() => (stormBase ? stormShot(stormBase) : null), [stormBase]);
+  const openStormTest = () => {
+    setPlaygroundOpen(false);
+    setState((s) => (s.panelOpen ? { ...s, panelOpen: false, sheetExpanded: false } : s));
+    setStormNavKey(shotKey);
+  };
   const openBuildBay = (partIds = [], opts = {}) => setBuildBay({ partIds: partIds.length ? partIds : pendingParts.map((p) => p.id), challengeId: opts.challengeId || null });
 
   const scene = webgl && (in3d || contextLost) && <div className="mx-canvas" key={retryKey} style={!in3d ? { display: 'none' } : undefined}>
@@ -704,8 +720,9 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
       onCreated={({ gl }) => registerCanvas(gl)}>
       <color attach="background" args={['#05101f']} />
       {here.level !== 'environment' && <><Starfield key={`stars-${quality}`} low={low} ultra={ultra} />{!low && <MilkyWay key={`milky-${quality}`} ultra={ultra} />}<Nebulae low={low} /><SpaceLevel cosmos={cosmos} entry={here} selected={nav.selected} onSelect={select} low={low} ultra={ultra} motion={motion} playgroundPlanets={activePlanetsMap} /></>}
-      {environment && env.status === 'ready' && env.kind === environment.sceneKind && <env.Comp environment={environment} selected={nav.selected} onSelect={select} motion={motion} low={low} ultra={ultra} equipment={isVisitingSurface ? null : equipment} playgroundFeatures={surfaceRecord?.features || []} unlockedFacilities={surfaceFacilities} activeHazard={surfaceRecord?.activeHazard || null} baseLayout={surfaceLayout} />}
-      <CameraRig shot={shot} travel={travel} motion={motion} onTravel={setTraveling} onDragChange={onDragChange} panelOpen={panelOpen} rightRailWidth={playgroundOpen ? 440 : panelOpen ? 392 : 0} api={api} />
+      {environment && env.status === 'ready' && env.kind === environment.sceneKind && <env.Comp environment={environment} selected={nav.selected} onSelect={select} motion={motion} low={low} ultra={ultra} equipment={isVisitingSurface ? null : equipment} playgroundFeatures={surfaceRecord?.features || []} unlockedFacilities={surfaceFacilities} activeHazard={surfaceRecord?.activeHazard || null} baseLayout={surfaceLayout}
+        surfaceBuild={stormRun.sceneBuild} surfaceStorm={stormRun.sceneStorm} onBaseHeights={stormRun.setHeights} />}
+      <CameraRig shot={stormActive && stormCam ? stormCam : shot} travel={stormNavKey === shotKey || stormNavKey === `closed:${shotKey}` ? STORM_TRAVEL : travel} motion={motion} onTravel={setTraveling} onDragChange={onDragChange} panelOpen={panelOpen} rightRailWidth={playgroundOpen ? 440 : panelOpen ? 392 : 0} api={api} />
       {showMetrics && <SpikeMetrics onSample={(m) => setMetrics((prev) => (prev && Object.keys(m).every((k) => prev[k] === m[k]) ? prev : m))} />}
     </Canvas>
   </div>;
@@ -770,6 +787,9 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
             <button type="button" onClick={() => setCrewDeck(true)} title="Choose a galaxy and a role, then fly a mission with your crew">
               <Users size={15} aria-hidden="true" />Crew
             </button>
+            {canStormTest && <button type="button" aria-pressed={stormActive} onClick={() => (stormActive ? setStormNavKey(`closed:${shotKey}`) : openStormTest())} title="Build a storm shelter on the ground and face a forecast storm">
+              <CloudLightning size={15} aria-hidden="true" />Storm test
+            </button>}
             <button type="button" className={`mx-build-btn${pendingParts.length ? ' has-new' : ''}`} onClick={() => openBuildBay()} title="Place your unlocked parts on your base in 3D">
               <Hammer size={15} aria-hidden="true" />Build{pendingParts.length ? <span className="mx-build-count" aria-label={`${pendingParts.length} new parts`}>{pendingParts.length}</span> : null}
             </button>
@@ -800,7 +820,9 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
       {!in3d && !environment && <ExplorerTextView cosmos={cosmos} opts={opts} header={newerNotice} onOpenMission={openMission} onOpenActivity={onOpenActivity ? handleOpenActivity : undefined} canUse3d={webgl && !contextLost}
         notice={noticeElement} onLand={land} playgroundPlanets={activePlanetsMap}
         onShow3d={(level, id) => { const path = pathTo(level, id, cosmos); if (path) { go({ type: 'jump', path }); setView('3d'); } }} />}
-      {in3d && arrivalCard(false)}
+      {in3d && !stormActive && arrivalCard(false)}
+      {stormActive && <SurfaceStormHud planetName={cosmos.planetById(environment.planetId)?.name || 'your planet'} base={stormBase} run={stormRun}
+        onOpenPlotMap={() => openBuildBay()} onClose={() => setStormNavKey(`closed:${shotKey}`)} />}
       {enablePlayground && introOpen && (
         <UniverseOnboardingModal
           uid={storageUid}

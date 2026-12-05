@@ -12,9 +12,15 @@ import { GRID_SIZE, analyseLayout, partById } from './buildBay.js';
  */
 
 export const STORM_SITES = {
-  ridge: { id: 'ridge', name: 'Windy ridge', gust: 120, flood: false, blurb: 'High and open. Gusts of 120 km/h, little rain.' },
-  quarry: { id: 'quarry', name: 'Old quarry', gust: 60, flood: true, blurb: 'Low and sheltered. Gusts of 60 km/h, heavy rain that pools in the south-east corner.' }
+  ridge: { id: 'ridge', name: 'Windy ridge', gust: 120, flood: null, blurb: 'High and open. Gusts of 120 km/h, little rain.' },
+  quarry: { id: 'quarry', name: 'Old quarry', gust: 60, flood: 'corner', blurb: 'Low and sheltered. Gusts of 60 km/h, heavy rain that pools in the south-east corner.' },
+  // Planet surface sites: used when the storm hits the learner's base on their own planet.
+  sea: { id: 'sea', name: 'Sea platform', gust: 110, flood: 'surge', planet: true, blurb: 'Out on the open sea. Gusts of 110 km/h, and storm waves wash over the edge that faces the wind.' },
+  plain: { id: 'plain', name: 'Lava plain', gust: 100, flood: 'terrain', planet: true, blurb: 'Open plain. Gusts of 100 km/h, and rain runs downhill to the lowest ground.' }
 };
+
+/** Sites learners can pick in the Build Bay (planet sites come from where the base stands). */
+export const BAY_SITES = Object.values(STORM_SITES).filter((s) => !s.planet);
 
 /** Wind directions. `step` points upwind (towards where the wind comes from) on the grid; row 0 is north. */
 export const WIND_DIRS = {
@@ -95,6 +101,51 @@ function exposureFor(item, byCell, wind) {
   return { exposure: clamp(exposure, 0.25, 1.2), reasons };
 }
 
+/** Distance in cells from the edge the wind comes from (0 = first row hit). */
+export function rowsFromWindward(x, z, windFrom) {
+  if (windFrom === 'N') return z;
+  if (windFrom === 'S') return GRID_SIZE - 1 - z;
+  if (windFrom === 'E') return GRID_SIZE - 1 - x;
+  return x;
+}
+
+/**
+ * Low ground from real heights (heights[z][x], any units). Water runs to the lowest
+ * cells however small the drop, so this ranks cells rather than using fixed depths.
+ */
+function lowGround(heights) {
+  if (!heights) return null;
+  const cells = [];
+  for (let z = 0; z < GRID_SIZE; z += 1) for (let x = 0; x < GRID_SIZE; x += 1) {
+    const h = heights[z]?.[x];
+    if (Number.isFinite(h) && !(x === 4 && z === 4)) cells.push(h);
+  }
+  if (cells.length < 4) return null;
+  const sorted = [...cells].sort((a, b) => a - b);
+  const mean = cells.reduce((s, h) => s + h, 0) / cells.length;
+  return { lowest: sorted[Math.floor(sorted.length * 0.12)], low: sorted[Math.floor(sorted.length * 0.25)], mean };
+}
+
+/** Flood level (0 to 1) and reason for one cell. */
+function floodAt(x, z, place, windFrom, ground, heights) {
+  if (place.flood === 'corner') {
+    const far = Math.max(Math.abs(x - LOW_CORNER.x), Math.abs(z - LOW_CORNER.z));
+    if (far <= 1) return { level: 0.5, reason: 'Low corner of the quarry: rainwater pools here' };
+    if (far <= 3) return { level: 0.3, reason: 'Near the low corner: water runs in' };
+  } else if (place.flood === 'surge') {
+    const row = rowsFromWindward(x, z, windFrom);
+    if (row === 0) return { level: 0.4, reason: 'Storm waves wash over the edge facing the wind' };
+    if (row === 1) return { level: 0.15, reason: 'Spray from the waves reaches here' };
+  } else if (place.flood === 'terrain' && ground) {
+    const h = heights[z]?.[x];
+    if (Number.isFinite(h) && h < ground.mean) {
+      if (h <= ground.lowest) return { level: 0.45, reason: 'Lowest ground here: rainwater pools' };
+      if (h <= ground.low) return { level: 0.2, reason: 'Low ground: rainwater runs in' };
+    }
+  }
+  return { level: 0, reason: null };
+}
+
 const neighbours = (x, z) => [[x + 1, z], [x - 1, z], [x, z + 1], [x, z - 1]];
 
 /**
@@ -102,13 +153,14 @@ const neighbours = (x, z) => [[x + 1, z], [x - 1, z], [x, z + 1], [x, z - 1]];
  * @param {Array<{partId:string,x:number,z:number,rot?:number}>} items
  * @param {{site?:'ridge'|'quarry', windFrom?:'N'|'E'|'S'|'W'}} options
  */
-export function runStorm(items, { site = 'ridge', windFrom = 'N' } = {}) {
+export function runStorm(items, { site = 'ridge', windFrom = 'N', heights = null } = {}) {
   const place = STORM_SITES[site] || STORM_SITES.ridge;
   const wind = WIND_DIRS[windFrom] || WIND_DIRS.N;
   const list = (items || []).filter((it) => partById(it.partId));
   const byCell = new Map(list.map((it) => [`${it.x},${it.z}`, it]));
   const analysis = analyseLayout(list);
   const off = new Set(analysis.disconnected.map((d) => `${d.x},${d.z}`));
+  const ground = place.flood === 'terrain' ? lowGround(heights) : null;
 
   const parts = list.map((it) => {
     const part = partById(it.partId);
@@ -125,10 +177,9 @@ export function runStorm(items, { site = 'ridge', windFrom = 'N' } = {}) {
     const wind01 = damageFrom(load, strength) / 100;
 
     let flood01 = 0;
-    if (place.flood && look !== 'truss') {
-      const far = Math.max(Math.abs(it.x - LOW_CORNER.x), Math.abs(it.z - LOW_CORNER.z));
-      if (far <= 1) { flood01 = 0.5; reasons.push('Low corner of the quarry: rainwater pools here'); }
-      else if (far <= 3) { flood01 = 0.3; reasons.push('Near the low corner: water runs in'); }
+    if (look !== 'truss') {
+      const f = floodAt(it.x, it.z, place, wind.id, ground, heights);
+      if (f.level) { flood01 = f.level; reasons.push(f.reason); }
     }
     const damage = round(100 * (1 - (1 - wind01) * (1 - flood01)));
     if (!reasons.length) reasons.push('Partly sheltered by other parts');
@@ -143,8 +194,18 @@ export function runStorm(items, { site = 'ridge', windFrom = 'N' } = {}) {
   const warned = list.some((it) => partById(it.partId)?.look === 'alarm');
   const clean = list.some((it) => it.partId === 'rain-tank' || it.partId === 'water-tank' || it.partId === 'irrigation-tank');
 
+  // Every flooded cell, not only those with parts, so the 3D view can show the water.
+  const floodCells = [];
+  if (place.flood) {
+    for (let z = 0; z < GRID_SIZE; z += 1) for (let x = 0; x < GRID_SIZE; x += 1) {
+      if (x === 4 && z === 4) continue;
+      const f = floodAt(x, z, place, wind.id, ground, heights);
+      if (f.level) floodCells.push({ x, z, level: f.level });
+    }
+  }
+
   return {
-    site: place.id, siteName: place.name, windFrom: wind.id, windWord: wind.word, gust: place.gust,
+    site: place.id, floodCells, siteName: place.name, windFrom: wind.id, windWord: wind.word, gust: place.gust,
     parts,
     score: scored.length ? round(100 - avg) : null,
     scoreLabel: pods.length ? 'Shelter score' : 'Base score',

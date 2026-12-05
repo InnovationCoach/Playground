@@ -12,9 +12,9 @@ const BAND_COLOR = { low: '#22c55e', mid: '#f59e0b', high: '#ef4444' };
 const HALF = (GRID_SIZE * CELL) / 2;
 
 /** Coloured ring under a part: green light, amber some, red heavy damage. */
-export function DamageRing({ x, z, damage, ringRef }) {
+export function DamageRing({ x, z, damage, ringRef, y = 0 }) {
   const [wx, wz] = cellToWorld(x, z);
-  return <mesh ref={ringRef} position={[wx, 0.05, wz]} rotation={[-Math.PI / 2, 0, 0]}>
+  return <mesh ref={ringRef} position={[wx, y + 0.05, wz]} rotation={[-Math.PI / 2, 0, 0]}>
     <ringGeometry args={[CELL * 0.36, CELL * 0.47, 40]} />
     <meshBasicMaterial color={BAND_COLOR[damageBand(damage)]} transparent opacity={0.9} toneMapped={false} />
   </mesh>;
@@ -103,21 +103,23 @@ function Rain({ clock, windFrom, heavy }) {
   </instancedMesh>;
 }
 
-/** Quarry flood: water rising over the low south-east corner (3 cells from the corner). */
-function Flood({ clock }) {
+/** Flood water rising over the cells the model flooded (quarry corner, sea surge or low ground). */
+function Flood({ clock, cells, groundY }) {
   const ref = useRef();
-  const [x0] = cellToWorld(GRID_SIZE - 4, 0);
-  const left = x0 - CELL / 2;
-  const size = HALF + 3 - left;
   useFrame(() => {
-    const h = 0.05 + 0.75 * floodLevel(clock.current.t);
-    ref.current.scale.y = h;
-    ref.current.position.y = h / 2;
+    const k = floodLevel(clock.current.t);
+    ref.current.children.forEach((m, i) => {
+      const h = 0.05 + 1.2 * cells[i].level * k;
+      m.scale.y = h;
+      m.position.y = groundY(cells[i].x, cells[i].z) + h / 2;
+    });
   });
-  return <mesh ref={ref} position={[left + size / 2, 0, left + size / 2]}>
-    <boxGeometry args={[size, 1, size]} />
-    <meshStandardMaterial color="#38bdf8" transparent opacity={0.45} roughness={0.15} metalness={0.1} depthWrite={false} />
-  </mesh>;
+  return <group ref={ref}>
+    {cells.map((c) => { const [wx, wz] = cellToWorld(c.x, c.z); return <mesh key={`${c.x},${c.z}`} position={[wx, 0, wz]}>
+      <boxGeometry args={[CELL, 1, CELL]} />
+      <meshStandardMaterial color="#38bdf8" transparent opacity={0.45} roughness={0.15} metalness={0.1} depthWrite={false} />
+    </mesh>; })}
+  </group>;
 }
 
 /** Brief lightning light above the base (ridge only). */
@@ -128,23 +130,23 @@ function Lightning({ clock, site }) {
 }
 
 /** One part that sways and leans downwind during the replay. */
-function SwayingPart({ item, entry, clock, windFrom }) {
+function SwayingPart({ item, entry, clock, windFrom, y = 0 }) {
   const ref = useRef();
   const [wx, wz] = cellToWorld(item.x, item.z);
   useFrame(() => {
     const [rx, rz] = leanRotation(entry ? partTilt(entry, clock.current.t) : 0, windFrom);
     ref.current.rotation.set(rx, 0, rz);
   });
-  return <group ref={ref} position={[wx, 0, wz]}>
+  return <group ref={ref} position={[wx, y, wz]}>
     <group rotation={[0, (item.rot || 0) * (Math.PI / 2), 0]}><PartModel partId={item.partId} /></group>
   </group>;
 }
 
 /** Ring that appears once the gust front has passed its part. */
-function TimedRing({ entry, clock }) {
+function TimedRing({ entry, clock, y = 0 }) {
   const ref = useRef();
   useFrame(() => { ref.current.visible = ringShown(entry, clock.current.t); });
-  return <DamageRing x={entry.x} z={entry.z} damage={entry.damage} ringRef={ref} />;
+  return <DamageRing x={entry.x} z={entry.z} y={y} damage={entry.damage} ringRef={ref} />;
 }
 
 /**
@@ -153,7 +155,14 @@ function TimedRing({ entry, clock }) {
  * floods, and damage rings appear as the gust front passes. With motion off it jumps to
  * the end so learners still see the outcome.
  */
-export function StormReplay({ storm, items, motion = true, runId, onDone }) {
+const FLAT = () => 0;
+
+/**
+ * `groundY(x, z)` gives the ground height of a cell in this group's units, so the replay
+ * can stand on uneven planet ground; the Build Bay leaves it flat. `showPad` is off on
+ * planets that draw their own pad.
+ */
+export function StormReplay({ storm, items, motion = true, runId, onDone, groundY = FLAT, showPad = true }) {
   const clock = useRef({ t: motion ? 0 : REPLAY_SECONDS, done: false });
   const plan = useMemo(() => replayPlan(storm), [storm]);
   const byKey = useMemo(() => new Map(plan.map((e) => [e.key, e])), [plan]);
@@ -167,19 +176,19 @@ export function StormReplay({ storm, items, motion = true, runId, onDone }) {
 
   useFrame((_, delta) => {
     const c = clock.current;
-    if (c.t < REPLAY_SECONDS) c.t = Math.min(REPLAY_SECONDS, c.t + Math.min(delta, 0.1));
+    if (c.t < REPLAY_SECONDS) c.t = Math.min(REPLAY_SECONDS, c.t + Math.min(delta, 1));
     else if (!c.done) { c.done = true; doneRef.current?.(); }
   });
 
   const [px, pz] = cellToWorld(PAD_CELL.x, PAD_CELL.z);
   return <group>
-    <group position={[px, 0, pz]}><HomePad /></group>
-    {items.map((it) => <SwayingPart key={`${it.x},${it.z}`} item={it} entry={byKey.get(`${it.x},${it.z}`)} clock={clock} windFrom={storm.windFrom} />)}
-    {plan.map((e) => <TimedRing key={e.key} entry={e} clock={clock} />)}
+    {showPad && <group position={[px, groundY(PAD_CELL.x, PAD_CELL.z), pz]}><HomePad /></group>}
+    {items.map((it) => <SwayingPart key={`${it.x},${it.z}`} item={it} entry={byKey.get(`${it.x},${it.z}`)} clock={clock} windFrom={storm.windFrom} y={groundY(it.x, it.z)} />)}
+    {plan.map((e) => <TimedRing key={e.key} entry={e} clock={clock} y={groundY(e.x, e.z)} />)}
     <WindArrow windFrom={storm.windFrom} />
     {motion && <WindStreaks clock={clock} windFrom={storm.windFrom} gust={storm.gust} />}
-    {motion && <Rain clock={clock} windFrom={storm.windFrom} heavy={storm.site === 'quarry'} />}
-    {storm.site === 'quarry' && <Flood clock={clock} />}
+    {motion && <Rain clock={clock} windFrom={storm.windFrom} heavy={storm.site !== 'ridge'} />}
+    {storm.floodCells?.length > 0 && <Flood clock={clock} cells={storm.floodCells} groundY={groundY} />}
     {motion && <Lightning clock={clock} site={storm.site} />}
   </group>;
 }
