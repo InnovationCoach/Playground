@@ -238,6 +238,15 @@
         { "fieldPath": "toUids", "arrayConfig": "CONTAINS" },
         { "fieldPath": "at", "order": "ASCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "universeStormGallery",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "classId", "order": "ASCENDING" },
+        { "fieldPath": "site", "order": "ASCENDING" },
+        { "fieldPath": "sharedAt", "order": "DESCENDING" }
+      ]
     }
   ],
   "fieldOverrides": []
