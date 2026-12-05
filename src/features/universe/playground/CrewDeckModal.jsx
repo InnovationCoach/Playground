@@ -1,12 +1,12 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
-import { Bot, Check, ChevronRight, Compass, Cpu, FlaskConical, Hammer, Lock, Palette, Radio, RotateCcw, Rocket, Send, UserPlus, Users, Wifi, Wrench, X, XCircle } from 'lucide-react';
+import { BookOpen, Bot, Check, ChevronRight, Compass, Cpu, FlaskConical, Hammer, Lock, Palette, Radio, RotateCcw, Rocket, Send, UserPlus, Users, Wifi, Wrench, X, XCircle } from 'lucide-react';
 import {
   AI_CREW, CREW_CREDITS, CREW_GALAXIES, CREW_ROLES, aiReports, assembleCrew, checkCrewTask, cleanCrewName,
   evaluateCrewMission, galaxyInfo, missionForGalaxy, recordCrewResult, roleById, taskId
 } from './crewMissions.js';
 import {
   CHARACTERS, SUIT_COLORS, characterById, currentGalaxy, galaxiesWon, galaxyProgress, getCharacter, hasLanded,
-  isGalaxyUnlocked, journeyCrew, setActiveGalaxy, setCharacter, setJourneyCrew
+  isGalaxyUnlocked, journeyCrew, saveStoryPrelude, setActiveGalaxy, setCharacter, setJourneyCrew, storyPrelude
 } from './journey.js';
 import { JourneyCharacter } from './JourneyCharacter.jsx';
 import { remoteCrewEntries, waitingOn } from './crewLink.js';
@@ -30,7 +30,7 @@ import './crewDeck.css';
 const ROLE_ICON = { engineer: Wrench, scientist: FlaskConical, technologist: Cpu, designer: Palette, navigator: Compass, envoy: Users };
 const STEPS = ['Galaxy', 'Role', 'Crew', 'Tasks', 'Crew check', 'Launch'];
 // Before landing: pick a character and a crew, then land. The crew mission itself comes after the lab and storm.
-const PREP_STEPS = ['Galaxy', 'Character', 'Role', 'Crew', 'Land'];
+const PREP_STEPS = ['Galaxy', 'Character', 'Role', 'Crew', 'Story', 'Land'];
 
 function RoleIcon({ roleId, size = 16 }) {
   const Icon = ROLE_ICON[roleId] || Users;
@@ -123,6 +123,8 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
   // the story picks up after launch; the role tasks and scoring run unchanged in between.
   const [storyAt, setStoryAt] = useState(null);
   const [storyResume, setStoryResume] = useState(null);
+  // Before landing: the opening of the story, read up to where the roles start work. null = not read yet.
+  const [prelude, setPrelude] = useState(null);
 
   const mission = galaxyId ? missionForGalaxy(galaxyId) : null;
   const story = mission ? storyForMission(mission.id) : null;
@@ -173,7 +175,7 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
     const saved = journeyCrew(state, gid);
     const ready = hasLanded(state, gid) && saved?.roleId && character;
     if (!ready) {
-      setGalaxyId(gid); setPhase('prep'); setCharOpen(true);
+      setGalaxyId(gid); setPhase('prep'); setCharOpen(true); setPrelude(null); setStoryAt(null);
       if (saved?.roleId) { setRoleId(saved.roleId); setClassmates(saved.classmates); }
       return;
     }
@@ -189,7 +191,9 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
   const saveCharacter = () => { onChange(setCharacter(state, charDraft.id, charDraft.suit)); setCharOpen(false); setStep(1); };
   /** Crew picked before landing: save it, mark this galaxy as the one being played, and land. The live crew stays connected. */
   const land = () => {
-    onChange(setActiveGalaxy(setJourneyCrew(state, galaxyId, roleId, classmates), galaxyId));
+    let next = setActiveGalaxy(setJourneyCrew(state, galaxyId, roleId, classmates), galaxyId);
+    if (prelude) next = saveStoryPrelude(next, galaxyId, prelude.at, prelude.skipped);
+    onChange(next);
     journey?.onLand?.(galaxyId);
   };
   const addClassmate = (e) => {
@@ -213,15 +217,26 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
   const beginMission = () => {
     if (captain) link.startTasks([]);
     setTurn(0); setHandoff(false); setStep(3);
-    if (story) { setStoryAt(startStory(story)); setStoryResume(null); }
+    if (!story) return;
+    // The opening was read before landing: go straight to the tasks, and pick the story up after launch.
+    const read = journey ? storyPrelude(state, galaxyId) : null;
+    if (read?.sceneId && story.scenes[read.sceneId]) { setStoryAt(null); setStoryResume({ ...startStory(story), sceneId: read.sceneId, segment: read.segment || 0, decisions: read.decisions || {} }); return; }
+    if (read?.skipped) { setStoryAt(null); setStoryResume(null); return; }
+    setStoryAt(startStory(story)); setStoryResume(null);
   };
+  const prep = Boolean(journey) && phase === 'prep';
+  const readingPrelude = prep && Boolean(storyAt);
   const storyAdvance = (input) => {
     const r = advanceStory(story, storyAt, { ...input, result });
-    if (r.pause === 'roles') { setStoryResume(r.at); setStoryAt(null); return; }
-    if (r.end) { setStoryAt(null); return; }
+    if (r.pause === 'roles') {
+      if (readingPrelude) { setPrelude({ at: r.at }); setStoryAt(null); return; }
+      setStoryResume(r.at); setStoryAt(null); return;
+    }
+    if (r.end) { if (readingPrelude) setPrelude({ at: null, skipped: true }); setStoryAt(null); return; }
     setStoryAt(r.at);
   };
-  const skipStory = () => { setStoryAt(null); setStoryResume(null); };
+  const skipStory = () => { if (readingPrelude) setPrelude({ at: null, skipped: true }); setStoryAt(null); setStoryResume(null); };
+  const startPrelude = () => { setStoryAt(startStory(story)); };
 
   const current = humans[turn];
   const currentTasks = current && mission ? mission.tasks[current.roleId].map((t, i) => ({ task: t, id: taskId(current.roleId, i) })) : [];
@@ -260,9 +275,8 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
 
   // Retry keeps `result` until the next launch so only failed tasks reopen; clear it on a new mission.
   const resetToGalaxies = () => { if (captain) link.leave(); setStep(0); setGalaxyId(null); setResult(null); setReward(null); setWaiting(false); setStoryAt(null); setStoryResume(null); setCharOpen(false); setPhase('prep'); };
-  const prep = Boolean(journey) && phase === 'prep';
   const stripSteps = prep ? PREP_STEPS : STEPS;
-  const stripAt = prep ? (step === 0 && !charOpen ? 0 : charOpen ? 1 : step === 1 ? 2 : 3) : step;
+  const stripAt = prep ? (step === 0 && !charOpen ? 0 : charOpen ? 1 : step === 1 ? 2 : storyAt ? 4 : prelude || !story ? 5 : 3) : step;
 
   if (link?.mode === 'member') {
     return (
@@ -299,7 +313,8 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
       <main className="cd-body">
         {storyAt && story && (
           <StoryPlayer story={story} at={storyAt} crew={crew} motion={motion} onAdvance={storyAdvance} onBack={() => setStoryAt(storyBack(storyAt))}
-            onSkip={skipStory} won={state.crewMissions?.[mission.id]?.status === 'success'} />
+            onSkip={skipStory} won={state.crewMissions?.[mission.id]?.status === 'success'}
+            rolesLabel={readingPrelude ? `Ready to land on ${mission.planet}` : null} />
         )}
         {!storyAt && <>
         {step === 0 && !charOpen && (
@@ -484,9 +499,13 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
               </div>
               <p className="cd-muted">Any role nobody takes is filled by the AI crew.</p>
             </form>
+            {prep && prelude && <p className="cd-note jy-ready" role="status"><BookOpen size={14} aria-hidden="true" /> {prelude.skipped ? 'Story skipped.' : 'Story read.'} Next: land, set up the field lab, then face the storm. The story goes on after your crew mission.</p>}
+            {prep && story && !prelude && <p className="cd-muted">Next you read how the mission begins. Then you land.</p>}
             <div className="cd-actions">
               <button type="button" className="bb-btn" onClick={() => setStep(1)}>Back</button>
-              {prep
+              {prep && story && !prelude
+                ? <button type="button" className="bb-btn bb-btn-primary" disabled={pendingRoles.size > 0} title={pendingRoles.size ? 'Wait for answers to your invites, or cancel them' : undefined} onClick={startPrelude}><BookOpen size={14} aria-hidden="true" /> Next: the story</button>
+                : prep
                 ? <button type="button" className="bb-btn bb-btn-primary" disabled={pendingRoles.size > 0} title={pendingRoles.size ? 'Wait for answers to your invites, or cancel them' : undefined} onClick={land}><Rocket size={14} aria-hidden="true" /> Land on {mission.planet}</button>
                 : <button type="button" className="bb-btn bb-btn-primary" disabled={pendingRoles.size > 0} title={pendingRoles.size ? 'Wait for answers to your invites, or cancel them' : undefined} onClick={beginMission}>Start the mission <ChevronRight size={14} aria-hidden="true" /></button>}
             </div>

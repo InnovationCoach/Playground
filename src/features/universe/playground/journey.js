@@ -6,8 +6,11 @@
  *   2. storm – face a storm on the planet surface and score at least STORM_PASS_SCORE
  *              (only on planets that have a storm site)
  *   3. crew  – win the galaxy's crew mission with a crew of live classmates or AI crewmates
+ * Each step also has a mission maths checkpoint (journeyMaths.js, Grade 6+). A step is done only
+ * when its activity and its maths are both done.
  * Finishing every step opens the next galaxy. Locked galaxies can be viewed, not played.
- * Before landing the learner picks a character and a crew.
+ * Before landing the learner picks a character, a role and a crew, then reads the opening of the
+ * comic story (where the galaxy has one) up to the point where the roles start work.
  *
  * Pure model, no React. Journey progress lives in state.journey on the device (the server does
  * not store it yet; see docs) and never pays credits on its own.
@@ -16,6 +19,7 @@
 import { CREW_GALAXIES, galaxyInfo, missionById } from './crewMissions.js';
 import { getLayout } from './buildBay.js';
 import { LAB_BUILD_ID, checkMissionBuild } from './missionBuilds.js';
+import { missionMaths, missionMathsById } from './journeyMaths.js';
 
 export const STORM_PASS_SCORE = 60;
 
@@ -80,7 +84,8 @@ export function bestStorm(state, planetId) {
   return Number.isFinite(s?.best) ? s.best : null;
 }
 
-export function stepDone(state, galaxyId, step) {
+/** The activity part of a step: the lab built, the storm passed or the crew mission won. */
+export function activityDone(state, galaxyId, step) {
   const planetId = journeyPlanet(galaxyId);
   const info = galaxyInfo(galaxyId);
   if (step === 'lab') return Boolean(journeyOf(state).labs?.[planetId]) || labStatus(state, planetId).done;
@@ -89,13 +94,41 @@ export function stepDone(state, galaxyId, step) {
   return false;
 }
 
+/** The maths checkpoint of a step (true when the step has none). */
+export function mathsDone(state, galaxyId, step) {
+  const m = missionMaths(galaxyId, step);
+  return !m || Boolean(journeyOf(state).maths?.[m.id]);
+}
+
+export const stepDone = (state, galaxyId, step) => activityDone(state, galaxyId, step) && mathsDone(state, galaxyId, step);
+
+/** Records a solved mission maths checkpoint. Gives no credits. */
+export function solveMissionMaths(state, mathsId, now = Date.now()) {
+  if (!missionMathsById(mathsId)) return state;
+  const j = journeyOf(state);
+  if (j.maths?.[mathsId]) return state;
+  return { ...state, journey: { ...j, maths: { ...(j.maths || {}), [mathsId]: now } } };
+}
+
+/** Where the comic story stopped before landing (resumes after the crew tasks). */
+export const storyPrelude = (state, galaxyId) => journeyOf(state).stories?.[galaxyId] || null;
+
+export function saveStoryPrelude(state, galaxyId, at, skipped = false) {
+  if (!galaxyInfo(galaxyId)) return state;
+  const j = journeyOf(state);
+  const entry = at ? { sceneId: at.sceneId, segment: at.segment, decisions: at.decisions || {} } : { skipped: true };
+  return { ...state, journey: { ...j, stories: { ...(j.stories || {}), [galaxyId]: skipped ? { ...entry, skipped: true } : entry } } };
+}
+
 /** Steps with done/open flags. A step opens when every step before it is done. */
 export function galaxyProgress(state, galaxyId) {
   const ids = journeySteps(galaxyId);
   let open = true;
   const steps = ids.map((id) => {
-    const done = stepDone(state, galaxyId, id);
-    const out = { id, done, open: open || done, ...STEP_INFO[id] };
+    const activity = activityDone(state, galaxyId, id);
+    const maths = mathsDone(state, galaxyId, id);
+    const done = activity && maths;
+    const out = { id, done, activity, maths, mathsId: missionMaths(galaxyId, id)?.id || null, open: open || done, ...STEP_INFO[id] };
     if (!done) open = false;
     return out;
   });

@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Check, ChevronDown, ChevronUp, CloudLightning, FlaskConical, LayoutGrid, Lock, Rocket, Users } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, CloudLightning, FlaskConical, LayoutGrid, Lock, Rocket, Sigma, Users } from 'lucide-react';
 import { STORM_PASS_SCORE, bestStorm, galaxyProgress, getCharacter, journeyPlanet } from './journey.js';
 import { galaxyInfo, missionById } from './crewMissions.js';
 import { JourneyCharacter } from './JourneyCharacter.jsx';
+import { missionMathsById } from './journeyMaths.js';
 import './journey.css';
 
 const STEP_ICON = { lab: FlaskConical, storm: CloudLightning, crew: Users };
@@ -11,7 +12,7 @@ const STEP_ICON = { lab: FlaskConical, storm: CloudLightning, crew: Users };
  * The mission card on the planet: the steps of the galaxy being played, in order,
  * with one clear next action. Later steps stay locked until the one before is done.
  */
-export function JourneyTracker({ state, galaxyId, galaxyName, planetName, onPlanet = false, canStorm = false, onLab, onStorm, onFly, onCrew, onDashboard }) {
+export function JourneyTracker({ state, galaxyId, galaxyName, planetName, onPlanet = false, canStorm = false, onLab, onStorm, onFly, onCrew, onMaths, onDashboard }) {
   const [open, setOpen] = useState(true);
   const progress = galaxyProgress(state, galaxyId);
   const planetId = journeyPlanet(galaxyId);
@@ -20,6 +21,9 @@ export function JourneyTracker({ state, galaxyId, galaxyName, planetName, onPlan
   const character = getCharacter(state);
 
   const action = (step) => {
+    if (step.activity && !step.maths) {
+      return <button type="button" className="jy-go" onClick={() => onMaths?.(step.mathsId, step.title)}><Sigma size={14} aria-hidden="true" /> Solve the mission maths</button>;
+    }
     if (step.id === 'lab') return <button type="button" className="jy-go" onClick={onLab}><FlaskConical size={14} aria-hidden="true" /> Set up the lab</button>;
     if (step.id === 'storm') {
       return onPlanet && canStorm
@@ -53,9 +57,15 @@ export function JourneyTracker({ state, galaxyId, galaxyName, planetName, onPlan
                   <div>
                     <strong><Icon size={14} aria-hidden="true" /> {step.title}</strong>
                     <span className="jy-hint">
-                      {step.done ? 'Done.' : step.open ? step.hint : 'Opens when the step before is done.'}
+                      {step.done ? 'Done.' : !step.open ? 'Opens when the step before is done.' : step.activity ? 'Done. Now solve the mission maths.' : step.hint}
                       {step.id === 'storm' && best !== null && ` Best score: ${best} (pass: ${STORM_PASS_SCORE}).`}
                     </span>
+                    {step.mathsId && step.open && (
+                      <span className={`jy-maths${step.maths ? ' is-done' : ''}`}>
+                        {step.maths ? <Check size={12} aria-hidden="true" /> : <Sigma size={12} aria-hidden="true" />}
+                        Maths: {missionMathsById(step.mathsId)?.title} ({missionMathsById(step.mathsId)?.grade}){step.maths ? ' · solved' : step.activity ? ' · to do now' : ' · after this step'}
+                      </span>
+                    )}
                     {isNext && action(step)}
                   </div>
                 </li>

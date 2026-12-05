@@ -31,7 +31,9 @@ import { SurfaceStormHud, useSurfaceStormSession } from '../playground/SurfaceSt
 import { createRemoteGalleryStore } from '../playground/stormGallery.js';
 import { galaxyInfo } from '../playground/crewMissions.js';
 import { LAB_BUILD_ID, markMissionBuilt } from '../playground/missionBuilds.js';
-import { activeGalaxy, journeyPlanet, labStatus, markLabDone, recordStormResult } from '../playground/journey.js';
+import { activeGalaxy, journeyPlanet, labStatus, markLabDone, recordStormResult, solveMissionMaths } from '../playground/journey.js';
+import { JourneyMaths } from '../playground/JourneyMaths.jsx';
+import { missionMathsById } from '../playground/journeyMaths.js';
 import { JourneyTracker } from '../playground/JourneyTracker.jsx';
 import { createRemoteCrewTransport, crewDisplayName } from '../playground/crewLink.js';
 import { useCrewLink } from '../playground/useCrewLink.js';
@@ -204,6 +206,8 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
   // My Universe lands on the galaxy dashboard (the Crew Deck in journey mode), unless a mission link opened it.
   // { start?: { galaxyId } } opens it straight at a galaxy's crew mission.
   const [crewDeck, setCrewDeck] = useState(() => (enablePlayground && !directMissionArrival ? {} : false));
+  // Mission maths checkpoint open from the on-planet card: { id, stepTitle } or null.
+  const [journeyMathsOpen, setJourneyMathsOpen] = useState(null);
   // Live crews: presence and invites while My Universe is open. Signed-in learners use the class
   // relay; a host can pass its own transport (previews use tabs on one computer), or null for off.
   const crewMe = useMemo(() => (viewer?.uid ? { id: viewer.uid, name: crewDisplayName(firebase.auth?.currentUser?.displayName) } : null), [viewer?.uid]);
@@ -898,12 +902,19 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
     )}
     <div className={`mx-stage${enablePlayground && playgroundOpen ? ' has-upg-drawer' : ''}`}>
       {scene}
-      {journeyGalaxy && journeyPlanetObj && !crewDeck && !buildBay && !stormActive && !playgroundOpen && !mission && !pilotEntry && !visitingPeer && (
+      {journeyGalaxy && journeyPlanetObj && !crewDeck && !buildBay && !journeyMathsOpen && !stormActive && !playgroundOpen && !mission && !pilotEntry && !visitingPeer && (
         <JourneyTracker state={playgroundState} galaxyId={journeyGalaxy} galaxyName={cosmos.galaxyById?.(journeyGalaxy)?.name || journeyGalaxy}
           planetName={journeyPlanetObj.name} onPlanet={environment?.planetId === journeyPlanetId} canStorm={canStormTest}
           onLab={openJourneyLab} onStorm={openStormTest} onFly={() => flyToPlanet(journeyPlanetObj)}
           onCrew={() => setCrewDeck({ start: { galaxyId: journeyGalaxy } })}
+          onMaths={(id, stepTitle) => setJourneyMathsOpen({ id, stepTitle })}
           onDashboard={() => setCrewDeck({})} />
+      )}
+      {journeyMathsOpen && missionMathsById(journeyMathsOpen.id) && (
+        <JourneyMaths challenge={missionMathsById(journeyMathsOpen.id)} stepTitle={journeyMathsOpen.stepTitle}
+          solved={Boolean(playgroundState.journey?.maths?.[journeyMathsOpen.id])}
+          onSolve={(id) => updatePlayground(solveMissionMaths(playgroundState, id))}
+          onClose={() => setJourneyMathsOpen(null)} />
       )}
       {in3d && <div className={`mx-fade${traveling ? '' : ' is-done'}`} key={`${nav.path.length}-${here.id || ''}`} aria-hidden="true" />}
       {!in3d && environment && <SurfaceTextView cosmos={cosmos} environment={environment} opts={opts} selected={nav.selected} onSelect={select} headingRef={heading}

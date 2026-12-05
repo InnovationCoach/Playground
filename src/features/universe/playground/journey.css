@@ -28,3 +28,31 @@
 .jy-link { display: inline-flex; align-items: center; gap: 5px; margin-top: 4px; padding: 4px 0; border: 0; background: none; color: #7dd3fc; cursor: pointer; font-size: 0.82rem; }
 .jy-tracker button:focus-visible { outline: 3px solid #fde047; outline-offset: 2px; }
 @media (max-width: 640px) { .jy-tracker { left: 8px; right: 8px; bottom: 8px; width: auto; } }
+
+/* Mission maths checkpoint (JourneyMaths). */
+.jm-overlay { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(2, 6, 23, 0.72); }
+.jm-card { width: min(560px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 18px 20px; border-radius: 18px; color: #e2e8f0;
+  background: #0b1427; border: 1px solid rgba(150, 215, 0, 0.4); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5); }
+.jm-head { display: flex; align-items: flex-start; gap: 10px; }
+.jm-head > div { flex: 1; }
+.jm-head h2 { margin: 2px 0 8px; font-size: 1.2rem; color: #fff; }
+.jm-card p { line-height: 1.5; margin: 8px 0; }
+.jm-tag { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; background: rgba(125, 211, 252, 0.15); color: #7dd3fc; }
+.jm-question { color: #fff; }
+.jm-answer label { display: block; font-size: 0.85rem; color: #a3b1c6; margin-bottom: 4px; }
+.jm-row { display: flex; gap: 8px; align-items: center; }
+.jm-row input { flex: 1; min-width: 0; padding: 9px 12px; border-radius: 10px; border: 1px solid rgba(148, 163, 184, 0.4); background: #020617; color: #fff; font-size: 1rem; }
+.jm-row .jy-go { margin-top: 0; }
+.jm-feedback { display: flex; align-items: center; gap: 6px; font-weight: 700; }
+.jm-feedback.is-ok { color: #bef264; }
+.jm-feedback.is-no { color: #fda4af; }
+.jm-feedback.is-warn { color: #fde047; }
+.jm-hint { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border-radius: 10px; background: rgba(250, 204, 21, 0.08); }
+.jm-hint svg { flex: none; margin-top: 3px; color: #facc15; }
+.jm-muted { color: #a3b1c6; font-size: 0.85rem; }
+.jm-solution { margin: 10px 0; padding: 8px 12px; border-radius: 10px; background: rgba(150, 215, 0, 0.08); }
+.jm-solution summary { cursor: pointer; font-weight: 700; color: #bef264; }
+.jm-card button:focus-visible, .jm-row input:focus-visible { outline: 3px solid #fde047; outline-offset: 2px; }
+.jy-maths { display: flex; align-items: center; gap: 5px; margin-top: 3px; font-size: 0.8rem; color: #cbd5e1; }
+.jy-maths.is-done { color: #bef264; }
+.jy-ready { display: flex; align-items: center; gap: 6px; }

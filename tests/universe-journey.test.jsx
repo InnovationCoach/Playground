@@ -12,8 +12,12 @@ vi.mock('../src/features/universe/playground/missionStage3d.jsx', () => ({
 
 import {
   STORM_PASS_SCORE, bestStorm, currentGalaxy, galaxyProgress, getCharacter, hasLanded, isGalaxyUnlocked,
-  journeyCrew, journeySteps, labStatus, markLabDone, recordStormResult, setActiveGalaxy, setCharacter, setJourneyCrew
+  journeyCrew, journeySteps, labStatus, markLabDone, recordStormResult, setActiveGalaxy, setCharacter, setJourneyCrew,
+  solveMissionMaths, storyPrelude, saveStoryPrelude
 } from '../src/features/universe/playground/journey.js';
+import { MISSION_MATHS, missionMaths } from '../src/features/universe/playground/journeyMaths.js';
+import { checkAnswer } from '../src/features/universe/playground/mathsChallenges.js';
+import { JourneyMaths } from '../src/features/universe/playground/JourneyMaths.jsx';
 import { newlyUnlockedParts, partAllowance } from '../src/features/universe/playground/buildBay.js';
 import { initialPlaygroundState, mergeRemotePlaygroundState } from '../src/features/universe/playground/playgroundModel.js';
 import { JourneyTracker } from '../src/features/universe/playground/JourneyTracker.jsx';
@@ -26,9 +30,12 @@ const it_ = (partId, x, z) => ({ partId, x, z, rot: 0 });
 // Pad is at (4,4). Everything sits in one row so it is joined to the pad.
 const goodLab = [it_('rain-gauge', 1, 4), it_('corridor', 2, 4), it_('wind-sensor', 3, 4), it_('field-lab', 5, 4), it_('wind-sensor', 6, 4)];
 const withLayout = (state, planetId, items) => ({ ...state, buildLayouts: { ...(state.buildLayouts || {}), [planetId]: { items } } });
+const solve = (s, galaxyId, step) => solveMissionMaths(s, missionMaths(galaxyId, step).id);
+const labDone = (s) => solve(markLabDone(s, 'lyra-spiral'), 'lyra-spiral', 'lab');
 const lyraDone = (s) => {
-  let st = markLabDone(s, 'lyra-spiral');
-  st = recordStormResult(st, 'thalassa', { score: 80 });
+  let st = labDone(s);
+  st = solve(recordStormResult(st, 'thalassa', { score: 80 }), 'lyra-spiral', 'storm');
+  st = solve(st, 'lyra-spiral', 'crew');
   return { ...st, crewMissions: { ...(st.crewMissions || {}), 'crew-storm-shelter': { status: 'success' } } };
 };
 
@@ -71,26 +78,32 @@ describe('journey model', () => {
     expect(newlyUnlockedParts(s, 'thalassa').some((p) => p.source?.type === 'journey')).toBe(false);
     const after = markLabDone(s, 'lyra-spiral');
     expect(partAllowance(after, 'thalassa')['shelter-pod']).toBeGreaterThan(0);
-    expect(galaxyProgress(after, 'lyra-spiral').next.id).toBe('storm');
+    // The lab is built but its maths is not solved yet, so the lab step is still the next one.
+    const p = galaxyProgress(after, 'lyra-spiral');
+    expect(p.next).toMatchObject({ id: 'lab', activity: true, maths: false, mathsId: 'mm-lyra-lab' });
+    expect(galaxyProgress(labDone(s), 'lyra-spiral').next.id).toBe('storm');
   });
 
   it('keeps the best storm score and passes at the threshold', () => {
-    let s = markLabDone(base(), 'lyra-spiral');
+    let s = labDone(base());
     s = recordStormResult(s, 'thalassa', { score: 70 });
     s = recordStormResult(s, 'thalassa', { score: 40 });
     expect(bestStorm(s, 'thalassa')).toBe(70);
     expect(s.journey.storms.thalassa.runs).toBe(2);
     expect(recordStormResult(s, 'thalassa', { score: 'x' })).toBe(s);
-    const low = recordStormResult(markLabDone(base(), 'lyra-spiral'), 'thalassa', { score: STORM_PASS_SCORE - 1 });
-    expect(galaxyProgress(low, 'lyra-spiral').next.id).toBe('storm');
-    const pass = recordStormResult(markLabDone(base(), 'lyra-spiral'), 'thalassa', { score: STORM_PASS_SCORE });
-    expect(galaxyProgress(pass, 'lyra-spiral').next.id).toBe('crew');
+    const low = recordStormResult(labDone(base()), 'thalassa', { score: STORM_PASS_SCORE - 1 });
+    expect(galaxyProgress(low, 'lyra-spiral').next).toMatchObject({ id: 'storm', activity: false });
+    const pass = recordStormResult(labDone(base()), 'thalassa', { score: STORM_PASS_SCORE });
+    expect(galaxyProgress(pass, 'lyra-spiral').next).toMatchObject({ id: 'storm', activity: true, maths: false });
+    expect(galaxyProgress(solve(pass, 'lyra-spiral', 'storm'), 'lyra-spiral').next.id).toBe('crew');
   });
 
   it('opens the next galaxy only when every step is done', () => {
     const s = base();
-    const noStorm = { ...markLabDone(s, 'lyra-spiral'), crewMissions: { 'crew-storm-shelter': { status: 'success' } } };
+    const noStorm = { ...labDone(s), crewMissions: { 'crew-storm-shelter': { status: 'success' } } };
     expect(isGalaxyUnlocked(noStorm, 'aurora-elliptical')).toBe(false);
+    const noCrewMaths = { ...solve(recordStormResult(labDone(s), 'thalassa', { score: 80 }), 'lyra-spiral', 'storm'), crewMissions: { 'crew-storm-shelter': { status: 'success' } } };
+    expect(isGalaxyUnlocked(noCrewMaths, 'aurora-elliptical')).toBe(false);
     const done = lyraDone(s);
     expect(galaxyProgress(done, 'lyra-spiral').complete).toBe(true);
     expect(isGalaxyUnlocked(done, 'aurora-elliptical')).toBe(true);
@@ -145,8 +158,16 @@ describe('JourneyTracker', () => {
     expect(p.onDashboard).toHaveBeenCalled();
   });
 
+  it('asks for the mission maths once the lab is built', async () => {
+    const onMaths = vi.fn();
+    await render(<JourneyTracker {...props(markLabDone(base(), 'lyra-spiral'), { onMaths })} />);
+    expect(host.textContent).toContain('The faulty reading');
+    await act(async () => byText('button', 'Solve the mission maths').click());
+    expect(onMaths).toHaveBeenCalledWith('mm-lyra-lab', 'Set up the field lab');
+  });
+
   it('asks to land first, then starts the storm on the planet', async () => {
-    const s = markLabDone(base(), 'lyra-spiral');
+    const s = labDone(base());
     const p = props(s);
     await render(<JourneyTracker {...p} />);
     await act(async () => byText('button', 'Land on Thalassa').click());
@@ -158,7 +179,7 @@ describe('JourneyTracker', () => {
   });
 
   it('offers the crew mission after the storm, then says the galaxy is done', async () => {
-    const s = recordStormResult(markLabDone(base(), 'lyra-spiral'), 'thalassa', { score: 75 });
+    const s = solve(recordStormResult(labDone(base()), 'thalassa', { score: 75 }), 'lyra-spiral', 'storm');
     const p = props(s);
     await render(<JourneyTracker {...p} />);
     expect(host.textContent).toContain('Best score: 75');
@@ -199,7 +220,7 @@ describe('Crew Deck as the My Universe dashboard', () => {
     await act(async () => byText('button', 'Start mission').click());
     expect(document.body.textContent).toContain('Choose your explorer');
     await act(async () => byText('button', 'Kiro').click());
-    for (let i = 0; i < 5 && !byText('button', 'Land on'); i += 1) {
+    for (let i = 0; i < 5 && !byText('button', 'Next: the story'); i += 1) {
       const next = byText('button', 'Next') || byText('button', 'Continue');
       if (!next) break;
       if (next.disabled) {
@@ -208,6 +229,14 @@ describe('Crew Deck as the My Universe dashboard', () => {
       }
       await act(async () => next.click());
     }
+    // The story comes before landing: read until the roles start work.
+    await act(async () => byText('button', 'Next: the story').click());
+    for (let i = 0; i < 12 && !byText('button', 'Land on'); i += 1) {
+      const opt = byText('button', 'The ridge');
+      const next = byText('button', 'Ready to land') || byText('button', 'Next');
+      await act(async () => (opt || next).click());
+    }
+    expect(document.body.textContent).toContain('Story read.');
     const land = byText('button', 'Land on');
     expect(land?.textContent).toContain('Thalassa');
     await act(async () => land.click());
@@ -215,6 +244,23 @@ describe('Crew Deck as the My Universe dashboard', () => {
     expect(saved.journey.active).toBe('lyra-spiral');
     expect(saved.journey.character.id).toBe('kiro');
     expect(saved.journey.crews['lyra-spiral']).toBeTruthy();
+    expect(storyPrelude(saved, 'lyra-spiral')).toMatchObject({ sceneId: 's7', decisions: { site: 'ridge' } });
+  });
+
+  it('skips the opening it already read and goes straight to the crew tasks', async () => {
+    const j = journeyProps();
+    let s = setCharacter(base(), 'nova');
+    s = setJourneyCrew(s, 'lyra-spiral', 'scientist', []);
+    s = setActiveGalaxy(s, 'lyra-spiral');
+    s = saveStoryPrelude(s, 'lyra-spiral', { sceneId: 's7', segment: 2, decisions: { site: 'ridge' } });
+    s = solve(recordStormResult(labDone(s), 'thalassa', { score: 80 }), 'lyra-spiral', 'storm');
+    await render(deck(s, j));
+    await act(async () => byText('button', 'Lyra').click());
+    const start = byText('button', 'Start the mission');
+    expect(start).toBeTruthy();
+    await act(async () => start.click());
+    expect(document.body.textContent).not.toContain('Incoming transmission');
+    expect(document.body.querySelector('.sp-option, [class*="sp-"]')).toBeNull();
   });
 
   it('sends a learner who already landed straight back to the next step', async () => {
@@ -225,5 +271,68 @@ describe('Crew Deck as the My Universe dashboard', () => {
     await render(deck(s, j));
     await act(async () => byText('button', 'Lyra').click());
     expect(j.onContinue).toHaveBeenCalled();
+  });
+});
+
+describe('mission maths', () => {
+  it('has one checkpoint for every journey step, Grade 6 and up', () => {
+    for (const g of ['lyra-spiral', 'aurora-elliptical', 'cygnus-nebula', 'helix-rift']) {
+      for (const step of journeySteps(g)) expect(missionMaths(g, step), `${g} ${step}`).toBeTruthy();
+    }
+    expect(new Set(MISSION_MATHS.map((m) => m.id)).size).toBe(MISSION_MATHS.length);
+    for (const m of MISSION_MATHS) {
+      expect(m.grade).toMatch(/Grade/);
+      expect(m.grade).not.toMatch(/Grades? [45]\b/);
+      expect(m.hints.length).toBeGreaterThanOrEqual(2);
+      expect(m.solution.length).toBeGreaterThanOrEqual(2);
+      expect(checkAnswer(m, String(m.answer)).correct).toBe(true);
+      expect(checkAnswer(m, String(m.answer + 1)).correct).toBe(false);
+    }
+  });
+
+  it('checks the worked answers', () => {
+    expect((6 * 42) - (5 * 36 + 30)).toBe(42);
+    expect(20 * Math.sqrt(36)).toBe(120);
+    expect(3 * 6 + 5 * 4).toBe(38);
+    expect((6 + 10) / (40 + 10)).toBeCloseTo(0.32);
+    expect([59 % 4, 59 % 5, 59 % 6]).toEqual([3, 4, 5]);
+    expect(Math.hypot(12, 9)).toBe(15);
+    expect((1 - 1 / 2) / (1 / 6)).toBeCloseTo(3);
+    expect(Math.round((1 - 0.2 * 0.2 * 0.5) * 100)).toBe(98);
+    expect([1000 * 0.9 ** 6 >= 500, 1000 * 0.9 ** 7 < 500]).toEqual([true, true]);
+  });
+
+  it('records a solve once, gives no credits and ignores unknown ids', () => {
+    const s = base();
+    const a = solveMissionMaths(s, 'mm-lyra-lab', 5);
+    expect(a.journey.maths['mm-lyra-lab']).toBe(5);
+    expect(a.credits).toBe(s.credits);
+    expect(solveMissionMaths(a, 'mm-lyra-lab', 9)).toBe(a);
+    expect(solveMissionMaths(s, 'nope')).toBe(s);
+  });
+
+  it('saves where the story stopped before landing', () => {
+    const s = saveStoryPrelude(base(), 'lyra-spiral', { sceneId: 's7', segment: 2, decisions: { site: 'quarry' }, history: [1] });
+    expect(storyPrelude(s, 'lyra-spiral')).toEqual({ sceneId: 's7', segment: 2, decisions: { site: 'quarry' } });
+    expect(storyPrelude(saveStoryPrelude(base(), 'lyra-spiral', null, true), 'lyra-spiral')).toEqual({ skipped: true });
+  });
+
+  it('shows hints, rejects a wrong answer and clears on the right one', async () => {
+    const onSolve = vi.fn();
+    await render(<JourneyMaths challenge={missionMaths('lyra-spiral', 'lab')} onSolve={onSolve} onClose={vi.fn()} />);
+    await act(async () => byText('button', 'Show a hint').click());
+    expect(host.textContent).toContain('Step 1.');
+    const input = host.querySelector('#jm-input');
+    const type = async (v) => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+      await act(async () => { setter.call(input, v); input.dispatchEvent(new Event('input', { bubbles: true })); });
+      await act(async () => host.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+    };
+    await type('36');
+    expect(host.textContent).toContain('Not yet');
+    expect(onSolve).not.toHaveBeenCalled();
+    await type('42 km/h');
+    expect(onSolve).toHaveBeenCalledWith('mm-lyra-lab');
+    expect(host.textContent).toContain('Worked solution');
   });
 });
