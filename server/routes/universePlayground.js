@@ -339,18 +339,98 @@ export function sanitizePlaygroundState(raw) {
   };
 }
 
-function preserveServerFields(existing = {}, nextState = {}, callerDisplayName = '') {
+const MAX_LEDGER_ENTRIES = 200;
+
+function emptyCreditLedger() {
+  return {
+    goals: [],
+    spark: [],
+    aid: [],
+    crewWins: [],
+    builds: [],
+    maths: []
+  };
+}
+
+function capLedgerList(list, max = MAX_LEDGER_ENTRIES) {
+  const unique = [];
+  const seen = new Set();
+  for (const item of Array.isArray(list) ? list : []) {
+    if (typeof item !== 'string' || !item || seen.has(item)) continue;
+    seen.add(item);
+    unique.push(item);
+  }
+  return unique.length > max ? unique.slice(unique.length - max) : unique;
+}
+
+function isStoredCreditLedger(raw) {
+  return Boolean(raw && typeof raw === 'object' && !Array.isArray(raw));
+}
+
+function sanitizeCreditLedger(raw) {
+  if (!isStoredCreditLedger(raw)) return emptyCreditLedger();
+  return {
+    goals: capLedgerList(raw.goals),
+    spark: capLedgerList(raw.spark),
+    aid: capLedgerList(raw.aid),
+    crewWins: capLedgerList(raw.crewWins),
+    builds: capLedgerList(raw.builds),
+    maths: capLedgerList(raw.maths)
+  };
+}
+
+function seedCreditLedgerFromExisting(existing = {}) {
+  const existingWeek = Number.isInteger(existing?.week) && existing.week >= 1 ? existing.week : 1;
+  const goals = (Array.isArray(existing.completedGoals) ? existing.completedGoals : [])
+    .map((g) => (typeof g === 'string' ? g : g?.goalId))
+    .filter((id) => typeof id === 'string' && GOAL_CREDIT_MAP.has(id));
+
+  const spark = (Array.isArray(existing.syncedSparkGoalIds) ? existing.syncedSparkGoalIds : [])
+    .filter((id) => typeof id === 'string' && id.trim().length > 0);
+
+  const aid = (Array.isArray(existing.aidedThisWeek) ? existing.aidedThisWeek : [])
+    .filter((id) => typeof id === 'string' && id.trim().length > 0)
+    .map((id) => `${existingWeek}:${id}`);
+
+  const crewWins = [];
+  const builds = [];
+  const existingCrewMissions =
+    existing.crewMissions && typeof existing.crewMissions === 'object' ? existing.crewMissions : {};
+  for (const [missionId, rec] of Object.entries(existingCrewMissions)) {
+    if (!missionById(missionId)) continue;
+    if (rec?.status === 'success') crewWins.push(missionId);
+    if (rec?.built === true && rec?.status === 'success') builds.push(missionId);
+  }
+
+  const maths = (Array.isArray(existing.mathsSolved) ? existing.mathsSolved : [])
+    .filter((id) => typeof id === 'string' && VALID_MATHS_CHALLENGE_IDS.has(id));
+
+  return sanitizeCreditLedger({ goals, spark, aid, crewWins, builds, maths });
+}
+
+function resolveCreditLedger(existing = {}) {
+  return isStoredCreditLedger(existing?.creditLedger)
+    ? sanitizeCreditLedger(existing.creditLedger)
+    : seedCreditLedgerFromExisting(existing);
+}
+
+function preserveServerFields(existing = {}, nextState = {}, callerDisplayName = '', { creditLedger = null } = {}) {
   const labelCandidate = callerDisplayName || existing?.stewardLabel || '';
   const stewardLabel = labelCandidate ? formatCoopStewardName(labelCandidate, 'Classmate') : (existing?.stewardLabel || 'Classmate');
+  const { creditLedger: _ignoredClientLedger, ...safeNextState } = nextState || {};
+  const preservedLedger = creditLedger
+    ? sanitizeCreditLedger(creditLedger)
+    : (isStoredCreditLedger(existing?.creditLedger) ? sanitizeCreditLedger(existing.creditLedger) : null);
   return {
-    ...nextState,
+    ...safeNextState,
     stewardLabel,
     unlockedFacilities: Array.isArray(existing?.unlockedFacilities) ? existing.unlockedFacilities : [],
     completedMissionIds: Array.isArray(existing?.completedMissionIds) ? existing.completedMissionIds : [],
     verifiedCompetencies: Array.isArray(existing?.verifiedCompetencies) ? existing.verifiedCompetencies : [],
     developmentStage: existing?.developmentStage || 'initial_settlement',
     developmentHistory: Array.isArray(existing?.developmentHistory) ? existing.developmentHistory : [],
-    missionHistory: Array.isArray(existing?.missionHistory) ? existing.missionHistory : []
+    missionHistory: Array.isArray(existing?.missionHistory) ? existing.missionHistory : [],
+    ...(preservedLedger ? { creditLedger: preservedLedger } : {})
   };
 }
 
@@ -389,7 +469,9 @@ export function createUniversePlaygroundRouter({ getDb = getFirestore } = {}) {
       const ref = playgroundDocRef(db, caller.orgId, caller.uid);
       const snap = await ref.get();
       if (!snap.exists) {
-        const starter = preserveServerFields({}, initialPlaygroundState('thalassa'), caller.displayName);
+        const starter = preserveServerFields({}, initialPlaygroundState('thalassa'), caller.displayName, {
+          creditLedger: emptyCreditLedger()
+        });
         await ref.set({ ...starter, updatedAt: new Date().toISOString() });
         return res.status(200).json({ state: starter, source: 'initialized' });
       }
@@ -420,62 +502,78 @@ export function createUniversePlaygroundRouter({ getDb = getFirestore } = {}) {
       const existingSnap = await ref.get();
       const existing = existingSnap.exists ? existingSnap.data() : {};
 
-      // Server-authoritative credit capping (B2)
+      // Server-authoritative pay-once credit ledger (closes toggle-replay loophole)
       const prevCredits = typeof existing.credits === 'number' ? existing.credits : 100;
-      const existingGoalIds = new Set(
-        (Array.isArray(existing.completedGoals) ? existing.completedGoals : [])
-          .map((g) => (typeof g === 'string' ? g : g?.goalId))
-          .filter(Boolean)
-      );
+      const baseLedger = resolveCreditLedger(existing);
 
+      const ledgerGoals = new Set(baseLedger.goals);
       let newlyAddedGoalRewards = 0;
       for (const g of clean.completedGoals) {
         const gid = typeof g === 'string' ? g : g?.goalId;
-        if (gid && !existingGoalIds.has(gid)) {
-          const reward = GOAL_CREDIT_MAP.get(gid) ?? 0;
-          newlyAddedGoalRewards += reward;
+        if (gid && GOAL_CREDIT_MAP.has(gid) && !ledgerGoals.has(gid)) {
+          ledgerGoals.add(gid);
+          newlyAddedGoalRewards += GOAL_CREDIT_MAP.get(gid) ?? 0;
         }
       }
 
-      const existingSparkIds = new Set(
-        Array.isArray(existing.syncedSparkGoalIds) ? existing.syncedSparkGoalIds : []
-      );
-      const newlySyncedSparkCount = clean.syncedSparkGoalIds.filter((id) => !existingSparkIds.has(id)).length;
-      const sparkCredits = newlySyncedSparkCount * 50;
+      const ledgerSpark = new Set(baseLedger.spark);
+      let sparkCredits = 0;
+      for (const id of clean.syncedSparkGoalIds) {
+        if (id && !ledgerSpark.has(id)) {
+          ledgerSpark.add(id);
+          sparkCredits += 50;
+        }
+      }
 
-      const existingAided = new Set(Array.isArray(existing.aidedThisWeek) ? existing.aidedThisWeek : []);
-      const newlyAidedCount = clean.aidedThisWeek.filter((id) => !existingAided.has(id)).length;
-      const aidCredits = newlyAidedCount * 10;
+      const aidWeek = Number.isInteger(clean.week) && clean.week >= 1 ? clean.week : 1;
+      const ledgerAid = new Set(baseLedger.aid);
+      let aidCredits = 0;
+      for (const id of clean.aidedThisWeek) {
+        if (!id) continue;
+        const aidKey = `${aidWeek}:${id}`;
+        if (!ledgerAid.has(aidKey)) {
+          ledgerAid.add(aidKey);
+          aidCredits += 10;
+        }
+      }
 
-      const existingCrewMissions =
-        existing.crewMissions && typeof existing.crewMissions === 'object' ? existing.crewMissions : {};
+      const ledgerCrewWins = new Set(baseLedger.crewWins);
+      const ledgerBuilds = new Set(baseLedger.builds);
       let crewWinCredits = 0;
       let crewBuildCredits = 0;
       for (const [missionId, rec] of Object.entries(clean.crewMissions || {})) {
         const mission = missionById(missionId);
         if (!mission) continue;
-        const prevRec = existingCrewMissions[missionId];
-        const wasWon = prevRec?.status === 'success';
+        const wasEverWon = ledgerCrewWins.has(missionId);
         const isWon = rec?.status === 'success';
-        if (isWon && !wasWon) {
+        if (isWon && !wasEverWon) {
+          ledgerCrewWins.add(missionId);
           const tier = galaxyInfo(mission.galaxyId)?.tier;
           crewWinCredits += CREW_CREDITS[tier] ?? 0;
         }
-        if (rec?.built === true && prevRec?.built !== true && (isWon || wasWon)) {
+        if (rec?.built === true && !ledgerBuilds.has(missionId) && (isWon || wasEverWon)) {
+          ledgerBuilds.add(missionId);
           crewBuildCredits += BUILD_CREDITS;
         }
       }
 
-      const existingMathsSolved = new Set(
-        Array.isArray(existing.mathsSolved) ? existing.mathsSolved : []
-      );
+      const ledgerMaths = new Set(baseLedger.maths);
       let mathsCredits = 0;
       for (const challengeId of clean.mathsSolved || []) {
-        if (!existingMathsSolved.has(challengeId) && VALID_MATHS_CHALLENGE_IDS.has(challengeId)) {
-          existingMathsSolved.add(challengeId);
+        if (VALID_MATHS_CHALLENGE_IDS.has(challengeId) && !ledgerMaths.has(challengeId)) {
+          ledgerMaths.add(challengeId);
           mathsCredits += MATHS_CREDITS;
         }
       }
+
+      const nextLedger = sanitizeCreditLedger({
+        goals: Array.from(ledgerGoals),
+        spark: Array.from(ledgerSpark),
+        aid: Array.from(ledgerAid),
+        crewWins: Array.from(ledgerCrewWins),
+        builds: Array.from(ledgerBuilds),
+        maths: Array.from(ledgerMaths)
+      });
 
       const maxAllowedCredits =
         prevCredits +
@@ -487,9 +585,11 @@ export function createUniversePlaygroundRouter({ getDb = getFirestore } = {}) {
         mathsCredits;
       const authorizedCredits = Math.max(0, Math.min(clean.credits, maxAllowedCredits));
 
-      // Server-authoritative progression fields cannot be forged via PUT /state
+      // Server-authoritative progression fields and creditLedger cannot be forged via PUT /state
       const merged = {
-        ...preserveServerFields(existing, { ...clean, credits: authorizedCredits }, caller.displayName),
+        ...preserveServerFields(existing, { ...clean, credits: authorizedCredits }, caller.displayName, {
+          creditLedger: nextLedger
+        }),
         updatedAt: new Date().toISOString()
       };
       await ref.set(merged);
@@ -1077,7 +1177,15 @@ export function createUniversePlaygroundRouter({ getDb = getFirestore } = {}) {
         }, peerRaw.stewardLabel);
         await peerRef.set({ ...nextPeer, updatedAt: now });
 
-        const creditDelta = 10;
+        const callerWeek = Number.isInteger(current.week) && current.week >= 1 ? current.week : 1;
+        const callerLedger = resolveCreditLedger(existingData);
+        const ledgerAidKey = `${callerWeek}:${aidKey}`;
+        const alreadyPaidAid = callerLedger.aid.includes(ledgerAidKey);
+        const creditDelta = alreadyPaidAid ? 0 : 10;
+        const nextCallerLedger = alreadyPaidAid
+          ? callerLedger
+          : sanitizeCreditLedger({ ...callerLedger, aid: [...callerLedger.aid, ledgerAidKey] });
+
         const nextCaller = preserveServerFields(existingData, {
           ...current,
           credits: current.credits + creditDelta,
@@ -1091,7 +1199,7 @@ export function createUniversePlaygroundRouter({ getDb = getFirestore } = {}) {
             },
             ...(current.captainsLog || [])
           ].slice(0, MAX_LOG_ENTRIES)
-        }, caller.displayName);
+        }, caller.displayName, { creditLedger: nextCallerLedger });
         await pgRef.set({ ...nextCaller, updatedAt: now });
 
         return res.status(200).json({
@@ -1108,9 +1216,23 @@ export function createUniversePlaygroundRouter({ getDb = getFirestore } = {}) {
         return sendUniverseError(req, res, status, 'AID_REJECTED', `Cannot send aid: ${result.reason}`);
       }
 
-      const nextState = preserveServerFields(existingData, result.state, caller.displayName);
+      const callerWeek = Number.isInteger(current.week) && current.week >= 1 ? current.week : 1;
+      const callerLedger = resolveCreditLedger(existingData);
+      const ledgerAidKey = `${callerWeek}:${targetPlanetId}`;
+      const alreadyPaidAid = callerLedger.aid.includes(ledgerAidKey);
+      const effectiveDelta = alreadyPaidAid ? 0 : result.creditDelta;
+      const nextCallerLedger = alreadyPaidAid
+        ? callerLedger
+        : sanitizeCreditLedger({ ...callerLedger, aid: [...callerLedger.aid, ledgerAidKey] });
+      const adjustedState = alreadyPaidAid
+        ? { ...result.state, credits: current.credits }
+        : result.state;
+
+      const nextState = preserveServerFields(existingData, adjustedState, caller.displayName, {
+        creditLedger: nextCallerLedger
+      });
       await pgRef.set({ ...nextState, updatedAt: new Date().toISOString() });
-      return res.status(200).json({ ok: true, creditDelta: result.creditDelta, state: nextState });
+      return res.status(200).json({ ok: true, creditDelta: effectiveDelta, state: nextState });
     } catch (err) {
       console.error('[Universe Aid POST Error]:', err);
       return sendUniverseError(req, res, 503, 'SERVICE_UNAVAILABLE', 'Could not send planetary aid.');

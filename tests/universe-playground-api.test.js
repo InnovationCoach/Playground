@@ -417,5 +417,482 @@ describe('Universe Playground Server API (Phase 5)', () => {
     expect(combined.status).toBe(200);
     expect(combined.json.state.credits).toBe(225);
   });
+
+  it('pays each of the 6 reward toggles only once even when switched off and on again', async () => {
+    const db = makeMemoryDb();
+    const app = express();
+    app.use((req, _res, next) => {
+      req.universeCaller = { uid: 'learner-toggles', orgId: 'org-spark', role: 'student' };
+      next();
+    });
+    app.use('/api/universe/playground', createUniversePlaygroundRouter({ getDb: () => db }));
+
+    const base = initialPlaygroundState('thalassa');
+
+    // 1. Crew win (+30 for Lyra Spiral)
+    const win1 = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: {
+        ...base,
+        credits: 130,
+        crewMissions: {
+          'crew-storm-shelter': { status: 'success', attempts: 1, rolesWon: ['engineer'], lastRole: 'engineer', wonAt: Date.now() }
+        }
+      }
+    });
+    expect(win1.status).toBe(200);
+    expect(win1.json.state.credits).toBe(130);
+
+    // Toggle status back to attempted
+    const winOff = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: {
+        ...win1.json.state,
+        crewMissions: {
+          'crew-storm-shelter': { status: 'attempted', attempts: 1, rolesWon: [], lastRole: 'engineer' }
+        }
+      }
+    });
+    expect(winOff.status).toBe(200);
+    expect(winOff.json.state.credits).toBe(130);
+
+    // Toggle status back to success -> must pay +0
+    const winReplay = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: {
+        ...winOff.json.state,
+        credits: 160,
+        crewMissions: {
+          'crew-storm-shelter': { status: 'success', attempts: 2, rolesWon: ['engineer'], lastRole: 'engineer', wonAt: Date.now() }
+        }
+      }
+    });
+    expect(winReplay.status).toBe(200);
+    expect(winReplay.json.state.credits).toBe(130);
+
+    // 2. Mission build (+15), then toggle built true -> false -> true -> must pay +0
+    const build1 = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: {
+        ...winReplay.json.state,
+        credits: 145,
+        crewMissions: {
+          'crew-storm-shelter': { ...winReplay.json.state.crewMissions['crew-storm-shelter'], built: true, builtAt: Date.now() }
+        }
+      }
+    });
+    expect(build1.status).toBe(200);
+    expect(build1.json.state.credits).toBe(145);
+
+    const buildOff = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: {
+        ...build1.json.state,
+        crewMissions: {
+          'crew-storm-shelter': { ...build1.json.state.crewMissions['crew-storm-shelter'], built: false }
+        }
+      }
+    });
+    expect(buildOff.status).toBe(200);
+
+    const buildReplay = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: {
+        ...buildOff.json.state,
+        credits: 160,
+        crewMissions: {
+          'crew-storm-shelter': { ...buildOff.json.state.crewMissions['crew-storm-shelter'], built: true, builtAt: Date.now() }
+        }
+      }
+    });
+    expect(buildReplay.status).toBe(200);
+    expect(buildReplay.json.state.credits).toBe(145);
+
+    // 3. Maths Lab (+20), then remove & add back -> must pay +0
+    const maths1 = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: { ...buildReplay.json.state, credits: 165, mathsSolved: ['g45-cargo-crates'] }
+    });
+    expect(maths1.status).toBe(200);
+    expect(maths1.json.state.credits).toBe(165);
+
+    const mathsOff = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: { ...maths1.json.state, mathsSolved: [] }
+    });
+    expect(mathsOff.status).toBe(200);
+
+    const mathsReplay = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: { ...mathsOff.json.state, credits: 185, mathsSolved: ['g45-cargo-crates'] }
+    });
+    expect(mathsReplay.status).toBe(200);
+    expect(mathsReplay.json.state.credits).toBe(165);
+
+    // 4. Goals (+60 for goal-stem-lab), then remove & add back -> must pay +0
+    const goal1 = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: {
+        ...mathsReplay.json.state,
+        credits: 225,
+        completedGoals: [{ goalId: 'goal-stem-lab', at: new Date().toISOString(), credits: 60 }]
+      }
+    });
+    expect(goal1.status).toBe(200);
+    expect(goal1.json.state.credits).toBe(225);
+
+    const goalOff = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: { ...goal1.json.state, completedGoals: [] }
+    });
+    expect(goalOff.status).toBe(200);
+
+    const goalReplay = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: {
+        ...goalOff.json.state,
+        credits: 285,
+        completedGoals: [{ goalId: 'goal-stem-lab', at: new Date().toISOString(), credits: 60 }]
+      }
+    });
+    expect(goalReplay.status).toBe(200);
+    expect(goalReplay.json.state.credits).toBe(225);
+
+    // 5. SPARK goals (+50), then remove & add back -> must pay +0
+    const spark1 = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: { ...goalReplay.json.state, credits: 275, syncedSparkGoalIds: ['spark-goal-1'] }
+    });
+    expect(spark1.status).toBe(200);
+    expect(spark1.json.state.credits).toBe(275);
+
+    const sparkOff = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: { ...spark1.json.state, syncedSparkGoalIds: [] }
+    });
+    expect(sparkOff.status).toBe(200);
+
+    const sparkReplay = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: { ...sparkOff.json.state, credits: 325, syncedSparkGoalIds: ['spark-goal-1'] }
+    });
+    expect(sparkReplay.status).toBe(200);
+    expect(sparkReplay.json.state.credits).toBe(275);
+
+    // 6. Aid (+10 in week 1), then remove & add back in same week -> must pay +0
+    const aid1 = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: { ...sparkReplay.json.state, credits: 285, aidedThisWeek: ['ignis'] }
+    });
+    expect(aid1.status).toBe(200);
+    expect(aid1.json.state.credits).toBe(285);
+
+    const aidOff = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: { ...aid1.json.state, aidedThisWeek: [] }
+    });
+    expect(aidOff.status).toBe(200);
+
+    const aidReplay = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: { ...aidOff.json.state, credits: 295, aidedThisWeek: ['ignis'] }
+    });
+    expect(aidReplay.status).toBe(200);
+    expect(aidReplay.json.state.credits).toBe(285);
+  });
+
+  it('stale second device saving older state A after newer state B cannot re-earn credits when B saves again', async () => {
+    const db = makeMemoryDb();
+    const app = express();
+    app.use((req, _res, next) => {
+      req.universeCaller = { uid: 'learner-stale-device', orgId: 'org-spark', role: 'student' };
+      next();
+    });
+    app.use('/api/universe/playground', createUniversePlaygroundRouter({ getDb: () => db }));
+
+    const stateA = initialPlaygroundState('thalassa'); // credits: 100, no win
+    const stateB = {
+      ...stateA,
+      credits: 130,
+      crewMissions: {
+        'crew-storm-shelter': { status: 'success', attempts: 1, rolesWon: ['engineer'], lastRole: 'engineer', wonAt: Date.now() }
+      }
+    };
+
+    // Device 1 saves state B (paid +30 -> 130)
+    const saveB1 = await invokeRouter(app, 'PUT', '/api/universe/playground/state', { state: stateB });
+    expect(saveB1.status).toBe(200);
+    expect(saveB1.json.state.credits).toBe(130);
+
+    // Stale Device 2 saves older state A (lower value wins -> 100, ledger keeps crew-storm-shelter)
+    const saveA = await invokeRouter(app, 'PUT', '/api/universe/playground/state', { state: stateA });
+    expect(saveA.status).toBe(200);
+    expect(saveA.json.state.credits).toBe(100);
+
+    // Device 1 saves state B again -> crew-storm-shelter is already in ledger, so credits stay capped at 100 (no double pay)
+    const saveB2 = await invokeRouter(app, 'PUT', '/api/universe/playground/state', { state: stateB });
+    expect(saveB2.status).toBe(200);
+    expect(saveB2.json.state.credits).toBe(100);
+  });
+
+  it('seeds creditLedger on first PUT for existing legacy docs without paying already-earned items, while still paying genuinely new solves', async () => {
+    const db = makeMemoryDb();
+    const app = express();
+    app.use((req, _res, next) => {
+      req.universeCaller = { uid: 'learner-legacy', orgId: 'org-spark', role: 'student' };
+      next();
+    });
+    app.use('/api/universe/playground', createUniversePlaygroundRouter({ getDb: () => db }));
+
+    const legacyDoc = {
+      ...initialPlaygroundState('thalassa'),
+      credits: 240,
+      week: 2,
+      completedGoals: [{ goalId: 'goal-stem-lab', at: new Date().toISOString(), credits: 60 }],
+      syncedSparkGoalIds: ['spark-legacy-1'],
+      aidedThisWeek: ['ignis'],
+      crewMissions: {
+        'crew-storm-shelter': {
+          status: 'success',
+          attempts: 1,
+          rolesWon: ['engineer'],
+          lastRole: 'engineer',
+          wonAt: Date.now(),
+          built: true,
+          builtAt: Date.now()
+        }
+      },
+      mathsSolved: ['g45-cargo-crates']
+    };
+    // Pre-seed directly in storage with NO creditLedger field
+    db.store.set('orgs/org-spark/universePlayground/learner-legacy', legacyDoc);
+
+    // First PUT with no new solves and inflated credits: seeds ledger, pays +0, keeps existing 240 credits
+    const firstPutNoNew = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: { ...legacyDoc, credits: 350 }
+    });
+    expect(firstPutNoNew.status).toBe(200);
+    expect(firstPutNoNew.json.state.credits).toBe(240);
+
+    // Toggling a seeded legacy win off/on now pays +0
+    await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: {
+        ...firstPutNoNew.json.state,
+        crewMissions: {
+          'crew-storm-shelter': { status: 'attempted', attempts: 1, rolesWon: [], lastRole: 'engineer', built: false }
+        }
+      }
+    });
+    const replayLegacyWin = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: {
+        ...firstPutNoNew.json.state,
+        credits: 285
+      }
+    });
+    expect(replayLegacyWin.status).toBe(200);
+    expect(replayLegacyWin.json.state.credits).toBe(240);
+
+    // Separate legacy doc: first PUT includes one genuinely new maths solve (+20) alongside existing items
+    const app2 = express();
+    app2.use((req, _res, next) => {
+      req.universeCaller = { uid: 'learner-legacy-2', orgId: 'org-spark', role: 'student' };
+      next();
+    });
+    app2.use('/api/universe/playground', createUniversePlaygroundRouter({ getDb: () => db }));
+    db.store.set('orgs/org-spark/universePlayground/learner-legacy-2', legacyDoc);
+
+    const firstPutWithNew = await invokeRouter(app2, 'PUT', '/api/universe/playground/state', {
+      state: {
+        ...legacyDoc,
+        credits: 260,
+        mathsSolved: ['g45-cargo-crates', 'g45-rover-routes']
+      }
+    });
+    expect(firstPutWithNew.status).toBe(200);
+    expect(firstPutWithNew.json.state.credits).toBe(260);
+  });
+
+  it('ignores client-sent creditLedger so clients cannot pre-fill or clear the ledger', async () => {
+    const db = makeMemoryDb();
+    const app = express();
+    app.use((req, _res, next) => {
+      req.universeCaller = { uid: 'learner-tamper', orgId: 'org-spark', role: 'student' };
+      next();
+    });
+    app.use('/api/universe/playground', createUniversePlaygroundRouter({ getDb: () => db }));
+
+    const base = initialPlaygroundState('thalassa');
+
+    // Attempt to pre-fill creditLedger from client on initial PUT
+    const prefillRes = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: {
+        ...base,
+        creditLedger: {
+          goals: ['goal-stem-lab'],
+          spark: ['spark-1'],
+          aid: ['1:ignis'],
+          crewWins: ['crew-storm-shelter'],
+          builds: ['crew-storm-shelter'],
+          maths: ['g45-cargo-crates']
+        }
+      }
+    });
+    expect(prefillRes.status).toBe(200);
+    const storedAfterPrefill = db.store.get('orgs/org-spark/universePlayground/learner-tamper');
+    expect(storedAfterPrefill.creditLedger).toEqual({
+      goals: [],
+      spark: [],
+      aid: [],
+      crewWins: [],
+      builds: [],
+      maths: []
+    });
+
+    // Legitimately solve g45-cargo-crates -> still earns +20 because pre-fill was ignored
+    const earnRes = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: {
+        ...prefillRes.json.state,
+        credits: 120,
+        mathsSolved: ['g45-cargo-crates']
+      }
+    });
+    expect(earnRes.status).toBe(200);
+    expect(earnRes.json.state.credits).toBe(120);
+
+    // Attempt to clear creditLedger from client while removing g45-cargo-crates
+    const clearRes = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: {
+        ...earnRes.json.state,
+        mathsSolved: [],
+        creditLedger: { goals: [], spark: [], aid: [], crewWins: [], builds: [], maths: [] }
+      }
+    });
+    expect(clearRes.status).toBe(200);
+    expect(db.store.get('orgs/org-spark/universePlayground/learner-tamper').creditLedger.maths).toEqual(['g45-cargo-crates']);
+
+    // Re-adding g45-cargo-crates with forged empty creditLedger still pays +0
+    const replayRes = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: {
+        ...clearRes.json.state,
+        credits: 140,
+        mathsSolved: ['g45-cargo-crates'],
+        creditLedger: { goals: [], spark: [], aid: [], crewWins: [], builds: [], maths: [] }
+      }
+    });
+    expect(replayRes.status).toBe(200);
+    expect(replayRes.json.state.credits).toBe(120);
+  });
+
+  it('pays aid again next week for the same target, blocks same-week replay (including across POST /aid), and caps ledger lists at 200', async () => {
+    const db = makeMemoryDb();
+    const app = express();
+    app.use((req, _res, next) => {
+      req.universeCaller = { uid: 'learner-aid-weeks', orgId: 'org-spark', role: 'student' };
+      next();
+    });
+    app.use('/api/universe/playground', createUniversePlaygroundRouter({ getDb: () => db }));
+
+    const base = initialPlaygroundState('thalassa');
+
+    // Week 1 aid -> +10 (110)
+    const week1Aid = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: { ...base, week: 1, credits: 110, aidedThisWeek: ['ignis'] }
+    });
+    expect(week1Aid.status).toBe(200);
+    expect(week1Aid.json.state.credits).toBe(110);
+
+    // Remove and re-add in week 1 -> +0 (stays 110)
+    const week1Clear = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: { ...week1Aid.json.state, week: 1, aidedThisWeek: [] }
+    });
+    expect(week1Clear.status).toBe(200);
+
+    const week1Replay = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: { ...week1Clear.json.state, week: 1, credits: 120, aidedThisWeek: ['ignis'] }
+    });
+    expect(week1Replay.status).toBe(200);
+    expect(week1Replay.json.state.credits).toBe(110);
+
+    // Advance to week 2 via POST /weekly-event and aid 'ignis' again -> +10 (120)
+    const weekRes = await invokeRouter(app, 'POST', '/api/universe/playground/weekly-event', {
+      planetIds: ['thalassa', 'ignis', 'boreas']
+    });
+    expect(weekRes.status).toBe(200);
+    expect(weekRes.json.state.week).toBe(2);
+
+    const week2Aid = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: { ...weekRes.json.state, credits: 120, aidedThisWeek: ['ignis'] }
+    });
+    expect(week2Aid.status).toBe(200);
+    expect(week2Aid.json.state.credits).toBe(120);
+
+    // Cross-endpoint check: aid via POST /aid on a hazarded planet in week 3, clear aidedThisWeek via PUT, re-add in week 3 -> +0
+    const week3Setup = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: {
+        ...week2Aid.json.state,
+        week: 3,
+        aidedThisWeek: [],
+        planets: {
+          ...week2Aid.json.state.planets,
+          boreas: {
+            planetId: 'boreas',
+            habitability: 40,
+            biodiversity: 20,
+            shielding: 20,
+            research: 20,
+            atmosphere: 'thin',
+            discoveredSpecies: [],
+            cultivatedSpecies: [],
+            features: [],
+            activeHazard: {
+              id: 'solar-flare',
+              title: 'Solar Flare',
+              desc: 'Test hazard',
+              targetStat: 'habitability',
+              penalty: 10,
+              mitigationFeature: 'magnetic-shield',
+              week: 3
+            }
+          }
+        }
+      }
+    });
+    expect(week3Setup.status).toBe(200);
+
+    const postAidRes = await invokeRouter(app, 'POST', '/api/universe/playground/aid', {
+      targetPlanetId: 'boreas'
+    });
+    expect(postAidRes.status).toBe(200);
+    expect(postAidRes.json.creditDelta).toBe(10);
+    expect(postAidRes.json.state.credits).toBe(130);
+
+    // Clear aidedThisWeek and try to replay boreas in week 3 via PUT /state -> +0
+    const clearWeek3 = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: { ...postAidRes.json.state, aidedThisWeek: [] }
+    });
+    expect(clearWeek3.status).toBe(200);
+
+    const replayWeek3 = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: { ...clearWeek3.json.state, credits: 140, aidedThisWeek: ['boreas'] }
+    });
+    expect(replayWeek3.status).toBe(200);
+    expect(replayWeek3.json.state.credits).toBe(130);
+
+    // Ledger size cap: pre-populate 199 aid entries and add 5 more -> capped at 200, dropping oldest first
+    const docKey = 'orgs/org-spark/universePlayground/learner-aid-weeks';
+    const currentStored = db.store.get(docKey);
+    const seedAid = Array.from({ length: 199 }, (_, idx) => `${idx + 10}:planet-old`);
+    db.store.set(docKey, {
+      ...currentStored,
+      creditLedger: {
+        ...currentStored.creditLedger,
+        aid: seedAid
+      }
+    });
+
+    const capRes = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: {
+        ...replayWeek3.json.state,
+        week: 500,
+        credits: 180,
+        aidedThisWeek: ['p1', 'p2', 'p3', 'p4', 'p5']
+      }
+    });
+    expect(capRes.status).toBe(200);
+    expect(capRes.json.state.credits).toBe(180);
+    const storedAfterCap = db.store.get(docKey);
+    expect(storedAfterCap.creditLedger.aid).toHaveLength(200);
+    expect(storedAfterCap.creditLedger.aid[0]).toBe('14:planet-old');
+    expect(storedAfterCap.creditLedger.aid.slice(-5)).toEqual([
+      '500:p1',
+      '500:p2',
+      '500:p3',
+      '500:p4',
+      '500:p5'
+    ]);
+  });
 });
+
 
