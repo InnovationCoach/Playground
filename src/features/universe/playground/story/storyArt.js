@@ -10,7 +10,39 @@
  * back to the SVG scene or the role badge. Keep it in step with the `approved` entries in
  * art-manifest.json (a test checks both ways). Approving art means adding it here, in a reviewed change.
  */
-export const APPROVED_ART = new Set([]);
+export const APPROVED_ART = new Set([
+  '/cosmos/story/characters/engineer.webp',
+  '/cosmos/story/characters/scientist.webp',
+  '/cosmos/story/characters/technologist.webp',
+  '/cosmos/story/characters/designer.webp',
+  '/cosmos/story/characters/navigator.webp',
+  '/cosmos/story/characters/envoy.webp',
+  '/cosmos/story/characters/control.webp',
+  '/cosmos/story/scenes/radio.webp',
+  '/cosmos/story/scenes/storm.webp',
+  '/cosmos/story/scenes/map.webp',
+  '/cosmos/story/scenes/base.webp',
+  '/cosmos/story/scenes/dawn.webp',
+  '/cosmos/story/panels/crew-storm-shelter/s1-1.webp',
+  '/cosmos/story/panels/crew-storm-shelter/s1-2.webp',
+  '/cosmos/story/panels/crew-storm-shelter/s2-1.webp',
+  '/cosmos/story/panels/crew-storm-shelter/s2-2.webp',
+  '/cosmos/story/panels/crew-storm-shelter/s3-1.webp',
+  '/cosmos/story/panels/crew-storm-shelter/s3-2.webp',
+  '/cosmos/story/panels/crew-storm-shelter/s4-1.webp',
+  '/cosmos/story/panels/crew-storm-shelter/s5-ridge-1.webp',
+  '/cosmos/story/panels/crew-storm-shelter/s5-quarry-1.webp',
+  '/cosmos/story/panels/crew-storm-shelter/s6-1.webp',
+  '/cosmos/story/panels/crew-storm-shelter/s6-2.webp',
+  '/cosmos/story/panels/crew-storm-shelter/s7-1.webp',
+  '/cosmos/story/panels/crew-storm-shelter/s8-fail-1.webp',
+  '/cosmos/story/panels/crew-storm-shelter/s8-fail-2.webp',
+  '/cosmos/story/panels/crew-storm-shelter/s8-win-1.webp',
+  '/cosmos/story/panels/crew-storm-shelter/s8-win-2.webp',
+  '/cosmos/story/panels/crew-storm-shelter/s8-win-3.webp',
+  '/cosmos/story/panels/crew-storm-shelter/s9-1.webp',
+  '/cosmos/story/panels/crew-storm-shelter/s9-2.webp'
+]);
 
 let reviewMode = false;
 
@@ -128,7 +160,27 @@ export function portraitSrcFor(speaker, who) {
  * listed here; any panel without an entry shows its mood background.
  */
 export const PANEL_ART = {
-  'crew-storm-shelter': {}
+  'crew-storm-shelter': {
+    's1-1': '/cosmos/story/panels/crew-storm-shelter/s1-1.webp',
+    's1-2': '/cosmos/story/panels/crew-storm-shelter/s1-2.webp',
+    's2-1': '/cosmos/story/panels/crew-storm-shelter/s2-1.webp',
+    's2-2': '/cosmos/story/panels/crew-storm-shelter/s2-2.webp',
+    's3-1': '/cosmos/story/panels/crew-storm-shelter/s3-1.webp',
+    's3-2': '/cosmos/story/panels/crew-storm-shelter/s3-2.webp',
+    's4-1': '/cosmos/story/panels/crew-storm-shelter/s4-1.webp',
+    's5-ridge-1': '/cosmos/story/panels/crew-storm-shelter/s5-ridge-1.webp',
+    's5-quarry-1': '/cosmos/story/panels/crew-storm-shelter/s5-quarry-1.webp',
+    's6-1': '/cosmos/story/panels/crew-storm-shelter/s6-1.webp',
+    's6-2': '/cosmos/story/panels/crew-storm-shelter/s6-2.webp',
+    's7-1': '/cosmos/story/panels/crew-storm-shelter/s7-1.webp',
+    's8-fail-1': '/cosmos/story/panels/crew-storm-shelter/s8-fail-1.webp',
+    's8-fail-2': '/cosmos/story/panels/crew-storm-shelter/s8-fail-2.webp',
+    's8-win-1': '/cosmos/story/panels/crew-storm-shelter/s8-win-1.webp',
+    's8-win-2': '/cosmos/story/panels/crew-storm-shelter/s8-win-2.webp',
+    's8-win-3': '/cosmos/story/panels/crew-storm-shelter/s8-win-3.webp',
+    's9-1': '/cosmos/story/panels/crew-storm-shelter/s9-1.webp',
+    's9-2': '/cosmos/story/panels/crew-storm-shelter/s9-2.webp'
+  }
 };
 
 export function panelArtFor(storyId, sceneId, n) {
