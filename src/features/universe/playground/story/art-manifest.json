@@ -470,13 +470,13 @@
       "panel": "s8-fail-2",
       "file": "/cosmos/story/panels/crew-storm-shelter/s8-fail-2.webp",
       "model": "gemini-3.1-flash-image",
-      "prompt": "Original all-ages science-fiction comic-book illustration. Bold clean ink outlines, cel shading with soft gradients, subtle halftone dots, glowing neon accents, expressive friendly faces with large eyes, dynamic but calm poses. Deep navy night palette with one bright role colour per character. No text, no letters, no logos, no emblems from existing franchises. Clean flatter cartoon comic-book style widescreen 16:9 story panel. Outdoors at twilight beside the partially built silver-and-amber geodesic shelter frame visible softly in the background under gathering clouds. In the foreground medium shot stands Sela, an AI Community Envoy (about 15 years old), matching the exact face, hairstyle, outfit, colours, and flatter cartoon linework of the attached approved character sheet: long dark wavy hair, brown skin, lavender-and-white suit with a short violet cape and a four-point star badge on the chest (an original emblem, not a franchise one). She has a warm, determined, encouraging smile and holds one hand open in an inspiring rallying gesture toward the crew, surrounded by a soft hopeful violet (#a78bfa) rim glow. Keep the bottom third calm dark twilight shadow to leave room for speech bubbles. Full-bleed edge-to-edge artwork filling the entire 16:9 canvas with NO white border, NO black frame, NO blank boxes, NO speech bubbles, NO text, NO letters, NO numbers, NO logos.",
+      "prompt": "Original all-ages science-fiction comic-book illustration. Bold clean ink outlines, cel shading with soft gradients, subtle halftone dots, glowing neon accents, expressive friendly faces with large eyes, dynamic but calm poses. Deep navy night palette with one bright role colour per character. No text, no letters, no logos, no emblems from existing franchises. Clean flatter cartoon comic-book style widescreen 16:9 story panel. SOLO character shot showing ONLY ONE person in the entire scene: Sela, an AI Community Envoy (about 15 years old), framed from the waist up, completely ALONE with STRICTLY NO other people, NO crewmates, NO settlers, NO background figures, and NO silhouettes anywhere in the image. Match the exact face, hairstyle, outfit, colours, and flatter cartoon linework of the attached approved character sheet for Sela: long dark wavy hair, brown skin, lavender-and-white suit with a short violet cape and a four-point star badge on the chest (an original emblem, not a franchise one). She has a warm, determined, encouraging smile and holds one hand open in a friendly rallying gesture toward the viewer, accented by a soft violet (#a78bfa) glow. Softly out of focus in the twilight background behind her stands the empty half-built silver-and-amber geodesic storm shelter frame under gathering dark-navy storm clouds (nobody else around it). Keep the bottom third calm dark twilight shadow to leave room for speech bubbles. Full-bleed edge-to-edge artwork filling the entire 16:9 canvas with NO white border, NO black frame, NO blank boxes, NO speech bubbles, NO text, NO letters, NO numbers, NO logos.",
       "generatedBy": "gemini",
       "generatedAt": "2026-12-05",
       "reviewStatus": "pending",
       "approvedBy": null,
       "approvedAt": null,
-      "notes": "Storm Shelter panel s8-fail-2 (1 try) using Mani-approved sheet-envoy as reference image, 960x540 WebP. Pending Mani review."
+      "notes": "Storm Shelter panel s8-fail-2 (2nd try; redone because the first version had six characters). Sela alone from the waist up using Mani-approved sheet-envoy as reference image, 960x540 WebP. Pending Mani review."
     },
     {
       "id": "panel-storm-shelter-s8-win-1",
@@ -522,6 +522,36 @@
       "approvedBy": null,
       "approvedAt": null,
       "notes": "Storm Shelter panel s8-win-3 (1 try) using Mani-approved sheet-scientist as reference image, 960x540 WebP. Pending Mani review."
+    },
+    {
+      "id": "panel-storm-shelter-s9-1",
+      "kind": "panel",
+      "storyId": "crew-storm-shelter",
+      "panel": "s9-1",
+      "file": "/cosmos/story/panels/crew-storm-shelter/s9-1.webp",
+      "model": "gemini-3.1-flash-image",
+      "prompt": "Original all-ages science-fiction comic-book illustration. Bold clean ink outlines, cel shading with soft gradients, subtle halftone dots, glowing warm sunrise accents, expressive friendly faces with large eyes, dynamic but calm poses. Deep navy fading into warm golden-amber and apricot dawn sky over a calm turquoise sea. No text, no letters, no logos, no emblems from existing franchises. Clean flatter cartoon comic-book style widescreen 16:9 story panel. Peaceful morning sunrise after the storm on the ocean planet Thalassa: golden-orange sunbeams break through parting clouds over a calm glittering turquoise sea. On the coastal shore outside the gleaming completed silver-and-amber geodesic storm shelter dome with unfolded solar arrays stand three cheerful coastal settlers (two adults and one small child in practical colourful everyday coastal coats, NOT space suits) smiling and waving joyfully outside the safe dry shelter. Warm inspiring all-ages finale. Keep the bottom third calm darker coastal shore shadow and deep navy water edge to leave room for speech bubbles. Full-bleed edge-to-edge artwork filling the entire 16:9 canvas with NO white border, NO black frame, NO blank boxes, NO speech bubbles, NO text, NO letters, NO numbers, NO logos.",
+      "generatedBy": "gemini",
+      "generatedAt": "2026-12-05",
+      "reviewStatus": "pending",
+      "approvedBy": null,
+      "approvedAt": null,
+      "notes": "Storm Shelter panel s9-1 (1 try), 960x540 WebP, three coastal settlers waving outside the completed shelter at sunrise. Pending Mani review."
+    },
+    {
+      "id": "panel-storm-shelter-s9-2",
+      "kind": "panel",
+      "storyId": "crew-storm-shelter",
+      "panel": "s9-2",
+      "file": "/cosmos/story/panels/crew-storm-shelter/s9-2.webp",
+      "model": "gemini-3.1-flash-image",
+      "prompt": "Original all-ages science-fiction comic-book illustration. Bold clean ink outlines, cel shading with soft gradients, subtle halftone dots, glowing neon accents, expressive friendly faces with large eyes, dynamic but calm poses. Warm golden-amber and pale sky-blue morning dawn sky fading into deep navy shadows along the rocky coast. No text, no letters, no logos, no emblems from existing franchises. Clean flatter cartoon comic-book style widescreen 16:9 story panel. Morning light after the storm on the ocean planet Thalassa: on the rocky coastal headland beside a calm sparkling sea, the tall steel radio mast gleams in warm golden sunrise light and emits bright sky-blue concentric signal arcs, projecting a clear round sky-blue (#38bdf8) hologram of Thalassa Control in the upper-right sky. Match the exact face, hairstyle, uniform, colours, and flatter cartoon linework of the attached approved character sheet for Thalassa Control: short dark-blue hair, light skin, silver-and-white uniform, a glowing earpiece with a thin microphone, shown inside a round hologram frame. An adult (the only one in the cast) because this is mission control; always on a screen or radio, never on site. Proud, warm, celebratory smile. Keep the bottom third calm darker coastal silhouette and water to leave room for speech bubbles. Full-bleed edge-to-edge artwork filling the entire 16:9 canvas with NO white border, NO black frame, NO blank boxes, NO speech bubbles, NO text, NO letters, NO numbers, NO logos.",
+      "generatedBy": "gemini",
+      "generatedAt": "2026-12-05",
+      "reviewStatus": "pending",
+      "approvedBy": null,
+      "approvedAt": null,
+      "notes": "Storm Shelter panel s9-2 (1 try) using Mani-approved sheet-control as reference image, 960x540 WebP. Pending Mani review."
     }
   ]
 }
