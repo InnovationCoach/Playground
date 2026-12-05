@@ -727,4 +727,69 @@ describe('My Universe Crew Relay Backend (Firestore Emulator)', () => {
     expect(pollB.body.events).toHaveLength(1);
     expect(pollB.body.events[0].session.storyState).toEqual(validStoryState);
   });
+
+  it('16. Playground creditLedger persists in Firestore emulator, seeds legacy docs, and blocks toggle replays', async () => {
+    const pgRef = db.collection('orgs').doc(ORG_ID).collection('universePlayground').doc('learner_a');
+    const legacyState = {
+      ...initialPlaygroundState('thalassa'),
+      credits: 180,
+      crewMissions: {
+        'crew-storm-shelter': { status: 'success', attempts: 1, rolesWon: ['engineer'], lastRole: 'engineer', wonAt: Date.now() }
+      },
+      mathsSolved: ['g45-cargo-crates']
+    };
+    await pgRef.set(legacyState);
+
+    // First PUT after deploy: seeds existing win + maths, pays only for one genuinely new maths solve (+20 -> 200)
+    const firstPut = await api('PUT', '/api/universe/playground/state', {
+      learner: 'learner_a',
+      body: {
+        contractVersion: API_CONTRACT_VERSION,
+        state: {
+          ...legacyState,
+          credits: 200,
+          mathsSolved: ['g45-cargo-crates', 'g45-rover-routes'],
+          creditLedger: { goals: [], spark: [], aid: [], crewWins: [], builds: [], maths: [] }
+        }
+      }
+    });
+    expect(firstPut.status).toBe(200);
+    expect(firstPut.body.state.credits).toBe(200);
+
+    const savedSnap = await pgRef.get();
+    expect(savedSnap.data().creditLedger.crewWins).toEqual(['crew-storm-shelter']);
+    expect(savedSnap.data().creditLedger.maths).toEqual(['g45-cargo-crates', 'g45-rover-routes']);
+
+    // Toggle crew win off and on again -> must stay capped at 200
+    const offPut = await api('PUT', '/api/universe/playground/state', {
+      learner: 'learner_a',
+      body: {
+        contractVersion: API_CONTRACT_VERSION,
+        state: {
+          ...firstPut.body.state,
+          crewMissions: {
+            'crew-storm-shelter': { status: 'attempted', attempts: 1, rolesWon: [], lastRole: 'engineer' }
+          }
+        }
+      }
+    });
+    expect(offPut.status).toBe(200);
+
+    const replayPut = await api('PUT', '/api/universe/playground/state', {
+      learner: 'learner_a',
+      body: {
+        contractVersion: API_CONTRACT_VERSION,
+        state: {
+          ...offPut.body.state,
+          credits: 230,
+          crewMissions: {
+            'crew-storm-shelter': { status: 'success', attempts: 2, rolesWon: ['engineer'], lastRole: 'engineer', wonAt: Date.now() }
+          }
+        }
+      }
+    });
+    expect(replayPut.status).toBe(200);
+    expect(replayPut.body.state.credits).toBe(200);
+  });
 });
+
