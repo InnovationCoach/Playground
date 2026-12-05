@@ -8,6 +8,7 @@ import { MATHS_BANDS, setMathsBand } from './mathsChallenges.js';
 import { remoteCrewEntries, waitingOn } from './crewLink.js';
 import { CrewMemberView } from './CrewMemberView.jsx';
 import { TaskVisual } from './TaskVisual.jsx';
+import { GALAXY_COLORS, GalaxyIcon } from './GalaxyIcon.jsx';
 import { buildForMission } from './missionBuilds.js';
 import { taskVisual } from './crewMissions.js';
 import { ROLE_COLORS } from './missionStage3d.jsx';
@@ -253,7 +254,10 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
         {!storyAt && <>
         {step === 0 && (
           <section aria-labelledby="cd-g">
-            <h3 id="cd-g" className="cd-h">Four galaxies, four ranks. Start with your grade.</h3>
+            <div className="cd-gx-intro">
+              <h3 id="cd-g" className="cd-h">Four galaxies, four ranks. Start with your grade.</h3>
+              <p className="cd-gx-progress">{CREW_GALAXIES.filter((g) => state.crewMissions?.[g.missionId]?.status === 'success').length} of {CREW_GALAXIES.length} galaxies won</p>
+            </div>
             {!state.mathsBand && (
               <p className="cd-note">
                 <label>Your grade: <select className="cd-input cd-select" value="" onChange={(e) => onChange(setMathsBand(state, e.target.value))}>
@@ -267,13 +271,25 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
                 const m = missionForGalaxy(g.galaxyId);
                 const open = isGalaxyOpen(state, g.galaxyId);
                 const rec = state.crewMissions?.[g.missionId];
+                const col = GALAXY_COLORS[g.galaxyId];
                 return (
                   <li key={g.galaxyId}>
-                    <button type="button" className={`cd-galaxy tier-${g.tier}`} disabled={!open} onClick={() => startMission(g.galaxyId)}>
+                    <button type="button" className={`cd-galaxy tier-${g.tier}${open ? '' : ' is-locked'}${g.tier === recTier ? ' is-yours' : ''}`} disabled={!open} onClick={() => startMission(g.galaxyId)}
+                      style={col ? { '--g': col.main, '--g-light': col.light, '--g-deep': col.deep } : undefined}>
+                      <span className="cd-gx-art">
+                        <GalaxyIcon galaxyId={g.galaxyId} size={88} spin={motion && open} />
+                        {!open && <span className="cd-gx-lock"><Lock size={16} aria-hidden="true" /></span>}
+                      </span>
                       <span className="cd-rank">Rank {g.tier} · {g.rank}{g.tier === recTier && <span className="cd-badge">Your level</span>}{rec?.status === 'success' && <span className="cd-badge is-won">{rec.built ? 'Won · Built' : 'Won'}</span>}</span>
-                      <strong>{galaxyNames[g.galaxyId] || g.galaxyId}</strong>
-                      <span>{g.grades} · {m.title} on {m.planet}</span>
-                      <span className="cd-muted">{open ? `${CREW_CREDITS[g.tier]} Cr for a first win` : <><Lock size={12} aria-hidden="true" /> Win the rank {g.tier - 1} mission to open</>}</span>
+                      <strong className="cd-gx-name">{galaxyNames[g.galaxyId] || g.galaxyId}</strong>
+                      <span className="cd-gx-mission">{m.title} <span className="cd-gx-planet">on {m.planet}</span></span>
+                      <span className="cd-gx-meta">
+                        <span className="cd-pill">{g.grades}</span>
+                        <span className="cd-pill is-credit">{CREW_CREDITS[g.tier]} Cr first win</span>
+                      </span>
+                      <span className="cd-gx-cta">{open
+                        ? <>{rec?.status === 'success' ? 'Play again' : 'Start mission'} <ChevronRight size={16} aria-hidden="true" /></>
+                        : <><Lock size={13} aria-hidden="true" /> Win the rank {g.tier - 1} mission to open</>}</span>
                     </button>
                   </li>
                 );
