@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { runStorm } from '../src/features/universe/playground/stormModel.js';
 import {
-  REPLAY_SECONDS, downwind, floodLevel, leanRotation, lightning, partTilt, replayPlan, ringShown, settleTilt, stormIntensity
+  REPLAY_SECONDS, SURGE, crestAt, pulseArrival, surgeRise, waterHeight, downwind, floodLevel, leanRotation, lightning, partTilt, replayPlan, ringShown, settleTilt, stormIntensity
 } from '../src/features/universe/playground/stormReplay.js';
 
 const pod = (x, z) => ({ partId: 'shelter-pod', x, z, rot: 0 });
@@ -68,5 +68,23 @@ describe('storm replay timeline', () => {
 
   it('handles no storm', () => {
     expect(replayPlan(null)).toEqual([]);
+  });
+
+  it('sea waves arrive in pulses and roll downwind', () => {
+    expect(pulseArrival(0, 0)).toBeNull();
+    const first = pulseArrival(0, 3);
+    expect(first).toBeGreaterThan(SURGE.start);
+    expect(pulseArrival(20, REPLAY_SECONDS)).toBeGreaterThan(pulseArrival(0, REPLAY_SECONDS) - SURGE.period);
+    // A crest is at the edge first, further downwind a little later.
+    const tEdge = SURGE.start + 3 / SURGE.speed;
+    expect(crestAt(0, tEdge)).toBeGreaterThan(crestAt(20, tEdge));
+    expect(crestAt(20, tEdge + 20 / SURGE.speed)).toBeGreaterThan(crestAt(0, tEdge + 20 / SURGE.speed));
+  });
+
+  it('water is as deep as the model says and none where it is dry', () => {
+    expect(surgeRise(0)).toBe(0);
+    expect(surgeRise(REPLAY_SECONDS)).toBeGreaterThan(0.9);
+    expect(waterHeight(0, 5, 6)).toBe(0);
+    expect(waterHeight(1, 30, REPLAY_SECONDS)).toBeGreaterThan(waterHeight(0.2, 30, REPLAY_SECONDS));
   });
 });

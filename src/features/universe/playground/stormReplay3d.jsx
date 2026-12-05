@@ -3,9 +3,9 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { CELL, GRID_SIZE, PAD_CELL, cellToWorld } from './buildBay.js';
 import { HomePad, PartModel } from './buildParts3d.jsx';
-import { WIND_DIRS, damageBand } from './stormModel.js';
+import { WIND_DIRS, damageBand, frameAcross } from './stormModel.js';
 import {
-  REPLAY_SECONDS, downwind, floodLevel, leanRotation, lightning, partTilt, replayPlan, ringShown, stormIntensity
+  REPLAY_SECONDS, crestAt, downwind, floodLevel, pulseArrival, waterHeight, leanRotation, lightning, partTilt, replayPlan, ringShown, stormIntensity
 } from './stormReplay.js';
 
 const BAND_COLOR = { low: '#22c55e', mid: '#f59e0b', high: '#ef4444' };
@@ -122,6 +122,130 @@ function Flood({ clock, cells, groundY }) {
   </group>;
 }
 
+const SIZE = GRID_SIZE * CELL;
+const SEG = 64;
+const DEEP = new THREE.Color('#0d4a66');
+const SHALLOW = new THREE.Color('#3d9fbf');
+const FOAM = new THREE.Color('#eef8fc');
+
+/** Model depth (0 to 1) at a point, blended between cell centres. */
+function sampleDepth(grid, x, z) {
+  const fx = Math.max(0, Math.min(GRID_SIZE - 1, x / CELL + PAD_CELL.x));
+  const fz = Math.max(0, Math.min(GRID_SIZE - 1, z / CELL + PAD_CELL.z));
+  const x0 = Math.floor(fx), z0 = Math.floor(fz), x1 = Math.min(GRID_SIZE - 1, x0 + 1), z1 = Math.min(GRID_SIZE - 1, z0 + 1);
+  const tx = fx - x0, tz = fz - z0;
+  const a = grid[z0][x0] * (1 - tx) + grid[z0][x1] * tx;
+  const b = grid[z1][x0] * (1 - tx) + grid[z1][x1] * tx;
+  return a * (1 - tz) + b * tz;
+}
+
+/**
+ * Sea surge over the platform: one water surface whose depth comes from the model, so
+ * walls and parts the learner built keep areas dry. Waves roll in from the windward edge
+ * in pulses with white foam on the crests; ripples move with the wind.
+ */
+function SeaSurge({ clock, depth, windFrom, groundY }) {
+  const ref = useRef();
+  const [dx, dz] = downwind(windFrom);
+  const geo = useMemo(() => {
+    const g = new THREE.PlaneGeometry(SIZE, SIZE, SEG, SEG);
+    g.rotateX(-Math.PI / 2);
+    const n = g.attributes.position.count;
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 4), 4)); // RGBA: shallow edges see-through
+    return g;
+  }, []);
+  const info = useMemo(() => {
+    const pos = geo.attributes.position;
+    return Array.from({ length: pos.count }, (_, i) => {
+      const x = pos.getX(i), z = pos.getZ(i);
+      const cx = Math.round(Math.max(0, Math.min(GRID_SIZE - 1, x / CELL + PAD_CELL.x)));
+      const cz = Math.round(Math.max(0, Math.min(GRID_SIZE - 1, z / CELL + PAD_CELL.z)));
+      return { x, z, d: sampleDepth(depth, x, z), along: x * dx + z * dz + SIZE / 2, gy: groundY(cx, cz) };
+    });
+  }, [geo, depth, dx, dz, groundY]);
+  useEffect(() => () => geo.dispose(), [geo]);
+  const col = new THREE.Color();
+
+  useFrame(() => {
+    const t = clock.current.t;
+    const k = stormIntensity(t);
+    const pos = geo.attributes.position, color = geo.attributes.color;
+    for (let i = 0; i < info.length; i += 1) {
+      const v = info[i];
+      // Soft shoreline: water thins out where the model says the deck stays dry.
+      const wet = Math.max(0, Math.min(1, (v.d - 0.06) / 0.12));
+      const h = wet * waterHeight(v.d, v.along, t);
+      const swell = h > 0.01 ? (0.16 * Math.sin(v.along * 0.7 - t * 3.2) + 0.08 * Math.sin(v.along * 1.9 + v.x * 0.6 - t * 5.1)) * Math.min(1, h * 1.5) * k : 0;
+      pos.setY(i, v.gy + h + swell - 0.08);
+      // Foam on the breaking part of a crest and along the waterline; tops of swells catch the light.
+      const crest = crestAt(v.along, t) * (0.3 + v.d) * wet;
+      const foam = Math.max(0, Math.min(1, (crest - 0.3) * 1.6)) + (h > 0.03 && h < 0.12 ? 0.35 : 0);
+      col.copy(SHALLOW).lerp(DEEP, Math.min(1, h / 1.2)).lerp(FOAM, Math.min(1, foam + Math.max(0, swell) * 0.8));
+      const alpha = h < 0.01 ? 0 : 0.3 + 0.62 * Math.min(1, h / 0.6) + foam * 0.2;
+      color.setXYZW(i, col.r, col.g, col.b, Math.min(0.95, alpha));
+    }
+    pos.needsUpdate = true;
+    color.needsUpdate = true;
+    geo.computeVertexNormals();
+  });
+
+  return <mesh ref={ref} geometry={geo} renderOrder={2}>
+    <meshStandardMaterial vertexColors transparent roughness={0.06} metalness={0.1} depthWrite={false} />
+  </mesh>;
+}
+
+/**
+ * Spray where waves hit: along the windward edge and higher where a storm frame across
+ * the wind stands in their way.
+ */
+function SurgeSpray({ clock, depth, items, windFrom, groundY }) {
+  const COUNT = 160;
+  const ref = useRef();
+  const [dx, dz] = downwind(windFrom);
+  const sources = useMemo(() => {
+    const out = [];
+    const edge = WIND_DIRS[windFrom].step; // points upwind
+    for (let l = 0; l < GRID_SIZE; l += 1) {
+      const x = edge[0] !== 0 ? (edge[0] > 0 ? GRID_SIZE - 1 : 0) : l;
+      const z = edge[1] !== 0 ? (edge[1] > 0 ? GRID_SIZE - 1 : 0) : l;
+      out.push({ x, z, power: 0.8 });
+    }
+    for (const it of items) {
+      if (it.partId === 'storm-frame' && frameAcross(it.rot, windFrom)) out.push({ x: it.x, z: it.z, power: 1.7 * Math.max(0.2, depth[it.z][it.x]) });
+    }
+    return out.map((src) => {
+      const [wx, wz] = cellToWorld(src.x, src.z);
+      return { ...src, wx, wz, along: wx * dx + wz * dz + SIZE / 2 - CELL / 2, gy: groundY(src.x, src.z) };
+    });
+  }, [items, depth, windFrom, dx, dz, groundY]);
+  const seeds = useMemo(() => ({ a: seeded(COUNT, 61), b: seeded(COUNT, 83), c: seeded(COUNT, 97) }), []);
+
+  useFrame(() => {
+    const t = clock.current.t;
+    for (let i = 0; i < COUNT; i += 1) {
+      const src = sources[i % sources.length];
+      const at = pulseArrival(src.along, t - seeds.c[i] * 0.25);
+      const tau = at == null ? -1 : t - at - seeds.c[i] * 0.25;
+      if (tau < 0 || tau > 1.1) { tmp.scale.setScalar(0); }
+      else {
+        const v = (4 + 6 * seeds.a[i]) * src.power * stormIntensity(t);
+        const side = (seeds.b[i] - 0.5) * CELL;
+        const drift = (1.5 + 3 * seeds.a[i]) * tau;
+        tmp.position.set(src.wx + dz * side + dx * drift, src.gy + 0.3 + v * tau - 7 * tau * tau, src.wz - dx * side + dz * drift);
+        tmp.scale.setScalar(Math.max(0, (0.22 + 0.2 * seeds.b[i]) * (1 - tau / 1.1)));
+      }
+      tmp.rotation.set(0, 0, 0);
+      tmp.updateMatrix();
+      ref.current.setMatrixAt(i, tmp.matrix);
+    }
+    ref.current.instanceMatrix.needsUpdate = true;
+  });
+  return <instancedMesh ref={ref} args={[null, null, COUNT]} frustumCulled={false}>
+    <icosahedronGeometry args={[0.5, 0]} />
+    <meshStandardMaterial color="#f4fbff" transparent opacity={0.85} roughness={0.4} depthWrite={false} />
+  </instancedMesh>;
+}
+
 /** Brief lightning light above the base (ridge only). */
 function Lightning({ clock, site }) {
   const ref = useRef();
@@ -188,7 +312,9 @@ export function StormReplay({ storm, items, motion = true, runId, onDone, ground
     <WindArrow windFrom={storm.windFrom} />
     {motion && <WindStreaks clock={clock} windFrom={storm.windFrom} gust={storm.gust} />}
     {motion && <Rain clock={clock} windFrom={storm.windFrom} heavy={storm.site !== 'ridge'} />}
-    {storm.floodCells?.length > 0 && <Flood clock={clock} cells={storm.floodCells} groundY={groundY} />}
+    {storm.surge ? <SeaSurge clock={clock} depth={storm.surge} windFrom={storm.windFrom} groundY={groundY} />
+      : storm.floodCells?.length > 0 && <Flood clock={clock} cells={storm.floodCells} groundY={groundY} />}
+    {storm.surge && motion && <SurgeSpray clock={clock} depth={storm.surge} items={items} windFrom={storm.windFrom} groundY={groundY} />}
     {motion && <Lightning clock={clock} site={storm.site} />}
   </group>;
 }

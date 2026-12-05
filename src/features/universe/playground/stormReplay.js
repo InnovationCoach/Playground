@@ -104,3 +104,44 @@ export function lightning(t, site) {
   }
   return 0;
 }
+
+/**
+ * Sea surge timing (planet sea platform). Waves arrive in pulses: each pulse starts just
+ * outside the windward edge and rolls downwind. Under the pulses the water level slowly
+ * builds. Heights are in the replay's grid units and are scaled by the model's depth, so
+ * walls and parts the learner built decide where the water reaches.
+ */
+export const SURGE = { start: 1.4, period: 2.3, pulses: 4, speed: 12, width: 4.5, level: 1.4, crest: 1.6 };
+
+/** How far the standing flood has built, 0 to 1. */
+export function surgeRise(t) {
+  return smooth((t - 1.6) / 4.5);
+}
+
+/** Crest strength (0 to 1) at `along` grid units from the windward edge at time t. */
+export function crestAt(along, t) {
+  let c = 0;
+  for (let i = 0; i < SURGE.pulses; i += 1) {
+    const p = t - SURGE.start - i * SURGE.period;
+    if (p < 0) continue;
+    const front = -3 + p * SURGE.speed;
+    const k = Math.exp(-(((along - front) / SURGE.width) ** 2)) * Math.exp(-Math.max(0, front) / 45);
+    c = Math.max(c, k);
+  }
+  return c * stormIntensity(t);
+}
+
+/** Water height above the deck for a point with model depth (0 to 1). */
+export function waterHeight(depth, along, t) {
+  if (!(depth > 0)) return 0;
+  return depth * SURGE.level * surgeRise(t) + crestAt(along, t) * SURGE.crest * (0.25 + depth);
+}
+
+/** Time the latest wave reached `along` (for spray), or null before the first arrives. */
+export function pulseArrival(along, t) {
+  for (let i = SURGE.pulses - 1; i >= 0; i -= 1) {
+    const at = SURGE.start + i * SURGE.period + (along + 3) / SURGE.speed;
+    if (t >= at) return at;
+  }
+  return null;
+}

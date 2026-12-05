@@ -51,7 +51,7 @@ describe('surface storm', () => {
     const items = [{ partId: 'crew-pod', x: 4, z: 0, rot: 0 }];
     const r = surfaceStorm(items, sea, 'N', null);
     expect(r.site).toBe('sea');
-    expect(r.parts[0].reasons.join(' ')).toMatch(/waves/);
+    expect(r.parts[0].reasons.join(' ')).toMatch(/Big waves/);
     const shot = stormShot(plain);
     expect(shot.target).toEqual(plain.anchor);
   });

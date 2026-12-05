@@ -91,16 +91,37 @@ describe('storm model', () => {
     expect(BAY_SITES.map((s) => s.id)).toEqual(['ridge', 'quarry']);
   });
 
-  it('sea surge floods the edge facing the wind', () => {
+  it('sea waves come over the windward edge and fade downwind', () => {
     expect(rowsFromWindward(3, 0, 'N')).toBe(0);
     expect(rowsFromWindward(8, 3, 'E')).toBe(0);
-    const res = runStorm([pod(4, 0), pod(4, 1), pod(4, 3)], { site: 'sea', windFrom: 'N' });
-    expect(find(res, 4, 0).reasons.join(' ')).toMatch(/waves wash over/);
-    expect(find(res, 4, 1).reasons.join(' ')).toMatch(/Spray/);
-    expect(find(res, 4, 3).reasons.join(' ')).not.toMatch(/waves|Spray/);
-    expect(res.floodCells.filter((c) => c.z === 0)).toHaveLength(9);
+    const res = runStorm([pod(4, 0), pod(2, 7)], { site: 'sea', windFrom: 'N' });
+    expect(res.surge[0][4]).toBe(1);
+    expect(res.surge[7][2]).toBeLessThan(res.surge[1][2]);
+    expect(find(res, 4, 0).reasons.join(' ')).toMatch(/Big waves/);
+    expect(find(res, 2, 7).damage).toBeLessThan(find(res, 4, 0).damage);
     const east = runStorm([pod(8, 4)], { site: 'sea', windFrom: 'E' });
-    expect(east.floodCells.every((c) => c.x >= 7)).toBe(true);
+    expect(east.surge[4][8]).toBe(1);
+    expect(east.surge[4][0]).toBeLessThan(0.3);
+  });
+
+  it('a storm frame across the wind works as a sea wall', () => {
+    const open = runStorm([pod(4, 1)], { site: 'sea', windFrom: 'N' });
+    const walled = runStorm([pod(4, 1), frame(4, 0, 0), frame(3, 0, 0), frame(5, 0, 0)], { site: 'sea', windFrom: 'N' });
+    expect(walled.surge[1][4]).toBeLessThan(0.3);
+    expect(find(walled, 4, 1).reasons.join(' ')).toMatch(/holds back the waves/);
+    expect(find(walled, 4, 1).damage).toBeLessThan(find(open, 4, 1).damage);
+    // Side-on frames are a poor wall.
+    const sideOn = runStorm([pod(4, 1), frame(4, 0, 1), frame(3, 0, 1), frame(5, 0, 1)], { site: 'sea', windFrom: 'N' });
+    expect(sideOn.surge[1][4]).toBeGreaterThan(walled.surge[1][4] + 0.3);
+    // A single frame still lets water round its sides.
+    const gap = runStorm([frame(4, 0, 0)], { site: 'sea', windFrom: 'N' });
+    expect(gap.surge[2][4]).toBeGreaterThan(walled.surge[2][4]);
+  });
+
+  it('other parts break some of the waves', () => {
+    const behindPod = runStorm([pod(4, 0), pod(4, 2)], { site: 'sea', windFrom: 'N' });
+    const alone = runStorm([pod(4, 2)], { site: 'sea', windFrom: 'N' });
+    expect(behindPod.surge[2][4]).toBeLessThan(alone.surge[2][4]);
   });
 
   it('on a plain rain pools at the lowest real ground', () => {

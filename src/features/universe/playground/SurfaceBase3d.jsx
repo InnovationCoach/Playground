@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CELL, GRID_SIZE, PAD_CELL, cellToWorld } from './buildBay.js';
 import { BaseLayout3D, HomePad, PartModel } from './buildParts3d.jsx';
 import { StormReplay, WindArrow } from './stormReplay3d.jsx';
@@ -27,7 +27,7 @@ export function SurfaceBase({ items = [], base, groundAt, motion = false, build 
   const [ax, ay, az] = base.anchor;
   const heights = useMemo(() => cellHeights(base, groundAt), [base, groundAt]);
   useEffect(() => { onHeights?.(heights); }, [heights, onHeights]);
-  const localY = (x, z) => (heights[z][x] - ay) / base.scale;
+  const localY = useCallback((x, z) => (heights[z][x] - ay) / base.scale, [heights, ay, base.scale]);
 
   if (!build && !storm) {
     if (!items.length) return null;
