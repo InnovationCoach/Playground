@@ -3,15 +3,21 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { sendUniverseError } from '../lib/universe/http.js';
 import { isSafeId } from '../lib/universe/missions.js';
 import {
+  CREW_MISSION_ID_SET,
+  CREW_ROLE_ID_SET,
+  MATHS_BAND_ID_SET,
+  formatCoopStewardName,
+  resolveVerifiedClassmateUids
+} from '../lib/universe/crewCommon.js';
+import {
   PLAYGROUND_VERSION,
   GOAL_REWARDS,
   claimPlanet,
-  formatCoopStewardName,
   initialPlaygroundState,
   runWeeklyUniverseEvent,
   sendPlanetaryAid
 } from '../../src/features/universe/playground/playgroundModel.js';
-import { PLANET_GALAXY_MAP, selectBalancedPlanet } from '../lib/universe/planetAllocation.js';
+import { PLANET_GALAXY_MAP, UNIVERSE_GALAXIES, selectBalancedPlanet } from '../lib/universe/planetAllocation.js';
 import { buildLearnerContext } from '../lib/universe/learnerContext.js';
 import { generateUniverseMission } from '../lib/universe/architect.js';
 import {
@@ -21,6 +27,9 @@ import {
   unlockFacilityServer
 } from '../lib/universe/livingProgression.js';
 import { simulateSpaceshipDesign } from '../../src/features/universe/lab/spaceshipSim.js';
+import { CREW_CREDITS, galaxyInfo, missionById } from '../../src/features/universe/playground/crewMissions.js';
+import { BUILD_CREDITS } from '../../src/features/universe/playground/missionBuilds.js';
+import { MATHS_CHALLENGES, MATHS_CREDITS } from '../../src/features/universe/playground/mathsChallenges.js';
 
 const MAX_PLANETS = 32;
 const MAX_LOG_ENTRIES = 30;
@@ -34,6 +43,7 @@ const KNOWN_PARTS = {
 };
 
 const GOAL_CREDIT_MAP = new Map(GOAL_REWARDS.map((g) => [g.id, g.credits]));
+const VALID_MATHS_CHALLENGE_IDS = new Set(MATHS_CHALLENGES.map((c) => c.id));
 
 function playgroundDocRef(db, orgId, uid) {
   return db.collection('orgs').doc(orgId).collection('universePlayground').doc(uid);
@@ -152,7 +162,127 @@ function isSafeAidId(id) {
   return /^[a-zA-Z0-9_:-]+$/.test(id);
 }
 
-function sanitizePlaygroundState(raw) {
+function isSafeShortId(id) {
+  return isSafeId(id) && id.length <= 64;
+}
+
+function sanitizeShortIdList(raw, maxItems = 64) {
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  const seen = new Set();
+  for (const item of raw) {
+    if (!isSafeShortId(item) || seen.has(item)) continue;
+    seen.add(item);
+    out.push(item);
+    if (out.length >= maxItems) break;
+  }
+  return out;
+}
+
+function sanitizeCrewMissions(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const clean = {};
+  for (const [missionId, rec] of Object.entries(raw)) {
+    if (!CREW_MISSION_ID_SET.has(missionId)) continue;
+    if (!rec || typeof rec !== 'object' || Array.isArray(rec)) continue;
+
+    const status = rec.status === 'success' ? 'success' : 'attempted';
+    const rawAttempts = Number(rec.attempts);
+    const attempts = Number.isFinite(rawAttempts)
+      ? Math.max(0, Math.min(999, Math.round(rawAttempts)))
+      : 0;
+
+    const rolesWon = [];
+    const seenRoles = new Set();
+    if (Array.isArray(rec.rolesWon)) {
+      for (const r of rec.rolesWon) {
+        if (CREW_ROLE_ID_SET.has(r) && !seenRoles.has(r)) {
+          seenRoles.add(r);
+          rolesWon.push(r);
+        }
+      }
+    }
+
+    const entry = {
+      status,
+      attempts,
+      rolesWon
+    };
+
+    if (CREW_ROLE_ID_SET.has(rec.lastRole)) {
+      entry.lastRole = rec.lastRole;
+    } else if (rolesWon.length > 0) {
+      entry.lastRole = rolesWon[rolesWon.length - 1];
+    }
+
+    if (rec.wonAt !== undefined && rec.wonAt !== null) {
+      const wonAtNum = Number(rec.wonAt);
+      if (Number.isFinite(wonAtNum) && wonAtNum > 0) {
+        entry.wonAt = Math.round(wonAtNum);
+      }
+    }
+
+    if (typeof rec.built === 'boolean') {
+      entry.built = rec.built;
+    }
+
+    if (rec.builtAt !== undefined && rec.builtAt !== null) {
+      const builtAtNum = Number(rec.builtAt);
+      if (Number.isFinite(builtAtNum) && builtAtNum > 0) {
+        entry.builtAt = Math.round(builtAtNum);
+      }
+    }
+
+    clean[missionId] = entry;
+  }
+  return clean;
+}
+
+function sanitizeBuildLayouts(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const clean = {};
+  let planetCount = 0;
+  for (const [planetId, entry] of Object.entries(raw)) {
+    if (planetCount >= MAX_PLANETS) break;
+    if (!isSafeId(planetId)) continue;
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
+
+    const cleanItems = [];
+    if (Array.isArray(entry.items)) {
+      for (const item of entry.items) {
+        if (cleanItems.length >= 80) break;
+        if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+        if (!isSafeShortId(item.partId)) continue;
+        const xNum = Number(item.x);
+        const zNum = Number(item.z);
+        if (!Number.isFinite(xNum) || !Number.isFinite(zNum)) continue;
+        const rotNum = item.rot === undefined || item.rot === null ? 0 : Number(item.rot);
+        const rot = Number.isFinite(rotNum) ? Math.max(0, Math.min(3, Math.round(rotNum))) : 0;
+        cleanItems.push({
+          partId: item.partId,
+          x: Math.max(0, Math.min(8, Math.round(xNum))),
+          z: Math.max(0, Math.min(8, Math.round(zNum))),
+          rot
+        });
+      }
+    }
+
+    let savedAt;
+    if (typeof entry.savedAt === 'string' && !Number.isNaN(Date.parse(entry.savedAt))) {
+      savedAt = entry.savedAt.slice(0, 64);
+    } else if (typeof entry.savedAt === 'number' && Number.isFinite(entry.savedAt) && entry.savedAt > 0) {
+      savedAt = Math.round(entry.savedAt);
+    } else {
+      savedAt = new Date().toISOString();
+    }
+
+    clean[planetId] = { items: cleanItems, savedAt };
+    planetCount += 1;
+  }
+  return clean;
+}
+
+export function sanitizePlaygroundState(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   if (raw.version !== PLAYGROUND_VERSION) return null;
   if (!Number.isInteger(raw.credits) || raw.credits < 0 || raw.credits > 1_000_000) return null;
@@ -181,6 +311,9 @@ function sanitizePlaygroundState(raw) {
     cleanCompletedGoals = raw.completedGoals.slice(-100);
   }
 
+  const crewRole = CREW_ROLE_ID_SET.has(raw.crewRole) ? raw.crewRole : null;
+  const mathsBand = MATHS_BAND_ID_SET.has(raw.mathsBand) ? raw.mathsBand : null;
+
   return {
     version: PLAYGROUND_VERSION,
     credits: raw.credits,
@@ -196,6 +329,12 @@ function sanitizePlaygroundState(raw) {
     weeklyBulletin: Array.isArray(raw.weeklyBulletin) ? raw.weeklyBulletin.slice(0, 10) : [],
     captainsLog: Array.isArray(raw.captainsLog) ? raw.captainsLog.slice(0, MAX_LOG_ENTRIES) : [],
     savedShips: sanitizeSavedShips(raw.savedShips),
+    crewMissions: sanitizeCrewMissions(raw.crewMissions),
+    ...(crewRole ? { crewRole } : {}),
+    buildLayouts: sanitizeBuildLayouts(raw.buildLayouts),
+    buildSeenParts: sanitizeShortIdList(raw.buildSeenParts, 64),
+    mathsSolved: sanitizeShortIdList(raw.mathsSolved, 64),
+    ...(mathsBand ? { mathsBand } : {}),
     planets: cleanPlanets
   };
 }
@@ -213,20 +352,6 @@ function preserveServerFields(existing = {}, nextState = {}, callerDisplayName =
     developmentHistory: Array.isArray(existing?.developmentHistory) ? existing.developmentHistory : [],
     missionHistory: Array.isArray(existing?.missionHistory) ? existing.missionHistory : []
   };
-}
-
-function resolveVerifiedClassmateUids(caller) {
-  if (!(caller?.classDocsById instanceof Map)) return [];
-  const peers = new Set();
-  for (const cDoc of caller.classDocsById.values()) {
-    const learnerIds = Array.isArray(cDoc?.learnerIds) ? cDoc.learnerIds : [];
-    for (const lid of learnerIds) {
-      if (isSafeId(lid) && lid !== caller.uid) {
-        peers.add(lid);
-      }
-    }
-  }
-  return Array.from(peers).slice(0, 40);
 }
 
 async function resolvePeerStewardName(db, peerUid, pgData) {
@@ -322,7 +447,44 @@ export function createUniversePlaygroundRouter({ getDb = getFirestore } = {}) {
       const newlyAidedCount = clean.aidedThisWeek.filter((id) => !existingAided.has(id)).length;
       const aidCredits = newlyAidedCount * 10;
 
-      const maxAllowedCredits = prevCredits + newlyAddedGoalRewards + sparkCredits + aidCredits;
+      const existingCrewMissions =
+        existing.crewMissions && typeof existing.crewMissions === 'object' ? existing.crewMissions : {};
+      let crewWinCredits = 0;
+      let crewBuildCredits = 0;
+      for (const [missionId, rec] of Object.entries(clean.crewMissions || {})) {
+        const mission = missionById(missionId);
+        if (!mission) continue;
+        const prevRec = existingCrewMissions[missionId];
+        const wasWon = prevRec?.status === 'success';
+        const isWon = rec?.status === 'success';
+        if (isWon && !wasWon) {
+          const tier = galaxyInfo(mission.galaxyId)?.tier;
+          crewWinCredits += CREW_CREDITS[tier] ?? 0;
+        }
+        if (rec?.built === true && prevRec?.built !== true && (isWon || wasWon)) {
+          crewBuildCredits += BUILD_CREDITS;
+        }
+      }
+
+      const existingMathsSolved = new Set(
+        Array.isArray(existing.mathsSolved) ? existing.mathsSolved : []
+      );
+      let mathsCredits = 0;
+      for (const challengeId of clean.mathsSolved || []) {
+        if (!existingMathsSolved.has(challengeId) && VALID_MATHS_CHALLENGE_IDS.has(challengeId)) {
+          existingMathsSolved.add(challengeId);
+          mathsCredits += MATHS_CREDITS;
+        }
+      }
+
+      const maxAllowedCredits =
+        prevCredits +
+        newlyAddedGoalRewards +
+        sparkCredits +
+        aidCredits +
+        crewWinCredits +
+        crewBuildCredits +
+        mathsCredits;
       const authorizedCredits = Math.max(0, Math.min(clean.credits, maxAllowedCredits));
 
       // Server-authoritative progression fields cannot be forged via PUT /state
@@ -702,11 +864,9 @@ export function createUniversePlaygroundRouter({ getDb = getFirestore } = {}) {
     try {
       const db = getDb();
       const snaps = await db.collection('orgs').doc(caller.orgId).collection('universeWorlds').get();
-      const stats = {
-        'lyra-spiral': { id: 'lyra-spiral', name: 'Lyra Spiral', planetCount: 5, stewardCount: 0 },
-        'aurora-elliptical': { id: 'aurora-elliptical', name: 'Aurora Elliptical', planetCount: 5, stewardCount: 0 },
-        'cygnus-nebula': { id: 'cygnus-nebula', name: 'Cygnus Vortex', planetCount: 5, stewardCount: 0 }
-      };
+      const stats = Object.fromEntries(
+        UNIVERSE_GALAXIES.map((g) => [g.id, { ...g, stewardCount: 0 }])
+      );
       if (snaps && typeof snaps.forEach === 'function') {
         snaps.forEach((doc) => {
           const d = doc.data();

@@ -1,7 +1,7 @@
 {
-  "catalogVersion": "2.2.0-self-directed",
+  "catalogVersion": "2.3.0-crew-galaxies",
   "generatedAt": "2026-11-27T12:00:00Z",
-  "note": "My Universe catalog: 3 galaxies, 6 star systems, 15 exoplanets with Thalassa & Ignis workstations and Co-Op surfaces.",
+  "note": "My Universe catalog: 4 galaxies, 7 star systems, 17 exoplanets with Thalassa & Ignis workstations and Co-Op surfaces.",
   "galaxies": [
     {
       "id": "lyra-spiral",
@@ -68,6 +68,27 @@
         "cygnus-beta"
       ],
       "uncharted": 3
+    },
+    {
+      "id": "helix-rift",
+      "name": "Helix Rift",
+      "type": "elliptical",
+      "position": [
+        -4,
+        9,
+        -22
+      ],
+      "tilt": 0.62,
+      "colors": {
+        "core": "#ffe3f0",
+        "arm": "#ff6f91",
+        "dust": "#7a5cff"
+      },
+      "summary": "A distant, crimson-violet galaxy at the edge of the charts. Only expert crews fly here.",
+      "systems": [
+        "helix-forge"
+      ],
+      "uncharted": 4
     }
   ],
   "systems": [
@@ -144,6 +165,18 @@
       "planets": [
         "zephyria",
         "obsidian-reach"
+      ]
+    },
+    {
+      "id": "helix-forge",
+      "galaxyId": "helix-rift",
+      "name": "Helix Forge",
+      "starClass": "Red giant (M-type)",
+      "starColor": "#ff8a6b",
+      "summary": "A swollen red giant with two hard-won worlds: a storm ocean and a cracked lava shelf.",
+      "planets": [
+        "tempestra",
+        "vulcara"
       ]
     }
   ],
@@ -624,6 +657,68 @@
       ],
       "access": "public",
       "environmentId": "obsidian-reach-surface"
+    },
+    {
+      "id": "tempestra",
+      "systemId": "helix-forge",
+      "name": "Tempestra",
+      "kind": "ocean",
+      "orbit": 9.6,
+      "angle": 1.2,
+      "radius": 1.08,
+      "colors": {
+        "base": "#24406b",
+        "deep": "#0e1a33",
+        "light": "#6fa8dc",
+        "cloud": "#e8e3f2",
+        "atmosphere": "#ff9fb8"
+      },
+      "summary": "A storm-wrapped ocean world under a red sun, with towering waves and lightning seas.",
+      "facts": [
+        {
+          "text": "Hurricane belts circle Tempestra's equator all year round.",
+          "tag": "fictional-world",
+          "annotation": "Tempestra weather survey"
+        },
+        {
+          "text": "Red-giant light makes Tempestra's seas look violet at noon.",
+          "tag": "fictional-world",
+          "annotation": "Tempestra optics log"
+        }
+      ],
+      "access": "public",
+      "environmentId": "tempestra-surface"
+    },
+    {
+      "id": "vulcara",
+      "systemId": "helix-forge",
+      "name": "Vulcara",
+      "kind": "basalt",
+      "orbit": 14.2,
+      "angle": 3.6,
+      "radius": 0.89,
+      "colors": {
+        "base": "#3b2a2a",
+        "deep": "#1a1010",
+        "light": "#7a5a52",
+        "glow": "#ff5a2e",
+        "atmosphere": "#ffb07a"
+      },
+      "summary": "A cracked lava shelf where molten rivers cool into glassy plains.",
+      "facts": [
+        {
+          "text": "Vulcara's lava rivers shift course every few days.",
+          "tag": "fictional-world",
+          "annotation": "Vulcara survey"
+        },
+        {
+          "text": "Glass plains on Vulcara reflect red-giant light like mirrors.",
+          "tag": "fictional-world",
+          "annotation": "Vulcara optics log"
+        }
+      ],
+      "access": "public",
+      "environmentId": "vulcara-surface"
     }
   ],
   "environments": [
@@ -1871,6 +1966,170 @@
           ],
           "observations": [
             "Samples CO2 and nitrogen reserves on Obsidian Reach."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tempestra-surface",
+      "planetId": "tempestra",
+      "name": "Tempestra Outpost",
+      "biome": "Storm ocean with lightning seas",
+      "summary": "A storm-wrapped ocean world under a red sun.",
+      "sceneKind": "ocean-station",
+      "locations": [
+        {
+          "id": "platform",
+          "name": "Tempestra Central Deck",
+          "purpose": "Floating habitat hub anchored in Tempestra's ocean basin.",
+          "position": [
+            8,
+            0.8,
+            6
+          ],
+          "view": [
+            22,
+            9,
+            20
+          ],
+          "observations": [
+            "Primary crew quarters and Tempestra telemetry dock."
+          ]
+        },
+        {
+          "id": "tide-gauge",
+          "name": "Tempestra Biosignature Buoy",
+          "purpose": "Samples salinity, water level, and microbial blooms on Tempestra.",
+          "position": [
+            -4,
+            0.2,
+            12
+          ],
+          "view": [
+            10,
+            6,
+            22
+          ],
+          "observations": [
+            "Tracks Tempestra ocean chemistry in real time."
+          ]
+        },
+        {
+          "id": "weather-mast",
+          "name": "Tempestra Storm Mast",
+          "purpose": "Measures wind bands, temperature, and storm charge over Tempestra.",
+          "position": [
+            -14,
+            7.5,
+            -5
+          ],
+          "view": [
+            4,
+            14,
+            12
+          ],
+          "observations": [
+            "Records wind speed bands for station power planning."
+          ]
+        },
+        {
+          "id": "vent",
+          "name": "Tempestra Thermal Vent",
+          "purpose": "Deep mineral plume supporting extremophile life on Tempestra.",
+          "position": [
+            -20,
+            4.2,
+            -10
+          ],
+          "view": [
+            -6,
+            10,
+            4
+          ],
+          "observations": [
+            "Warm chemical gradient feeding Tempestra producers."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vulcara-surface",
+      "planetId": "vulcara",
+      "name": "Vulcara Outpost",
+      "biome": "Cracked lava shelf and glassy plains",
+      "summary": "A cracked lava shelf where molten rivers cool into glass.",
+      "sceneKind": "basalt-fissures",
+      "locations": [
+        {
+          "id": "sensor-station",
+          "name": "Vulcara Command Lander",
+          "purpose": "Shielded basalt outpost, solar array telemetry, and expedition hub on Vulcara.",
+          "position": [
+            10,
+            1.5,
+            8
+          ],
+          "view": [
+            24,
+            10,
+            22
+          ],
+          "observations": [
+            "Reinforced lander anchored to Vulcara bedrock."
+          ]
+        },
+        {
+          "id": "fissure",
+          "name": "Vulcara Geothermal Rift",
+          "purpose": "Glowing fissure hosting mineral deposits and thermophiles on Vulcara.",
+          "position": [
+            -6,
+            0.5,
+            4
+          ],
+          "view": [
+            8,
+            8,
+            18
+          ],
+          "observations": [
+            "Subsurface heat source powering Vulcara modules."
+          ]
+        },
+        {
+          "id": "columns",
+          "name": "Vulcara Basalt Pillars",
+          "purpose": "Natural rock columns providing radiation shelter on Vulcara.",
+          "position": [
+            -16,
+            2.5,
+            -8
+          ],
+          "view": [
+            -2,
+            10,
+            8
+          ],
+          "observations": [
+            "Dense silicate columns blunt solar flare exposure."
+          ]
+        },
+        {
+          "id": "gas-vent",
+          "name": "Vulcara Outgassing Vent",
+          "purpose": "Trace-gas vent used to balance Vulcara atmospheric chemistry.",
+          "position": [
+            4,
+            1,
+            -14
+          ],
+          "view": [
+            18,
+            8,
+            -2
+          ],
+          "observations": [
+            "Samples CO2 and nitrogen reserves on Vulcara."
           ]
         }
       ]

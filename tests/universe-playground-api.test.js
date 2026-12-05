@@ -214,4 +214,208 @@ describe('Universe Playground Server API (Phase 5)', () => {
     // Base starter credits is 100; without new achievements credits are capped at 100
     expect(forgeRes.json.state.credits).toBe(100);
   });
+
+  it('allows first crew wins by galaxy rank (+30 Lyra Spiral, +60 Helix Rift) and adds nothing on a repeat win', async () => {
+    const db = makeMemoryDb();
+    const app = express();
+    app.use((req, _res, next) => {
+      req.universeCaller = { uid: 'learner-crew-wins', orgId: 'org-spark', role: 'student' };
+      next();
+    });
+    app.use('/api/universe/playground', createUniversePlaygroundRouter({ getDb: () => db }));
+
+    const base = initialPlaygroundState('thalassa');
+
+    // First crew win on Lyra Spiral (rank 1) keeps +30
+    const lyraWin = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: {
+        ...base,
+        credits: 130,
+        crewMissions: {
+          'crew-storm-shelter': { status: 'success', attempts: 1, rolesWon: ['engineer'], lastRole: 'engineer', wonAt: Date.now() }
+        }
+      }
+    });
+    expect(lyraWin.status).toBe(200);
+    expect(lyraWin.json.state.credits).toBe(130);
+
+    // Second win on the same mission adds nothing
+    const repeatWin = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: {
+        ...lyraWin.json.state,
+        credits: 160,
+        crewMissions: {
+          'crew-storm-shelter': {
+            ...lyraWin.json.state.crewMissions['crew-storm-shelter'],
+            attempts: 2,
+            rolesWon: ['engineer', 'navigator'],
+            lastRole: 'navigator'
+          }
+        }
+      }
+    });
+    expect(repeatWin.status).toBe(200);
+    expect(repeatWin.json.state.credits).toBe(130);
+
+    // First crew win on Helix Rift (rank 4) keeps +60
+    const helixWin = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: {
+        ...repeatWin.json.state,
+        credits: 190,
+        crewMissions: {
+          ...repeatWin.json.state.crewMissions,
+          'crew-storm-grid': { status: 'success', attempts: 1, rolesWon: ['scientist'], lastRole: 'scientist', wonAt: Date.now() }
+        }
+      }
+    });
+    expect(helixWin.status).toBe(200);
+    expect(helixWin.json.state.credits).toBe(190);
+  });
+
+  it('allows +15 for built: true after a win, and +0 for built: true without a win', async () => {
+    const db = makeMemoryDb();
+    const app = express();
+    app.use((req, _res, next) => {
+      req.universeCaller = { uid: 'learner-builds', orgId: 'org-spark', role: 'student' };
+      next();
+    });
+    app.use('/api/universe/playground', createUniversePlaygroundRouter({ getDb: () => db }));
+
+    const base = initialPlaygroundState('thalassa');
+
+    // built: true with status 'attempted' (no win) keeps nothing
+    const noWinBuild = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: {
+        ...base,
+        credits: 115,
+        crewMissions: {
+          'crew-storm-shelter': { status: 'attempted', attempts: 1, rolesWon: [], lastRole: 'engineer', built: true, builtAt: Date.now() }
+        }
+      }
+    });
+    expect(noWinBuild.status).toBe(200);
+    expect(noWinBuild.json.state.credits).toBe(100);
+
+    // Win first (+30), then mark built: true on a separate mission (+40 win, then +15 build)
+    const won = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: {
+        ...noWinBuild.json.state,
+        credits: 140,
+        crewMissions: {
+          ...noWinBuild.json.state.crewMissions,
+          'crew-greenhouse-colony': { status: 'success', attempts: 1, rolesWon: ['designer'], lastRole: 'designer', wonAt: Date.now() }
+        }
+      }
+    });
+    expect(won.status).toBe(200);
+    expect(won.json.state.credits).toBe(140);
+
+    const built = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: {
+        ...won.json.state,
+        credits: 155,
+        crewMissions: {
+          ...won.json.state.crewMissions,
+          'crew-greenhouse-colony': {
+            ...won.json.state.crewMissions['crew-greenhouse-colony'],
+            built: true,
+            builtAt: Date.now()
+          }
+        }
+      }
+    });
+    expect(built.status).toBe(200);
+    expect(built.json.state.credits).toBe(155);
+  });
+
+  it('allows +20 per newly solved valid Maths Lab challenge and ignores unknown or repeated ids', async () => {
+    const db = makeMemoryDb();
+    const app = express();
+    app.use((req, _res, next) => {
+      req.universeCaller = { uid: 'learner-maths', orgId: 'org-spark', role: 'student' };
+      next();
+    });
+    app.use('/api/universe/playground', createUniversePlaygroundRouter({ getDb: () => db }));
+
+    const base = initialPlaygroundState('thalassa');
+
+    // Two valid new mathsSolved ids keep +40
+    const twoSolved = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: {
+        ...base,
+        credits: 140,
+        mathsSolved: ['g45-cargo-crates', 'g45-rover-routes']
+      }
+    });
+    expect(twoSolved.status).toBe(200);
+    expect(twoSolved.json.state.credits).toBe(140);
+
+    // Unknown id keeps nothing
+    const unknownId = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: {
+        ...twoSolved.json.state,
+        credits: 160,
+        mathsSolved: ['g45-cargo-crates', 'g45-rover-routes', 'not-a-real-challenge']
+      }
+    });
+    expect(unknownId.status).toBe(200);
+    expect(unknownId.json.state.credits).toBe(140);
+
+    // Repeated valid id keeps nothing
+    const repeatedId = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: {
+        ...unknownId.json.state,
+        credits: 160,
+        mathsSolved: ['g45-cargo-crates', 'g45-rover-routes']
+      }
+    });
+    expect(repeatedId.status).toBe(200);
+    expect(repeatedId.json.state.credits).toBe(140);
+  });
+
+  it('clamps forged credit jumps and keeps exact combined sum of goal + crew win + build + maths solve', async () => {
+    const db = makeMemoryDb();
+    const app = express();
+    app.use((req, _res, next) => {
+      req.universeCaller = { uid: 'learner-combined', orgId: 'org-spark', role: 'student' };
+      next();
+    });
+    app.use('/api/universe/playground', createUniversePlaygroundRouter({ getDb: () => db }));
+
+    const base = initialPlaygroundState('thalassa');
+
+    // Forged +500 jump with no matching state change is clamped back to 100
+    const forged = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: {
+        ...base,
+        credits: 600
+      }
+    });
+    expect(forged.status).toBe(200);
+    expect(forged.json.state.credits).toBe(100);
+
+    // Combine goal (+60) + Lyra Spiral crew win (+30) + mission build (+15) + maths solve (+20) = +125 -> 225
+    const combined = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: {
+        ...forged.json.state,
+        credits: 225,
+        completedGoals: [{ goalId: 'goal-stem-lab', at: new Date().toISOString(), credits: 60 }],
+        crewMissions: {
+          'crew-storm-shelter': {
+            status: 'success',
+            attempts: 1,
+            rolesWon: ['engineer'],
+            lastRole: 'engineer',
+            wonAt: Date.now(),
+            built: true,
+            builtAt: Date.now()
+          }
+        },
+        mathsSolved: ['g45-cargo-crates']
+      }
+    });
+    expect(combined.status).toBe(200);
+    expect(combined.json.state.credits).toBe(225);
+  });
 });
+

@@ -1,0 +1,125 @@
+/**
+ * Mission builds: after a crew mission, the learner builds the thing the crew planned,
+ * in 3D, on their own base. Each goal uses a number or idea the crew worked out, so the
+ * build checks the maths instead of decorating it.
+ *
+ * Pure model. Grid: x grows to the east, z grows to the south (row 1 of the plot map is north).
+ */
+import { PAD_CELL, analyseLayout, partById } from './buildBay.js';
+import { missionById } from './crewMissions.js';
+
+export const BUILD_CREDITS = 15;
+
+const count = (items, id) => items.filter((it) => it.partId === id).length;
+const near = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.z - b.z) === 1;
+const nextTo = (items, a, b) => items.some((i) => i.partId === a && items.some((j) => j.partId === b && near(i, j)));
+const joined = (items, analysis) => items.length > 0 && analysis.disconnected.length === 0;
+const kitBalance = (items, kit) => {
+  let made = 0, used = 0;
+  for (const it of items) {
+    if (!kit.includes(it.partId)) continue;
+    const p = partById(it.partId);
+    if (p.power > 0) made += p.power; else used -= p.power;
+  }
+  return { made, used };
+};
+
+/** Fewest route plots between the pad and a cell, moving through built plots only. Infinity if not joined. */
+export function routeLength(items, target) {
+  const occupied = new Set(items.map((it) => `${it.x},${it.z}`));
+  const seen = new Map([[`${PAD_CELL.x},${PAD_CELL.z}`, 0]]);
+  const queue = [[PAD_CELL.x, PAD_CELL.z]];
+  while (queue.length) {
+    const [x, z] = queue.shift();
+    const d = seen.get(`${x},${z}`);
+    if (x === target.x && z === target.z) return d - 1; // plots between pad and target
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const k = `${x + dx},${z + dz}`;
+      if (!seen.has(k) && occupied.has(k)) { seen.set(k, d + 1); queue.push([x + dx, z + dz]); }
+    }
+  }
+  return Infinity;
+}
+
+export const MISSION_BUILDS = {
+  'crew-storm-shelter': {
+    thing: 'storm shelter',
+    title: 'Build the storm shelter',
+    intro: 'Your crew planned it. Now build it before the storm hits Thalassa.',
+    kit: ['shelter-pod', 'storm-frame', 'storm-alarm', 'rain-tank'],
+    goals: [
+      { id: 'pods', label: 'Place 4 shelter pods (24 settlers ÷ 6 = 4)', check: (items) => count(items, 'shelter-pod') === 4 },
+      { id: 'frame', label: 'Put a braced storm frame right next to a pod', check: (items) => nextTo(items, 'storm-frame', 'shelter-pod') },
+      { id: 'alarm', label: 'Add the storm alarm (rings above 60 km/h)', check: (items) => count(items, 'storm-alarm') >= 1 },
+      { id: 'tank', label: 'Add the sealed rain tank for clean water', check: (items) => count(items, 'rain-tank') >= 1 },
+      { id: 'joined', label: 'Join every part to the landing pad', check: (items, a) => joined(items, a) }
+    ]
+  },
+  'crew-greenhouse-colony': {
+    thing: 'greenhouse colony',
+    title: 'Build the greenhouse colony',
+    intro: 'Each module has 30 m² of floor. Your engineer worked out you need 90 m².',
+    kit: ['greenhouse-module', 'irrigation-tank', 'soil-probe'],
+    goals: [
+      { id: 'modules', label: 'Place 3 greenhouse modules (3 × 30 m² = 90 m²)', check: (items) => count(items, 'greenhouse-module') >= 3 },
+      { id: 'tank', label: 'Put an irrigation tank next to a greenhouse (90 L a day)', check: (items) => nextTo(items, 'irrigation-tank', 'greenhouse-module') },
+      { id: 'probe', label: 'Put a soil probe next to a greenhouse', check: (items) => nextTo(items, 'soil-probe', 'greenhouse-module') },
+      { id: 'food', label: 'Grow food for at least 12 settlers', check: (items, a) => a.food >= 12 },
+      { id: 'joined', label: 'Join every part to the landing pad', check: (items, a) => joined(items, a) }
+    ]
+  },
+  'crew-ice-rescue': {
+    thing: 'rescue route',
+    title: 'Build the rescue route',
+    intro: 'The team is 3 plots north and 4 plots east of your pad. As the crow flies that is √(3² + 4²) = 5 plots, but sleds follow the ice in straight lines.',
+    kit: ['rescue-ramp', 'sled-depot', 'rescue-beacon'],
+    marker: { x: PAD_CELL.x + 4, z: PAD_CELL.z - 3, label: 'Trapped team' },
+    goals: [
+      { id: 'beacon', label: 'Put the rescue beacon on the trapped team’s plot', check: (items, a, m) => items.some((it) => it.partId === 'rescue-beacon' && it.x === m.x && it.z === m.z) },
+      { id: 'route', label: 'Join the beacon to the pad with a route', check: (items, a, m) => routeLength(items, m) < Infinity },
+      { id: 'short', label: 'Shortest route: 6 route plots (4 east + 3 north − 1)', check: (items, a, m) => routeLength(items, m) === 6 },
+      { id: 'ramps', label: 'Use at least 3 ice ramps', check: (items) => count(items, 'rescue-ramp') >= 3 },
+      { id: 'depot', label: 'Put the sled depot right next to the pad', check: (items) => items.some((it) => it.partId === 'sled-depot' && near(it, PAD_CELL)) }
+    ]
+  },
+  'crew-storm-grid': {
+    thing: 'storm grid',
+    title: 'Build the storm grid',
+    intro: 'The clinic uses 4 kW and the pump 3 kW. Each storm turbine makes 5 kW.',
+    kit: ['grid-turbine', 'lightning-rod', 'grid-battery', 'clinic', 'water-pump'],
+    goals: [
+      { id: 'needs', label: 'Place the clinic and the water pump', check: (items) => count(items, 'clinic') >= 1 && count(items, 'water-pump') >= 1 },
+      { id: 'power', label: 'Your turbines cover the clinic and pump (7 kW)', check: (items) => { const b = kitBalance(items, MISSION_BUILDS['crew-storm-grid'].kit); return b.used >= 7 && b.made >= b.used; } },
+      { id: 'rod', label: 'Put a lightning rod next to a turbine', check: (items) => nextTo(items, 'lightning-rod', 'grid-turbine') },
+      { id: 'night', label: 'Add 2 night batteries', check: (items) => count(items, 'grid-battery') >= 2 },
+      { id: 'joined', label: 'Join every part to the landing pad', check: (items, a) => joined(items, a) }
+    ]
+  }
+};
+
+export const buildForMission = (missionId) => MISSION_BUILDS[missionId] || null;
+
+/** Live goal status for the Build Bay. */
+export function checkMissionBuild(missionId, items, analysis = analyseLayout(items)) {
+  const b = buildForMission(missionId);
+  if (!b) return { goals: [], done: false, doneCount: 0 };
+  const goals = b.goals.map((g) => ({ id: g.id, label: g.label, done: Boolean(g.check(items, analysis, b.marker)) }));
+  const doneCount = goals.filter((g) => g.done).length;
+  return { goals, doneCount, done: doneCount === goals.length };
+}
+
+/** Records a finished mission build once and adds a small bonus. */
+export function markMissionBuilt(state, missionId, now = Date.now()) {
+  const rec = state.crewMissions?.[missionId];
+  if (!rec || rec.status !== 'success' || rec.built) return { state, first: false };
+  return {
+    state: { ...state, credits: (state.credits || 0) + BUILD_CREDITS, crewMissions: { ...state.crewMissions, [missionId]: { ...rec, built: true, builtAt: now } } },
+    first: true
+  };
+}
+
+/** The mission whose build the learner should do next (won but not built). */
+export function pendingMissionBuild(state) {
+  const entry = Object.entries(state?.crewMissions || {}).find(([id, r]) => r?.status === 'success' && !r.built && MISSION_BUILDS[id]);
+  return entry ? { missionId: entry[0], mission: missionById(entry[0]), build: MISSION_BUILDS[entry[0]] } : null;
+}

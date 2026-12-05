@@ -3,6 +3,12 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { fbm, glowTexture, seeded } from './proceduralTextures.js';
 import { Sky, Beacon, Equipment, PlaygroundStructures } from './environmentKit.jsx';
+import { BaseLayout3D } from '../playground/buildParts3d.jsx';
+import { CELL, GRID_SIZE } from '../playground/buildBay.js';
+
+/** Where the learner's Build Bay base stands in this scene, clear of the inspectable places. */
+const BASE_ANCHOR = [30, 0, -30];
+const BASE_SCALE = 0.6;
 
 /**
  * Ignis basalt fissure field (sceneKind 'basalt-fissures'): a dark lava plain cut
@@ -24,9 +30,9 @@ export function heightAt(x, z) {
   return h;
 }
 
-function Terrain({ low }) {
+function Terrain({ low, ultra = false }) {
   const geo = useMemo(() => {
-    const seg = low ? 110 : 170, g = new THREE.PlaneGeometry(220, 220, seg, seg);
+    const seg = low ? 110 : ultra ? 260 : 170, g = new THREE.PlaneGeometry(220, 220, seg, seg);
     g.rotateX(-Math.PI / 2);
     const pos = g.attributes.position, colors = new Float32Array(pos.count * 3);
     const rock = new THREE.Color('#2a2523'), ash = new THREE.Color('#4a403a'), scorch = new THREE.Color('#5a2a17'), c = new THREE.Color();
@@ -41,7 +47,7 @@ function Terrain({ low }) {
     g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     g.computeVertexNormals();
     return g;
-  }, [low]);
+  }, [low, ultra]);
   useEffect(() => () => geo.dispose(), [geo]);
   return <mesh geometry={geo}><meshStandardMaterial vertexColors roughness={0.97} metalness={0} flatShading /></mesh>;
 }
@@ -124,6 +130,35 @@ function GasVent({ x, z, motion }) {
   </group>;
 }
 
+/**
+ * Glowing embers lifting off the fissure and fading: points, one draw call, animated only
+ * with motion on. Illustrative; not a model of lava or heat flow.
+ */
+function Embers({ motion, ultra }) {
+  const n = ultra ? 420 : 200;
+  const ref = useRef();
+  const tex = useMemo(() => glowTexture('rgba(255,200,120,1)', 'rgba(255,120,40,0)'), []);
+  useEffect(() => () => tex.dispose(), [tex]);
+  const seeds = useMemo(() => {
+    const rnd = seeded(211);
+    return Array.from({ length: n }, () => { const x = -14 + rnd() * 80; return { x, z: fissureZ(x) + (rnd() - 0.5) * 1.2, base: heightAt(x, fissureZ(x)), phase: rnd(), speed: 0.12 + rnd() * 0.2, drift: (rnd() - 0.5) * 3 }; });
+  }, [n]);
+  const positions = useMemo(() => new Float32Array(n * 3), [n]);
+  const place = (t) => {
+    seeds.forEach((s, i) => {
+      const k = (t * s.speed + s.phase) % 1;
+      positions.set([s.x + s.drift * k, s.base + 0.2 + k * 9, s.z + Math.sin(k * 6 + i) * 0.6], i * 3);
+    });
+    if (ref.current) ref.current.geometry.attributes.position.needsUpdate = true;
+  };
+  useMemo(() => place(0), [seeds]); // eslint-disable-line react-hooks/exhaustive-deps
+  useFrame(({ clock }) => { if (motion) place(clock.elapsedTime); });
+  return <points ref={ref} frustumCulled={false}>
+    <bufferGeometry><bufferAttribute attach="attributes-position" count={n} array={positions} itemSize={3} /></bufferGeometry>
+    <pointsMaterial map={tex} color="#ffb070" size={0.55} transparent opacity={0.9} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
+  </points>;
+}
+
 /** Automated sensor station: a small lander-style module. */
 function Station({ x, z }) {
   const y = heightAt(x, z);
@@ -138,7 +173,7 @@ function Station({ x, z }) {
   </group>;
 }
 
-export default function ExplorerBasaltEnvironment({ environment, selected, onSelect, motion, low, equipment = null, playgroundFeatures = [], unlockedFacilities = [], activeHazard = null }) {
+export default function ExplorerBasaltEnvironment({ environment, selected, onSelect, motion, low, ultra = false, equipment = null, playgroundFeatures = [], unlockedFacilities = [], activeHazard = null, baseLayout = [] }) {
   const byId = Object.fromEntries(environment.locations.map((l) => [l.id, l]));
   const st = byId['sensor-station'].position;
   return <group>
@@ -146,13 +181,15 @@ export default function ExplorerBasaltEnvironment({ environment, selected, onSel
     <hemisphereLight args={['#f2c9a0', '#2a1d18', 0.75]} />
     <directionalLight position={[-90, 70, 60]} intensity={1.7} color="#ffd2a8" />
     <Sky top="#2e2230" horizon="#c4855a" below="#2a1d18" sun="rgba(255,196,150,1)" sunPosition={[-180, 70, 240]} sunScale={70} />
-    <Terrain low={low} />
+    <Terrain low={low} ultra={ultra} />
     <Columns low={low} />
     <Fissure motion={motion} />
+    {!low && <Embers key={ultra ? 'u' : 'h'} motion={motion} ultra={ultra} />}
     <GasVent x={byId['gas-vent'].position[0]} z={byId['gas-vent'].position[2]} motion={motion} />
     <Station x={st[0]} z={st[2]} />
     {environment.locations.map((l) => <Beacon key={l.id} location={l} selected={selected === l.id} onSelect={onSelect} groundAt={heightAt} />)}
     <Equipment equipment={equipment} standAt={heightAt} motion={motion} />
-    <PlaygroundStructures features={playgroundFeatures} unlockedFacilities={unlockedFacilities} anchor={[st[0], heightAt(st[0], st[2]), st[2]]} activeHazard={activeHazard} />
+    {baseLayout.length > 0 && <BaseLayout3D items={baseLayout} anchor={BASE_ANCHOR} groundAt={heightAt} scale={BASE_SCALE} motion={motion} />}
+    <PlaygroundStructures features={baseLayout.length ? [] : playgroundFeatures} unlockedFacilities={baseLayout.length ? [] : unlockedFacilities} anchor={[st[0], heightAt(st[0], st[2]), st[2]]} activeHazard={activeHazard} />
   </group>;
 }

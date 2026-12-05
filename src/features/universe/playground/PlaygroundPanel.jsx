@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  AlertTriangle, Award, Bot, ChevronDown, ChevronUp, Coins, Compass, Dna, Eye, Flame, Rocket, ShieldAlert, Sparkles, Users, X, Zap
+  AlertTriangle, Award, Bot, Calculator, Check, ChevronDown, ChevronUp, Circle, Coins, Compass, Dna, Eye, Flame, Hammer, Rocket, ShieldAlert, Sparkles, Users, X, Zap
 } from 'lucide-react';
 import {
   CREW_TASKS,
@@ -16,7 +16,7 @@ import {
   fireRiskForRecord,
   generateCrewBriefing,
   getGoalEligibility,
-  getNextMission,
+  getMissionChecklist,
   getPlanetRecord,
   hasProducerSpecies,
   isGoalClaimed,
@@ -30,11 +30,15 @@ import {
 } from './playgroundModel.js';
 import { CREW_PERSONAS, QUICK_ASKS, fetchCrewAdvisorReply, personaById, personaForText, toCrewLine } from './crewAdvisor.js';
 import { SpaceshipBuilderModal } from '../lab/SpaceshipBuilderModal.jsx';
+import { MathsLab } from './MathsLab.jsx';
+import { dismissNewParts, newlyUnlockedParts } from './buildBay.js';
+import { pendingMissionBuild } from './missionBuilds.js';
 import './playground.css';
 
 const TABS = [
   { id: 'overview', label: 'Goals', icon: Award },
   { id: 'life', label: 'Life & Build', icon: Dna },
+  { id: 'maths', label: 'Maths Lab', icon: Calculator },
   { id: 'crew', label: 'AI Crew', icon: Bot },
   { id: 'creator', label: 'Co-Op & Events', icon: Zap }
 ];
@@ -107,6 +111,8 @@ export function PlaygroundPanel({
   onVisitPeer = null,
   onExitVisit = null,
   onSendCoopAid = null,
+  onOpenBuildBay = null,
+  onOpenCrewDeck = null,
   motion = true
 }) {
   const [tab, setTab] = useState('overview');
@@ -163,7 +169,10 @@ export function PlaygroundPanel({
   const starMods = useMemo(() => starModifiersForClass(activeSystem?.starClass), [activeSystem?.starClass]);
   const record = getPlanetRecord(state, activePlanet?.id);
   const fireRisk = useMemo(() => fireRiskForRecord(record), [record]);
-  const nextMission = useMemo(() => getNextMission(state, activePlanet), [state, activePlanet]);
+  const checklist = useMemo(() => getMissionChecklist(state, activePlanet), [state, activePlanet]);
+  const missionBuild = useMemo(() => pendingMissionBuild(state), [state]);
+  // Kit parts are announced by the mission-build banner instead of the general one.
+  const newParts = useMemo(() => (activePlanet ? newlyUnlockedParts(state, activePlanet.id).filter((p) => p.source.type !== 'crewkit') : []), [state, activePlanet]);
   const hasProducer = useMemo(() => hasProducerSpecies(record), [record]);
   const goalClaimCounts = useMemo(() => {
     const counts = {};
@@ -232,7 +241,7 @@ export function PlaygroundPanel({
       return;
     }
     onChange(res.state);
-    notify(`Built ${feature.name} on ${activePlanet.name}!`);
+    notify(`Built ${feature.name} on ${activePlanet.name}! Now place it on your base in the Build Bay.`);
   };
 
   const handleWeeklyEvent = () => {
@@ -279,6 +288,18 @@ export function PlaygroundPanel({
   const handleAskAdvisor = (e) => {
     e.preventDefault();
     askCrew(advisorQ);
+  };
+
+  const runStep = (action) => {
+    if (action === 'scan') { handleInvestigate(); changeTab('life'); }
+    else if (action === 'tab-life') changeTab('life');
+    else if (action === 'tab-maths') changeTab('maths');
+    else if (action === 'build-bay') onOpenBuildBay?.([]);
+    else if (action === 'crew') onOpenCrewDeck?.();
+    else if (action === 'crew-build') { if (missionBuild) onOpenBuildBay?.([], { challengeId: missionBuild.missionId }); else onOpenCrewDeck?.(); }
+    else if (action === 'open-lab') setLabOpen(true);
+    else if (action === 'focus-hazard') changeTab('crew');
+    else if (action === 'fly' && onFlyToPlanet && activePlanet) onFlyToPlanet(activePlanet.id);
   };
 
   const changeTab = (id) => {
@@ -369,6 +390,23 @@ export function PlaygroundPanel({
 
       <div id={`upg-panel-${tab}`} className="upg-body" role="tabpanel" aria-labelledby={`upg-tab-${tab}`}>
 
+        {missionBuild && onOpenBuildBay && (
+          <div className="upg-build-banner is-mission" role="region" aria-label="Mission build waiting">
+            <Hammer size={16} aria-hidden="true" />
+            <p><strong>Your crew won {missionBuild.mission?.title}.</strong> Build the {missionBuild.build.thing} in 3D with your mission kit.</p>
+            <button type="button" className="upg-btn upg-btn-primary" onClick={() => onOpenBuildBay([], { challengeId: missionBuild.missionId })}>Build it</button>
+          </div>
+        )}
+
+        {newParts.length > 0 && onOpenBuildBay && (
+          <div className="upg-build-banner" role="region" aria-label="New parts to build">
+            <Hammer size={16} aria-hidden="true" />
+            <p><strong>Build it in 3D:</strong> you unlocked {newParts.slice(0, 3).map((p) => p.name).join(', ')}{newParts.length > 3 ? ` and ${newParts.length - 3} more` : ''}.</p>
+            <button type="button" className="upg-btn upg-btn-primary" onClick={() => onOpenBuildBay(newParts.map((p) => p.id))}>Build now</button>
+            <button type="button" className="upg-btn" onClick={() => onChange(dismissNewParts(state, newParts.map((p) => p.id)))}>Later</button>
+          </div>
+        )}
+
         {record.activeHazard && dilemmaOptions && (
           <div className={`upg-alert${hazardExpanded ? '' : ' is-collapsed'}`} role="region" aria-label="Active planetary hazard">
             <h3>
@@ -425,37 +463,27 @@ export function PlaygroundPanel({
 
         {tab === 'overview' && (
           <>
-            {nextMission && (
-              <section className="upg-card upg-focus-card" aria-label="Next recommended mission">
-                <div className="upg-item-row">
-                  <span className="upg-tag upg-tag-focus">{nextMission.badge}</span>
-                  <span className="upg-muted" style={{ fontSize: '0.75rem' }}>Next Best Action</span>
-                </div>
-                <h3><span>{nextMission.title}</span></h3>
-                <p className="upg-muted">{nextMission.summary}</p>
-                <button
-                  type="button"
-                  className="upg-btn upg-btn-primary"
-                  onClick={() => {
-                    if (nextMission.actionType === 'scan') {
-                      handleInvestigate();
-                      changeTab('life');
-                    } else if (nextMission.actionType === 'tab-life') {
-                      changeTab('life');
-                    } else if (nextMission.actionType === 'open-lab') {
-                      setLabOpen(true);
-                    } else if (nextMission.actionType === 'tab-creator') {
-                      changeTab('creator');
-                    } else if (nextMission.actionType === 'focus-hazard') {
-                      changeTab('crew');
-                    }
-                  }}
-                >
-                  {nextMission.ctaLabel}
-                </button>
-              </section>
-            )}
+            <section className="upg-card upg-checklist-card" aria-labelledby="upg-mission-title">
+              <h3 id="upg-mission-title">
+                <span>Your mission on {activePlanet?.name}</span>
+                <span className="upg-tag">{checklist.doneCount}/{checklist.steps.length} done</span>
+              </h3>
+              <ol className="upg-checklist">
+                {checklist.steps.map((step, i) => (
+                  <li key={step.id} className={`${step.done ? 'is-done' : ''}${step.current ? ' is-current' : ''}${step.urgent ? ' is-urgent' : ''}`} aria-current={step.current ? 'step' : undefined}>
+                    <span className="upg-step-mark" aria-hidden="true">{step.done ? <Check size={13} /> : step.current ? i + 1 : <Circle size={11} />}</span>
+                    <span className="upg-step-label">{step.label}<span className="upg-sr">{step.done ? ' (done)' : step.current ? ' (do this next)' : ''}</span></span>
+                    {step.current && (
+                      <button type="button" className="upg-btn upg-btn-primary upg-step-cta" onClick={() => runStep(step.action)}>{step.cta}</button>
+                    )}
+                  </li>
+                ))}
+              </ol>
+              {!checklist.current && <p className="upg-muted">Every step is done. Start the next week in Co-Op &amp; Events, or keep improving your base.</p>}
+            </section>
 
+            <details className="upg-more">
+              <summary>Planet stats and goal credits</summary>
             <section className="upg-card">
               <h3>
                 <span>Your Exoplanet ({activePlanet?.name})</span>
@@ -540,7 +568,12 @@ export function PlaygroundPanel({
                 })}
               </ul>
             </section>
+            </details>
           </>
+        )}
+
+        {tab === 'maths' && (
+          <MathsLab state={state} onChange={onChange} notify={notify} onBuild={onOpenBuildBay ? (ids) => onOpenBuildBay(ids) : null} />
         )}
 
         {tab === 'life' && (() => {
