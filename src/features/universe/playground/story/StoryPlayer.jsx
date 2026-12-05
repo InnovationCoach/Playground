@@ -1,7 +1,8 @@
-import { useEffect, useRef } from 'react';
-import { BookOpen, ChevronLeft, ChevronRight, Compass, Cpu, FlaskConical, Lightbulb, Palette, Radio, Rocket, SkipForward, Users, Wrench } from 'lucide-react';
-import { canGoBack, speakerFor, visiblePanels } from './storyModel.js';
+import { useEffect, useId, useRef, useState } from 'react';
+import { BookOpen, ChevronLeft, ChevronRight, Compass, Cpu, FlaskConical, Lightbulb, Palette, Radio, Rocket, SkipForward, Sparkles, Users, Wrench } from 'lucide-react';
+import { STORY_ROLES, canGoBack, speakerFor, visiblePanels } from './storyModel.js';
 import { SceneArt } from './SceneArt.jsx';
+import { characterArtFor, panelArtFor, portraitSrcFor } from './storyArt.js';
 import { ROLE_COLORS } from '../missionStage3d.jsx';
 import './story.css';
 
@@ -11,28 +12,108 @@ const STAGE_LABEL = {
   collaboration: 'Crew at work', decision: 'Crew decision', consequence: 'What happens', conclusion: 'Mission complete'
 };
 
-function Avatar({ who, speaker }) {
-  const Icon = speaker.roleId ? ICON[speaker.roleId] : Radio;
-  const color = speaker.roleId ? ROLE_COLORS[speaker.roleId] : '#94a3b8';
-  return <span className="sp-avatar" style={{ '--c': color }} aria-hidden="true">{Icon ? <Icon size={16} /> : who[0]}</span>;
+function CharacterPortrait({ who, speaker, variant = 'bubble' }) {
+  const art = characterArtFor(speaker?.roleId || who);
+  const src = portraitSrcFor(speaker, who);
+  const Icon = speaker?.roleId ? ICON[speaker.roleId] : Radio;
+  const color = speaker?.roleId ? (ROLE_COLORS[speaker.roleId] || art.color) : art.color;
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [src]);
+
+  const cls = variant === 'cutin' ? 'sp-cutin-frame' : variant === 'card' ? 'sp-cast-img-wrap' : 'sp-avatar';
+  const size = variant === 'cutin' ? 88 : variant === 'card' ? 76 : 52;
+  const iconSize = variant === 'cutin' ? 34 : variant === 'card' ? 30 : 20;
+  const drawn = src && !imgFailed;
+
+  // Every crew role shows its hero portrait; the badge is only a fallback when an image is missing or fails.
+  return (
+    <span className={`${cls}${drawn ? '' : ' is-badge'}`} style={{ '--c': color, '--accent': art.accent }} aria-hidden="true" data-portrait={drawn ? 'art' : 'badge'}>
+      {drawn ? (
+        <img
+          className="sp-portrait-img"
+          src={src}
+          alt=""
+          width={size}
+          height={size}
+          decoding="async"
+          onError={() => setImgFailed(true)}
+        />
+      ) : (
+        <span className="sp-portrait-fallback">{Icon ? <Icon size={iconSize} /> : (speaker?.name || who)[0]}</span>
+      )}
+    </span>
+  );
 }
 
-function ComicPanel({ panel, mood, crew, cast, motion, index }) {
+function CrewCastStrip({ crew, cast }) {
+  const headId = useId();
   return (
-    <figure className="sp-panel" style={{ '--i': index }}>
+    <section className="sp-cast" aria-labelledby={headId}>
+      <div className="sp-cast-head">
+        <Sparkles size={14} aria-hidden="true" />
+        <span id={headId}>Meet your crew</span>
+      </div>
+      <ul className="sp-cast-grid">
+        {STORY_ROLES.map((roleId) => {
+          const sp = speakerFor(roleId, crew, cast);
+          const art = characterArtFor(roleId);
+          const isLearner = sp.kind === 'learner';
+          return (
+            <li key={roleId} className={`sp-cast-card${isLearner ? ' is-you' : ''}`} style={{ '--c': art.color, '--accent': art.accent }}>
+              <CharacterPortrait who={roleId} speaker={sp} variant="card" />
+              <div className="sp-cast-meta">
+                <strong className="sp-cast-name">{sp.name}</strong>
+                <span className="sp-cast-role">{art.roleTitle}</span>
+              </div>
+              {isLearner && <span className="sp-you-tag">YOU</span>}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function ComicPanel({ panel, mood, crew, cast, motion, index, artSrc }) {
+  const leadDialogue = panel.dialogue?.length === 1 && !panel.sfx ? panel.dialogue[0] : null;
+  const leadSpeaker = leadDialogue ? speakerFor(leadDialogue.who, crew, cast) : null;
+  const leadArt = leadDialogue ? characterArtFor(leadSpeaker?.roleId || leadDialogue.who) : null;
+
+  return (
+    <figure className={`sp-panel${panel.sfx ? ' has-sfx' : ''}${leadDialogue ? ' has-cutin' : ''}`} style={{ '--i': index }}>
       <span className="cd-sr">{panel.alt}</span>
-      <SceneArt mood={panel.mood || mood} motion={motion} />
-      {panel.narrator && <p className="sp-caption">{panel.narrator}</p>}
-      {panel.sfx && <span className="sp-sfx" aria-hidden="true">{panel.sfx}</span>}
+      <SceneArt mood={panel.mood || mood} motion={motion} priority={index === 0} src={artSrc} />
+
+      <div className="sp-top">
+        {panel.narrator && <p className="sp-caption">{panel.narrator}</p>}
+        {panel.sfx && <span className="sp-sfx" aria-hidden="true">{panel.sfx}</span>}
+        {leadDialogue && leadSpeaker && leadArt && (
+          <div className="sp-cutin" style={{ '--c': leadArt.color, '--accent': leadArt.accent }} aria-hidden="true">
+            <CharacterPortrait who={leadDialogue.who} speaker={leadSpeaker} variant="cutin" />
+            <span className="sp-cutin-tag">{leadSpeaker.name}</span>
+          </div>
+        )}
+      </div>
+
       {panel.dialogue?.length > 0 && (
         <div className="sp-bubbles">
           {panel.dialogue.map((d, i) => {
             const sp = speakerFor(d.who, crew, cast);
+            const art = characterArtFor(sp.roleId || d.who);
+            const color = sp.roleId ? (ROLE_COLORS[sp.roleId] || art.color) : art.color;
+            const flip = panel.dialogue.length > 1 && i % 2 === 1;
             return (
-              <p key={i} className="sp-line">
-                <Avatar who={d.who} speaker={sp} />
-                <span className="sp-bubble" style={{ '--c': sp.roleId ? ROLE_COLORS[sp.roleId] : '#94a3b8' }}>
-                  <strong>{sp.name}</strong> {d.line}
+              <p key={i} className={`sp-line${flip ? ' is-right' : ''}`}>
+                <CharacterPortrait who={d.who} speaker={sp} variant="bubble" />
+                <span className="sp-bubble" style={{ '--c': color, '--accent': art.accent }}>
+                  <span className="sp-speaker-row">
+                    <strong>{sp.name}</strong>
+                    <span className="sp-role-pill">{art.roleTitle}</span>
+                  </span>
+                  <span className="sp-speech-text">{d.line}</span>
                 </span>
               </p>
             );
@@ -44,7 +125,7 @@ function ComicPanel({ panel, mood, crew, cast, motion, index }) {
 }
 
 /**
- * Shows one story scene as comic panels with a clear Next button.
+ * Shows one story scene as comic panels with comic-style characters and a clear Next button.
  * Scoring never happens here: `onAdvance` hands the scene's gate back to the Crew Deck.
  */
 export function StoryPlayer({ story, at, crew = [], motion = true, onAdvance, onBack, onSkip, won = false }) {
@@ -68,6 +149,8 @@ export function StoryPlayer({ story, at, crew = [], motion = true, onAdvance, on
         <h3 id="sp-title" className="sp-title" tabIndex={-1} ref={headRef}>{scene.title}</h3>
       </header>
 
+      {first && <CrewCastStrip crew={crew} cast={story.cast} />}
+
       {first && story.objectives?.length > 0 && (
         <div className="sp-objectives">
           <strong>In this mission you will</strong>
@@ -76,7 +159,7 @@ export function StoryPlayer({ story, at, crew = [], motion = true, onAdvance, on
       )}
 
       <div className={`sp-panels n-${panels.length}`}>
-        {panels.map((p, i) => <ComicPanel key={i} index={i} panel={p} mood={scene.mood} crew={crew} cast={story.cast} motion={motion} />)}
+        {panels.map((p, i) => <ComicPanel key={i} index={i} panel={p} mood={scene.mood} crew={crew} cast={story.cast} motion={motion} artSrc={panelArtFor(story.storyId, at.sceneId, scene.panels.indexOf(p) + 1)} />)}
       </div>
 
       {scene.context && <p className="sp-context"><Lightbulb size={15} aria-hidden="true" /> {scene.context}</p>}

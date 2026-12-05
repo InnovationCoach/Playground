@@ -1,13 +1,14 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
+import { moodArtSrcFor } from './storyArt.js';
 
 /**
- * Placeholder scene art drawn in SVG, one look per mood. Phase 2 swaps these for approved
- * illustrations; panels keep working with these if an image ever fails to load.
- * Decorative only: the panel carries its own alt text.
+ * Comic-book scene art: a panel illustration when one exists, else one widescreen illustration per mood.
+ * Falls back cleanly to inline SVG art if an illustration is unavailable or fails to load.
+ * Decorative only: the parent ComicPanel carries the accessible alt text.
  */
 const ROLE = ['#f59e0b', '#22c55e', '#22d3ee', '#f472b6', '#60a5fa', '#a78bfa'];
 
-export function SceneArt({ mood = 'base', motion = true }) {
+function FallbackSvgScene({ mood, motion }) {
   const uid = useId().replace(/:/g, '');
   const g = (n) => `${n}-${uid}`;
   const anim = motion ? ' sa-anim' : '';
@@ -75,5 +76,41 @@ export function SceneArt({ mood = 'base', motion = true }) {
       </>}
       <rect width="320" height="180" className="sa-halftone" />
     </svg>
+  );
+}
+
+/**
+ * `src` is an optional panel illustration (already checked for approval by panelArtFor). If it is
+ * missing or fails, the approved mood background is used, and if there is none, the inline SVG scene.
+ */
+export function SceneArt({ mood = 'base', motion = true, priority = false, src = null }) {
+  const moodSrc = moodArtSrcFor(mood);
+  const sources = [src, moodSrc].filter(Boolean);
+  const key = sources.join('|');
+  // The failure count belongs to one set of sources; a new set starts again at 0 in the same render.
+  const [fail, setFail] = useState({ key, count: 0 });
+  const failed = fail.key === key ? fail.count : 0;
+
+  const current = sources[failed];
+  if (!current) {
+    return <FallbackSvgScene mood={mood} motion={motion} />;
+  }
+
+  return (
+    <div className={`sa sa-illustrated sa-${mood}${motion ? ' sa-anim' : ''}`} aria-hidden="true" data-art={current === src ? 'panel' : 'mood'}>
+      <img
+        key={current}
+        className="sa-img"
+        src={current}
+        alt=""
+        width="960"
+        height="540"
+        decoding="async"
+        fetchpriority={priority ? 'high' : undefined}
+        onError={() => setFail({ key, count: failed + 1 })}
+      />
+      <span className="sa-fx" />
+      <span className="sa-scrim" />
+    </div>
   );
 }

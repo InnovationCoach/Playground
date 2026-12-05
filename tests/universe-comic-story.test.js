@@ -1,8 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
 import { STORIES, storyForMission } from '../src/features/universe/playground/story/stories.js';
 import {
-  advanceStory, canGoBack, findLeaks, speakerFor, startStory, storyBack, tallyVotes, validateStory, visiblePanels
+  MOODS, STORY_ROLES, advanceStory, canGoBack, findLeaks, speakerFor, startStory, storyBack, tallyVotes, validateStory, visiblePanels
 } from '../src/features/universe/playground/story/storyModel.js';
+import { APPROVED_ART, CHARACTER_ART, PANEL_ART, SCENE_ART, characterArtFor, moodArtSrcFor, panelArtFor, portraitSrcFor, sceneArtFor, servableArt, setArtReviewMode } from '../src/features/universe/playground/story/storyArt.js';
+import manifest from '../src/features/universe/playground/story/art-manifest.json';
+import { badPanelKeys, bannedWordsIn, manifestProblems, referencedArt, releaseBlockers } from '../src/features/universe/playground/story/artManifest.js';
 import { assembleCrew, evaluateCrewMission, missionById, taskId } from '../src/features/universe/playground/crewMissions.js';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -132,5 +137,115 @@ describe('comic stories', () => {
     expect(tallyVotes(options, { a: 'ridge', b: 'quarry', c: 'quarry' }, 'a').optionId).toBe('quarry');
     expect(tallyVotes(options, { a: 'ridge', b: 'quarry' }, 'a')).toMatchObject({ optionId: 'ridge', tie: true });
     expect(tallyVotes(options, {}, 'a').optionId).toBe('ridge');
+  });
+
+  it('ships a character portrait on disk for every AI crew role and Mission Control', () => {
+    for (const who of [...STORY_ROLES, 'control']) {
+      const art = CHARACTER_ART[who];
+      expect(art).toBeTruthy();
+      expect(art.src).toMatch(/^\/cosmos\/story\/characters\/.+\.webp$/);
+      expect(characterArtFor(who).src).toBe(art.src);
+      const diskPath = path.join(process.cwd(), 'public', art.src.replace(/^\//, ''));
+      expect(fs.existsSync(diskPath), `missing character asset: ${diskPath}`).toBe(true);
+    }
+    expect(characterArtFor('unknown-speaker')).toEqual(CHARACTER_ART.control);
+  });
+
+  it('gives every crew role its hero portrait, students included, and keeps their own name', () => {
+    setArtReviewMode(true);
+    const crew = [
+      { roleId: 'navigator', kind: 'learner', name: 'You' },
+      { roleId: 'engineer', kind: 'classmate', name: 'Ben' },
+      { roleId: 'scientist', kind: 'remote', name: 'Ada', userId: 'u2' }
+    ];
+    const cast = { control: { name: 'Thalassa Control' } };
+    for (const who of STORY_ROLES) {
+      expect(portraitSrcFor(speakerFor(who, crew, cast), who)).toBe(CHARACTER_ART[who].src);
+    }
+    expect(speakerFor('engineer', crew, cast).name).toBe('Ben');
+    expect(speakerFor('navigator', crew, cast).name).toBe('You');
+    expect(portraitSrcFor(speakerFor('control', crew, cast), 'control')).toBe(CHARACTER_ART.control.src);
+    expect(portraitSrcFor(speakerFor('mayor', crew, { mayor: { name: 'Mayor' } }), 'mayor')).toBeNull();
+  });
+
+  it('ships a scene illustration on disk for every story mood', () => {
+    for (const mood of MOODS) {
+      const art = SCENE_ART[mood];
+      expect(art).toBeTruthy();
+      expect(art.src).toMatch(/^\/cosmos\/story\/scenes\/.+\.webp$/);
+      expect(sceneArtFor(mood)?.src).toBe(art.src);
+      const diskPath = path.join(process.cwd(), 'public', art.src.replace(/^\//, ''));
+      expect(fs.existsSync(diskPath), `missing scene asset: ${diskPath}`).toBe(true);
+    }
+    expect(sceneArtFor('nonexistent-mood')).toBeNull();
+  });
+
+  it('records every story image in the art manifest, with a valid review status', () => {
+    expect(manifestProblems(manifest)).toEqual([]);
+    const listed = new Set(manifest.assets.map((a) => a.file));
+    for (const src of referencedArt()) expect(listed.has(src), `not in art-manifest.json: ${src}`).toBe(true);
+    const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
+    const root = path.join(process.cwd(), 'public');
+    for (const file of walk(path.join(root, 'cosmos', 'story')).filter((f) => f.endsWith('.webp'))) {
+      const src = '/' + path.relative(root, file).split(path.sep).join('/');
+      expect(listed.has(src), `image on disk but not in art-manifest.json: ${src}`).toBe(true);
+    }
+    for (const a of manifest.assets) {
+      const onDisk = a.kind === 'sheet' ? path.join(process.cwd(), a.file) : path.join(root, a.file.replace(/^\//, ''));
+      expect(fs.existsSync(onDisk), `listed but missing: ${a.file}`).toBe(true);
+    }
+  });
+
+  it('rejects manifest entries that name a real franchise or skip approval details', () => {
+    const bad = { assets: [{ id: 'x', kind: 'portrait', file: '/cosmos/story/characters/x.webp', reviewStatus: 'approved', prompt: 'a hero in the style of Marvel', model: 'm' }] };
+    const problems = manifestProblems(bad);
+    expect(problems.some((p) => p.includes('approvedBy'))).toBe(true);
+    expect(problems.some((p) => p.includes('marvel'))).toBe(true);
+    expect(bannedWordsIn('A marvellous sunrise; crew carrying one piece of the frame past an iron mantle')).toEqual([]);
+    expect(bannedWordsIn('In the style of Marvel and Pokémon, a Spider-Man pose')).toEqual(['marvel', 'spider-man', 'pokémon']);
+    expect(releaseBlockers({ assets: [{ id: 'a', kind: 'scene', reviewStatus: 'pending' }, { id: 's', kind: 'sheet', reviewStatus: 'pending' }] })).toEqual(['a: not approved yet']);
+  });
+
+  it('maps panel art only to real panels, and falls back when a panel has none', () => {
+    expect(badPanelKeys(STORIES)).toEqual([]);
+    expect(PANEL_ART['crew-storm-shelter']).toBeTruthy();
+    expect(panelArtFor('crew-storm-shelter', 'no-such-scene', 1)).toBeNull();
+    expect(panelArtFor('no-such-story', 's1', 1)).toBeNull();
+  });
+
+  afterEach(() => setArtReviewMode(false));
+
+  it('shows learners only approved art, and pending art only in preview review mode', () => {
+    setArtReviewMode(false);
+    const pending = manifest.assets.find((a) => a.kind !== 'sheet' && a.reviewStatus !== 'approved');
+    if (pending) {
+      expect(APPROVED_ART.has(pending.file)).toBe(false);
+      expect(servableArt(pending.file)).toBeNull();
+    }
+    const crew = [{ roleId: 'navigator', kind: 'learner', name: 'You' }];
+    for (const who of STORY_ROLES) {
+      const src = portraitSrcFor(speakerFor(who, crew, {}), who);
+      expect(src === null || APPROVED_ART.has(src)).toBe(true);
+    }
+    for (const mood of MOODS) {
+      const src = moodArtSrcFor(mood);
+      expect(src === null || APPROVED_ART.has(src)).toBe(true);
+    }
+    for (const [storyId, byPanel] of Object.entries(PANEL_ART)) {
+      for (const key of Object.keys(byPanel)) {
+        const [, sceneId, n] = /^(.+)-(\d+)$/.exec(key);
+        const src = panelArtFor(storyId, sceneId, Number(n));
+        expect(src === null || APPROVED_ART.has(src)).toBe(true);
+      }
+    }
+    setArtReviewMode(true);
+    expect(portraitSrcFor(speakerFor('engineer', crew, {}), 'engineer')).toBe(CHARACTER_ART.engineer.src);
+    expect(moodArtSrcFor('storm')).toBe(SCENE_ART.storm.src);
+    expect(servableArt(null)).toBeNull();
+  });
+
+  it('keeps APPROVED_ART in step with the approved entries in the art manifest', () => {
+    const approved = manifest.assets.filter((a) => a.kind !== 'sheet' && a.reviewStatus === 'approved').map((a) => a.file).sort();
+    expect([...APPROVED_ART].sort()).toEqual(approved);
   });
 });
