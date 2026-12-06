@@ -927,17 +927,17 @@
     <!-- ACTIVITY 2: CLIMATE BUNKER SURVIVAL SIMULATOR -->
     <!-- ============================================================== -->
     <div id="bunker-container" class="hidden">
-      <div class="hero" style="background: linear-gradient(135deg, #131c2e 0%, #090d16 100%);">
+      <div class="hero">
         <div class="hero-text">
-          <h2 style="color: var(--bunker-blue);">Extreme Climate Change Bunker Engineering</h2>
+          <h2>Extreme Climate Change Bunker Engineering</h2>
           <p>Design a subterranean bunker, balance NBC air filtration, power autonomy, and emergency supplies to protect against 50°C heatwaves, hypercanes, and mega-floods.</p>
         </div>
       </div>
 
       <div class="tabs-nav">
-        <button class="tab-btn active bunker-active p2-bunker-tab" onclick="switchTabP2Bunker('bunker-designer')">[1] 🛡️ Bunker Designer</button>
-        <button class="tab-btn p2-bunker-tab" onclick="switchTabP2Bunker('bunker-monitor')">[2] 📊 Diagnostics</button>
-        <button class="tab-btn p2-bunker-tab" onclick="switchTabP2Bunker('bunker-leaderboard')">[3] 🏆 Global Leaderboard</button>
+        <button class="tab-btn active bunker-active p2-bunker-tab" onclick="switchTabP2Bunker('bunker-designer')"><span class="step-n" aria-hidden="true">1</span> 🛡️ Bunker Designer</button>
+        <button class="tab-btn p2-bunker-tab" onclick="switchTabP2Bunker('bunker-monitor')"><span class="step-n" aria-hidden="true">2</span> 📊 Diagnostics</button>
+        <button class="tab-btn p2-bunker-tab" onclick="switchTabP2Bunker('bunker-leaderboard')"><span class="step-n" aria-hidden="true">3</span> 🏆 Global Leaderboard</button>
       </div>
 
       <div id="tab-p2-bunker-designer" class="tab-content active">
@@ -973,6 +973,12 @@
     <!-- ACTIVITY 3: MICRO:BIT PYTHON CODING PLAYGROUND -->
     <!-- ============================================================== -->
     <div id="coding-container" class="hidden">
+      <div class="hero">
+        <div class="hero-text">
+          <h2>Micro:bit Robot Lab</h2>
+          <p>Write real MicroPython, wire up four motors and bring a robot to life. Earn XP, unlock badges and keep your streak going.</p>
+        </div>
+      </div>
       <div class="reward-bar">
         <div class="xp-progress-wrapper">
           <div class="xp-label-row"><span><strong id="disp-level-name">🐣 Micro:bit Cadet</strong> (Level <span id="disp-level-num">1</span>)</span><span><strong id="disp-xp-text" style="color: var(--python-yellow);">0 / 400 XP</strong></span></div>
@@ -994,10 +1000,10 @@
             <button id="btn-mode-fix" class="mode-btn" onclick="setPlaygroundMode('fix')">🔧 Fix My Code</button>
           </div>
           <div class="module-tab-list">
-            <button id="mod-tab-1" class="mod-btn active-mod" onclick="selectModule(1)">[1] 📦 Import Library</button>
-            <button id="mod-tab-2" class="mod-btn" onclick="selectModule(2)">[2] ⚙️ Motor 1 Pin</button>
-            <button id="mod-tab-3" class="mod-btn" onclick="selectModule(3)">[3] 🤖 4 Motors Setup</button>
-            <button id="mod-tab-4" class="mod-btn" onclick="selectModule(4)">[4] 🔄 Robot Loop</button>
+            <button id="mod-tab-1" class="mod-btn active-mod" onclick="selectModule(1)"><span class="step-n" aria-hidden="true">1</span> 📦 Import Library</button>
+            <button id="mod-tab-2" class="mod-btn" onclick="selectModule(2)"><span class="step-n" aria-hidden="true">2</span> ⚙️ Motor 1 Pin</button>
+            <button id="mod-tab-3" class="mod-btn" onclick="selectModule(3)"><span class="step-n" aria-hidden="true">3</span> 🤖 4 Motors Setup</button>
+            <button id="mod-tab-4" class="mod-btn" onclick="selectModule(4)"><span class="step-n" aria-hidden="true">4</span> 🔄 Robot Loop</button>
           </div>
 
           <!-- Left-Side Script Instructions Guide -->
@@ -1103,20 +1109,20 @@
       </div>
 
       <!-- Hero Banner -->
-      <div class="hero" style="background: linear-gradient(135deg, #3b0764 0%, #090d16 100%); border-color: var(--bangkok-purple);">
+      <div class="hero">
         <div class="hero-text">
-          <h2 style="color: var(--bangkok-purple);">SENTINEL AI: Bangkok Coastal Emergency Response</h2>
+          <h2>SENTINEL AI: Bangkok Coastal Emergency Response</h2>
           <p>Guide young activists through a multi-stage crisis: decode satellite binary alerts, communicate with fisherman Somchai, select optimal coastal bunkers, and calculate storm surge arrival timelines!</p>
         </div>
       </div>
 
       <!-- Navigation Tabs Bangkok Challenge -->
       <div class="tabs-nav">
-        <button class="tab-btn active bangkok-active bkk-tab" id="bkk-nav-1" onclick="switchStageBkk(1)">[Stage 1] 🛰️ Binary Alert</button>
-        <button class="tab-btn bkk-tab" id="bkk-nav-2" onclick="switchStageBkk(2)">[Stage 2] 🗣️ Somchai Chatbot</button>
-        <button class="tab-btn bkk-tab" id="bkk-nav-3" onclick="switchStageBkk(3)">[Stage 3] 🗺️ Bunker Map</button>
-        <button class="tab-btn bkk-tab" id="bkk-nav-4" onclick="switchStageBkk(4)">[Stage 4] ⏱️ Physics Math</button>
-        <button class="tab-btn bkk-tab" id="bkk-nav-5" onclick="switchStageBkk(5)">[Score] 🏆 Coastal Leaderboard</button>
+        <button class="tab-btn active bangkok-active bkk-tab" id="bkk-nav-1" onclick="switchStageBkk(1)"><span class="step-n" aria-hidden="true">1</span> 🛰️ Binary Alert</button>
+        <button class="tab-btn bkk-tab" id="bkk-nav-2" onclick="switchStageBkk(2)"><span class="step-n" aria-hidden="true">2</span> 🗣️ Somchai Chatbot</button>
+        <button class="tab-btn bkk-tab" id="bkk-nav-3" onclick="switchStageBkk(3)"><span class="step-n" aria-hidden="true">3</span> 🗺️ Bunker Map</button>
+        <button class="tab-btn bkk-tab" id="bkk-nav-4" onclick="switchStageBkk(4)"><span class="step-n" aria-hidden="true">4</span> ⏱️ Physics Math</button>
+        <button class="tab-btn bkk-tab" id="bkk-nav-5" onclick="switchStageBkk(5)"><span class="step-n" aria-hidden="true">🏁</span> 🏆 Coastal Leaderboard</button>
       </div>
 
       <!-- STAGE 1: BINARY DECRYPTION -->

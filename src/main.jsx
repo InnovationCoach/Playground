@@ -17,6 +17,7 @@ import { LocaleProvider } from './app/i18n/LocaleProvider.jsx';
 import { ThemeProvider } from './app/theme/ThemeProvider.jsx';
 import { FocusMiniHost } from './features/focus/FocusWidget.jsx';
 import { SparkCompanionHost } from './features/sparkTutor/SparkCompanionHost.jsx';
+import './styles/steamActivities.css';
 
 function Root() {
   const [userTheme, setUserTheme] = useState('light');
