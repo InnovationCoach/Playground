@@ -1561,3 +1561,86 @@ describe('WLS & WHS Cohort boundaries and join codes', () => {
     });
   });
 });
+
+describe('My Universe crew relay events (orgs/{orgId}/universeCrewEvents)', () => {
+  it('denies signed-in learners from reading, querying, or writing crew relay events', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'orgs', 'org1', 'universeCrewEvents', 'evt_1'), {
+        type: 'invite',
+        from: { id: 'student_a2', name: 'Abe' },
+        toUids: ['student_a'],
+        classIds: [CLASS_A],
+        payload: { inviteId: 'inv-1', crewId: 'crew-1' }
+      });
+    });
+
+    const learnerDb = studentA().firestore();
+    const evtRef = doc(learnerDb, 'orgs', 'org1', 'universeCrewEvents', 'evt_1');
+    const newEvtRef = doc(learnerDb, 'orgs', 'org1', 'universeCrewEvents', 'evt_forged');
+
+    // Learner cannot get or list crew relay events
+    await assertFails(getDoc(evtRef));
+    await assertFails(getDocs(query(
+      collection(learnerDb, 'orgs', 'org1', 'universeCrewEvents'),
+      where('toUids', 'array-contains', 'student_a')
+    )));
+
+    // Learner cannot create, update, or delete crew relay events
+    await assertFails(setDoc(newEvtRef, {
+      type: 'presence',
+      from: { id: 'student_a', name: 'Ann' },
+      toUids: ['student_a2']
+    }));
+    await assertFails(updateDoc(evtRef, { type: 'leave' }));
+    await assertFails(deleteDoc(evtRef));
+  });
+});
+
+describe('My Universe storm gallery entries (orgs/{orgId}/universeStormGallery)', () => {
+  it('denies learners, coaches, admins, and unauthenticated clients from reading, querying, or writing storm gallery entries', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'orgs', 'org1', 'universeStormGallery', `${CLASS_A}_sea_student_a`), {
+        id: 'sg_sea_student_a',
+        authorId: 'student_a',
+        authorName: 'Ann L.',
+        planetId: 'thalassa',
+        site: 'sea',
+        items: [{ partId: 'storm-frame', x: 3, z: 2, rot: 0 }],
+        tags: ['sea-wall'],
+        testedWind: 'N',
+        testedScore: 80,
+        sharedAt: 1760000000000,
+        classId: CLASS_A,
+        orgId: 'org1'
+      });
+    });
+
+    const contexts = [
+      studentA(),
+      coachA(),
+      testEnv.authenticatedContext('admin_user', { role: 'admin', orgId: 'org1' }),
+      testEnv.unauthenticatedContext()
+    ];
+
+    for (const ctx of contexts) {
+      const clientDb = ctx.firestore();
+      const entryRef = doc(clientDb, 'orgs', 'org1', 'universeStormGallery', `${CLASS_A}_sea_student_a`);
+      const newEntryRef = doc(clientDb, 'orgs', 'org1', 'universeStormGallery', `${CLASS_A}_sea_forged`);
+
+      await assertFails(getDoc(entryRef));
+      await assertFails(getDocs(query(
+        collection(clientDb, 'orgs', 'org1', 'universeStormGallery'),
+        where('classId', '==', CLASS_A)
+      )));
+      await assertFails(setDoc(newEntryRef, {
+        authorId: 'student_a',
+        site: 'sea',
+        items: []
+      }));
+      await assertFails(updateDoc(entryRef, { testedScore: 100 }));
+      await assertFails(deleteDoc(entryRef));
+    }
+  });
+});
+
+

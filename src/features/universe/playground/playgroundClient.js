@@ -45,3 +45,108 @@ export async function saveRemotePlaygroundState({ auth, baseUrl = '', state } = 
     return false;
   }
 }
+
+export async function loadClassmatePlanets({ auth, baseUrl = '' } = {}) {
+  try {
+    const headers = await authHeaders(auth);
+    if (!headers) return [];
+    const res = await fetch(`${baseUrl}/api/universe/playground/classmates`, { headers });
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data?.peers) ? data.peers : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function visitClassmatePlanet({ auth, baseUrl = '', peerId } = {}) {
+  try {
+    if (!peerId) return null;
+    const headers = await authHeaders(auth);
+    if (!headers) return null;
+    const res = await fetch(`${baseUrl}/api/universe/playground/visit/${encodeURIComponent(peerId)}`, { headers });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data?.visit || null;
+  } catch {
+    return null;
+  }
+}
+
+export async function sendCoopAidRemote({ auth, baseUrl = '', targetPlanetId, targetPeerId = null } = {}) {
+  try {
+    if (!targetPlanetId) return null;
+    const headers = await authHeaders(auth);
+    if (!headers) return null;
+    const res = await fetch(`${baseUrl}/api/universe/playground/aid`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        contractVersion: API_CONTRACT_VERSION,
+        targetPlanetId,
+        ...(targetPeerId ? { targetPeerId } : {})
+      })
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Asks the server to run the Universe Creator's weekly event (next week, new hazards).
+ * The server owns the week, so a signed-in learner never advances it on the device.
+ * Returns { status: 'ok', state } | { status: 'too-soon' } | { status: 'unavailable' }.
+ */
+export async function runWeeklyEventRemote({ auth, baseUrl = '', planetIds } = {}) {
+  try {
+    if (!Array.isArray(planetIds) || planetIds.length === 0) return { status: 'unavailable' };
+    const headers = await authHeaders(auth);
+    if (!headers) return { status: 'unavailable' };
+    const res = await fetch(`${baseUrl}/api/universe/playground/weekly-event`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ contractVersion: API_CONTRACT_VERSION, planetIds })
+    });
+    if (res.status === 429) return { status: 'too-soon' };
+    if (!res.ok) return { status: 'unavailable' };
+    const data = await res.json();
+    return data?.ok && data.state ? { status: 'ok', state: data.state } : { status: 'unavailable' };
+  } catch {
+    return { status: 'unavailable' };
+  }
+}
+
+/**
+ * Sends aid to a planet hit by this week's hazard. The server checks the stored hazard,
+ * pays +10 once per planet per week and returns the new state.
+ * Returns { status: 'ok', state, creditDelta } | { status: 'rejected', reason } | { status: 'unavailable' }.
+ * reason is the server's error.details.reason: 'no-hazard', 'own-planet' or 'already-aided'.
+ */
+export async function sendHazardAidRemote({ auth, baseUrl = '', targetPlanetId } = {}) {
+  try {
+    if (!targetPlanetId) return { status: 'unavailable' };
+    const headers = await authHeaders(auth);
+    if (!headers) return { status: 'unavailable' };
+    const res = await fetch(`${baseUrl}/api/universe/playground/aid`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ contractVersion: API_CONTRACT_VERSION, targetPlanetId })
+    });
+    if (res.status === 400 || res.status === 409) {
+      const data = await res.json().catch(() => null);
+      if (data?.error?.code !== 'AID_REJECTED') return { status: 'unavailable' };
+      const fromDetails = data.error.details?.reason;
+      const fromMessage = /Cannot send aid: ([a-z-]+)/.exec(data.error.message || '')?.[1];
+      return { status: 'rejected', reason: fromDetails || fromMessage || (res.status === 409 ? 'already-aided' : 'no-hazard') };
+    }
+    if (!res.ok) return { status: 'unavailable' };
+    const data = await res.json();
+    return data?.ok && data.state
+      ? { status: 'ok', state: data.state, creditDelta: Number(data.creditDelta) || 0 }
+      : { status: 'unavailable' };
+  } catch {
+    return { status: 'unavailable' };
+  }
+}

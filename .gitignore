@@ -14,3 +14,6 @@ tmp/
 output/
 backups/
 .claude/
+
+# Gemini agent worktrees, scripts and local state (never commit)
+.gemini/

@@ -3,6 +3,13 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { sendUniverseError } from '../lib/universe/http.js';
 import { isSafeId } from '../lib/universe/missions.js';
 import {
+  CREW_MISSION_ID_SET,
+  CREW_ROLE_ID_SET,
+  MATHS_BAND_ID_SET,
+  formatCoopStewardName,
+  resolveVerifiedClassmateUids
+} from '../lib/universe/crewCommon.js';
+import {
   PLAYGROUND_VERSION,
   GOAL_REWARDS,
   claimPlanet,
@@ -10,7 +17,7 @@ import {
   runWeeklyUniverseEvent,
   sendPlanetaryAid
 } from '../../src/features/universe/playground/playgroundModel.js';
-import { PLANET_GALAXY_MAP, selectBalancedPlanet } from '../lib/universe/planetAllocation.js';
+import { PLANET_GALAXY_MAP, UNIVERSE_GALAXIES, selectBalancedPlanet } from '../lib/universe/planetAllocation.js';
 import { buildLearnerContext } from '../lib/universe/learnerContext.js';
 import { generateUniverseMission } from '../lib/universe/architect.js';
 import {
@@ -20,9 +27,13 @@ import {
   unlockFacilityServer
 } from '../lib/universe/livingProgression.js';
 import { simulateSpaceshipDesign } from '../../src/features/universe/lab/spaceshipSim.js';
+import { CREW_CREDITS, galaxyInfo, missionById } from '../../src/features/universe/playground/crewMissions.js';
+import { BUILD_CREDITS } from '../../src/features/universe/playground/missionBuilds.js';
+import { MATHS_CHALLENGES, MATHS_CREDITS } from '../../src/features/universe/playground/mathsChallenges.js';
 
 const MAX_PLANETS = 32;
 const MAX_LOG_ENTRIES = 30;
+const VALID_ATMOSPHERES = new Set(['thin', 'toxic', 'breathable', 'shielded']);
 
 const KNOWN_PARTS = {
   hull: new Set(['lightweight-alloy', 'composite-frame', 'titanium-hull']),
@@ -32,9 +43,63 @@ const KNOWN_PARTS = {
 };
 
 const GOAL_CREDIT_MAP = new Map(GOAL_REWARDS.map((g) => [g.id, g.credits]));
+const VALID_MATHS_CHALLENGE_IDS = new Set(MATHS_CHALLENGES.map((c) => c.id));
 
 function playgroundDocRef(db, orgId, uid) {
   return db.collection('orgs').doc(orgId).collection('universePlayground').doc(uid);
+}
+
+function clampStat(val, fallback = 30) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(0, Math.min(100, Math.round(n)));
+}
+
+function sanitizeActiveHazard(rawHazard) {
+  if (!rawHazard || typeof rawHazard !== 'object' || Array.isArray(rawHazard)) return null;
+  const rawName = typeof rawHazard.name === 'string' && rawHazard.name.trim()
+    ? rawHazard.name
+    : (typeof rawHazard.title === 'string' && rawHazard.title.trim() ? rawHazard.title : 'Planetary Hazard');
+  const rawSummary = typeof rawHazard.summary === 'string'
+    ? rawHazard.summary
+    : (typeof rawHazard.desc === 'string' ? rawHazard.desc : '');
+  const rawDamage = rawHazard.damage !== undefined ? Number(rawHazard.damage) : Number(rawHazard.penalty);
+  const damage = Number.isFinite(rawDamage) ? Math.max(0, Math.min(50, Math.round(rawDamage))) : 10;
+  return {
+    id: isSafeId(rawHazard.id) ? rawHazard.id : 'solar-flare',
+    type: isSafeId(rawHazard.type) ? rawHazard.type : 'solar-flare',
+    name: rawName.slice(0, 80),
+    summary: rawSummary.slice(0, 240),
+    recommendedRole: typeof rawHazard.recommendedRole === 'string' ? rawHazard.recommendedRole.slice(0, 64) : 'Safety Officer',
+    week: Number.isInteger(rawHazard.week) && rawHazard.week >= 1 ? rawHazard.week : 1,
+    damage
+  };
+}
+
+function sanitizePlanetRecord(pid, rawPlanet) {
+  if (!isSafeId(pid) || !rawPlanet || typeof rawPlanet !== 'object' || Array.isArray(rawPlanet)) {
+    return null;
+  }
+  const activeHazard = sanitizeActiveHazard(rawPlanet.activeHazard);
+
+  return {
+    planetId: pid,
+    habitability: clampStat(rawPlanet.habitability, 35),
+    biodiversity: clampStat(rawPlanet.biodiversity, 10),
+    shielding: clampStat(rawPlanet.shielding, 20),
+    research: clampStat(rawPlanet.research, 15),
+    atmosphere: VALID_ATMOSPHERES.has(rawPlanet.atmosphere) ? rawPlanet.atmosphere : 'thin',
+    discoveredSpecies: Array.isArray(rawPlanet.discoveredSpecies)
+      ? rawPlanet.discoveredSpecies.filter(isSafeId).slice(0, 20)
+      : [],
+    cultivatedSpecies: Array.isArray(rawPlanet.cultivatedSpecies)
+      ? rawPlanet.cultivatedSpecies.filter(isSafeId).slice(0, 20)
+      : [],
+    features: Array.isArray(rawPlanet.features)
+      ? rawPlanet.features.filter(isSafeId).slice(0, 20)
+      : [],
+    activeHazard
+  };
 }
 
 function sanitizeSavedShips(rawShips) {
@@ -102,14 +167,147 @@ function sanitizeSavedShips(rawShips) {
   return sanitized;
 }
 
-function sanitizePlaygroundState(raw) {
+function isSafeAidId(id) {
+  if (typeof id !== 'string' || id.length < 1 || id.length > 140) return false;
+  return /^[a-zA-Z0-9_:-]+$/.test(id);
+}
+
+function isSafeShortId(id) {
+  return isSafeId(id) && id.length <= 64;
+}
+
+function sanitizeShortIdList(raw, maxItems = 64) {
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  const seen = new Set();
+  for (const item of raw) {
+    if (!isSafeShortId(item) || seen.has(item)) continue;
+    seen.add(item);
+    out.push(item);
+    if (out.length >= maxItems) break;
+  }
+  return out;
+}
+
+function sanitizeCrewMissions(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const clean = {};
+  for (const [missionId, rec] of Object.entries(raw)) {
+    if (!CREW_MISSION_ID_SET.has(missionId)) continue;
+    if (!rec || typeof rec !== 'object' || Array.isArray(rec)) continue;
+
+    const status = rec.status === 'success' ? 'success' : 'attempted';
+    const rawAttempts = Number(rec.attempts);
+    const attempts = Number.isFinite(rawAttempts)
+      ? Math.max(0, Math.min(999, Math.round(rawAttempts)))
+      : 0;
+
+    const rolesWon = [];
+    const seenRoles = new Set();
+    if (Array.isArray(rec.rolesWon)) {
+      for (const r of rec.rolesWon) {
+        if (CREW_ROLE_ID_SET.has(r) && !seenRoles.has(r)) {
+          seenRoles.add(r);
+          rolesWon.push(r);
+        }
+      }
+    }
+
+    const entry = {
+      status,
+      attempts,
+      rolesWon
+    };
+
+    if (CREW_ROLE_ID_SET.has(rec.lastRole)) {
+      entry.lastRole = rec.lastRole;
+    } else if (rolesWon.length > 0) {
+      entry.lastRole = rolesWon[rolesWon.length - 1];
+    }
+
+    if (rec.wonAt !== undefined && rec.wonAt !== null) {
+      const wonAtNum = Number(rec.wonAt);
+      if (Number.isFinite(wonAtNum) && wonAtNum > 0) {
+        entry.wonAt = Math.round(wonAtNum);
+      }
+    }
+
+    if (typeof rec.built === 'boolean') {
+      entry.built = rec.built;
+    }
+
+    if (rec.builtAt !== undefined && rec.builtAt !== null) {
+      const builtAtNum = Number(rec.builtAt);
+      if (Number.isFinite(builtAtNum) && builtAtNum > 0) {
+        entry.builtAt = Math.round(builtAtNum);
+      }
+    }
+
+    clean[missionId] = entry;
+  }
+  return clean;
+}
+
+function sanitizeBuildLayouts(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const clean = {};
+  let planetCount = 0;
+  for (const [planetId, entry] of Object.entries(raw)) {
+    if (planetCount >= MAX_PLANETS) break;
+    if (!isSafeId(planetId)) continue;
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
+
+    const cleanItems = [];
+    if (Array.isArray(entry.items)) {
+      for (const item of entry.items) {
+        if (cleanItems.length >= 80) break;
+        if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+        if (!isSafeShortId(item.partId)) continue;
+        const xNum = Number(item.x);
+        const zNum = Number(item.z);
+        if (!Number.isFinite(xNum) || !Number.isFinite(zNum)) continue;
+        const rotNum = item.rot === undefined || item.rot === null ? 0 : Number(item.rot);
+        const rot = Number.isFinite(rotNum) ? Math.max(0, Math.min(3, Math.round(rotNum))) : 0;
+        cleanItems.push({
+          partId: item.partId,
+          x: Math.max(0, Math.min(8, Math.round(xNum))),
+          z: Math.max(0, Math.min(8, Math.round(zNum))),
+          rot
+        });
+      }
+    }
+
+    let savedAt;
+    if (typeof entry.savedAt === 'string' && !Number.isNaN(Date.parse(entry.savedAt))) {
+      savedAt = entry.savedAt.slice(0, 64);
+    } else if (typeof entry.savedAt === 'number' && Number.isFinite(entry.savedAt) && entry.savedAt > 0) {
+      savedAt = Math.round(entry.savedAt);
+    } else {
+      savedAt = new Date().toISOString();
+    }
+
+    clean[planetId] = { items: cleanItems, savedAt };
+    planetCount += 1;
+  }
+  return clean;
+}
+
+export function sanitizePlaygroundState(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   if (raw.version !== PLAYGROUND_VERSION) return null;
   if (!Number.isInteger(raw.credits) || raw.credits < 0 || raw.credits > 1_000_000) return null;
   if (!isSafeId(raw.claimedPlanetId)) return null;
   if (!Number.isInteger(raw.week) || raw.week < 1 || raw.week > 10_000) return null;
   if (!raw.planets || typeof raw.planets !== 'object' || Array.isArray(raw.planets)) return null;
-  if (Object.keys(raw.planets).length > MAX_PLANETS) return null;
+  const planetEntries = Object.entries(raw.planets);
+  if (planetEntries.length > MAX_PLANETS) return null;
+
+  const cleanPlanets = {};
+  for (const [pid, pVal] of planetEntries) {
+    const cleanP = sanitizePlanetRecord(pid, pVal);
+    if (!cleanP) return null;
+    cleanPlanets[pid] = cleanP;
+  }
 
   let cleanCompletedGoals = [];
   if (Array.isArray(raw.completedGoals)) {
@@ -123,23 +321,209 @@ function sanitizePlaygroundState(raw) {
     cleanCompletedGoals = raw.completedGoals.slice(-100);
   }
 
+  const crewRole = CREW_ROLE_ID_SET.has(raw.crewRole) ? raw.crewRole : null;
+  const mathsBand = MATHS_BAND_ID_SET.has(raw.mathsBand) ? raw.mathsBand : null;
+
   return {
     version: PLAYGROUND_VERSION,
     credits: raw.credits,
     claimedPlanetId: raw.claimedPlanetId,
     completedGoals: cleanCompletedGoals,
-    syncedSparkGoalIds: Array.isArray(raw.syncedSparkGoalIds) ? raw.syncedSparkGoalIds.slice(-100) : [],
-    aidedThisWeek: Array.isArray(raw.aidedThisWeek) ? raw.aidedThisWeek.slice(0, 10) : [],
+    syncedSparkGoalIds: Array.isArray(raw.syncedSparkGoalIds)
+      ? raw.syncedSparkGoalIds.filter(isSafeId).slice(-100)
+      : [],
+    aidedThisWeek: Array.isArray(raw.aidedThisWeek)
+      ? raw.aidedThisWeek.filter(isSafeAidId).slice(0, 20)
+      : [],
     week: raw.week,
     weeklyBulletin: Array.isArray(raw.weeklyBulletin) ? raw.weeklyBulletin.slice(0, 10) : [],
     captainsLog: Array.isArray(raw.captainsLog) ? raw.captainsLog.slice(0, MAX_LOG_ENTRIES) : [],
     savedShips: sanitizeSavedShips(raw.savedShips),
-    planets: raw.planets
+    crewMissions: sanitizeCrewMissions(raw.crewMissions),
+    ...(crewRole ? { crewRole } : {}),
+    buildLayouts: sanitizeBuildLayouts(raw.buildLayouts),
+    buildSeenParts: sanitizeShortIdList(raw.buildSeenParts, 64),
+    mathsSolved: sanitizeShortIdList(raw.mathsSolved, 64),
+    ...(mathsBand ? { mathsBand } : {}),
+    planets: cleanPlanets
   };
 }
 
-export function createUniversePlaygroundRouter({ getDb = getFirestore } = {}) {
+const MAX_LEDGER_ENTRIES = 200;
+
+function emptyCreditLedger() {
+  return {
+    goals: [],
+    spark: [],
+    aid: [],
+    crewWins: [],
+    builds: [],
+    maths: []
+  };
+}
+
+function capLedgerList(list, max = MAX_LEDGER_ENTRIES) {
+  const unique = [];
+  const seen = new Set();
+  for (const item of Array.isArray(list) ? list : []) {
+    if (typeof item !== 'string' || !item || seen.has(item)) continue;
+    seen.add(item);
+    unique.push(item);
+  }
+  return unique.length > max ? unique.slice(unique.length - max) : unique;
+}
+
+function isStoredCreditLedger(raw) {
+  return Boolean(raw && typeof raw === 'object' && !Array.isArray(raw));
+}
+
+function sanitizeCreditLedger(raw) {
+  if (!isStoredCreditLedger(raw)) return emptyCreditLedger();
+  return {
+    goals: capLedgerList(raw.goals),
+    spark: capLedgerList(raw.spark),
+    aid: capLedgerList(raw.aid),
+    crewWins: capLedgerList(raw.crewWins),
+    builds: capLedgerList(raw.builds),
+    maths: capLedgerList(raw.maths)
+  };
+}
+
+function seedCreditLedgerFromExisting(existing = {}) {
+  const existingWeek = Number.isInteger(existing?.week) && existing.week >= 1 ? existing.week : 1;
+  const goals = (Array.isArray(existing.completedGoals) ? existing.completedGoals : [])
+    .map((g) => (typeof g === 'string' ? g : g?.goalId))
+    .filter((id) => typeof id === 'string' && GOAL_CREDIT_MAP.has(id));
+
+  const spark = (Array.isArray(existing.syncedSparkGoalIds) ? existing.syncedSparkGoalIds : [])
+    .filter((id) => typeof id === 'string' && id.trim().length > 0);
+
+  const aid = (Array.isArray(existing.aidedThisWeek) ? existing.aidedThisWeek : [])
+    .filter((id) => typeof id === 'string' && id.trim().length > 0)
+    .map((id) => `${existingWeek}:${id}`);
+
+  const crewWins = [];
+  const builds = [];
+  const existingCrewMissions =
+    existing.crewMissions && typeof existing.crewMissions === 'object' ? existing.crewMissions : {};
+  for (const [missionId, rec] of Object.entries(existingCrewMissions)) {
+    if (!missionById(missionId)) continue;
+    if (rec?.status === 'success') crewWins.push(missionId);
+    if (rec?.built === true && rec?.status === 'success') builds.push(missionId);
+  }
+
+  const maths = (Array.isArray(existing.mathsSolved) ? existing.mathsSolved : [])
+    .filter((id) => typeof id === 'string' && VALID_MATHS_CHALLENGE_IDS.has(id));
+
+  return sanitizeCreditLedger({ goals, spark, aid, crewWins, builds, maths });
+}
+
+function resolveCreditLedger(existing = {}) {
+  return isStoredCreditLedger(existing?.creditLedger)
+    ? sanitizeCreditLedger(existing.creditLedger)
+    : seedCreditLedgerFromExisting(existing);
+}
+
+export function defaultMinWeekGapHours() {
+  const raw = process.env.UNIVERSE_MIN_WEEK_GAP_HOURS;
+  if (raw === undefined || raw === null || String(raw).trim() === '') return 0;
+  const n = Number(raw);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+function preserveStoredPlanetHazards(existingPlanets, incomingPlanets) {
+  const storedMap = existingPlanets && typeof existingPlanets === 'object' ? existingPlanets : {};
+  const result = {};
+  for (const [pid, cleanPlanet] of Object.entries(incomingPlanets || {})) {
+    const storedHazard = sanitizeActiveHazard(storedMap[pid]?.activeHazard);
+    // Client may only clear a stored hazard (null when resolving); it may never create or edit one.
+    const authoritativeHazard = storedHazard && cleanPlanet.activeHazard === null ? null : storedHazard;
+    result[pid] = {
+      ...cleanPlanet,
+      activeHazard: authoritativeHazard
+    };
+  }
+  return result;
+}
+
+function hasStoredHazardForWeek(existing, planetId, week) {
+  if (!existing || typeof existing !== 'object' || !planetId) return false;
+  const storedPlanet = existing.planets && typeof existing.planets === 'object' ? existing.planets[planetId] : null;
+  if (!storedPlanet?.activeHazard || typeof storedPlanet.activeHazard !== 'object') return false;
+  const hazardWeek = Number.isInteger(storedPlanet.activeHazard.week) ? storedPlanet.activeHazard.week : null;
+  return hazardWeek === week;
+}
+
+function preserveServerFields(
+  existing = {},
+  nextState = {},
+  callerDisplayName = '',
+  { creditLedger = null, weekAdvancedAt } = {}
+) {
+  const labelCandidate = callerDisplayName || existing?.stewardLabel || '';
+  const stewardLabel = labelCandidate ? formatCoopStewardName(labelCandidate, 'Classmate') : (existing?.stewardLabel || 'Classmate');
+  const {
+    creditLedger: _ignoredClientLedger,
+    weekAdvancedAt: _ignoredClientWeekAdvancedAt,
+    ...safeNextState
+  } = nextState || {};
+  const preservedLedger = creditLedger
+    ? sanitizeCreditLedger(creditLedger)
+    : (isStoredCreditLedger(existing?.creditLedger) ? sanitizeCreditLedger(existing.creditLedger) : null);
+  const existingWeekAdvancedAt =
+    typeof existing?.weekAdvancedAt === 'number' && Number.isFinite(existing.weekAdvancedAt) && existing.weekAdvancedAt > 0
+      ? existing.weekAdvancedAt
+      : null;
+  const preservedWeekAdvancedAt =
+    typeof weekAdvancedAt === 'number' && Number.isFinite(weekAdvancedAt) && weekAdvancedAt > 0
+      ? Math.round(weekAdvancedAt)
+      : (weekAdvancedAt === null ? null : existingWeekAdvancedAt);
+  return {
+    ...safeNextState,
+    stewardLabel,
+    unlockedFacilities: Array.isArray(existing?.unlockedFacilities) ? existing.unlockedFacilities : [],
+    completedMissionIds: Array.isArray(existing?.completedMissionIds) ? existing.completedMissionIds : [],
+    verifiedCompetencies: Array.isArray(existing?.verifiedCompetencies) ? existing.verifiedCompetencies : [],
+    developmentStage: existing?.developmentStage || 'initial_settlement',
+    developmentHistory: Array.isArray(existing?.developmentHistory) ? existing.developmentHistory : [],
+    missionHistory: Array.isArray(existing?.missionHistory) ? existing.missionHistory : [],
+    ...(preservedLedger ? { creditLedger: preservedLedger } : {}),
+    ...(preservedWeekAdvancedAt !== null ? { weekAdvancedAt: preservedWeekAdvancedAt } : {})
+  };
+}
+
+async function resolvePeerStewardName(db, peerUid, pgData) {
+  if (typeof pgData?.stewardLabel === 'string' && pgData.stewardLabel.trim() && pgData.stewardLabel !== 'Classmate') {
+    return formatCoopStewardName(pgData.stewardLabel, 'Classmate');
+  }
+  try {
+    const userRef = db.collection('users')?.doc?.(peerUid);
+    if (typeof userRef?.get === 'function') {
+      const uSnap = await userRef.get();
+      if (uSnap?.exists) {
+        const rawName = uSnap.data()?.displayName || '';
+        if (rawName && !String(rawName).includes('@')) {
+          return formatCoopStewardName(rawName, 'Classmate');
+        }
+      }
+    }
+  } catch {
+    // Non-fatal fallback to privacy-safe label
+  }
+  return formatCoopStewardName(pgData?.stewardLabel || '', 'Classmate');
+}
+
+export function createUniversePlaygroundRouter({
+  getDb = getFirestore,
+  getMinWeekGapHours = defaultMinWeekGapHours,
+  now = () => Date.now()
+} = {}) {
   const router = Router();
+
+  function resolveMinWeekGapMs() {
+    const hours = Number(getMinWeekGapHours());
+    return Number.isFinite(hours) && hours > 0 ? hours * 60 * 60 * 1000 : 0;
+  }
 
   router.get('/', async (req, res) => {
     const caller = req.universeCaller;
@@ -152,12 +536,15 @@ export function createUniversePlaygroundRouter({ getDb = getFirestore } = {}) {
       const ref = playgroundDocRef(db, caller.orgId, caller.uid);
       const snap = await ref.get();
       if (!snap.exists) {
-        const starter = initialPlaygroundState('thalassa');
+        const starter = preserveServerFields({}, initialPlaygroundState('thalassa'), caller.displayName, {
+          creditLedger: emptyCreditLedger()
+        });
         await ref.set({ ...starter, updatedAt: new Date().toISOString() });
         return res.status(200).json({ state: starter, source: 'initialized' });
       }
-      const data = snap.data();
-      const clean = sanitizePlaygroundState(data) || initialPlaygroundState('thalassa');
+      const data = snap.data() || {};
+      const baseClean = sanitizePlaygroundState(data) || initialPlaygroundState('thalassa');
+      const clean = preserveServerFields(data, baseClean, caller.displayName);
       return res.status(200).json({ state: clean, source: 'firestore' });
     } catch (err) {
       console.error('[Universe Playground GET Error]:', err);
@@ -182,45 +569,101 @@ export function createUniversePlaygroundRouter({ getDb = getFirestore } = {}) {
       const existingSnap = await ref.get();
       const existing = existingSnap.exists ? existingSnap.data() : {};
 
-      // Server-authoritative credit capping (B2)
+      // Server-authoritative pay-once credit ledger (closes toggle-replay loophole)
       const prevCredits = typeof existing.credits === 'number' ? existing.credits : 100;
-      const existingGoalIds = new Set(
-        (Array.isArray(existing.completedGoals) ? existing.completedGoals : [])
-          .map((g) => (typeof g === 'string' ? g : g?.goalId))
-          .filter(Boolean)
-      );
+      const baseLedger = resolveCreditLedger(existing);
 
+      const ledgerGoals = new Set(baseLedger.goals);
       let newlyAddedGoalRewards = 0;
       for (const g of clean.completedGoals) {
         const gid = typeof g === 'string' ? g : g?.goalId;
-        if (gid && !existingGoalIds.has(gid)) {
-          const reward = GOAL_CREDIT_MAP.get(gid) ?? (typeof g.credits === 'number' && g.credits > 0 ? g.credits : 0);
-          newlyAddedGoalRewards += reward;
+        if (gid && GOAL_CREDIT_MAP.has(gid) && !ledgerGoals.has(gid)) {
+          ledgerGoals.add(gid);
+          newlyAddedGoalRewards += GOAL_CREDIT_MAP.get(gid) ?? 0;
         }
       }
 
-      const existingSparkIds = new Set(
-        Array.isArray(existing.syncedSparkGoalIds) ? existing.syncedSparkGoalIds : []
-      );
-      const newlySyncedSparkCount = clean.syncedSparkGoalIds.filter((id) => !existingSparkIds.has(id)).length;
-      const sparkCredits = newlySyncedSparkCount * 50;
+      const ledgerSpark = new Set(baseLedger.spark);
+      let sparkCredits = 0;
+      for (const id of clean.syncedSparkGoalIds) {
+        if (id && !ledgerSpark.has(id)) {
+          ledgerSpark.add(id);
+          sparkCredits += 50;
+        }
+      }
 
-      const existingAided = new Set(Array.isArray(existing.aidedThisWeek) ? existing.aidedThisWeek : []);
-      const newlyAidedCount = clean.aidedThisWeek.filter((id) => !existingAided.has(id)).length;
-      const aidCredits = newlyAidedCount * 10;
+      // Server owns week, weeklyBulletin, aidedThisWeek, and planet hazards (PUT may only clear a stored hazard to null).
+      const serverWeek = Number.isInteger(existing?.week) && existing.week >= 1 ? existing.week : 1;
+      const storedWeeklyBulletin = Array.isArray(existing?.weeklyBulletin) ? existing.weeklyBulletin.slice(0, 10) : [];
+      const storedAidedThisWeek = Array.isArray(existing?.aidedThisWeek)
+        ? existing.aidedThisWeek.filter(isSafeAidId).slice(0, 20)
+        : [];
+      const authoritativePlanets = preserveStoredPlanetHazards(existing?.planets, clean.planets);
 
-      const maxAllowedCredits = prevCredits + newlyAddedGoalRewards + sparkCredits + aidCredits;
+      const ledgerCrewWins = new Set(baseLedger.crewWins);
+      const ledgerBuilds = new Set(baseLedger.builds);
+      let crewWinCredits = 0;
+      let crewBuildCredits = 0;
+      for (const [missionId, rec] of Object.entries(clean.crewMissions || {})) {
+        const mission = missionById(missionId);
+        if (!mission) continue;
+        const wasEverWon = ledgerCrewWins.has(missionId);
+        const isWon = rec?.status === 'success';
+        if (isWon && !wasEverWon) {
+          ledgerCrewWins.add(missionId);
+          const tier = galaxyInfo(mission.galaxyId)?.tier;
+          crewWinCredits += CREW_CREDITS[tier] ?? 0;
+        }
+        if (rec?.built === true && !ledgerBuilds.has(missionId) && (isWon || wasEverWon)) {
+          ledgerBuilds.add(missionId);
+          crewBuildCredits += BUILD_CREDITS;
+        }
+      }
+
+      const ledgerMaths = new Set(baseLedger.maths);
+      let mathsCredits = 0;
+      for (const challengeId of clean.mathsSolved || []) {
+        if (VALID_MATHS_CHALLENGE_IDS.has(challengeId) && !ledgerMaths.has(challengeId)) {
+          ledgerMaths.add(challengeId);
+          mathsCredits += MATHS_CREDITS;
+        }
+      }
+
+      const nextLedger = sanitizeCreditLedger({
+        goals: Array.from(ledgerGoals),
+        spark: Array.from(ledgerSpark),
+        aid: baseLedger.aid,
+        crewWins: Array.from(ledgerCrewWins),
+        builds: Array.from(ledgerBuilds),
+        maths: Array.from(ledgerMaths)
+      });
+
+      const maxAllowedCredits =
+        prevCredits +
+        newlyAddedGoalRewards +
+        sparkCredits +
+        crewWinCredits +
+        crewBuildCredits +
+        mathsCredits;
       const authorizedCredits = Math.max(0, Math.min(clean.credits, maxAllowedCredits));
 
-      // Server-authoritative progression fields cannot be forged via PUT /state
+      // Server-authoritative progression fields, week, hazards, bulletin, aidedThisWeek, and creditLedger cannot be forged via PUT /state
       const merged = {
-        ...clean,
-        credits: authorizedCredits,
-        unlockedFacilities: Array.isArray(existing.unlockedFacilities) ? existing.unlockedFacilities : [],
-        completedMissionIds: Array.isArray(existing.completedMissionIds) ? existing.completedMissionIds : [],
-        verifiedCompetencies: Array.isArray(existing.verifiedCompetencies) ? existing.verifiedCompetencies : [],
-        developmentStage: existing.developmentStage || 'initial_settlement',
-        developmentHistory: Array.isArray(existing.developmentHistory) ? existing.developmentHistory : [],
+        ...preserveServerFields(
+          existing,
+          {
+            ...clean,
+            week: serverWeek,
+            planets: authoritativePlanets,
+            weeklyBulletin: storedWeeklyBulletin,
+            aidedThisWeek: storedAidedThisWeek,
+            credits: authorizedCredits
+          },
+          caller.displayName,
+          {
+            creditLedger: nextLedger
+          }
+        ),
         updatedAt: new Date().toISOString()
       };
       await ref.set(merged);
@@ -246,8 +689,21 @@ export function createUniversePlaygroundRouter({ getDb = getFirestore } = {}) {
       const db = getDb();
       const ref = playgroundDocRef(db, caller.orgId, caller.uid);
       const snap = await ref.get();
-      const current = snap.exists ? (sanitizePlaygroundState(snap.data()) || initialPlaygroundState(planetIds[0])) : initialPlaygroundState(planetIds[0]);
-      const next = runWeeklyUniverseEvent(current, planetIds);
+      const existingData = snap.exists ? snap.data() : {};
+      const nowMs = now();
+      const minWeekGapMs = resolveMinWeekGapMs();
+      const prevAdvancedAt =
+        typeof existingData?.weekAdvancedAt === 'number' && Number.isFinite(existingData.weekAdvancedAt) && existingData.weekAdvancedAt > 0
+          ? existingData.weekAdvancedAt
+          : null;
+      if (minWeekGapMs > 0 && prevAdvancedAt !== null && nowMs - prevAdvancedAt < minWeekGapMs) {
+        return sendUniverseError(req, res, 429, 'RATE_LIMITED', 'Weekly event cannot advance again yet.');
+      }
+
+      const current = snap.exists ? (sanitizePlaygroundState(existingData) || initialPlaygroundState(planetIds[0])) : initialPlaygroundState(planetIds[0]);
+      const next = preserveServerFields(existingData, runWeeklyUniverseEvent(current, planetIds), caller.displayName, {
+        weekAdvancedAt: nowMs
+      });
       await ref.set({ ...next, updatedAt: new Date().toISOString() });
       return res.status(200).json({ ok: true, state: next });
     } catch (err) {
@@ -278,10 +734,14 @@ export function createUniversePlaygroundRouter({ getDb = getFirestore } = {}) {
         });
       }
 
+      const cfgRef = db.collection('orgs').doc(caller.orgId).collection('universeConfig').doc('settings');
+      const cfgSnap = typeof cfgRef?.get === 'function' ? await cfgRef.get() : null;
+      const orgConfig = cfgSnap?.exists ? cfgSnap.data() : req.body?.config;
+
       const allocation = selectBalancedPlanet({
         uid: caller.uid,
         existingAssignments,
-        config: req.body?.config
+        config: orgConfig
       });
       if (!allocation.ok) {
         return sendUniverseError(req, res, 409, 'CAPACITY_REACHED', `Cannot allocate planet: ${allocation.reason}`);
@@ -299,10 +759,11 @@ export function createUniversePlaygroundRouter({ getDb = getFirestore } = {}) {
 
       const pgRef = playgroundDocRef(db, caller.orgId, caller.uid);
       const pgSnap = await pgRef.get();
+      const existingData = pgSnap.exists ? pgSnap.data() : {};
       const currentPg = pgSnap.exists
-        ? (sanitizePlaygroundState(pgSnap.data()) || initialPlaygroundState(allocation.planetId))
+        ? (sanitizePlaygroundState(existingData) || initialPlaygroundState(allocation.planetId))
         : initialPlaygroundState(allocation.planetId);
-      const nextPg = claimPlanet(currentPg, allocation.planetId);
+      const nextPg = preserveServerFields(existingData, claimPlanet(currentPg, allocation.planetId), caller.displayName);
       await pgRef.set({ ...nextPg, updatedAt: new Date().toISOString() });
 
       return res.status(200).json({ ok: true, allocation, state: nextPg });
@@ -369,8 +830,9 @@ export function createUniversePlaygroundRouter({ getDb = getFirestore } = {}) {
       const missionRecord = { id: missionId, uid: caller.uid, orgId: caller.orgId, ...generated.mission };
 
       await db.collection('orgs').doc(caller.orgId).collection('universeMissions').doc(missionId).set(missionRecord);
+      const nextPg = preserveServerFields(pgData, pg, caller.displayName);
       await pgRef.set({
-        ...pg,
+        ...nextPg,
         missionHistory: [...previousMissionTitles, missionRecord.title].slice(-25),
         updatedAt: new Date().toISOString()
       });
@@ -518,7 +980,10 @@ export function createUniversePlaygroundRouter({ getDb = getFirestore } = {}) {
     }
     try {
       const db = getDb();
-      const snaps = await db.collection('orgs').doc(caller.orgId).collection('universeProjects').get();
+      const col = db.collection('orgs').doc(caller.orgId).collection('universeProjects');
+      const snaps = typeof col.where === 'function'
+        ? await col.where('uid', '==', caller.uid).get()
+        : await col.get();
       const projects = [];
       if (snaps && typeof snaps.forEach === 'function') {
         snaps.forEach((doc) => {
@@ -585,11 +1050,9 @@ export function createUniversePlaygroundRouter({ getDb = getFirestore } = {}) {
     try {
       const db = getDb();
       const snaps = await db.collection('orgs').doc(caller.orgId).collection('universeWorlds').get();
-      const stats = {
-        'lyra-spiral': { id: 'lyra-spiral', name: 'Lyra Spiral', planetCount: 5, stewardCount: 0 },
-        'aurora-elliptical': { id: 'aurora-elliptical', name: 'Aurora Elliptical', planetCount: 5, stewardCount: 0 },
-        'cygnus-nebula': { id: 'cygnus-nebula', name: 'Cygnus Vortex', planetCount: 5, stewardCount: 0 }
-      };
+      const stats = Object.fromEntries(
+        UNIVERSE_GALAXIES.map((g) => [g.id, { ...g, stewardCount: 0 }])
+      );
       if (snaps && typeof snaps.forEach === 'function') {
         snaps.forEach((doc) => {
           const d = doc.data();
@@ -607,8 +1070,130 @@ export function createUniversePlaygroundRouter({ getDb = getFirestore } = {}) {
   });
 
   /**
+   * GET /api/universe/playground/classmates
+   * Classroom Co-Op Privacy Mode: returns privacy-safe ("First L.") planet snapshots
+   * strictly for verified classmates in the caller's classIds. Never exposes emails,
+   * full surnames, private reflections, or cross-class learners.
+   */
+  router.get('/classmates', async (req, res) => {
+    const caller = req.universeCaller;
+    if (!caller?.uid || !caller?.orgId) {
+      return sendUniverseError(req, res, 401, 'UNAUTHENTICATED', 'Sign in to view Classroom Co-Op planets.');
+    }
+
+    try {
+      const db = getDb();
+      const peerUids = resolveVerifiedClassmateUids(caller);
+      if (peerUids.length === 0) {
+        return res.status(200).json({ ok: true, privacyMode: 'first-name-initial', peers: [] });
+      }
+
+      const snaps = await Promise.all(
+        peerUids.map((peerUid) => playgroundDocRef(db, caller.orgId, peerUid).get())
+      );
+
+      const peers = [];
+      for (let i = 0; i < peerUids.length; i += 1) {
+        const peerId = peerUids[i];
+        const snap = snaps[i];
+        if (!snap?.exists) continue;
+        const raw = snap.data() || {};
+        const clean = sanitizePlaygroundState(raw);
+        if (!clean) continue;
+
+        const stewardName = await resolvePeerStewardName(db, peerId, raw);
+        const claimedId = clean.claimedPlanetId || 'thalassa';
+        const planet = clean.planets[claimedId] || sanitizePlanetRecord(claimedId, {});
+
+        peers.push({
+          peerId,
+          stewardName,
+          claimedPlanetId: claimedId,
+          week: clean.week,
+          shipCount: Array.isArray(clean.savedShips) ? clean.savedShips.length : 0,
+          unlockedFacilities: Array.isArray(raw.unlockedFacilities) ? raw.unlockedFacilities.slice(0, 10) : [],
+          developmentStage: raw.developmentStage || 'initial_settlement',
+          planet
+        });
+      }
+
+      return res.status(200).json({
+        ok: true,
+        privacyMode: 'first-name-initial',
+        peers
+      });
+    } catch (err) {
+      console.error('[Universe Classmates GET Error]:', err);
+      return sendUniverseError(req, res, 503, 'SERVICE_UNAVAILABLE', 'Could not load Classroom Co-Op planets.');
+    }
+  });
+
+  /**
+   * GET /api/universe/playground/visit/:peerId
+   * Classroom Co-Op Privacy Mode: read-only 3D visit snapshot of a verified classmate's planet.
+   */
+  router.get('/visit/:peerId', async (req, res) => {
+    const caller = req.universeCaller;
+    if (!caller?.uid || !caller?.orgId) {
+      return sendUniverseError(req, res, 401, 'UNAUTHENTICATED', 'Sign in to visit a classmate planet.');
+    }
+
+    const { peerId } = req.params;
+    if (!isSafeId(peerId)) {
+      return sendUniverseError(req, res, 400, 'VALIDATION_ERROR', 'Valid classmate ID required.');
+    }
+
+    const peerUids = resolveVerifiedClassmateUids(caller);
+    if (!peerUids.includes(peerId)) {
+      return sendUniverseError(
+        req,
+        res,
+        403,
+        'FORBIDDEN',
+        'Classroom Co-Op Privacy Mode only allows visiting classmates in your verified class.'
+      );
+    }
+
+    try {
+      const db = getDb();
+      const snap = await playgroundDocRef(db, caller.orgId, peerId).get();
+      if (!snap.exists) {
+        return sendUniverseError(req, res, 404, 'NOT_FOUND', 'This classmate has not established a planet outpost yet.');
+      }
+
+      const raw = snap.data() || {};
+      const clean = sanitizePlaygroundState(raw) || initialPlaygroundState('thalassa');
+      const stewardName = await resolvePeerStewardName(db, peerId, raw);
+      const requestedPlanetId = typeof req.query?.planetId === 'string' && isSafeId(req.query.planetId)
+        ? req.query.planetId
+        : clean.claimedPlanetId;
+      const planetId = clean.planets[requestedPlanetId] ? requestedPlanetId : clean.claimedPlanetId;
+      const record = clean.planets[planetId] || sanitizePlanetRecord(planetId, {});
+
+      return res.status(200).json({
+        ok: true,
+        privacyMode: 'first-name-initial',
+        visit: {
+          peerId,
+          stewardName,
+          claimedPlanetId: clean.claimedPlanetId,
+          planetId,
+          record,
+          unlockedFacilities: Array.isArray(raw.unlockedFacilities) ? raw.unlockedFacilities.slice(0, 10) : [],
+          developmentStage: raw.developmentStage || 'initial_settlement',
+          savedShipsCount: Array.isArray(clean.savedShips) ? clean.savedShips.length : 0
+        }
+      });
+    } catch (err) {
+      console.error('[Universe Visit Peer GET Error]:', err);
+      return sendUniverseError(req, res, 503, 'SERVICE_UNAVAILABLE', 'Could not load classmate planet.');
+    }
+  });
+
+  /**
    * POST /api/universe/playground/aid
-   * Server-authoritative co-op aid for classmates hit by weekly Universe Creator hazards.
+   * Server-authoritative co-op aid for classmates hit by weekly Universe Creator hazards
+   * or live Classroom Co-Op peer worlds.
    */
   router.post('/aid', async (req, res) => {
     const caller = req.universeCaller;
@@ -616,6 +1201,7 @@ export function createUniversePlaygroundRouter({ getDb = getFirestore } = {}) {
       return sendUniverseError(req, res, 401, 'UNAUTHENTICATED', 'Sign in to send planetary aid.');
     }
     const targetPlanetId = req.body?.targetPlanetId;
+    const targetPeerId = req.body?.targetPeerId;
     if (!isSafeId(targetPlanetId)) {
       return sendUniverseError(req, res, 400, 'VALIDATION_ERROR', 'Valid targetPlanetId is required.');
     }
@@ -624,16 +1210,131 @@ export function createUniversePlaygroundRouter({ getDb = getFirestore } = {}) {
       const db = getDb();
       const pgRef = playgroundDocRef(db, caller.orgId, caller.uid);
       const pgSnap = await pgRef.get();
-      const current = pgSnap.exists ? pgSnap.data() : initialPlaygroundState('thalassa');
+      const existingData = pgSnap.exists ? pgSnap.data() : {};
+      const current = pgSnap.exists
+        ? (sanitizePlaygroundState(existingData) || initialPlaygroundState('thalassa'))
+        : initialPlaygroundState('thalassa');
+
+      const callerWeek = Number.isInteger(current.week) && current.week >= 1 ? current.week : 1;
+      const callerLedger = resolveCreditLedger(existingData);
+
+      // Live Classroom Co-Op peer aid path
+      if (targetPeerId !== undefined && targetPeerId !== null) {
+        if (!isSafeId(targetPeerId)) {
+          return sendUniverseError(req, res, 400, 'VALIDATION_ERROR', 'Valid targetPeerId is required.');
+        }
+        const peerUids = resolveVerifiedClassmateUids(caller);
+        if (!peerUids.includes(targetPeerId)) {
+          return sendUniverseError(req, res, 403, 'FORBIDDEN', 'You can only send aid to classmates in your verified class.');
+        }
+
+        const aidKey = `${targetPeerId}:${targetPlanetId}`;
+        const ledgerAidKey = `${callerWeek}:${aidKey}`;
+        if ((current.aidedThisWeek || []).includes(aidKey) || callerLedger.aid.includes(ledgerAidKey)) {
+          return sendUniverseError(req, res, 409, 'AID_REJECTED', 'Cannot send aid: already-aided', {
+            details: { reason: 'already-aided' }
+          });
+        }
+
+        const peerRef = playgroundDocRef(db, caller.orgId, targetPeerId);
+        const peerSnap = await peerRef.get();
+        if (!peerSnap.exists) {
+          return sendUniverseError(req, res, 404, 'NOT_FOUND', 'Classmate planet outpost not found.');
+        }
+
+        const peerRaw = peerSnap.data() || {};
+        const peerClean = sanitizePlaygroundState(peerRaw) || initialPlaygroundState(targetPlanetId);
+        const peerSteward = await resolvePeerStewardName(db, targetPeerId, peerRaw);
+        const senderLabel = formatCoopStewardName(caller.displayName || existingData.stewardLabel || '', 'Classmate');
+        const nowIso = new Date().toISOString();
+
+        const peerPlanet = peerClean.planets[targetPlanetId] || sanitizePlanetRecord(targetPlanetId, {});
+        const updatedPeerPlanet = {
+          ...peerPlanet,
+          habitability: Math.min(100, (peerPlanet.habitability || 35) + 10),
+          activeHazard: null
+        };
+        const nextPeer = preserveServerFields(peerRaw, {
+          ...peerClean,
+          planets: { ...peerClean.planets, [targetPlanetId]: updatedPeerPlanet },
+          captainsLog: [
+            {
+              at: nowIso,
+              type: 'coop-aid-received',
+              planetId: targetPlanetId,
+              note: `Classmate ${senderLabel} sent an orbital relief pod (+10% Habitability).`
+            },
+            ...(peerClean.captainsLog || [])
+          ].slice(0, MAX_LOG_ENTRIES)
+        }, peerRaw.stewardLabel);
+        await peerRef.set({ ...nextPeer, updatedAt: nowIso });
+
+        const creditDelta = 10;
+        const nextCallerLedger = sanitizeCreditLedger({
+          ...callerLedger,
+          aid: [...callerLedger.aid, ledgerAidKey]
+        });
+
+        const nextCaller = preserveServerFields(existingData, {
+          ...current,
+          credits: current.credits + creditDelta,
+          aidedThisWeek: [...(current.aidedThisWeek || []), aidKey].slice(0, 20),
+          captainsLog: [
+            {
+              at: nowIso,
+              type: 'coop-aid',
+              planetId: targetPlanetId,
+              note: `Sent relief pod to ${peerSteward}’s ${targetPlanetId} (+10 Cr co-op bonus).`
+            },
+            ...(current.captainsLog || [])
+          ].slice(0, MAX_LOG_ENTRIES)
+        }, caller.displayName, { creditLedger: nextCallerLedger });
+        await pgRef.set({ ...nextCaller, updatedAt: nowIso });
+
+        return res.status(200).json({
+          ok: true,
+          creditDelta,
+          peerSteward,
+          state: nextCaller
+        });
+      }
+
+      // Weekly hazard aid path: validate strictly against stored state before mutating anything
+      if (current.claimedPlanetId === targetPlanetId) {
+        return sendUniverseError(req, res, 400, 'AID_REJECTED', 'Cannot send aid: own-planet', {
+          details: { reason: 'own-planet' }
+        });
+      }
+      if (!hasStoredHazardForWeek(existingData, targetPlanetId, callerWeek)) {
+        return sendUniverseError(req, res, 400, 'AID_REJECTED', 'Cannot send aid: no-hazard', {
+          details: { reason: 'no-hazard' }
+        });
+      }
+
+      const ledgerAidKey = `${callerWeek}:${targetPlanetId}`;
+      if ((current.aidedThisWeek || []).includes(targetPlanetId) || callerLedger.aid.includes(ledgerAidKey)) {
+        return sendUniverseError(req, res, 409, 'AID_REJECTED', 'Cannot send aid: already-aided', {
+          details: { reason: 'already-aided' }
+        });
+      }
 
       const result = sendPlanetaryAid(current, targetPlanetId);
       if (!result.ok) {
         const status = result.reason === 'already-aided' ? 409 : 400;
-        return sendUniverseError(req, res, status, 'AID_REJECTED', `Cannot send aid: ${result.reason}`);
+        return sendUniverseError(req, res, status, 'AID_REJECTED', `Cannot send aid: ${result.reason}`, {
+          details: { reason: result.reason }
+        });
       }
 
-      await pgRef.set({ ...result.state, updatedAt: new Date().toISOString() });
-      return res.status(200).json({ ok: true, creditDelta: result.creditDelta, state: result.state });
+      const nextCallerLedger = sanitizeCreditLedger({
+        ...callerLedger,
+        aid: [...callerLedger.aid, ledgerAidKey]
+      });
+      const nextState = preserveServerFields(existingData, result.state, caller.displayName, {
+        creditLedger: nextCallerLedger
+      });
+      await pgRef.set({ ...nextState, updatedAt: new Date().toISOString() });
+      return res.status(200).json({ ok: true, creditDelta: result.creditDelta, state: nextState });
     } catch (err) {
       console.error('[Universe Aid POST Error]:', err);
       return sendUniverseError(req, res, 503, 'SERVICE_UNAVAILABLE', 'Could not send planetary aid.');

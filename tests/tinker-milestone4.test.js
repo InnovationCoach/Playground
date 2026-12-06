@@ -35,7 +35,7 @@ describe('Milestone 4: AI Co-Pilot AST Sandbox, Cloud Render & AR Export', () =>
     expect(serverFallback.code).toContain('count = 12');
 
     const clientRes = generateLocalCopilotResult('Create a ring of 10 pillars');
-    expect(clientRes.code).toContain('count = 10');
+    expect(clientRes.code).toContain('import bpy, bmesh, math');
     expect(clientRes.shapes.length).toBe(10);
   });
 

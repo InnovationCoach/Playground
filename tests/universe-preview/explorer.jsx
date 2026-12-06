@@ -1,8 +1,13 @@
 import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MyUniverseExplorer } from '../../src/features/universe/explore/MyUniverseExplorer.jsx';
+import { createLocalGalleryStore } from '../../src/features/universe/playground/stormGallery.js';
+
 // The real published catalog file (public/cosmos/v1/catalog.json), served by this preview's Vite.
 import catalogUrl from '../../public/cosmos/v1/catalog.json?url';
+
+// Class gallery on this device only, with synthetic sample classmates.
+const previewGallery = createLocalGalleryStore({ samples: true });
 
 // Stage B device-spike harness. Scenarios are URL flags so a tester can open them directly on an iPad.
 const flags = new URLSearchParams(location.search);
@@ -13,12 +18,13 @@ const SCENARIOS = [
   ['?fail=1', 'Landing fails (retry and text-view recovery)'],
   ['?text=1', 'No WebGL 2 (text view only)'],
   ['?catalog=missing', 'Catalog cannot load (error and Retry)'],
-  ['?metrics=0', 'Metrics hidden']
+  ['?metrics=0', 'Metrics hidden'],
+  ['?playground=1', 'Learner playground on (Build, Storm test on the surface, class gallery with sample classmates)']
 ];
 
 function Harness() {
   const [open, setOpen] = useState(true);
-  if (open) return <MyUniverseExplorer preview catalogUrl={flags.get('catalog') === 'missing' ? '/cosmos/v1/missing.json' : catalogUrl} calm={on('calm')} failLanding={on('fail')} forceTextView={on('text')}
+  if (open) return <MyUniverseExplorer preview catalogUrl={flags.get('catalog') === 'missing' ? '/cosmos/v1/missing.json' : catalogUrl} calm={on('calm')} failLanding={on('fail')} forceTextView={on('text')} enablePlayground={on('playground')} galleryStore={previewGallery}
     showMetrics={flags.get('metrics') !== '0'} onClose={() => setOpen(false)}
     onOpenActivity={(id, opts) => { if (id === 'hexgrid' && opts?.scenario === 'thalassa-station') location.href = './hexgrid-thalassa.html'; }} />;
   return <main className="spike-home">

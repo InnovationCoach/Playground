@@ -83,7 +83,9 @@ export const PLANET_PROFILES = {
   koralis: { trait: 'Carbonate Coral Shelves', habitability: 29, biodiversity: 16, shielding: 14, research: 12, atmosphere: { o2: 17, co2: 20, n2: 63 } },
   frostholm: { trait: 'Geothermal Ice-Basalt Crust', habitability: 17, biodiversity: 8, shielding: 21, research: 16, atmosphere: { o2: 9, co2: 26, n2: 65 } },
   zephyria: { trait: 'Twin-Sun Jetstream Swells', habitability: 24, biodiversity: 12, shielding: 16, research: 13, atmosphere: { o2: 14, co2: 25, n2: 61 } },
-  'obsidian-reach': { trait: 'Emerald Plasma Fissures', habitability: 18, biodiversity: 7, shielding: 25, research: 20, atmosphere: { o2: 8, co2: 34, n2: 58 } }
+  'obsidian-reach': { trait: 'Emerald Plasma Fissures', habitability: 18, biodiversity: 7, shielding: 25, research: 20, atmosphere: { o2: 8, co2: 34, n2: 58 } },
+  tempestra: { trait: 'Lightning Storm Seas', habitability: 24, biodiversity: 10, shielding: 12, research: 18, atmosphere: { o2: 12, co2: 20, n2: 68 } },
+  vulcara: { trait: 'Glass Plains and Lava Rivers', habitability: 10, biodiversity: 4, shielding: 30, research: 24, atmosphere: { o2: 4, co2: 52, n2: 44 } }
 };
 
 export function defaultPlanetRecord(planetId) {
@@ -140,26 +142,47 @@ function shiftAtmosphere(atmo = { o2: 12, co2: 28, n2: 60 }, deltaO2 = 0) {
 }
 
 export const CLASSROOM_STEWARDS = {
-  thalassa: 'Amira K.',
-  ignis: 'Mateo R.',
-  boreas: 'Priya S.',
-  pelagos: 'Noah T.',
-  cinder: 'Lina W.',
-  aurelia: 'Maya L.',
-  glaciera: 'Tariq H.',
-  pyros: 'Elena V.',
-  umbrion: 'Kenji N.',
-  veridia: 'Sofia M.',
-  nyxara: 'Devon C.',
-  koralis: 'Zara B.',
-  frostholm: 'Omar F.',
-  zephyria: 'Chloe D.',
-  'obsidian-reach': 'Lucas P.'
+  thalassa: 'SPARK Outpost · Lyra-1',
+  ignis: 'SPARK Outpost · Lyra-2',
+  boreas: 'SPARK Outpost · Lyra-3',
+  pelagos: 'SPARK Outpost · Beacon-1',
+  cinder: 'SPARK Outpost · Beacon-2',
+  aurelia: 'SPARK Outpost · Aurora-1',
+  glaciera: 'SPARK Outpost · Aurora-2',
+  pyros: 'SPARK Outpost · Aurora-3',
+  umbrion: 'SPARK Outpost · Halo-1',
+  veridia: 'SPARK Outpost · Halo-2',
+  nyxara: 'SPARK Outpost · Cygnus-1',
+  koralis: 'SPARK Outpost · Cygnus-2',
+  frostholm: 'SPARK Outpost · Cygnus-3',
+  zephyria: 'SPARK Outpost · Twin-1',
+  'obsidian-reach': 'SPARK Outpost · Twin-2',
+  tempestra: 'SPARK Outpost · Helix-1',
+  vulcara: 'SPARK Outpost · Helix-2'
 };
 
-export function stewardForPlanet(planetId, state) {
+/**
+ * Classroom Co-Op Privacy Mode: formats a learner's displayName to First Name + Last Initial
+ * (never exposing full surnames, emails, or UIDs).
+ */
+export function formatCoopStewardName(rawName, fallback = 'Explorer') {
+  if (typeof rawName !== 'string') return fallback;
+  const cleaned = rawName.replace(/\S+@\S+/g, '').trim();
+  if (!cleaned) return fallback;
+  const parts = cleaned.split(/\s+/).filter(Boolean);
+  const first = parts[0].slice(0, 24);
+  if (parts.length === 1) return first;
+  const lastInitial = parts[parts.length - 1][0]?.toUpperCase();
+  return lastInitial ? `${first} ${lastInitial}.` : first;
+}
+
+export function stewardForPlanet(planetId, state, peers = []) {
   if (state?.claimedPlanetId === planetId) return 'You';
-  return CLASSROOM_STEWARDS[planetId] || 'Unclaimed';
+  if (Array.isArray(peers) && peers.length > 0) {
+    const peer = peers.find((p) => p?.claimedPlanetId === planetId && p?.stewardName);
+    if (peer) return `${formatCoopStewardName(peer.stewardName)} (Classmate)`;
+  }
+  return CLASSROOM_STEWARDS[planetId] || 'SPARK Outpost';
 }
 
 export function initialPlaygroundState(defaultPlanetId = 'thalassa') {
@@ -169,6 +192,9 @@ export function initialPlaygroundState(defaultPlanetId = 'thalassa') {
     claimedPlanetId: defaultPlanetId,
     completedGoals: [],
     syncedSparkGoalIds: [],
+    completedMissionIds: [],
+    verifiedCompetencies: [],
+    unlockedFacilities: [],
     aidedThisWeek: [],
     week: 1,
     weeklyBulletin: [],
@@ -213,12 +239,60 @@ export function isGoalClaimed(state, goalId) {
 }
 
 /**
+ * Evaluates real inquiry progress for a Playground goal so credits reflect genuine STEM effort.
+ */
+export function getGoalEligibility(state, goalId) {
+  const planets = Object.values(state?.planets || {});
+  const totalScans = new Set(planets.flatMap((p) => p?.discoveredSpecies || [])).size;
+  const certifiedShips = (state?.savedShips || []).filter((s) => s?.simulation?.passed).length;
+  const completedMissions = (state?.completedMissionIds || []).length;
+  const syncedGoals = (state?.syncedSparkGoalIds || []).length;
+  const activeRecord = getPlanetRecord(state || {}, state?.claimedPlanetId || 'thalassa');
+  const activeCrewOnDuty = (activeRecord.crew || []).filter((m) => m.task && m.task !== 'rest').length;
+  const logCount = (state?.captainsLog || []).length;
+
+  switch (goalId) {
+    case 'goal-stem-lab': {
+      const done = completedMissions > 0 || certifiedShips > 0;
+      return {
+        eligible: done,
+        progressLabel: done ? 'Ready to claim' : 'Complete a mission or certify a spaceship (0/1)'
+      };
+    }
+    case 'goal-biosignature': {
+      const done = totalScans >= 3;
+      return {
+        eligible: done,
+        progressLabel: done ? 'Ready to claim (3/3 scans)' : `Scan ${3 - totalScans} more species (${totalScans}/3)`
+      };
+    }
+    case 'goal-pbl-milestone': {
+      const done = syncedGoals > 0 || completedMissions > 0;
+      return {
+        eligible: done,
+        progressLabel: done ? 'Ready to claim' : 'Mark a SPARK goal done or complete a mission'
+      };
+    }
+    case 'goal-hazard-drill': {
+      const done = logCount > 0 || (activeCrewOnDuty >= 4 && planets.some((p) => (p?.features?.length || 0) > 0));
+      return {
+        eligible: done,
+        progressLabel: done ? 'Ready to claim' : 'Resolve a crew dilemma or build 1 feature with all 4 crew on duty'
+      };
+    }
+    default:
+      return { eligible: false, progressLabel: 'Unknown goal' };
+  }
+}
+
+/**
  * Pays a goal's credits once. Claiming again returns the same state, so the
  * button cannot be pressed repeatedly to farm credits.
  */
-export function completeGoal(state, goalId) {
+export function completeGoal(state, goalId, { enforceEligibility = false } = {}) {
   const goal = GOAL_REWARDS.find((g) => g.id === goalId);
   if (!goal || isGoalClaimed(state, goalId)) return state;
+  if (enforceEligibility && !getGoalEligibility(state, goalId).eligible) return state;
   return {
     ...state,
     credits: state.credits + goal.credits,
@@ -597,6 +671,25 @@ export function saveSpaceshipProject(state, snapshot) {
  * wipe every saved Spaceship blueprint; this keeps the union of both lists (by id, newest
  * first, max 20). Everything else comes from the server copy.
  */
+/** Crew mission records: a win on either copy wins; attempts keep the higher count. */
+function mergeCrewMissions(a, b) {
+  const out = { ...(a && typeof a === 'object' ? a : {}) };
+  for (const [id, rec] of Object.entries(b && typeof b === 'object' ? b : {})) {
+    const cur = out[id];
+    if (!cur) { out[id] = rec; continue; }
+    out[id] = {
+      ...cur,
+      ...rec,
+      status: cur.status === 'success' || rec?.status === 'success' ? 'success' : 'attempted',
+      attempts: Math.max(cur.attempts || 0, rec?.attempts || 0),
+      rolesWon: [...new Set([...(cur.rolesWon || []), ...(rec?.rolesWon || [])])],
+      ...(cur.built || rec?.built ? { built: true } : {}),
+      ...(cur.wonAt || rec?.wonAt ? { wonAt: Math.min(...[cur.wonAt, rec?.wonAt].filter(Boolean)) } : {})
+    };
+  }
+  return out;
+}
+
 export function mergeRemotePlaygroundState(local, remote) {
   if (!remote || typeof remote !== 'object') return local;
   const byId = new Map();
@@ -606,7 +699,25 @@ export function mergeRemotePlaygroundState(local, remote) {
   const savedShips = [...byId.values()]
     .sort((a, b) => String(b.savedAt || '').localeCompare(String(a.savedAt || '')))
     .slice(0, 20);
-  return { ...remote, savedShips };
+  // Build Bay layouts, seen parts and Maths Lab progress are not stored by the server yet
+  // (its sanitizer drops unknown fields). Keep whichever copy has them; newest layout wins per planet.
+  const layouts = { ...(remote.buildLayouts || {}) };
+  for (const [pid, entry] of Object.entries(local?.buildLayouts || {})) {
+    if (!layouts[pid] || String(entry?.savedAt || '') > String(layouts[pid]?.savedAt || '')) layouts[pid] = entry;
+  }
+  const union = (a, b) => [...new Set([...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])])];
+  return {
+    ...remote,
+    savedShips,
+    buildLayouts: layouts,
+    buildSeenParts: union(remote.buildSeenParts, local?.buildSeenParts),
+    mathsSolved: union(remote.mathsSolved, local?.mathsSolved),
+    // Mission journey progress (character, crews, lab, storm scores) is kept on the device for now.
+    ...(remote.journey || local?.journey ? { journey: remote.journey || local.journey } : {}),
+    crewMissions: mergeCrewMissions(remote.crewMissions, local?.crewMissions),
+    ...(remote.crewRole || local?.crewRole ? { crewRole: remote.crewRole || local.crewRole } : {}),
+    ...(remote.mathsBand || local?.mathsBand ? { mathsBand: remote.mathsBand || local.mathsBand } : {})
+  };
 }
 
 /**
@@ -679,6 +790,34 @@ export function getNextMission(state, planet) {
     ctaLabel: 'Open Universe Tab',
     actionType: 'tab-creator'
   };
+}
+
+/**
+ * The planet's mission as a short numbered checklist. Learners said the playground was
+ * "too much information", so each step is one short line with one action, and only the
+ * first unfinished step is marked current. A hazard, when there is one, goes first.
+ */
+export function getMissionChecklist(state, planet) {
+  const planetId = planet?.id || state?.claimedPlanetId || 'thalassa';
+  const name = planet?.name || planetId;
+  const record = getPlanetRecord(state, planetId);
+  const layout = state?.buildLayouts?.[planetId]?.items || [];
+  const steps = [
+    { id: 'scan', label: `Scan ${name} for life`, done: record.discoveredSpecies.length > 0, action: 'scan', cta: 'Scan now' },
+    { id: 'cultivate', label: 'Grow a plant or microbe', done: record.cultivatedSpecies.length > 0, action: 'tab-life', cta: 'Open Build' },
+    { id: 'feature', label: 'Build one feature (credits)', done: record.features.length > 0, action: 'tab-life', cta: 'Open Build' },
+    { id: 'maths', label: 'Solve a Maths Lab problem', done: (state?.mathsSolved || []).length > 0, action: 'tab-maths', cta: 'Open Maths Lab' },
+    { id: 'base', label: 'Build your base in 3D', done: layout.length >= 3, action: 'build-bay', cta: 'Open Build Bay' },
+    { id: 'ship', label: 'Design a spacecraft', done: (state?.savedShips || []).length > 0, action: 'open-lab', cta: 'Open Ship Lab' },
+    { id: 'crew', label: 'Win a crew mission with your crew', done: Object.values(state?.crewMissions || {}).some((r) => r?.status === 'success'), action: 'crew', cta: 'Open Crew Deck' },
+    { id: 'crew-build', label: 'Build your crew mission in 3D', done: Object.values(state?.crewMissions || {}).some((r) => r?.built), action: 'crew-build', cta: 'Build it' },
+    { id: 'mission', label: 'Finish a STEM mission', done: (state?.completedMissionIds || []).length > 0, action: 'fly', cta: `Fly to ${name}` }
+  ];
+  if (record.activeHazard) {
+    steps.unshift({ id: 'hazard', label: `Deal with the ${record.activeHazard.name}`, done: false, action: 'focus-hazard', cta: 'Decide', urgent: true });
+  }
+  const current = steps.find((s) => !s.done) || null;
+  return { steps: steps.map((s) => ({ ...s, current: s === current })), current, doneCount: steps.filter((s) => s.done).length };
 }
 
 const storageKey = (uid) => `spark_universe_playground_v1_${uid || 'guest'}`;

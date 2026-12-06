@@ -4,6 +4,14 @@ import { useFrame } from '@react-three/fiber';
 import { fbm, glowTexture, seeded } from './proceduralTextures.js';
 import { Sky, Beacon, Equipment, PlaygroundStructures } from './environmentKit.jsx';
 import { getPlanetTheme } from './planetThemes.js';
+import { SurfaceBase } from '../playground/SurfaceBase3d.jsx';
+import { SURFACE_BASES } from '../playground/surfaceStorm.js';
+import { CELL, GRID_SIZE } from '../playground/buildBay.js';
+
+/** Where the learner's Build Bay base stands in this scene (shared with the surface storm test). */
+const BASE = SURFACE_BASES['ice-shelf'];
+const BASE_ANCHOR = BASE.anchor;
+const BASE_SCALE = BASE.scale;
 
 /**
  * Cryo-shelf & glacier canyon surface renderer (sceneKind 'ice-shelf') for
@@ -23,9 +31,9 @@ export function heightAt(x, z, seedOffset = 0) {
   return shelf - 3.6 + crag * (shelf > 0.5 ? 5.2 : 1.6) - canyon;
 }
 
-function IceTerrain({ low, theme }) {
+function IceTerrain({ low, ultra = false, theme }) {
   const geo = useMemo(() => {
-    const seg = low ? 100 : 160;
+    const seg = low ? 100 : ultra ? 240 : 160;
     const g = new THREE.PlaneGeometry(220, 220, seg, seg);
     g.rotateX(-Math.PI / 2);
     const pos = g.attributes.position;
@@ -49,7 +57,7 @@ function IceTerrain({ low, theme }) {
     g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     g.computeVertexNormals();
     return g;
-  }, [low, theme]);
+  }, [low, ultra, theme]);
 
   useEffect(() => () => geo.dispose(), [geo]);
   return (
@@ -60,13 +68,14 @@ function IceTerrain({ low, theme }) {
 }
 
 /** Translucent sub-glacial brine sea with gentle icy shimmer. */
-function BrineSea({ motion, low, theme }) {
+function BrineSea({ motion, low, ultra = false, theme }) {
   const ref = useRef();
+  const seg = low ? 52 : ultra ? 140 : 92;
   const geo = useMemo(() => {
-    const g = new THREE.PlaneGeometry(380, 380, low ? 52 : 92, low ? 52 : 92);
+    const g = new THREE.PlaneGeometry(380, 380, seg, seg);
     g.rotateX(-Math.PI / 2);
     return g;
-  }, [low]);
+  }, [seg]);
   const base = useMemo(() => Float32Array.from(geo.attributes.position.array), [geo]);
   useEffect(() => () => geo.dispose(), [geo]);
 
@@ -258,10 +267,15 @@ export default function ExplorerIceEnvironment({
   onSelect,
   motion,
   low,
+  ultra = false,
   equipment = null,
   playgroundFeatures = [],
   unlockedFacilities = [],
-  activeHazard = null
+  activeHazard = null,
+  baseLayout = [],
+  surfaceBuild = null,
+  surfaceStorm = null,
+  onBaseHeights
 }) {
   const theme = useMemo(() => getPlanetTheme(environment.planetId, 'ice'), [environment.planetId]);
   const byId = Object.fromEntries(environment.locations.map((l) => [l.id, l]));
@@ -285,8 +299,8 @@ export default function ExplorerIceEnvironment({
         aurora={theme.aurora}
         motion={motion}
       />
-      <IceTerrain low={low} theme={theme} />
-      <BrineSea motion={motion} low={low} theme={theme} />
+      <IceTerrain low={low} ultra={ultra} theme={theme} />
+      <BrineSea motion={motion} low={low} ultra={ultra} theme={theme} />
       <IceSpires low={low} theme={theme} />
       <PolarOutpost position={deck} theme={theme} />
       <AuroraMast x={byId['weather-mast'].position[0]} z={byId['weather-mast'].position[2]} theme={theme} />
@@ -296,9 +310,16 @@ export default function ExplorerIceEnvironment({
         <Beacon key={l.id} location={l} selected={selected === l.id} onSelect={onSelect} groundAt={groundAt} />
       ))}
       <Equipment equipment={equipment} standAt={standAt} water={(x, z) => groundAt(x, z) < 0.1} motion={motion} />
+      {(baseLayout.length > 0 || surfaceBuild || surfaceStorm) && (
+        <mesh position={[BASE_ANCHOR[0], 0.45, BASE_ANCHOR[2]]}>
+          <cylinderGeometry args={[GRID_SIZE * CELL * BASE_SCALE * 0.74, GRID_SIZE * CELL * BASE_SCALE * 0.74, 0.7, 8]} />
+          <meshStandardMaterial color="#9aa7b4" metalness={0.3} roughness={0.6} />
+        </mesh>
+      )}
+      <SurfaceBase items={baseLayout} base={BASE} groundAt={groundAt} motion={motion} build={surfaceBuild} storm={surfaceStorm} onHeights={onBaseHeights} />
       <PlaygroundStructures
-        features={playgroundFeatures}
-        unlockedFacilities={unlockedFacilities}
+        features={baseLayout.length ? [] : playgroundFeatures}
+        unlockedFacilities={baseLayout.length ? [] : unlockedFacilities}
         anchor={[deck[0], Math.max(groundAt(deck[0], deck[2]), 0.15) + 2.1, deck[2]]}
         activeHazard={activeHazard}
       />

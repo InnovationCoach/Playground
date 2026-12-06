@@ -224,8 +224,9 @@ export async function requireUniverseAuth(req, res, next) {
     }
   }
 
-  // 3. Strictly verify every candidate class against classes/{classId} in Firestore (B2).
-  //    Missing, deleted, malformed, or wrong-org class documents fail closed.
+  // 3. Verify every candidate class against classes/{classId} in Firestore (B2).
+  //    Missing or wrong-org classes are skipped with a warning (never added to verifiedClassIds);
+  //    malformed class docs or missing roster fields fail closed; class-scoped roles with 0 verified classes fail closed.
   const verifiedClassIds = [];
   const classDocsById = new Map();
 
@@ -240,13 +241,15 @@ export async function requireUniverseAuth(req, res, next) {
       return sendUniverseError(req, res, 503, 'SERVICE_UNAVAILABLE', 'Could not verify class authority.');
     }
 
+    const uid8 = String(decoded.uid || '').slice(0, 8);
     for (let i = 0; i < candidateClassIds.length; i++) {
       const cid = candidateClassIds[i];
       const snap = classSnaps[i];
 
-      // Fail closed if class document does not exist (B2)
+      // Skip missing/deleted class documents (never added to verifiedClassIds or classDocsById)
       if (!snap.exists) {
-        return sendUniverseError(req, res, 403, 'FORBIDDEN', `Class authority "${cid}" does not exist or has been removed.`);
+        console.warn(`[Universe Auth] skipped class ${cid} for ${uid8}: missing`);
+        continue;
       }
 
       const cData = snap.data();
@@ -254,9 +257,10 @@ export async function requireUniverseAuth(req, res, next) {
         return sendUniverseError(req, res, 403, 'FORBIDDEN', `Class authority "${cid}" is malformed.`);
       }
 
-      // Mandatory organization field & match check (B2)
+      // Skip wrong-organization class documents (never added to verifiedClassIds or classDocsById)
       if (typeof cData.orgId !== 'string' || !isSafeId(cData.orgId) || cData.orgId !== authoritativeOrgId) {
-        return sendUniverseError(req, res, 403, 'FORBIDDEN', `Class "${cid}" does not belong to your verified organization.`);
+        console.warn(`[Universe Auth] skipped class ${cid} for ${uid8}: wrong-org`);
+        continue;
       }
 
       // Mandatory roster array structure checks (B2) with safe transition handling

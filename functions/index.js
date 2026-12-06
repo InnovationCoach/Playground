@@ -5,9 +5,17 @@
  */
 
 import { onCall, onRequest, HttpsError } from 'firebase-functions/v2/https';
+import { onDocumentUpdated, onDocumentDeleted } from 'firebase-functions/v2/firestore';
+import * as functionsV1 from 'firebase-functions/v1';
 import { initializeApp, getApps } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
 import { createLearnerAccount } from '../server/routes/create-learner.js';
 import { createApp } from '../server/app.js';
+import {
+  cleanupDeletedAccount,
+  cleanupDeletedClass,
+  cleanupRemovedLearnersFromClass
+} from '../server/lib/universe/cleanup.js';
 
 if (!getApps().length) {
   initializeApp();
@@ -161,3 +169,46 @@ Format your response as a single concise coaching cue:`;
     generatedAt: cuePayload.coachCueGeneratedAt
   };
 });
+
+/**
+ * Firestore v2 Trigger: clean up storm gallery entries when learners are removed from classes/{classId}.
+ */
+export const onClassUpdatedCleanupStormGallery = onDocumentUpdated(
+  {
+    document: 'classes/{classId}',
+    region: 'us-central1'
+  },
+  async (event) => {
+    const classId = event.params?.classId;
+    const beforeData = event.data?.before?.data() || null;
+    const afterData = event.data?.after?.data() || null;
+    await cleanupRemovedLearnersFromClass(getFirestore(), { classId, beforeData, afterData });
+  }
+);
+
+/**
+ * Firestore v2 Trigger: clean up all storm gallery entries for a class when classes/{classId} is deleted.
+ */
+export const onClassDeletedCleanupStormGallery = onDocumentDeleted(
+  {
+    document: 'classes/{classId}',
+    region: 'us-central1'
+  },
+  async (event) => {
+    const classId = event.params?.classId;
+    const beforeData = event.data?.data() || null;
+    await cleanupDeletedClass(getFirestore(), { classId, beforeData });
+  }
+);
+
+/**
+ * Auth v1 Trigger: clean up all storm gallery entries authored by a deleted account across all classes and orgs.
+ * Uses firebase-functions/v1 auth.user().onDelete because Cloud Functions v2 has no Auth user-deleted trigger.
+ */
+export const onUserDeletedCleanupStormGallery = functionsV1
+  .region('us-central1')
+  .auth.user()
+  .onDelete(async (user) => {
+    await cleanupDeletedAccount(getFirestore(), { uid: user?.uid });
+  });
+

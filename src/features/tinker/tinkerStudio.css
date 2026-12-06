@@ -1456,3 +1456,18 @@
     width: 52px;
   }
 }
+
+/* AI Co-Pilot reply line: what was built, or why nothing was. */
+.tks-ai-reply {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  background: rgba(150, 215, 0, 0.12);
+  color: #d9f99d;
+}
+.tks-ai-reply.is-miss {
+  background: rgba(251, 191, 36, 0.12);
+  color: #fde68a;
+}

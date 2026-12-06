@@ -1,14 +1,22 @@
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import { fbm, seeded } from './proceduralTextures.js';
+import { fbm, glowTexture, seeded } from './proceduralTextures.js';
 import { Sky, Beacon, Equipment, PlaygroundStructures } from './environmentKit.jsx';
 import { getPlanetTheme } from './planetThemes.js';
+import { SurfaceBase } from '../playground/SurfaceBase3d.jsx';
+import { SURFACE_BASES } from '../playground/surfaceStorm.js';
+import { CELL, GRID_SIZE } from '../playground/buildBay.js';
+
+/** Where the learner's Build Bay base stands in this scene (shared with the surface storm test). */
+const BASE = SURFACE_BASES['ocean-station'];
+const BASE_ANCHOR = BASE.anchor;
+const BASE_SCALE = BASE.scale;
 
 /**
  * Ocean-station surface renderer (sceneKind 'ocean-station').
  * Adapts sky, lighting, terrain palette, ocean swell, celestial rings/twin suns,
- * and biome landmarks per planetId (Thalassa, Pelagos, Aurelia, Veridia, Koralis, Zephyria).
+ * and biome landmarks per planetId (Thalassa, Pelagos, Aurelia, Veridia, Koralis, Zephyria, Tempestra).
  */
 
 const HEADLAND = [-16, -6];
@@ -23,9 +31,9 @@ export function heightAt(x, z, seedOffset = 0) {
   return island - 5 + n * (island > 0 ? 4.5 : 1.4) + (island > 2 ? ridge * 2.5 : 0);
 }
 
-function Terrain({ low, theme }) {
+function Terrain({ low, ultra = false, theme }) {
   const geo = useMemo(() => {
-    const seg = low ? 110 : 170, g = new THREE.PlaneGeometry(220, 220, seg, seg);
+    const seg = low ? 110 : ultra ? 260 : 170, g = new THREE.PlaneGeometry(220, 220, seg, seg);
     g.rotateX(-Math.PI / 2);
     const pos = g.attributes.position, colors = new Float32Array(pos.count * 3);
     const basalt = new THREE.Color(theme.rockColor), moss = new THREE.Color(theme.mossColor);
@@ -42,15 +50,16 @@ function Terrain({ low, theme }) {
     g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     g.computeVertexNormals();
     return g;
-  }, [low, theme]);
+  }, [low, ultra, theme]);
   useEffect(() => () => geo.dispose(), [geo]);
   return <mesh geometry={geo}><meshStandardMaterial vertexColors roughness={0.95} metalness={0} flatShading /></mesh>;
 }
 
 /** A gently moving sea surface. With motion off it holds still. */
-function Ocean({ motion, low, theme }) {
+function Ocean({ motion, low, ultra = false, theme }) {
   const ref = useRef();
-  const geo = useMemo(() => { const g = new THREE.PlaneGeometry(400, 400, low ? 64 : 112, low ? 64 : 112); g.rotateX(-Math.PI / 2); return g; }, [low]);
+  const seg = low ? 64 : ultra ? 160 : 112;
+  const geo = useMemo(() => { const g = new THREE.PlaneGeometry(400, 400, seg, seg); g.rotateX(-Math.PI / 2); return g; }, [seg]);
   const base = useMemo(() => Float32Array.from(geo.attributes.position.array), [geo]);
   useEffect(() => () => geo.dispose(), [geo]);
   useFrame(({ clock }) => {
@@ -132,7 +141,7 @@ function OceanLandmarks({ theme, motion }) {
             </mesh>
           );
         }
-        // wind-streaks (Zephyria)
+        // wind-streaks (Zephyria / Tempestra)
         return (
           <mesh key={i} position={[it.x, 4 + (i % 4), it.z]} rotation={[0, 0.4, 0]}>
             <boxGeometry args={[6.5 * it.s, 0.08, 0.22]} />
@@ -142,6 +151,49 @@ function OceanLandmarks({ theme, motion }) {
       })}
     </group>
   );
+}
+
+/**
+ * A loose flock of sea birds circling the headland, and a few drifting cloud banks.
+ * Scenery only, animated only with motion on; one instanced draw call for the birds.
+ */
+function SkyLife({ motion, ultra }) {
+  const birds = useRef();
+  const clouds = useRef([]);
+  const n = ultra ? 22 : 12;
+  const flock = useMemo(() => Array.from({ length: n }, (_, i) => ({ r: 18 + (i % 5) * 3.5, h: 14 + (i % 4) * 2.2, speed: 0.16 + (i % 3) * 0.03, phase: (i / n) * Math.PI * 2 })), [n]);
+  const wing = useMemo(() => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-0.9, 0.25, 0, 0, 0, 0.25, 0, 0, -0.15, 0.9, 0.25, 0, 0, 0, 0.25, 0, 0, -0.15]), 3));
+    g.computeVertexNormals();
+    return g;
+  }, []);
+  useEffect(() => () => wing.dispose(), [wing]);
+  const cloudTex = useMemo(() => glowTexture('rgba(255,255,255,1)', 'rgba(255,255,255,0)'), []);
+  useEffect(() => () => cloudTex.dispose(), [cloudTex]);
+  const m = useMemo(() => new THREE.Matrix4(), []), q = useMemo(() => new THREE.Quaternion(), []), e = useMemo(() => new THREE.Euler(), []);
+  const place = (t) => {
+    if (!birds.current) return;
+    flock.forEach((b, i) => {
+      const a = b.phase + t * b.speed, flap = Math.sin(t * 9 + i) * 0.5;
+      e.set(flap * 0.3, -a, Math.sin(a) * 0.15); q.setFromEuler(e);
+      m.compose(new THREE.Vector3(-16 + Math.cos(a) * b.r, b.h + Math.sin(t * 0.7 + i) * 0.8, -6 + Math.sin(a) * b.r), q, new THREE.Vector3(1, 1 + flap, 1));
+      birds.current.setMatrixAt(i, m);
+    });
+    birds.current.instanceMatrix.needsUpdate = true;
+  };
+  useEffect(() => { place(0); }); // a still frame when motion is off
+  useFrame(({ clock }) => {
+    if (!motion) return;
+    place(clock.elapsedTime);
+    clouds.current.forEach((c, i) => { if (c) c.position.x = -160 + ((clock.elapsedTime * (1.2 + i * 0.3) + i * 90) % 320); });
+  });
+  return <group>
+    <instancedMesh ref={birds} args={[wing, null, n]} frustumCulled={false}><meshStandardMaterial color="#f8fafc" side={THREE.DoubleSide} roughness={0.8} /></instancedMesh>
+    {[0, 1, 2, 3].slice(0, ultra ? 4 : 2).map((i) => <sprite key={i} ref={(el) => { clouds.current[i] = el; }} position={[-160 + i * 90, 46 + i * 6, -90 - i * 25]} scale={[70, 18, 1]}>
+      <spriteMaterial map={cloudTex} transparent opacity={0.5} depthWrite={false} fog={false} />
+    </sprite>)}
+  </group>;
 }
 
 /** Seven hexagonal modules on pontoons: the foundation site for a future floating-settlement project. */
@@ -183,10 +235,11 @@ function Vent({ x, z, theme }) {
   </group>;
 }
 
-export default function ExplorerEnvironment({ environment, selected, onSelect, motion, low, equipment = null, playgroundFeatures = [], unlockedFacilities = [], activeHazard = null }) {
+export default function ExplorerEnvironment({ environment, selected, onSelect, motion, low, ultra = false, equipment = null, playgroundFeatures = [], unlockedFacilities = [], activeHazard = null, baseLayout = [], surfaceBuild = null, surfaceStorm = null, onBaseHeights }) {
   const theme = useMemo(() => getPlanetTheme(environment.planetId, 'ocean'), [environment.planetId]);
   const byId = Object.fromEntries(environment.locations.map((l) => [l.id, l]));
   const groundAt = (x, z) => heightAt(x, z, theme.seedOffset);
+  // Planned equipment rests on the platform deck, on land, or on a small float at the waterline.
   const deck = byId.platform.position, onDeck = (x, z) => Math.hypot(x - deck[0], z - deck[2]) < 6.5;
   const standAt = (x, z) => (onDeck(x, z) ? 0.76 : Math.max(groundAt(x, z), 0.1));
   const water = (x, z) => !onDeck(x, z) && groundAt(x, z) < 0.1;
@@ -206,15 +259,18 @@ export default function ExplorerEnvironment({ environment, selected, onSelect, m
       aurora={theme.aurora}
       motion={motion}
     />
-    <Terrain low={low} theme={theme} />
-    <Ocean motion={motion} low={low} theme={theme} />
+    <Terrain low={low} ultra={ultra} theme={theme} />
+    <Ocean motion={motion} low={low} ultra={ultra} theme={theme} />
     <OceanLandmarks theme={theme} motion={motion} />
+    {!low && <SkyLife key={ultra ? 'u' : 'h'} motion={motion} ultra={ultra} />}
     <Platform position={[byId.platform.position[0], 0, byId.platform.position[2]]} />
     <Mast x={byId['weather-mast'].position[0]} z={byId['weather-mast'].position[2]} seedOffset={theme.seedOffset} />
     <TideGauge x={byId['tide-gauge'].position[0]} z={byId['tide-gauge'].position[2]} />
     <Vent x={byId.vent.position[0]} z={byId.vent.position[2]} theme={theme} />
     {environment.locations.map((l) => <Beacon key={l.id} location={l} selected={selected === l.id} onSelect={onSelect} groundAt={groundAt} />)}
     <Equipment equipment={equipment} standAt={standAt} water={water} motion={motion} />
-    <PlaygroundStructures features={playgroundFeatures} unlockedFacilities={unlockedFacilities} anchor={[deck[0], 0.8, deck[2]]} activeHazard={activeHazard} />
+    {(baseLayout.length > 0 || surfaceBuild || surfaceStorm) && <mesh position={[BASE_ANCHOR[0], 0.45, BASE_ANCHOR[2]]}><cylinderGeometry args={[GRID_SIZE * CELL * BASE_SCALE * 0.74, GRID_SIZE * CELL * BASE_SCALE * 0.74, 0.7, 8]} /><meshStandardMaterial color="#9aa7b4" metalness={0.3} roughness={0.6} /></mesh>}
+    <SurfaceBase items={baseLayout} base={BASE} groundAt={groundAt} motion={motion} build={surfaceBuild} storm={surfaceStorm} onHeights={onBaseHeights} />
+    <PlaygroundStructures features={baseLayout.length ? [] : playgroundFeatures} unlockedFacilities={baseLayout.length ? [] : unlockedFacilities} anchor={[deck[0], 0.8, deck[2]]} activeHazard={activeHazard} />
   </group>;
 }

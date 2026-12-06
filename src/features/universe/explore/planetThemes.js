@@ -161,6 +161,31 @@ export const PLANET_THEMES = {
     landmark: 'wind-streaks'
   },
 
+  tempestra: {
+    seedOffset: 97,
+    skyTop: '#241038',
+    skyHorizon: '#f48fb1',
+    skyBelow: '#160d28',
+    fogColor: '#c08497',
+    sunColor: 'rgba(255,138,107,1)',
+    sunPosition: [135, 108, -245],
+    sunScale: 120,
+    hemiSky: '#f5d0fe',
+    hemiGround: '#1e1b4b',
+    dirColor: '#ffb4a2',
+    dirIntensity: 2.15,
+    waterColor: '#3b2b6b',
+    waterOpacity: 0.84,
+    swellScale: 1.7,
+    rockColor: '#272643',
+    mossColor: '#6fa8dc',
+    sandColor: '#6b6d8a',
+    seabedColor: '#0e1a33',
+    ventColor: '#ff9fb8',
+    ventEmissive: '#ec4899',
+    landmark: 'wind-streaks'
+  },
+
   // ── BASALT & VOLCANIC WORLDS (basalt-fissures) ────────────────────────────
   ignis: {
     seedOffset: 0,
@@ -293,6 +318,28 @@ export const PLANET_THEMES = {
     columnTint: [1.3, 1.45, 1.65],
     aurora: { colorA: '#38bdf8', colorB: '#a7f3d0' },
     landmark: null
+  },
+
+  vulcara: {
+    seedOffset: 109,
+    skyTop: '#260b0b',
+    skyHorizon: '#b91c1c',
+    skyBelow: '#160707',
+    fogColor: '#7f1d1d',
+    sunColor: 'rgba(255,146,107,1)',
+    sunPosition: [-175, 64, 230],
+    sunScale: 118,
+    hemiSky: '#ffb07a',
+    hemiGround: '#1a1010',
+    dirColor: '#ff9e75',
+    dirIntensity: 1.8,
+    rockColor: '#1f1515',
+    ashColor: '#4c322e',
+    scorchColor: '#9a3412',
+    fissureColor: '#ff5a2e',
+    plumeRgba: 'rgba(255,176,122,1)',
+    columnTint: [1.15, 0.78, 0.72],
+    landmark: 'ash-embers'
   },
 
   // ── ICE & CRYO WORLDS (ice-shelf) ─────────────────────────────────────────

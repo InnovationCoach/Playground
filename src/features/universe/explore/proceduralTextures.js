@@ -72,12 +72,16 @@ export function nebulaTexture(color, seed, size = 256) {
  * Equirectangular surface map for a planet. Returns { map, emissive?, clouds? }.
  * Looks are authored per planet kind; none of this is measured planetary data.
  */
-export function planetTextures(planet, width = 512) {
+export function planetTextures(planet, width = 512, { bump = false } = {}) {
   const w = width, h = width / 2, k = planet.colors, seed = planet.id.length * 97 + planet.orbit * 13;
   const base = hex(k.base), deep = hex(k.deep), light = hex(k.light);
   const surf = canvas(w, h), sImg = surf.getContext('2d').createImageData(w, h);
   const glow = planet.kind === 'basalt' ? canvas(w, h) : null, gImg = glow?.getContext('2d').createImageData(w, h);
   const cloud = planet.kind === 'ocean' ? canvas(w, h) : null, cImg = cloud?.getContext('2d').createImageData(w, h);
+  // Roughness: open water is glossy so it catches the star's glint; land and rock stay matte.
+  const rough = planet.kind === 'ocean' ? canvas(w, h) : null, rImg = rough?.getContext('2d').createImageData(w, h);
+  // Relief for close-up views on strong GPUs: brighter = higher.
+  const relief = bump ? canvas(w, h) : null, bImg = relief?.getContext('2d').createImageData(w, h);
   const land = hex('#3b3631'), sand = hex('#9c8a6a'), glowC = k.glow ? hex(k.glow) : null, cloudC = k.cloud ? hex(k.cloud) : null;
   for (let y = 0; y < h; y += 1) {
     const lat = (y / h - 0.5) * Math.PI;
@@ -107,6 +111,12 @@ export function planetTextures(planet, width = 512) {
         col = mix(col, light, Math.max(0, Math.abs(py) - 0.75) * 4);
       }
       const i = (y * w + x) * 4;
+      if (rImg) { const r = n > 0.6 ? 235 : 60 + n * 40; rImg.data[i] = r; rImg.data[i + 1] = r; rImg.data[i + 2] = r; rImg.data[i + 3] = 255; }
+      if (bImg) {
+        const height = planet.kind === 'ocean' ? (n > 0.6 ? 0.3 + (n - 0.6) * 4 : 0.3) : n;
+        const v = Math.max(0, Math.min(255, height * 255));
+        bImg.data[i] = v; bImg.data[i + 1] = v; bImg.data[i + 2] = v; bImg.data[i + 3] = 255;
+      }
       sImg.data[i] = col.r * 255; sImg.data[i + 1] = col.g * 255; sImg.data[i + 2] = col.b * 255; sImg.data[i + 3] = 255;
     }
   }
@@ -114,6 +124,8 @@ export function planetTextures(planet, width = 512) {
   const out = { map: finish(surf) };
   if (glow) { glow.getContext('2d').putImageData(gImg, 0, 0); out.emissive = finish(glow); }
   if (cloud) { cloud.getContext('2d').putImageData(cImg, 0, 0); out.clouds = finish(cloud); }
+  if (rough) { rough.getContext('2d').putImageData(rImg, 0, 0); out.rough = finish(rough, false); }
+  if (relief) { relief.getContext('2d').putImageData(bImg, 0, 0); out.bump = finish(relief, false); }
   return out;
 }
 

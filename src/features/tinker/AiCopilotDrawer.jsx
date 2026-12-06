@@ -1,53 +1,10 @@
 import React, { useState } from 'react';
 import { Sparkles, SquareTerminal, Camera, Minus, Smartphone } from 'lucide-react';
-import { evaluateLocalGeoNodes } from './GeoNodesPanel.jsx';
+import { COPILOT_EXAMPLES, generateCopilotResult } from './copilotGenerator.js';
 
-const EXAMPLE_PROMPTS = [
-  'Create a ring of 12 pillars',
-  'Add a bevel with 3 segments',
-  'Add a 30mm starter block'
-];
-
+/** Kept for callers of the old API: same result shape as generateCopilotResult on an empty scene. */
 export function generateLocalCopilotResult(prompt) {
-  const lower = String(prompt || '').toLowerCase();
-  const countMatch = lower.match(/\b(\d{1,2})\b/);
-  const count = countMatch ? Math.max(3, Math.min(24, Number(countMatch[1]))) : 12;
-
-  if (lower.includes('pillar') || lower.includes('ring') || lower.includes('circle')) {
-    const code = [
-      `# AI Co-Pilot: Create a ring of ${count} pillars`,
-      'import bpy, bmesh, math',
-      `count = ${count}`,
-      'radius = 0.04  # 40 mm',
-      'for i in range(count):',
-      '    angle = (i / count) * math.tau',
-      '    bm = bmesh.new()',
-      '    bmesh.ops.create_cone(bm, cap_ends=True, segments=24, radius1=0.005, radius2=0.005, depth=0.03)',
-      '    mesh = bpy.data.meshes.new(f"Pillar_{i}")',
-      '    bm.to_mesh(mesh); bm.free()',
-      '    obj = bpy.data.objects.new(f"Pillar_{i}", mesh)',
-      '    obj.location = (math.cos(angle) * radius, 0.015, math.sin(angle) * radius)',
-      '    bpy.context.scene.collection.objects.link(obj)'
-    ].join('\n');
-    return {
-      code,
-      shapes: evaluateLocalGeoNodes({ Socket_2: count, Socket_3: 40, Socket_4: 30, Socket_5: false, Socket_6: 'cylinder' })
-    };
-  }
-
-  return {
-    code: [
-      `# AI Co-Pilot: "${String(prompt).slice(0, 60)}"`,
-      'import bpy, bmesh',
-      'bm = bmesh.new()',
-      'bmesh.ops.create_cube(bm, size=0.03)',
-      'mesh = bpy.data.meshes.new("AI_Block")',
-      'bm.to_mesh(mesh); bm.free()',
-      'obj = bpy.data.objects.new("AI_Block", mesh)',
-      'bpy.context.scene.collection.objects.link(obj)'
-    ].join('\n'),
-    shapes: null
-  };
+  return generateCopilotResult(prompt, { shapes: [] });
 }
 
 /**
@@ -55,8 +12,9 @@ export function generateLocalCopilotResult(prompt) {
  * The prompt row is always visible; the live bpy code terminal and the
  * cloud render controls open above it on demand.
  */
-export function AiCopilotDrawer({ liveCode, onRunPrompt, onExportGlb, onCloudRender }) {
+export function AiCopilotDrawer({ liveCode, onRunPrompt, onExportGlb, onCloudRender, shapes = [], selectedId = null }) {
   const [prompt, setPrompt] = useState('');
+  const [reply, setReply] = useState(null);
   const [renderEngine, setRenderEngine] = useState('EEVEE');
   const [renderStatus, setRenderStatus] = useState(null);
   const [showCode, setShowCode] = useState(false);
@@ -66,9 +24,10 @@ export function AiCopilotDrawer({ liveCode, onRunPrompt, onExportGlb, onCloudRen
   const submitPrompt = (text) => {
     const q = (text ?? prompt).trim();
     if (!q) return;
-    const res = generateLocalCopilotResult(q);
+    const res = generateCopilotResult(q, { shapes, selectedId });
+    setReply({ ok: res.ok, text: res.message });
     if (onRunPrompt) onRunPrompt(q, res);
-    setPrompt('');
+    if (res.ok) setPrompt('');
   };
 
   const triggerRender = (engine) => {
@@ -132,6 +91,10 @@ export function AiCopilotDrawer({ liveCode, onRunPrompt, onExportGlb, onCloudRen
         </div>
       )}
 
+      {reply && (
+        <p className={`tks-ai-reply${reply.ok ? '' : ' is-miss'}`} role="status">{reply.text}</p>
+      )}
+
       <div className="tks-ai-row">
         <span className="tks-ai-icon" aria-hidden="true"><Sparkles size={16} /></span>
         <input
@@ -139,7 +102,7 @@ export function AiCopilotDrawer({ liveCode, onRunPrompt, onExportGlb, onCloudRen
           className="tks-ai-input"
           value={prompt}
           aria-label="Ask AI to model or edit"
-          placeholder="Ask AI to model or edit (e.g. 'Create a ring of 12 pillars')…"
+          placeholder="Describe a model: 'a rocket', 'a red house', '5 cubes in a row', 'make it bigger'…"
           onChange={(e) => setPrompt(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') submitPrompt(); }}
         />
@@ -155,7 +118,7 @@ export function AiCopilotDrawer({ liveCode, onRunPrompt, onExportGlb, onCloudRen
 
       <div className="tks-ai-row">
         <div className="tks-ai-chips">
-          {EXAMPLE_PROMPTS.map((ex) => (
+          {COPILOT_EXAMPLES.map((ex) => (
             <button key={ex} type="button" className="tks-chip" onClick={() => submitPrompt(ex)}>
               {ex}
             </button>

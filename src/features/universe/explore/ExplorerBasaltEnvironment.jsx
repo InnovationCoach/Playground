@@ -4,12 +4,17 @@ import { useFrame } from '@react-three/fiber';
 import { fbm, glowTexture, seeded } from './proceduralTextures.js';
 import { Sky, Beacon, Equipment, PlaygroundStructures } from './environmentKit.jsx';
 import { getPlanetTheme } from './planetThemes.js';
+import { SurfaceBase } from '../playground/SurfaceBase3d.jsx';
+import { SURFACE_BASES } from '../playground/surfaceStorm.js';
+
+/** Where the learner's Build Bay base stands in this scene (shared with the surface storm test). */
+const BASE = SURFACE_BASES['basalt-fissures'];
 
 /**
  * Basalt & geothermal fissure surface renderer (sceneKind 'basalt-fissures').
  * Adapts sky, lighting, terrain palette, basalt columns, fissure glow, gas plumes,
  * aurora, and geological landmarks per planetId (Ignis, Cinder, Pyros, Umbrion,
- * Obsidian Reach, Frostholm).
+ * Obsidian Reach, Frostholm, Vulcara).
  */
 
 /** Fissure centre line: z for a given x. */
@@ -26,9 +31,9 @@ export function heightAt(x, z, seedOffset = 0) {
   return h;
 }
 
-function Terrain({ low, theme }) {
+function Terrain({ low, ultra = false, theme }) {
   const geo = useMemo(() => {
-    const seg = low ? 110 : 170, g = new THREE.PlaneGeometry(220, 220, seg, seg);
+    const seg = low ? 110 : ultra ? 260 : 170, g = new THREE.PlaneGeometry(220, 220, seg, seg);
     g.rotateX(-Math.PI / 2);
     const pos = g.attributes.position, colors = new Float32Array(pos.count * 3);
     const rock = new THREE.Color(theme.rockColor), ash = new THREE.Color(theme.ashColor);
@@ -44,7 +49,7 @@ function Terrain({ low, theme }) {
     g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     g.computeVertexNormals();
     return g;
-  }, [low, theme]);
+  }, [low, ultra, theme]);
   useEffect(() => () => geo.dispose(), [geo]);
   return <mesh geometry={geo}><meshStandardMaterial vertexColors roughness={0.97} metalness={0} flatShading /></mesh>;
 }
@@ -147,7 +152,7 @@ function BasaltLandmarks({ theme, motion }) {
             </mesh>
           );
         }
-        // ash-embers (Cinder)
+        // ash-embers (Cinder / Vulcara)
         return (
           <mesh key={i} position={[it.x, it.y + 2.5, it.z]}>
             <octahedronGeometry args={[0.22 * it.s, 0]} />
@@ -185,6 +190,35 @@ function GasVent({ x, z, motion, theme }) {
   </group>;
 }
 
+/**
+ * Glowing embers lifting off the fissure and fading: points, one draw call, animated only
+ * with motion on. Illustrative; not a model of lava or heat flow.
+ */
+function Embers({ motion, ultra, theme }) {
+  const n = ultra ? 420 : 200;
+  const ref = useRef();
+  const tex = useMemo(() => glowTexture('rgba(255,200,120,1)', 'rgba(255,120,40,0)'), []);
+  useEffect(() => () => tex.dispose(), [tex]);
+  const seeds = useMemo(() => {
+    const rnd = seeded(211 + theme.seedOffset);
+    return Array.from({ length: n }, () => { const x = -14 + rnd() * 80; return { x, z: fissureZ(x) + (rnd() - 0.5) * 1.2, base: heightAt(x, fissureZ(x), theme.seedOffset), phase: rnd(), speed: 0.12 + rnd() * 0.2, drift: (rnd() - 0.5) * 3 }; });
+  }, [n, theme.seedOffset]);
+  const positions = useMemo(() => new Float32Array(n * 3), [n]);
+  const place = (t) => {
+    seeds.forEach((s, i) => {
+      const k = (t * s.speed + s.phase) % 1;
+      positions.set([s.x + s.drift * k, s.base + 0.2 + k * 9, s.z + Math.sin(k * 6 + i) * 0.6], i * 3);
+    });
+    if (ref.current) ref.current.geometry.attributes.position.needsUpdate = true;
+  };
+  useMemo(() => place(0), [seeds]); // eslint-disable-line react-hooks/exhaustive-deps
+  useFrame(({ clock }) => { if (motion) place(clock.elapsedTime); });
+  return <points ref={ref} frustumCulled={false}>
+    <bufferGeometry><bufferAttribute attach="attributes-position" count={n} array={positions} itemSize={3} /></bufferGeometry>
+    <pointsMaterial map={tex} color={theme.fissureColor || '#ffb070'} size={0.55} transparent opacity={0.9} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
+  </points>;
+}
+
 /** Automated sensor station: a small lander-style module. */
 function Station({ x, z, seedOffset }) {
   const y = heightAt(x, z, seedOffset);
@@ -199,7 +233,7 @@ function Station({ x, z, seedOffset }) {
   </group>;
 }
 
-export default function ExplorerBasaltEnvironment({ environment, selected, onSelect, motion, low, equipment = null, playgroundFeatures = [], unlockedFacilities = [], activeHazard = null }) {
+export default function ExplorerBasaltEnvironment({ environment, selected, onSelect, motion, low, ultra = false, equipment = null, playgroundFeatures = [], unlockedFacilities = [], activeHazard = null, baseLayout = [], surfaceBuild = null, surfaceStorm = null, onBaseHeights }) {
   const theme = useMemo(() => getPlanetTheme(environment.planetId, 'basalt'), [environment.planetId]);
   const byId = Object.fromEntries(environment.locations.map((l) => [l.id, l]));
   const groundAt = (x, z) => heightAt(x, z, theme.seedOffset);
@@ -218,14 +252,16 @@ export default function ExplorerBasaltEnvironment({ environment, selected, onSel
       aurora={theme.aurora}
       motion={motion}
     />
-    <Terrain low={low} theme={theme} />
+    <Terrain low={low} ultra={ultra} theme={theme} />
     <Columns low={low} theme={theme} />
     <Fissure motion={motion} theme={theme} />
+    {!low && <Embers key={ultra ? 'u' : 'h'} motion={motion} ultra={ultra} theme={theme} />}
     <BasaltLandmarks theme={theme} motion={motion} />
     <GasVent x={byId['gas-vent'].position[0]} z={byId['gas-vent'].position[2]} motion={motion} theme={theme} />
     <Station x={st[0]} z={st[2]} seedOffset={theme.seedOffset} />
     {environment.locations.map((l) => <Beacon key={l.id} location={l} selected={selected === l.id} onSelect={onSelect} groundAt={groundAt} />)}
     <Equipment equipment={equipment} standAt={groundAt} motion={motion} />
-    <PlaygroundStructures features={playgroundFeatures} unlockedFacilities={unlockedFacilities} anchor={[st[0], groundAt(st[0], st[2]), st[2]]} activeHazard={activeHazard} />
+    <SurfaceBase items={baseLayout} base={BASE} groundAt={groundAt} motion={motion} build={surfaceBuild} storm={surfaceStorm} onHeights={onBaseHeights} />
+    <PlaygroundStructures features={baseLayout.length ? [] : playgroundFeatures} unlockedFacilities={baseLayout.length ? [] : unlockedFacilities} anchor={[st[0], groundAt(st[0], st[2]), st[2]]} activeHazard={activeHazard} />
   </group>;
 }
