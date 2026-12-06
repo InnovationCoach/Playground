@@ -43,31 +43,44 @@ export const STEP_INFO = {
   crew: { title: 'Win the crew mission', short: 'Crew mission', hint: 'Solve your role’s tasks with your crew. Every role must be right.' }
 };
 
-/** Original characters (no existing anime look-alikes). Each fits one crew role, but anyone can pick any. */
+/** Storm Comic Story heroes learners can pick as their explorer (approved art in storyArt.js). */
 export const CHARACTERS = [
-  { id: 'nova', name: 'Nova', hair: 'bob', hairColor: '#5b3df5', skin: '#f6d2b8', suit: '#22d3ee', role: 'scientist' },
-  { id: 'kiro', name: 'Kiro', hair: 'spiky', hairColor: '#1f2937', skin: '#e9b48f', suit: '#f97316', role: 'engineer' },
-  { id: 'amaya', name: 'Amaya', hair: 'twin', hairColor: '#ec4899', skin: '#c98d6b', suit: '#a3e635', role: 'designer' },
-  { id: 'tavi', name: 'Tavi', hair: 'curly', hairColor: '#7c2d12', skin: '#8d5a3b', suit: '#facc15', role: 'navigator' },
-  { id: 'rin', name: 'Rin', hair: 'pony', hairColor: '#0ea5e9', skin: '#f3c9a6', suit: '#8b5cf6', role: 'technologist' },
-  { id: 'sol', name: 'Sol', hair: 'swept', hairColor: '#f59e0b', skin: '#a86b4c', suit: '#14b8a6', role: 'envoy' }
+  { id: 'mira', name: 'Mira', role: 'scientist', roleTitle: 'Scientist', tagline: 'Reads the storm before it hits', suit: '#22c55e', accent: '#bbf7d0', portraitSrc: '/cosmos/story/characters/scientist.webp', hair: 'bob', hairColor: '#1e293b', skin: '#9a6b4c' },
+  { id: 'kai', name: 'Kai', role: 'engineer', roleTitle: 'Engineer', tagline: 'Builds frames that never bend', suit: '#f59e0b', accent: '#fde68a', portraitSrc: '/cosmos/story/characters/engineer.webp', hair: 'spiky', hairColor: '#1f2937', skin: '#e9b48f' },
+  { id: 'juno', name: 'Juno', role: 'designer', roleTitle: 'Designer', tagline: 'Turns scale plans into shelter', suit: '#f472b6', accent: '#fbcfe8', portraitSrc: '/cosmos/story/characters/designer.webp', hair: 'twin', hairColor: '#ec4899', skin: '#f3d1bf' },
+  { id: 'orin', name: 'Orin', role: 'navigator', roleTitle: 'Navigator', tagline: 'Charts the safest route home', suit: '#60a5fa', accent: '#bfdbfe', portraitSrc: '/cosmos/story/characters/navigator.webp', hair: 'curly', hairColor: '#7c2d12', skin: '#f1c7a6' },
+  { id: 'byte', name: 'Byte', role: 'technologist', roleTitle: 'Systems Technologist', tagline: 'Keeps every sensor online', suit: '#22d3ee', accent: '#cffafe', portraitSrc: '/cosmos/story/characters/technologist.webp', hair: 'pony', hairColor: '#1f2937', skin: '#7c4e32' },
+  { id: 'sela', name: 'Sela', role: 'envoy', roleTitle: 'Community Envoy', tagline: 'Leaves no settler behind', suit: '#a78bfa', accent: '#ddd6fe', portraitSrc: '/cosmos/story/characters/envoy.webp', hair: 'swept', hairColor: '#1e1b4b', skin: '#9c6848' }
 ];
-export const SUIT_COLORS = ['#22d3ee', '#f97316', '#a3e635', '#facc15', '#8b5cf6', '#14b8a6', '#f43f5e', '#e2e8f0'];
-export const characterById = (id) => CHARACTERS.find((c) => c.id === id) || null;
+const LEGACY_CHARACTER_IDS = {
+  nova: 'mira',
+  kiro: 'kai',
+  amaya: 'juno',
+  tavi: 'orin',
+  rin: 'byte',
+  sol: 'sela'
+};
+export const SUIT_COLORS = ['#22c55e', '#f59e0b', '#f472b6', '#60a5fa', '#22d3ee', '#a78bfa', '#f43f5e', '#e2e8f0'];
+const ALLOWED_SUIT_COLORS = new Set([...SUIT_COLORS, '#f97316', '#a3e635', '#facc15', '#8b5cf6', '#14b8a6']);
+export const characterById = (id) => {
+  const canonical = LEGACY_CHARACTER_IDS[id] || id;
+  return CHARACTERS.find((c) => c.id === canonical) || null;
+};
+export const characterByRole = (roleId) => CHARACTERS.find((c) => c.role === roleId) || null;
 
 const journeyOf = (state) => (state?.journey && typeof state.journey === 'object' ? state.journey : {});
 
 export function getCharacter(state) {
   const pick = journeyOf(state).character;
   const base = characterById(pick?.id);
-  return base ? { ...base, suit: SUIT_COLORS.includes(pick.suit) ? pick.suit : base.suit } : null;
+  return base ? { ...base, suit: ALLOWED_SUIT_COLORS.has(pick.suit) ? pick.suit : base.suit } : null;
 }
 
 export function setCharacter(state, id, suit = null) {
   const base = characterById(id);
   if (!base) return state;
   const j = journeyOf(state);
-  return { ...state, journey: { ...j, character: { id, suit: SUIT_COLORS.includes(suit) ? suit : base.suit } } };
+  return { ...state, journey: { ...j, character: { id: base.id, suit: ALLOWED_SUIT_COLORS.has(suit) ? suit : base.suit } } };
 }
 
 export const journeyPlanet = (galaxyId) => JOURNEY_PLANETS[galaxyId] || null;
