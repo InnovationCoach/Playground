@@ -5,7 +5,7 @@ import {
   evaluateCrewMission, galaxyInfo, missionForGalaxy, recordCrewResult, roleById, taskId
 } from './crewMissions.js';
 import {
-  CHARACTERS, SUIT_COLORS, characterById, currentGalaxy, galaxiesWon, galaxyProgress, getCharacter, hasLanded,
+  CHARACTERS, SUIT_COLORS, characterById, characterByRole, currentGalaxy, galaxiesWon, galaxyProgress, getCharacter, hasLanded,
   isGalaxyUnlocked, journeyCrew, saveStoryPrelude, setActiveGalaxy, setCharacter, setJourneyCrew, storyPrelude
 } from './journey.js';
 import { JourneyCharacter } from './JourneyCharacter.jsx';
@@ -377,39 +377,51 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
           </section>
         )}
 
-        {charOpen && (
-          <section aria-labelledby="cd-char">
-            <h3 id="cd-char" className="cd-h">Pick the explorer you play as. Your crew sees them on the mission.</h3>
-            <div className="jy-char-pick">
-              <div className="jy-char-big"><JourneyCharacter character={{ ...characterById(charDraft.id), suit: charDraft.suit || characterById(charDraft.id).suit }} size={168} /></div>
-              <div>
-                <ul className="jy-chars" aria-label="Explorers">
-                  {CHARACTERS.map((c) => (
-                    <li key={c.id}>
-                      <button type="button" className={`jy-char${charDraft.id === c.id ? ' is-picked' : ''}`} aria-pressed={charDraft.id === c.id} onClick={() => setCharDraft({ id: c.id, suit: null })}>
-                        <JourneyCharacter character={{ ...c, suit: charDraft.id === c.id && charDraft.suit ? charDraft.suit : c.suit }} size={72} title={c.name} />
-                        <span>{c.name}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-                <fieldset className="jy-suits">
-                  <legend>Suit colour</legend>
-                  {SUIT_COLORS.map((col) => (
-                    <button key={col} type="button" className={`jy-suit${(charDraft.suit || characterById(charDraft.id).suit) === col ? ' is-picked' : ''}`} style={{ background: col }}
-                      aria-label={`Suit colour ${col}`} aria-pressed={(charDraft.suit || characterById(charDraft.id).suit) === col} onClick={() => setCharDraft((d) => ({ ...d, suit: col }))} />
-                  ))}
-                </fieldset>
+        {charOpen && (() => {
+          const pickedBase = characterById(charDraft.id) || CHARACTERS[0];
+          const pickedChar = { ...pickedBase, suit: charDraft.suit || pickedBase.suit };
+          return (
+            <section aria-labelledby="cd-char">
+              <h3 id="cd-char" className="cd-h">Pick the Storm Comic explorer you play as. Your crew sees them on the mission.</h3>
+              <div className="jy-char-pick">
+                <div className="jy-char-big" style={{ '--aura': pickedChar.suit }}>
+                  <JourneyCharacter character={pickedChar} size={184} variant="card" interactive={motion} />
+                  <div className="jy-char-hero-meta">
+                    <strong className="jy-char-hero-name">{pickedChar.name}</strong>
+                    {pickedChar.roleTitle && <span className="jy-char-hero-role">{pickedChar.roleTitle}</span>}
+                    {pickedChar.tagline && <p className="jy-char-hero-tag">{pickedChar.tagline}</p>}
+                  </div>
+                </div>
+                <div>
+                  <ul className="jy-chars" aria-label="Explorers">
+                    {CHARACTERS.map((c) => (
+                      <li key={c.id}>
+                        <button type="button" style={{ '--aura': c.suit }} className={`jy-char${pickedBase.id === c.id ? ' is-picked' : ''}`} aria-pressed={pickedBase.id === c.id} onClick={() => setCharDraft({ id: c.id, suit: null })}>
+                          <JourneyCharacter character={{ ...c, suit: pickedBase.id === c.id && charDraft.suit ? charDraft.suit : c.suit }} size={84} variant="card" title={c.name} />
+                          <span>{c.name}</span>
+                          <span className="jy-char-sub">{c.roleTitle}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  <fieldset className="jy-suits">
+                    <legend>Aura &amp; badge colour</legend>
+                    {SUIT_COLORS.map((col) => (
+                      <button key={col} type="button" className={`jy-suit${pickedChar.suit === col ? ' is-picked' : ''}`} style={{ background: col }}
+                        aria-label={`Suit colour ${col}`} aria-pressed={pickedChar.suit === col} onClick={() => setCharDraft((d) => ({ ...d, suit: col }))} />
+                    ))}
+                  </fieldset>
+                </div>
               </div>
-            </div>
-            <div className="cd-actions">
-              <button type="button" className="bb-btn" onClick={() => { setCharOpen(false); if (!galaxyId) return; resetToGalaxies(); }}>Back</button>
-              <button type="button" className="bb-btn bb-btn-primary" onClick={() => { if (galaxyId) saveCharacter(); else { onChange(setCharacter(state, charDraft.id, charDraft.suit)); setCharOpen(false); } }}>
-                {galaxyId ? <>Next: your role <ChevronRight size={14} aria-hidden="true" /></> : 'Save'}
-              </button>
-            </div>
-          </section>
-        )}
+              <div className="cd-actions">
+                <button type="button" className="bb-btn" onClick={() => { setCharOpen(false); if (!galaxyId) return; resetToGalaxies(); }}>Back</button>
+                <button type="button" className="bb-btn bb-btn-primary" onClick={() => { if (galaxyId) saveCharacter(); else { onChange(setCharacter(state, charDraft.id, charDraft.suit)); setCharOpen(false); } }}>
+                  {galaxyId ? <>Next: your role <ChevronRight size={14} aria-hidden="true" /></> : 'Save'}
+                </button>
+              </div>
+            </section>
+          );
+        })()}
 
         {step === 1 && mission && !charOpen && (
           <section aria-labelledby="cd-r">
@@ -439,7 +451,11 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
             <ul className="cd-crew">
               {crew.map((m) => (
                 <li key={m.roleId} className={`cd-member is-${m.kind}`}>
-                  {m.kind === 'learner' && character ? <JourneyCharacter character={character} size={30} /> : <RoleIcon roleId={m.roleId} size={18} />}
+                  {m.kind === 'learner' && character
+                    ? <JourneyCharacter character={character} size={34} />
+                    : m.kind === 'ai' && characterByRole(m.roleId)
+                      ? <JourneyCharacter character={characterByRole(m.roleId)} size={34} title={m.name} />
+                      : <RoleIcon roleId={m.roleId} size={18} />}
                   <span><strong>{m.kind === 'learner' ? (character ? `You (${character.name})` : 'You') : m.name}</strong> · {roleById(m.roleId).name}</span>
                   <span className="cd-kind">{m.kind === 'ai' ? <><Bot size={13} aria-hidden="true" /> {AI_CREW[m.roleId].title}</> : m.kind === 'remote' ? <><Wifi size={13} aria-hidden="true" /> On their device</> : m.kind === 'classmate' ? 'Classmate here' : 'You'}</span>
                   {m.kind === 'classmate' && <button type="button" className="bb-btn cd-small" onClick={() => setClassmates((l) => l.filter((c) => c.roleId !== m.roleId))} aria-label={`Remove ${m.name}`}>Remove</button>}

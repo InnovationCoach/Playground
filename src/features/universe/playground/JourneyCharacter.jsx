@@ -1,10 +1,13 @@
+import { useState } from 'react';
+import { CHARACTER_ART, servableArt } from './story/storyArt.js';
+
 /**
- * Original anime-style explorer characters, drawn in SVG (no images, no existing characters).
- * Big eyes, simple shapes, a space suit in the learner's chosen colour.
+ * 3D-styled anime explorer avatar using the approved Storm Comic Story hero portraits,
+ * framed with layered depth, specular glass sheen, and the learner's chosen aura colour.
+ * Falls back gracefully to an SVG silhouette if the portrait image cannot load.
  */
 
 const HAIR = {
-  // Back layer (behind the head) and front layer (fringe), in a 100 × 100 box. Head centre is (50, 46).
   bob: {
     back: 'M22 44 C20 20 36 10 50 10 C64 10 80 20 78 44 L80 66 C74 70 68 70 66 64 L34 64 C32 70 26 70 20 66 Z',
     front: 'M27 40 C28 22 40 16 50 16 C62 16 73 23 73 40 C66 34 60 28 56 24 C52 30 42 36 27 40 Z'
@@ -31,52 +34,97 @@ const HAIR = {
   }
 };
 
-/**
- * @param {{ character: { hair, hairColor, skin, suit, name }, size?: number, title?: string }} props
- */
-export function JourneyCharacter({ character, size = 96, title = null }) {
-  if (!character) return null;
+function FallbackSvg({ character, size, label }) {
   const hair = HAIR[character.hair] || HAIR.bob;
-  const { skin, hairColor, suit } = character;
-  const label = title || `${character.name}, your explorer`;
+  const { skin = '#e9b48f', hairColor = '#1f2937', suit = '#22d3ee' } = character;
   return (
     <svg className="jc-svg" width={size} height={size} viewBox="0 0 100 100" role="img" aria-label={label}>
-      {/* Suit and shoulders */}
       <path d="M18 100 C18 82 30 72 50 72 C70 72 82 82 82 100 Z" fill={suit} />
       <path d="M36 74 C40 80 60 80 64 74 L62 72 C58 76 42 76 38 72 Z" fill="#e2e8f0" opacity="0.9" />
       <circle cx="50" cy="88" r="5" fill="#0f172a" opacity="0.35" />
       <circle cx="50" cy="88" r="2.6" fill="#f8fafc" />
-      {/* Neck */}
       <rect x="44" y="62" width="12" height="12" rx="4" fill={skin} />
-      {/* Hair behind */}
       <path d={hair.back} fill={hairColor} />
-      {/* Face */}
       <ellipse cx="50" cy="46" rx="23" ry="24" fill={skin} />
-      <ellipse cx="27" cy="48" rx="3.5" ry="5" fill={skin} />
-      <ellipse cx="73" cy="48" rx="3.5" ry="5" fill={skin} />
-      {/* Eyes: big, with two highlights */}
       {[39, 61].map((x) => (
         <g key={x}>
           <ellipse cx={x} cy="50" rx="6" ry="7.5" fill="#1e1b4b" />
           <ellipse cx={x} cy="52" rx="4.2" ry="5" fill={hairColor} opacity="0.85" />
           <circle cx={x - 2} cy="47" r="2.2" fill="#fff" />
           <circle cx={x + 2.2} cy="54" r="1" fill="#fff" />
-          <path d={`M${x - 7} 42 Q${x} 39 ${x + 7} 42`} stroke="#1e1b4b" strokeWidth="1.6" fill="none" strokeLinecap="round" />
         </g>
       ))}
-      {/* Blush, nose, smile */}
-      <ellipse cx="33" cy="59" rx="4" ry="2" fill="#fb7185" opacity="0.35" />
-      <ellipse cx="67" cy="59" rx="4" ry="2" fill="#fb7185" opacity="0.35" />
-      <path d="M50 56 L49 59" stroke="#00000033" strokeWidth="1.2" strokeLinecap="round" />
       <path d="M45 63 Q50 67 55 63" stroke="#7f1d1d" strokeWidth="1.8" fill="none" strokeLinecap="round" />
-      {/* Fringe in front */}
       <path d={hair.front} fill={hairColor} />
-      <path d={hair.front} fill="#ffffff" opacity="0.08" transform="translate(-1 -1)" />
-      {/* Headset */}
-      <path d="M26 44 C26 28 36 22 50 22" stroke="#0f172a" strokeWidth="0" fill="none" />
-      <rect x="22" y="44" width="6" height="10" rx="3" fill="#0f172a" />
-      <path d="M25 54 Q28 64 38 64" stroke="#0f172a" strokeWidth="1.6" fill="none" />
-      <circle cx="39" cy="64" r="1.8" fill={suit} />
     </svg>
+  );
+}
+
+/**
+ * @param {{ character: { id?: string, role?: string, portraitSrc?: string, suit?: string, accent?: string, name: string, hair?: string, hairColor?: string, skin?: string }, size?: number, title?: string, variant?: 'badge'|'card', interactive?: boolean }} props
+ */
+export function JourneyCharacter({ character, size = 96, title = null, variant = 'badge', interactive = false }) {
+  const [failedSrc, setFailedSrc] = useState(null);
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0, gx: 50, gy: 30 });
+
+  if (!character) return null;
+  const label = title || `${character.name}, your explorer`;
+  const artSrc = servableArt(character.portraitSrc || CHARACTER_ART[character.role]?.src);
+  const aura = character.suit || CHARACTER_ART[character.role]?.color || '#22d3ee';
+  const accent = character.accent || CHARACTER_ART[character.role]?.accent || '#e2e8f0';
+
+  if (!artSrc || failedSrc === artSrc) {
+    return <FallbackSvg character={character} size={size} label={label} />;
+  }
+
+  const onPointerMove = interactive ? (e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const px = (e.clientX - rect.left) / rect.width;
+    const py = (e.clientY - rect.top) / rect.height;
+    setTilt({
+      rx: (0.5 - py) * 18,
+      ry: (px - 0.5) * 20,
+      gx: Math.round(px * 100),
+      gy: Math.round(py * 100)
+    });
+  } : undefined;
+
+  const onPointerLeave = interactive ? () => setTilt({ rx: 0, ry: 0, gx: 50, gy: 30 }) : undefined;
+
+  const style = {
+    width: size,
+    height: size,
+    '--jc-aura': aura,
+    '--jc-accent': accent,
+    '--jc-gx': `${tilt.gx}%`,
+    '--jc-gy': `${tilt.gy}%`
+  };
+  const cardStyle = interactive
+    ? { transform: `rotateX(${tilt.rx.toFixed(1)}deg) rotateY(${tilt.ry.toFixed(1)}deg)` }
+    : undefined;
+
+  return (
+    <span
+      className={`jc-avatar is-${variant}${interactive ? ' is-interactive' : ''}`}
+      style={style}
+      onPointerMove={onPointerMove}
+      onPointerLeave={onPointerLeave}
+    >
+      <span className="jc-avatar-3d" style={cardStyle}>
+        <img
+          className="jc-img"
+          src={artSrc}
+          alt={label}
+          width={size}
+          height={size}
+          decoding="async"
+          draggable={false}
+          onError={() => setFailedSrc(artSrc)}
+        />
+        <span className="jc-glare" aria-hidden="true" />
+        <span className="jc-rim" aria-hidden="true" />
+      </span>
+    </span>
   );
 }
