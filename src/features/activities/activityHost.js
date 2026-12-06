@@ -11,19 +11,13 @@
  */
 
 export const LEGACY_ACTIVITIES = [
-  { id: 'home', containerId: 'home-container', label: '🏠 Home Portal' },
-  { id: 'coding', containerId: 'coding-container', label: '🐍 Activity 3: Micro:bit Coding',
-    description: 'Program a micro:bit in MicroPython.',
-    keywords: 'microbit micro:bit coding python programming computer science' },
-  { id: 'bangkok', containerId: 'bangkok-container', label: '🌊 Activity 4: Bangkok Coastal',
-    description: 'Protect Bangkok\'s coast from rising seas.',
-    keywords: 'bangkok coastal flood sea level mangrove climate' }
+  { id: 'home', containerId: 'home-container', label: '🏠 Home Portal' }
 ];
 
 // Activity 5 (Solar Car) was the first to leave this list: it is now a real
-// React activity under features/activities/solarCar, rendered by App.jsx. The
-// remaining four still live in index.html - see the note above. Activity 6
-// (SO₂ → Sulfate) was born in React and never had a legacy container.
+// React activity under features/activities/solarCar, rendered by App.jsx.
+// Activities 1-4 followed; only the home portal is still a legacy container.
+// Activity 6 (SO₂ → Sulfate) was born in React and never had a legacy container.
 export const REACT_ACTIVITIES = [
   // Activity 1 left index.html on 2026-11-25: learners now choose a Townsville
   // district and redesign it block by block (features/activities/urbanHeat).
@@ -37,6 +31,18 @@ export const REACT_ACTIVITIES = [
   { id: 'bunker', label: '🛡️ Activity 2: Bunker Survival',
     description: 'Build a 3D bunker and survive 90 days of disaster.',
     keywords: 'bunker survival disaster shelter engineering heatwave flood hypercane wildfire 3d build' },
+  // Activity 3 left index.html on 2026-12-06: learners code a micro:bit rover
+  // in MicroPython and test it on a simulated robot (features/activities/microbit).
+  // The id stays 'coding' because catalogues and the NGSS rubric are keyed by it.
+  { id: 'coding', label: '🤖 Activity 3: Micro:bit Robot Lab',
+    description: 'Code a micro:bit rover in MicroPython and test it on a robot simulator.',
+    keywords: 'microbit micro:bit coding python programming computer science robot servo simulation' },
+  // Activity 4 left index.html on 2026-12-06: decode the alert, persuade
+  // Somchai, test shelters on a flood map and time the surge
+  // (features/activities/bangkok). The id stays 'bangkok'.
+  { id: 'bangkok', label: '🌊 Activity 4: Bangkok Coastal',
+    description: 'Decode the storm alert, convince Somchai and get the village to a dry shelter in time.',
+    keywords: 'bangkok coastal flood sea level storm surge binary evacuation shelter persuasion climate' },
   { id: 'solar', label: '☀️ Activity 5: Solar Car',
     description: 'Measure your real model car and predict its speed.',
     keywords: 'solar car energy engineering gears speed physics stem' },
