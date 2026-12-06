@@ -354,7 +354,14 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
                       <span className="cd-gx-mission">{m.title} <span className="cd-gx-planet">on {m.planet}</span></span>
                       {journey && (
                         <span className="jy-steps" aria-hidden="true">
-                          {progress.steps.map((st, i) => <span key={st.id} className={`jy-step${st.done ? ' is-done' : st.open && open ? ' is-next' : ''}`}>{st.done ? <Check size={11} /> : i + 1} {st.short}</span>)}
+                          {progress.steps.filter((st) => st.kind === 'core').map((st, i) => <span key={st.id} className={`jy-step${st.done ? ' is-done' : st.open && open ? ' is-next' : ''}`}>{st.done ? <Check size={11} /> : i + 1} {st.short}</span>)}
+                          {(() => {
+                            const pms = progress.steps.filter((st) => st.kind === 'planet');
+                            if (!pms.length) return null;
+                            const done = pms.filter((st) => st.done).length;
+                            const next = pms.some((st) => st.open && !st.done) && open;
+                            return <span className={`jy-step${done === pms.length ? ' is-done' : next ? ' is-next' : ''}`}>{done === pms.length ? <Check size={11} /> : null} Planet missions {done}/{pms.length}</span>;
+                          })()}
                         </span>
                       )}
                       <span className="cd-gx-meta">

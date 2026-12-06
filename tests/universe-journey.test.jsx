@@ -13,12 +13,14 @@ vi.mock('../src/features/universe/playground/missionStage3d.jsx', () => ({
 import {
   STORM_PASS_SCORE, bestStorm, currentGalaxy, galaxyProgress, getCharacter, hasLanded, isGalaxyUnlocked,
   journeyCrew, journeySteps, labStatus, markLabDone, recordStormResult, setActiveGalaxy, setCharacter, setJourneyCrew,
-  solveMissionMaths, storyPrelude, saveStoryPrelude
+  solveMissionMaths, storyPrelude, saveStoryPrelude, coreSteps, missionStepsSolved
 } from '../src/features/universe/playground/journey.js';
 import { MISSION_MATHS, missionMaths } from '../src/features/universe/playground/journeyMaths.js';
 import { checkAnswer } from '../src/features/universe/playground/mathsChallenges.js';
-import { JourneyMaths } from '../src/features/universe/playground/JourneyMaths.jsx';
+import { JourneyMaths, PlanetMissionSheet } from '../src/features/universe/playground/JourneyMaths.jsx';
+import { PLANET_MISSIONS, planetMissionById, planetMissionsFor, planetStepById } from '../src/features/universe/playground/planetMissions.js';
 import { newlyUnlockedParts, partAllowance } from '../src/features/universe/playground/buildBay.js';
+import { MISSION_BUILDS } from '../src/features/universe/playground/missionBuilds.js';
 import { initialPlaygroundState, mergeRemotePlaygroundState } from '../src/features/universe/playground/playgroundModel.js';
 import { JourneyTracker } from '../src/features/universe/playground/JourneyTracker.jsx';
 import { CrewDeckModal } from '../src/features/universe/playground/CrewDeckModal.jsx';
@@ -31,12 +33,21 @@ const it_ = (partId, x, z) => ({ partId, x, z, rot: 0 });
 const goodLab = [it_('rain-gauge', 1, 4), it_('corridor', 2, 4), it_('wind-sensor', 3, 4), it_('field-lab', 5, 4), it_('wind-sensor', 6, 4)];
 const withLayout = (state, planetId, items) => ({ ...state, buildLayouts: { ...(state.buildLayouts || {}), [planetId]: { items } } });
 const solve = (s, galaxyId, step) => solveMissionMaths(s, missionMaths(galaxyId, step).id);
+const solvePlanet = (s, missionId) => planetMissionById(missionId).steps.reduce((acc, st) => solveMissionMaths(acc, st.id), s);
+const planetsDone = (s, galaxyId) => planetMissionsFor(galaxyId).reduce((acc, m) => solvePlanet(acc, m.id), s);
+// Lab, storm and crew done (with their maths), the shelter not built yet and no planet mission solved.
+const coreDone = (s) => {
+  let st = solve(recordStormResult(labDone(s), 'thalassa', { score: 80 }), 'lyra-spiral', 'storm');
+  st = solve({ ...st, crewMissions: { 'crew-storm-shelter': { status: 'success' } } }, 'lyra-spiral', 'crew');
+  return st;
+};
 const labDone = (s) => solve(markLabDone(s, 'lyra-spiral'), 'lyra-spiral', 'lab');
 const lyraDone = (s) => {
   let st = labDone(s);
   st = solve(recordStormResult(st, 'thalassa', { score: 80 }), 'lyra-spiral', 'storm');
   st = solve(st, 'lyra-spiral', 'crew');
-  return { ...st, crewMissions: { ...(st.crewMissions || {}), 'crew-storm-shelter': { status: 'success' } } };
+  st = { ...st, crewMissions: { ...(st.crewMissions || {}), 'crew-storm-shelter': { status: 'success', built: true } } };
+  return planetsDone(st, 'lyra-spiral');
 };
 
 describe('journey model', () => {
@@ -49,14 +60,16 @@ describe('journey model', () => {
   });
 
   it('has lab, storm and crew on a storm planet and lab then crew elsewhere', () => {
-    expect(journeySteps('lyra-spiral')).toEqual(['lab', 'storm', 'crew']);
-    expect(journeySteps('aurora-elliptical')).toEqual(['lab', 'crew']);
+    expect(coreSteps('lyra-spiral')).toEqual(['lab', 'storm', 'crew']);
+    expect(coreSteps('aurora-elliptical')).toEqual(['lab', 'crew']);
+    expect(journeySteps('lyra-spiral')).toEqual(['lab', 'storm', 'crew', 'pm-thalassa-shelter', 'pm-thalassa-wind', 'pm-thalassa-tide', 'pm-thalassa-ignis']);
+    expect(journeySteps('aurora-elliptical')).toEqual(['lab', 'crew', 'pm-aurelia-greenhouse', 'pm-aurelia-water']);
   });
 
   it('keeps later steps closed until the one before is done', () => {
     const p = galaxyProgress(base(), 'lyra-spiral');
     expect(p.next.id).toBe('lab');
-    expect(p.steps.map((x) => x.open)).toEqual([true, false, false]);
+    expect(p.steps.map((x) => x.open)).toEqual([true, false, false, false, false, false, false]);
   });
 
   it('checks the lab checklist: sensors apart, gauge in the open, all joined', () => {
@@ -150,8 +163,9 @@ describe('JourneyTracker', () => {
   it('starts with the lab and locks the rest', async () => {
     const p = props(base());
     await render(<JourneyTracker {...p} />);
-    expect(host.textContent).toContain('0 of 3 done');
-    expect(host.querySelectorAll('li.is-locked')).toHaveLength(2);
+    expect(host.textContent).toContain('0 of 7 done');
+    expect(host.textContent).toContain('Planet missions · 0 of 4');
+    expect(host.querySelectorAll('li.is-locked')).toHaveLength(6);
     await act(async () => byText('button', 'Set up the lab').click());
     expect(p.onLab).toHaveBeenCalled();
     await act(async () => byText('button', 'All galaxies').click());
@@ -186,7 +200,7 @@ describe('JourneyTracker', () => {
     await act(async () => byText('button', 'Start the crew mission').click());
     expect(p.onCrew).toHaveBeenCalled();
     await render(<JourneyTracker {...props(lyraDone(base()))} />);
-    expect(host.textContent).toContain('Galaxy done!');
+    expect(host.textContent).toContain('Every mission on Thalassa is done');
   });
 });
 
@@ -277,7 +291,7 @@ describe('Crew Deck as the My Universe dashboard', () => {
 describe('mission maths', () => {
   it('has one checkpoint for every journey step, Grade 6 and up', () => {
     for (const g of ['lyra-spiral', 'aurora-elliptical', 'cygnus-nebula', 'helix-rift']) {
-      for (const step of journeySteps(g)) expect(missionMaths(g, step), `${g} ${step}`).toBeTruthy();
+      for (const step of coreSteps(g)) expect(missionMaths(g, step), `${g} ${step}`).toBeTruthy();
     }
     expect(new Set(MISSION_MATHS.map((m) => m.id)).size).toBe(MISSION_MATHS.length);
     for (const m of MISSION_MATHS) {
@@ -334,5 +348,139 @@ describe('mission maths', () => {
     await type('42 km/h');
     expect(onSolve).toHaveBeenCalledWith('mm-lyra-lab');
     expect(host.textContent).toContain('Worked solution');
+  });
+});
+
+describe('planet missions', () => {
+  it('gives every journey planet at least 2 missions, each with 2–3 maths steps at Grade 6 and up', () => {
+    for (const g of ['lyra-spiral', 'aurora-elliptical', 'cygnus-nebula', 'helix-rift']) expect(planetMissionsFor(g).length).toBeGreaterThanOrEqual(2);
+    expect(planetMissionsFor('lyra-spiral')).toHaveLength(4);
+    const ids = PLANET_MISSIONS.flatMap((m) => [m.id, ...m.steps.map((st) => st.id)]);
+    expect(new Set([...ids, ...MISSION_MATHS.map((m) => m.id)]).size).toBe(ids.length + MISSION_MATHS.length);
+    for (const m of PLANET_MISSIONS) {
+      expect(m.steps.length).toBeGreaterThanOrEqual(2);
+      expect(m.steps.length).toBeLessThanOrEqual(3);
+      expect(m.grade).not.toMatch(/Grades? [45]\b/);
+      expect(m.facts.length).toBeGreaterThan(0);
+      for (const st of m.steps) {
+        expect(st.hints.length, st.id).toBeGreaterThanOrEqual(2);
+        expect(checkAnswer(st, String(st.answer)).correct, st.id).toBe(true);
+        expect(checkAnswer(st, String(st.answer * 2 + 1)).correct, st.id).toBe(false);
+      }
+    }
+  });
+
+  it('checks the worked answers', () => {
+    expect(Math.ceil((30 * 1.2) / 6)).toBe(6);
+    expect(Math.ceil((30 * 3 * 3) / 120)).toBe(3);
+    const full = 20 * 0 + 50 * 0.1 + 60 * 0.35 + 30 * 0.75 + 8 * 1;
+    expect(full).toBeCloseTo(56.5);
+    expect((full / 168) * 100).toBeCloseTo(33.6, 1);
+    expect(Math.ceil(2 / (full / 168))).toBe(6);
+    expect((4.8 - 1.2) / 6).toBeCloseTo(0.6);
+    expect((3.6 - 1.2) / 0.6).toBeCloseTo(4);
+    expect(Math.round((4.8 * 1.25 - 5.5) * 100)).toBe(50);
+    expect(24 / (8 - 8 * 0.25)).toBe(4);
+    expect(250 + 3 * 10 - 24 * 3 * 3).toBe(64);
+    expect(1800000 / 45000).toBe(40);
+    expect((40 / 10) * 3 + 4 + 2).toBe(18);
+    expect((Math.ceil(40 / 24) + 2) * 6 * 2.5).toBe(60);
+    expect((36 * 2500) / 30000).toBe(3);
+    expect(Math.round(30000 * 1.2 * 1.2)).toBe(43200);
+    expect((360 * 0.25) / (12 * 7.5)).toBe(1);
+    expect(50 + 9 * 90 - 7 * 90).toBe(230);
+    expect(Math.hypot(7, 2.4)).toBeCloseTo(7.4);
+    expect(24 / (12 / 8 + 12 / 12)).toBeCloseTo(9.6);
+    expect(Math.ceil((15 - 4) / 1.5)).toBe(8);
+    expect(3.14 * 50 * 50).toBeCloseTo(7850);
+    expect(2 * 5 * 0.4 * 24).toBeCloseTo(96);
+    expect(Math.ceil((4 * 9) / 20)).toBe(2);
+    expect(340 * 6).toBe(2040);
+    expect(0.95 ** 10 * 100).toBeCloseTo(59.9, 1);
+  });
+
+  it('agrees with the Build Bay: the numbers the maths gives are the numbers the build asks for', () => {
+    const goal = (build, id) => MISSION_BUILDS[build].goals.find((g) => g.id === id).label;
+    const ans = (stepId) => String(planetStepById(stepId).answer);
+    expect(goal('crew-storm-shelter', 'pods')).toContain(`Place ${ans('pm-thal-shelter-pods')} shelter pods`);
+    expect(goal('crew-greenhouse-colony', 'modules')).toContain(`Place ${ans('pm-aur-gh-modules')} greenhouse modules`);
+    expect(goal('crew-storm-grid', 'night')).toContain(`Add ${ans('pm-tem-grid-battery')} night batteries`);
+  });
+
+  it('opens one mission at a time after the crew mission, and needs the build where there is one', () => {
+    let s = coreDone(base());
+    let p = galaxyProgress(s, 'lyra-spiral');
+    expect(p.next).toMatchObject({ id: 'pm-thalassa-shelter', kind: 'planet', maths: false, activity: false, build: 'crew-storm-shelter' });
+    expect(p.steps.find((x) => x.id === 'pm-thalassa-wind').open).toBe(false);
+    s = solvePlanet(s, 'pm-thalassa-shelter');
+    p = galaxyProgress(s, 'lyra-spiral');
+    expect(p.next).toMatchObject({ id: 'pm-thalassa-shelter', maths: true, activity: false });
+    s = { ...s, crewMissions: { 'crew-storm-shelter': { status: 'success', built: true } } };
+    expect(galaxyProgress(s, 'lyra-spiral').next.id).toBe('pm-thalassa-wind');
+    s = solveMissionMaths(s, 'pm-thal-wind-hours');
+    expect(missionStepsSolved(s, 'pm-thalassa-wind')).toBe(1);
+    expect(galaxyProgress(s, 'lyra-spiral').next.id).toBe('pm-thalassa-wind');
+    s = solvePlanet(s, 'pm-thalassa-wind');
+    expect(galaxyProgress(s, 'lyra-spiral').next.id).toBe('pm-thalassa-tide');
+    expect(isGalaxyUnlocked(s, 'aurora-elliptical')).toBe(false);
+    s = solvePlanet(solvePlanet(s, 'pm-thalassa-tide'), 'pm-thalassa-ignis');
+    expect(galaxyProgress(s, 'lyra-spiral').complete).toBe(true);
+    expect(isGalaxyUnlocked(s, 'aurora-elliptical')).toBe(true);
+    expect(s.credits).toBe(base().credits);
+  });
+
+  it('folds to its header while the arrival card is open, and the learner can open it', async () => {
+    await render(<JourneyTracker state={coreDone(base())} galaxyId="lyra-spiral" galaxyName="Lyra Spiral" planetName="Thalassa" onDashboard={vi.fn()} crowded />);
+    expect(host.textContent).toContain('Build the storm shelter on Thalassa');
+    expect(host.textContent).not.toContain('Planet missions · 0 of 4');
+    await act(async () => host.querySelector('[aria-label="Show mission steps"]').click());
+    expect(host.textContent).toContain('Planet missions · 0 of 4');
+  });
+
+  it('shows the next planet mission on the card and opens it', async () => {
+    const onMission = vi.fn();
+    const onBuildMission = vi.fn();
+    const p = { galaxyId: 'lyra-spiral', galaxyName: 'Lyra Spiral', planetName: 'Thalassa', onMission, onBuildMission, onDashboard: vi.fn() };
+    let s = coreDone(base());
+    await render(<JourneyTracker state={s} {...p} />);
+    expect(host.textContent).toContain('Planet missions · 0 of 4');
+    expect(host.textContent).toContain('Build the storm shelter on Thalassa');
+    await act(async () => byText('button', 'Start the mission').click());
+    expect(onMission).toHaveBeenCalledWith('pm-thalassa-shelter');
+    s = solvePlanet(s, 'pm-thalassa-shelter');
+    await render(<JourneyTracker state={s} {...p} />);
+    await act(async () => byText('button', 'Build it on your base').click());
+    expect(onBuildMission).toHaveBeenCalledWith('crew-storm-shelter');
+  });
+
+  it('runs a planet mission step by step, then sends the crew to build', async () => {
+    const onSolve = vi.fn();
+    const onBuild = vi.fn();
+    await render(<PlanetMissionSheet mission={planetMissionById('pm-thalassa-shelter')} onSolve={onSolve} onBuild={onBuild} onClose={vi.fn()} />);
+    expect(host.textContent).toContain('Step 1 of 2: Bunks and supplies');
+    expect(byText('button', 'Water for three days').disabled).toBe(true);
+    const answer = async (v) => {
+      const input = host.querySelector('#jm-input');
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+      await act(async () => { setter.call(input, v); input.dispatchEvent(new Event('input', { bubbles: true })); });
+      await act(async () => host.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+    };
+    await answer('5');
+    expect(host.textContent).toContain('Not yet');
+    await answer('4');
+    expect(onSolve).toHaveBeenCalledWith('pm-thal-shelter-pods');
+    await act(async () => byText('button', 'Next step').click());
+    expect(host.textContent).toContain('Step 2 of 2: Water for three days');
+    await answer('64 litres');
+    expect(onSolve).toHaveBeenCalledWith('pm-thal-shelter-water');
+    await act(async () => byText('button', 'Build it on your base').click());
+    expect(onBuild).toHaveBeenCalledWith('crew-storm-shelter');
+  });
+
+  it('says the mission is complete when it has no build', async () => {
+    const m = planetMissionById('pm-thalassa-tide');
+    await render(<PlanetMissionSheet mission={m} solvedIds={m.steps.map((st) => st.id)} onClose={vi.fn()} />);
+    expect(host.textContent).toContain('Mission complete!');
+    expect(host.textContent).toContain('Step 3 of 3');
   });
 });
