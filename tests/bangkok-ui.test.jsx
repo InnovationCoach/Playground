@@ -4,19 +4,21 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 const addDoc = vi.fn(async () => ({ id: 'row-1' }));
+const setDoc = vi.fn(async () => {});
+const getDoc = vi.fn(async () => ({ exists: () => false }));
 vi.mock('../src/firebase.js', () => ({
   auth: { currentUser: null },
   db: {},
   doc: vi.fn(() => ({})),
-  getDoc: vi.fn(async () => ({ exists: () => false })),
-  setDoc: vi.fn(async () => {}),
+  getDoc: (...a) => getDoc(...a),
+  setDoc: (...a) => setDoc(...a),
   collection: vi.fn(() => ({})),
   getDocs: vi.fn(async () => ({ forEach: () => {} })),
   addDoc,
   serverTimestamp: () => 'ts'
 }));
 
-const { BangkokCoastal, hydrateBangkok } = await import('../src/features/activities/bangkok/BangkokCoastal.jsx');
+const { BangkokCoastal, hydrateBangkok, toStoredBangkok } = await import('../src/features/activities/bangkok/BangkokCoastal.jsx');
 
 let host; let root;
 const byText = (t) => [...host.querySelectorAll('button')].find((b) => b.textContent.includes(t));
@@ -34,6 +36,7 @@ const say = async (text) => {
 beforeEach(async () => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   localStorage.clear();
+  setDoc.mockClear();
   host = document.createElement('div');
   document.body.append(host);
   root = createRoot(host);
@@ -43,6 +46,8 @@ beforeEach(async () => {
 afterEach(async () => {
   await act(async () => root.unmount());
   host.remove();
+  vi.useRealTimers();
+  getDoc.mockImplementation(async () => ({ exists: () => false }));
   delete globalThis.IS_REACT_ACT_ENVIRONMENT;
 });
 
@@ -114,4 +119,52 @@ it('hydrates a damaged saved record without crashing', () => {
   expect(s.chat.memory.concerns).toEqual(['respect']);
   expect(s.chat.messages.length).toBe(1);
   expect(s.shelter.choice).toBeNull();
+});
+
+it('never saves what the learner types to Somchai, locally or to the cloud', async () => {
+  vi.useFakeTimers();
+  for (const [i, ch] of [...'STORM'].entries()) {
+    await type(host.querySelector(`input[aria-label="Letter for byte ${i + 1}"]`), ch);
+  }
+  await click(byText('Go to Somchai'));
+  expect(host.textContent).toContain('This chat is not saved');
+  const secret = 'Somchai, I understand. My name is Ploy and I live on Soi 7.';
+  await say(secret);
+  expect(host.textContent).toContain(secret); // still shown on screen
+  await act(async () => { vi.advanceTimersByTime(3000); });
+
+  expect(setDoc).toHaveBeenCalled();
+  const saved = setDoc.mock.calls.at(-1)[1];
+  expect(saved.chat.messages).toEqual([]);
+  expect(saved.chat.memory.concerns).toContain('respect');
+  expect(JSON.stringify(setDoc.mock.calls)).not.toContain('Soi 7');
+  const local = Object.keys(localStorage).map((k) => localStorage.getItem(k)).join('');
+  expect(local).toContain('respect');
+  expect(local).not.toContain('Soi 7');
+});
+
+it('wipes a chat saved by the earlier version on the next visit', async () => {
+  await act(async () => root.unmount());
+  setDoc.mockClear();
+  getDoc.mockImplementation(async () => ({
+    exists: () => true,
+    data: () => ({ stage: 'somchai', binary: { solved: true }, chat: { memory: { trust: 40, concerns: ['respect'], turn: 2 }, messages: [{ from: 'somchai', text: 'Hello' }, { from: 'me', text: 'I live on Soi 7' }] }, updatedAt: 1 })
+  }));
+  vi.useFakeTimers();
+  root = createRoot(host);
+  await act(async () => root.render(<BangkokCoastal uid="learner-1" />));
+  await act(async () => { await Promise.resolve(); vi.advanceTimersByTime(3000); });
+  expect(host.textContent).not.toContain('Soi 7');
+  expect(host.textContent).toContain('Your earlier messages are gone');
+  expect(setDoc).toHaveBeenCalled();
+  expect(setDoc.mock.calls.at(-1)[1].chat.messages).toEqual([]);
+  expect(setDoc.mock.calls.at(-1)[1]).not.toHaveProperty('hadSavedChat');
+});
+
+it('toStoredBangkok keeps trust and the checklist but drops the messages', () => {
+  const s = hydrateBangkok({ chat: { memory: { trust: 55, concerns: ['facts'] }, messages: [{ from: 'me', text: 'x' }] } });
+  expect(s.hadSavedChat).toBe(true);
+  const out = toStoredBangkok({ ...s, chat: { ...s.chat, messages: [{ from: 'me', text: 'private' }] } });
+  expect(out.chat).toEqual({ memory: s.chat.memory, messages: [] });
+  expect(out).not.toHaveProperty('hadSavedChat');
 });
