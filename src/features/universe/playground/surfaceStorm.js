@@ -12,7 +12,8 @@ import { runStorm } from './stormModel.js';
 /** Where the base stands in each surface scene, and which storm site that ground is. */
 export const SURFACE_BASES = {
   'ocean-station': { anchor: [30, 0.8, -12], scale: 0.6, site: 'sea', floor: 0.8 },
-  'basalt-fissures': { anchor: [30, 0, -30], scale: 0.6, site: 'plain', floor: null }
+  'basalt-fissures': { anchor: [30, 0, -30], scale: 0.6, site: 'plain', floor: null },
+  'ice-shelf': { anchor: [30, 0.8, -12], scale: 0.6, site: 'sea', floor: 0.8 }
 };
 
 export function surfaceBaseFor(sceneKind) {

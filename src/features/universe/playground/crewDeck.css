@@ -229,21 +229,134 @@
 .jy-step.is-done { color: #0f172a; background: #96d700; border-color: #96d700; }
 .jy-me { display: flex; align-items: center; gap: 10px; }
 .jy-me .jc-svg { border-radius: 999px; background: rgba(148, 163, 184, 0.15); }
-.jy-char-pick { display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: start; }
-.jy-char-big { display: grid; place-items: center; width: 200px; height: 200px; border-radius: 24px;
-  background: radial-gradient(circle at 50% 35%, rgba(150, 215, 0, 0.25), rgba(15, 23, 42, 0.8)); border: 1px solid rgba(148, 163, 184, 0.25); }
-.jy-chars { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
-.jy-char { display: grid; justify-items: center; gap: 4px; width: 100%; padding: 8px 6px; border-radius: 14px; cursor: pointer; color: #e2e8f0; font-weight: 600;
-  background: rgba(15, 23, 42, 0.7); border: 2px solid rgba(148, 163, 184, 0.2); }
-.jy-char:hover { border-color: rgba(150, 215, 0, 0.5); }
-.jy-char.is-picked { border-color: #96d700; background: rgba(150, 215, 0, 0.12); }
+
+/* 3D anime hero avatar frame (card & circular badge variants). */
+.jc-avatar {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  perspective: 720px;
+  user-select: none;
+}
+.jc-avatar-3d {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  transform-style: preserve-3d;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+  background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--jc-aura, #22d3ee) 26%, #0b1427), #060b18);
+}
+.jc-avatar.is-card .jc-avatar-3d {
+  border-radius: 18px;
+  border: 2px solid color-mix(in srgb, var(--jc-aura, #22d3ee) 72%, #fff 16%);
+  box-shadow:
+    0 14px 28px rgba(2, 6, 23, 0.62),
+    0 0 22px color-mix(in srgb, var(--jc-aura, #22d3ee) 36%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.jc-avatar.is-badge .jc-avatar-3d {
+  border-radius: 999px;
+  border: 2px solid color-mix(in srgb, var(--jc-aura, #22d3ee) 80%, #fff 15%);
+  box-shadow:
+    0 4px 12px rgba(2, 6, 23, 0.55),
+    0 0 12px color-mix(in srgb, var(--jc-aura, #22d3ee) 38%, transparent);
+}
+.jc-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 22%;
+  transform: scale(1.02);
+  transition: transform 0.25s ease;
+}
+.jc-avatar.is-interactive:hover .jc-img { transform: scale(1.06); }
+.jc-glare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at var(--jc-gx, 50%) var(--jc-gy, 28%), rgba(255, 255, 255, 0.26), transparent 56%),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.14) 0%, transparent 42%, rgba(2, 6, 23, 0.28) 100%);
+  mix-blend-mode: screen;
+}
+.jc-rim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: inset 0 0 18px color-mix(in srgb, var(--jc-aura, #22d3ee) 34%, transparent);
+}
+
+.jy-char-pick { display: grid; grid-template-columns: 236px 1fr; gap: 22px; align-items: start; }
+.jy-char-big {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 16px 14px 14px;
+  border-radius: 24px;
+  text-align: center;
+  background:
+    radial-gradient(circle at 50% 22%, color-mix(in srgb, var(--aura, #96d700) 28%, transparent), transparent 64%),
+    linear-gradient(180deg, rgba(15, 23, 42, 0.92), rgba(7, 13, 28, 0.96));
+  border: 1px solid color-mix(in srgb, var(--aura, #96d700) 48%, rgba(148, 163, 184, 0.25));
+  box-shadow: 0 18px 36px rgba(2, 6, 23, 0.55), 0 0 28px color-mix(in srgb, var(--aura, #96d700) 18%, transparent);
+}
+.jy-char-hero-meta { display: grid; gap: 4px; justify-items: center; }
+.jy-char-hero-name { font-size: 1.15rem; font-weight: 800; color: #fff; letter-spacing: 0.01em; }
+.jy-char-hero-role {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #fff;
+  background: color-mix(in srgb, var(--aura, #22d3ee) 26%, rgba(15, 23, 42, 0.85));
+  border: 1px solid color-mix(in srgb, var(--aura, #22d3ee) 65%, transparent);
+}
+.jy-char-hero-tag { margin: 2px 0 0; font-size: 0.78rem; color: #cbd5e1; line-height: 1.35; }
+.jy-chars { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 12px; }
+.jy-char {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 9px 8px 10px;
+  border-radius: 16px;
+  cursor: pointer;
+  color: #e2e8f0;
+  font-weight: 700;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.84), rgba(8, 15, 32, 0.92));
+  border: 2px solid rgba(148, 163, 184, 0.22);
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.jy-char:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--aura, #96d700) 72%, #fff 10%);
+  box-shadow: 0 10px 20px rgba(2, 6, 23, 0.45);
+}
+.jy-char.is-picked {
+  border-color: #96d700;
+  background: radial-gradient(circle at 50% 25%, rgba(150, 215, 0, 0.18), rgba(15, 23, 42, 0.92));
+  box-shadow: 0 12px 24px rgba(2, 6, 23, 0.5), 0 0 18px rgba(150, 215, 0, 0.24);
+}
+.jy-char-sub { font-size: 0.7rem; font-weight: 600; color: #94a3b8; line-height: 1.1; }
+.jy-char.is-picked .jy-char-sub { color: #bef264; }
 .jy-char:focus-visible, .jy-suit:focus-visible { outline: 3px solid #fde047; outline-offset: 2px; }
 .jy-suits { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; padding: 0; border: 0; }
 .jy-suits legend { font-size: 0.82rem; color: #cbd5e1; margin-bottom: 6px; }
 .jy-suit { width: 30px; height: 30px; border-radius: 999px; border: 2px solid rgba(15, 23, 42, 0.8); cursor: pointer; }
 .jy-suit.is-picked { box-shadow: 0 0 0 3px #fff; }
 .cd-member .jc-svg { flex: none; border-radius: 999px; background: rgba(148, 163, 184, 0.15); }
+@media (prefers-reduced-motion: reduce) {
+  .jc-avatar-3d, .jc-img, .jy-char { transition: none; transform: none !important; }
+}
 @media (max-width: 640px) {
   .jy-char-pick { grid-template-columns: 1fr; }
-  .jy-char-big { width: 150px; height: 150px; margin: 0 auto; }
+  .jy-char-big { width: min(260px, 100%); margin: 0 auto; }
 }

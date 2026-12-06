@@ -130,10 +130,12 @@ describe('journey model', () => {
   });
 
   it('saves a character, crew and landing, and ignores bad input', () => {
-    let s = setCharacter(base(), 'nova', '#f43f5e');
-    expect(getCharacter(s)).toMatchObject({ id: 'nova', suit: '#f43f5e' });
+    let s = setCharacter(base(), 'mira', '#f43f5e');
+    expect(getCharacter(s)).toMatchObject({ id: 'mira', name: 'Mira', suit: '#f43f5e', portraitSrc: '/cosmos/story/characters/scientist.webp' });
+    // Legacy saved character ids upgrade seamlessly to the matching Storm Comic hero.
+    expect(getCharacter(setCharacter(base(), 'nova', '#f43f5e'))).toMatchObject({ id: 'mira', suit: '#f43f5e' });
     expect(setCharacter(s, 'nobody')).toBe(s);
-    expect(getCharacter(setCharacter(s, 'kiro', 'red')).suit).toBe('#f97316');
+    expect(getCharacter(setCharacter(s, 'kai', 'red')).suit).toBe('#f59e0b');
     const mates = Array.from({ length: 8 }, (_, i) => ({ name: `Mate ${i}`, roleId: 'engineer' }));
     s = setJourneyCrew(s, 'lyra-spiral', 'scientist', [...mates, { name: '', roleId: 'x' }, null]);
     expect(journeyCrew(s, 'lyra-spiral').classmates).toHaveLength(5);
@@ -233,7 +235,8 @@ describe('Crew Deck as the My Universe dashboard', () => {
     await render(<Harness />);
     await act(async () => byText('button', 'Start mission').click());
     expect(document.body.textContent).toContain('Choose your explorer');
-    await act(async () => byText('button', 'Kiro').click());
+    await act(async () => byText('button', 'Kai').click());
+    expect(document.body.querySelector('img[src="/cosmos/story/characters/engineer.webp"]')).toBeTruthy();
     for (let i = 0; i < 5 && !byText('button', 'Next: the story'); i += 1) {
       const next = byText('button', 'Next') || byText('button', 'Continue');
       if (!next) break;
@@ -256,7 +259,7 @@ describe('Crew Deck as the My Universe dashboard', () => {
     await act(async () => land.click());
     expect(j.onLand).toHaveBeenCalled();
     expect(saved.journey.active).toBe('lyra-spiral');
-    expect(saved.journey.character.id).toBe('kiro');
+    expect(saved.journey.character.id).toBe('kai');
     expect(saved.journey.crews['lyra-spiral']).toBeTruthy();
     expect(storyPrelude(saved, 'lyra-spiral')).toMatchObject({ sceneId: 's7', decisions: { site: 'ridge' } });
   });
