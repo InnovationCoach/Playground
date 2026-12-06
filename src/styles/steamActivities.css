@@ -1,0 +1,254 @@
+/* STEAM activities: shared "mission" look for learners aged 12-18.
+ *
+ * Every secondary activity keeps its own CSS for layout and its own accent
+ * colour. This layer only unifies the parts a learner meets on every screen:
+ * the mission banner, the step navigation, buttons, cards and focus rings,
+ * so moving between activities feels like one product rather than nine.
+ *
+ * Scope: the five React activities (.uh .sc .so2 .hx .pl) and the three
+ * legacy containers in index.html. Junior Explorers (.jx, ages 6-11) is
+ * deliberately excluded: it has its own, younger design.
+ *
+ * Each rule is scoped under the activity root, so it outranks the
+ * activity's own single-class rules without !important.
+ */
+
+/* ---- 1. Per-activity accent ------------------------------------------ */
+.bk                 { --act: #38bdf8; --act-ink: #082f49; --act-deep: #0c4a6e; }
+.uh                 { --act: #10b981; --act-ink: #04140d; --act-deep: #064e3b; }
+.sc                 { --act: #f59e0b; --act-ink: #1a1000; --act-deep: #78350f; }
+.so2                { --act: #60a5fa; --act-ink: #06142b; --act-deep: #13315c; }
+.hx                 { --act: #38bdf8; --act-ink: #082f49; --act-deep: #0c4a6e; }
+.pl:not(.jx)        { --act: #22c55e; --act-ink: #052e16; --act-deep: #14532d; }
+#bunker-container   { --act: #38bdf8; --act-ink: #082f49; --act-deep: #0c4a6e; }
+#coding-container   { --act: #f59e0b; --act-ink: #1a1000; --act-deep: #78350f; }
+#bangkok-container  { --act: #a855f7; --act-ink: #ffffff; --act-deep: #3b0764; }
+
+:is(.uh, .bk, .sc, .so2, .hx, .pl:not(.jx), #bunker-container, #coding-container, #bangkok-container) {
+  --act-soft: color-mix(in srgb, var(--act) 16%, transparent);
+  --act-line: color-mix(in srgb, var(--act) 45%, transparent);
+  --act-glow: color-mix(in srgb, var(--act) 38%, transparent);
+  --steam-radius: 20px;
+  --steam-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* ---- 2. Mission banner ------------------------------------------------ */
+:is(.uh .uh-hero, .bk .bk-hero, .sc .sc-hero, .so2 .so2-hero, .so2 .gf-hero, .hx .hx-hero, .pl:not(.jx) .pl-hero,
+    #bunker-container .hero, #coding-container .hero, #bangkok-container .hero) {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid var(--act-line);
+  border-radius: 24px;
+  padding: clamp(1.25rem, 3vw, 2rem) clamp(1.25rem, 3.5vw, 2.25rem);
+  background:
+    radial-gradient(110% 140% at 100% 0%, var(--act-glow) 0%, transparent 55%),
+    radial-gradient(90% 120% at 0% 110%, color-mix(in srgb, var(--act-deep) 85%, transparent) 0%, transparent 65%),
+    linear-gradient(135deg, #0b1730 0%, #050b18 100%);
+  box-shadow: 0 24px 60px -30px var(--act-glow), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  color: #e2e8f0;
+  animation: steam-rise 0.5s var(--steam-ease) both;
+}
+
+/* Blueprint grid that fades out towards the text. */
+:is(.uh .uh-hero, .bk .bk-hero, .sc .sc-hero, .so2 .so2-hero, .so2 .gf-hero, .hx .hx-hero, .pl:not(.jx) .pl-hero,
+    #bunker-container .hero, #coding-container .hero, #bangkok-container .hero)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 28px 28px;
+  -webkit-mask-image: linear-gradient(105deg, transparent 35%, #000 100%);
+  mask-image: linear-gradient(105deg, transparent 35%, #000 100%);
+}
+
+/* Accent bar above the title: a "mission" tag without new markup. */
+:is(.uh .uh-hero, .bk .bk-hero, .sc .sc-hero, .so2 .gf-hero, .hx .hx-hero, .pl:not(.jx) .pl-hero,
+    #bunker-container .hero, #coding-container .hero, #bangkok-container .hero) h2::before {
+  content: '';
+  display: block;
+  width: 3rem;
+  height: 4px;
+  margin-bottom: 0.75rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--act), color-mix(in srgb, var(--act) 30%, #fff));
+  box-shadow: 0 0 16px var(--act-glow);
+}
+
+:is(.uh .uh-hero, .bk .bk-hero, .sc .sc-hero, .so2 .so2-hero, .so2 .gf-hero, .hx .hx-hero, .pl:not(.jx) .pl-hero,
+    #bunker-container .hero, #coding-container .hero, #bangkok-container .hero) h2 {
+  font-family: 'Unbounded', 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-weight: 800;
+  font-size: clamp(1.35rem, 2.6vw, 2.05rem);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: #ffffff;
+  text-shadow: 0 2px 24px var(--act-glow);
+  margin-bottom: 0.5rem;
+}
+
+:is(.uh .uh-hero, .bk .bk-hero, .sc .sc-hero, .so2 .so2-hero, .so2 .gf-hero, .hx .hx-hero, .pl:not(.jx) .pl-hero,
+    #bunker-container .hero, #coding-container .hero, #bangkok-container .hero) p {
+  color: #cbd5e1;
+  font-size: 1rem;
+  line-height: 1.6;
+  max-width: 68ch;
+}
+
+/* ---- 3. Step navigation: one segmented "mission track" ----------------- */
+:is(.uh .uh-stages, .bk .bk-stages, .sc .sc-stages, .pl:not(.jx) .pl-stages, .hx .hx-tabs,
+    #bunker-container .tabs-nav, #bangkok-container .tabs-nav, #coding-container .module-tab-list) {
+  gap: 0.4rem;
+  padding: 0.4rem;
+  margin-bottom: 1.25rem;
+  border: 1px solid var(--card-border);
+  border-bottom: 1px solid var(--card-border);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--card-bg) 85%, transparent);
+  backdrop-filter: blur(8px);
+  scrollbar-width: thin;
+  animation: steam-rise 0.5s 0.06s var(--steam-ease) both;
+}
+
+:is(.uh .uh-stage, .bk .bk-stage, .sc .sc-stage-btn, .pl:not(.jx) .pl-stage, .hx .hx-tabs button,
+    #bunker-container .tab-btn, #bangkok-container .tab-btn, #coding-container .mod-btn) {
+  border: 1px solid transparent;
+  border-radius: 13px;
+  background: transparent;
+  color: var(--text-muted);
+  font-weight: 700;
+  transition: background 0.2s var(--steam-ease), color 0.2s, transform 0.15s var(--steam-ease), box-shadow 0.2s;
+}
+
+:is(.uh .uh-stage, .bk .bk-stage, .sc .sc-stage-btn, .pl:not(.jx) .pl-stage, .hx .hx-tabs button,
+    #bunker-container .tab-btn, #bangkok-container .tab-btn, #coding-container .mod-btn):hover:not(:disabled) {
+  background: var(--act-soft);
+  color: var(--text-light);
+  border-color: transparent;
+  transform: translateY(-1px);
+}
+
+:is(.uh .uh-stage.is-active, .bk .bk-stage.is-active, .sc .sc-stage-btn.is-active, .pl:not(.jx) .pl-stage.is-on, .hx .hx-tabs button.is-on,
+    #bunker-container .tab-btn.active, #bangkok-container .tab-btn.active, #coding-container .mod-btn.active-mod),
+:is(.uh .uh-stage.is-active, .bk .bk-stage.is-active, .sc .sc-stage-btn.is-active, .pl:not(.jx) .pl-stage.is-on, .hx .hx-tabs button.is-on,
+    #bunker-container .tab-btn.active, #bangkok-container .tab-btn.active, #coding-container .mod-btn.active-mod):hover {
+  background: linear-gradient(135deg, var(--act) 0%, color-mix(in srgb, var(--act) 72%, #fff) 100%);
+  color: var(--act-ink);
+  border-color: transparent;
+  box-shadow: 0 10px 24px -12px var(--act-glow), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+/* Child labels inside a step (Step 1 / Choose a district) follow the button colour. */
+:is(.uh .uh-stage.is-active, .bk .bk-stage.is-active, .sc .sc-stage-btn.is-active, .pl:not(.jx) .pl-stage.is-on) * { color: inherit; opacity: 1; }
+
+/* Steps that are done stay calm but visibly ticked off. */
+.pl:not(.jx) .pl-stage.is-done:not(.is-on) { color: var(--text-light); background: color-mix(in srgb, var(--act) 9%, transparent); }
+
+:is(.uh .uh-stage, .bk .bk-stage, .sc .sc-stage-btn):disabled { opacity: 0.4; transform: none; }
+
+/* Numbered badge used by the legacy tabs (replaces "[1]" / "[Stage 1]"). */
+.step-n {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding: 0 0.35rem;
+  margin-right: 0.35rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  background: rgba(148, 163, 184, 0.18);
+  color: inherit;
+  vertical-align: 0.05em;
+}
+:is(.tab-btn.active, .mod-btn.active-mod) .step-n { background: color-mix(in srgb, var(--act-ink) 18%, transparent); }
+
+/* ---- 4. Buttons --------------------------------------------------------- */
+:is(.uh .uh-btn, .bk .bk-btn, .sc .sc-btn, .so2 .so2-btn, .so2 .gf-btn, .hx .hx-btn, .pl:not(.jx) .pl-btn,
+    #bunker-container .btn, #coding-container .btn, #bangkok-container .btn) {
+  border-radius: 999px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  transition: transform 0.15s var(--steam-ease), box-shadow 0.2s, background 0.2s, border-color 0.2s, filter 0.2s;
+}
+
+/* Primary actions get the accent gradient and a soft glow. */
+:is(.uh .uh-btn:not(.is-chosen), .bk .bk-btn:not(.ghost), .sc .sc-btn:not(.ghost), .so2 .so2-btn.primary, .hx .hx-btn.go, .pl:not(.jx) .pl-btn.go,
+    #bunker-container .btn, #coding-container .btn:not(.btn-danger), #bangkok-container .btn) {
+  background: linear-gradient(135deg, var(--act) 0%, color-mix(in srgb, var(--act) 70%, #fff) 100%);
+  color: var(--act-ink);
+  border-color: transparent;
+  box-shadow: 0 10px 22px -12px var(--act-glow), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+:is(.uh .uh-btn, .bk .bk-btn, .sc .sc-btn, .so2 .so2-btn, .so2 .gf-btn, .hx .hx-btn, .pl:not(.jx) .pl-btn,
+    #bunker-container .btn, #coding-container .btn, #bangkok-container .btn):hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+  box-shadow: 0 14px 28px -12px var(--act-glow), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+:is(.uh .uh-btn, .bk .bk-btn, .sc .sc-btn, .so2 .so2-btn, .so2 .gf-btn, .hx .hx-btn, .pl:not(.jx) .pl-btn,
+    #bunker-container .btn, #coding-container .btn, #bangkok-container .btn):active:not(:disabled) {
+  transform: translateY(0) scale(0.97);
+}
+
+/* ---- 5. Cards and panels ---------------------------------------------- */
+:is(.uh .uh-card, .bk .bk-card, .hx .hx-card, .pl:not(.jx) .pl-card, .so2 .so2-panel,
+    #bunker-container .card, #coding-container .panel-card, #bangkok-container .card) {
+  border-radius: var(--steam-radius);
+  border-color: var(--card-border);
+  box-shadow: 0 18px 40px -28px rgba(2, 6, 23, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  transition: border-color 0.2s, box-shadow 0.2s;
+  animation: steam-rise 0.5s 0.1s var(--steam-ease) both;
+}
+
+:is(.uh .uh-card, .bk .bk-card, .hx .hx-card, .pl:not(.jx) .pl-card, .so2 .so2-panel,
+    #bunker-container .card, #coding-container .panel-card, #bangkok-container .card):hover {
+  border-color: var(--act-line);
+}
+
+/* Legacy card titles pick up the activity accent. */
+:is(#bunker-container, #coding-container, #bangkok-container) .card h3 { color: var(--act); }
+
+/* ---- 6. Inputs and focus ------------------------------------------------- */
+:is(.uh, .bk, .sc, .so2, .hx, .pl:not(.jx), #bunker-container, #coding-container, #bangkok-container)
+  :is(input[type="text"], input[type="number"], select, textarea) {
+  border-radius: 12px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+:is(.uh, .bk, .sc, .so2, .hx, .pl:not(.jx), #bunker-container, #coding-container, #bangkok-container)
+  :is(input[type="text"], input[type="number"], select, textarea):focus {
+  border-color: var(--act);
+  box-shadow: 0 0 0 3px var(--act-soft);
+  outline: none;
+}
+
+:is(.uh, .bk, .sc, .so2, .hx, .pl:not(.jx), #bunker-container, #coding-container, #bangkok-container)
+  :is(button, a, [role="button"], input, select, textarea):focus-visible {
+  outline: 3px solid var(--act);
+  outline-offset: 2px;
+}
+
+:is(.uh, .bk, .sc, .so2, .hx, .pl:not(.jx), #bunker-container, #coding-container, #bangkok-container) input[type="range"] {
+  accent-color: var(--act);
+}
+
+/* ---- 7. Motion ------------------------------------------------------------ */
+@keyframes steam-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.uh, .bk, .sc, .so2, .hx, .pl:not(.jx), #bunker-container, #coding-container, #bangkok-container) *,
+  :is(.uh, .bk, .sc, .so2, .hx, .pl:not(.jx), #bunker-container, #coding-container, #bangkok-container) *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}
