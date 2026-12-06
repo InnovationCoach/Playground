@@ -4,6 +4,8 @@ import '../../src/styles/tokens.css';
 import '../../src/styles/steamActivities.css';
 import { UrbanHeatDesigner } from '../../src/features/activities/urbanHeat/UrbanHeatDesigner.jsx';
 import { BunkerSurvival } from '../../src/features/activities/bunker/BunkerSurvival.jsx';
+import { MicrobitRobotLab } from '../../src/features/activities/microbit/MicrobitRobotLab.jsx';
+import { BangkokCoastal } from '../../src/features/activities/bangkok/BangkokCoastal.jsx';
 import { SolarCarChallenge } from '../../src/features/activities/solarCar/SolarCarChallenge.jsx';
 import { So2SulfateSimulation } from '../../src/features/activities/so2Sulfate/So2SulfateSimulation.jsx';
 import { PlantMicroscopeLab } from '../../src/features/activities/plantLab/PlantMicroscopeLab.jsx';
@@ -14,6 +16,8 @@ import { ACTIVITY_NAV, showActivity, hideAllActivities } from '../../src/feature
 const REACT = {
   phase1: () => <UrbanHeatDesigner uid="gallery" />,
   bunker: () => <BunkerSurvival uid="gallery" />,
+  coding: () => <MicrobitRobotLab uid="gallery" />,
+  bangkok: () => <BangkokCoastal uid="gallery" />,
   solar: () => <SolarCarChallenge uid="gallery" />,
   so2: () => <So2SulfateSimulation uid="gallery" />,
   plants: () => <PlantMicroscopeLab uid="gallery" />,

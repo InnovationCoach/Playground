@@ -34,6 +34,8 @@ import { StudentOnboardingModal } from '../components/Onboarding/StudentOnboardi
 import { showActivity, hideAllActivities, isLegacyActivity, isReactActivity, trackActivityOpen, ACTIVITY_NAV } from '../features/activities/activityHost.js';
 import { UrbanHeatDesigner } from '../features/activities/urbanHeat/UrbanHeatDesigner.jsx';
 import { BunkerSurvival } from '../features/activities/bunker/BunkerSurvival.jsx';
+import { MicrobitRobotLab } from '../features/activities/microbit/MicrobitRobotLab.jsx';
+import { BangkokCoastal } from '../features/activities/bangkok/BangkokCoastal.jsx';
 import { SolarCarChallenge } from '../features/activities/solarCar/SolarCarChallenge.jsx';
 import { So2SulfateSimulation } from '../features/activities/so2Sulfate/So2SulfateSimulation.jsx';
 import { PlantMicroscopeLab } from '../features/activities/plantLab/PlantMicroscopeLab.jsx';
@@ -591,6 +593,8 @@ export function App() {
           )}
           {view === 'phase1' && <UrbanHeatDesigner uid={user.uid} />}
           {view === 'bunker' && <BunkerSurvival uid={user.uid} />}
+          {view === 'coding' && <MicrobitRobotLab uid={user.uid} />}
+          {view === 'bangkok' && <BangkokCoastal uid={user.uid} />}
           {view === 'solar' && <SolarCarChallenge uid={user.uid} />}
           {view === 'so2' && <So2SulfateSimulation uid={user.uid} />}
           {view === 'plants' && <PlantMicroscopeLab uid={user.uid} />}

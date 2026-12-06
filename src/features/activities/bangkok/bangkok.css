@@ -1,0 +1,160 @@
+/* Activity 4: Bangkok Coastal Emergency.
+   Banner, step track, buttons and cards come from styles/steamActivities.css;
+   this file lays out the activity itself. */
+
+.bkk { color: var(--text-light, #e2e8f0); padding-top: 1rem; padding-bottom: 3rem; max-width: 1400px; }
+.bkk-muted { color: var(--text-muted, #94a3b8); }
+.bkk-small { font-size: 0.85rem; line-height: 1.45; }
+.bkk-good { color: #86efac; font-weight: 700; }
+.bkk-warn { color: #fde68a; margin: 0.5rem 0 0; }
+
+.bkk-hero { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+.bkk-hero > div:first-child { flex: 1 1 32rem; }
+.bkk-kicker { margin: 0 0 0.2rem; font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 800; color: #d8b4fe; }
+.bkk-clockface { display: grid; justify-items: end; gap: 0.15rem; }
+.bkk-clockface strong { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 2rem; color: #e9d5ff; letter-spacing: 0.04em; }
+.bkk-clockface small { color: var(--text-muted, #94a3b8); font-size: 0.78rem; }
+.bkk-sync { color: #e9d5ff !important; }
+
+.bkk-stages { display: flex; gap: 0.4rem; overflow-x: auto; margin-bottom: 1rem; }
+.bkk-stage { flex: 1 0 auto; min-width: 9rem; text-align: left; cursor: pointer; padding: 0.6rem 0.9rem; font: inherit; }
+.bkk-stage-n { display: block; font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.8; }
+.bkk-stage-t { display: block; font-size: 0.92rem; }
+.bkk-stage.is-done:not(.is-active) { border-color: rgba(34, 197, 94, 0.55); }
+
+.bkk-two { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.bkk-map-layout { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+@media (max-width: 1080px) { .bkk-two, .bkk-map-layout { grid-template-columns: 1fr; } }
+
+.bkk-card { background: var(--card-bg, #0f172a); border: 1px solid var(--card-border, #1e293b); padding: 1.1rem 1.25rem; }
+.bkk-card h3 { margin: 0 0 0.5rem; font-size: 1.12rem; color: var(--text-light, #f1f5f9); }
+.bkk-card p { line-height: 1.55; }
+
+.bkk-btn { border: 1px solid var(--act-line); background: transparent; color: inherit; padding: 0.55rem 1.1rem; cursor: pointer; font: inherit; font-weight: 800; }
+.bkk-btn.ghost { background: rgba(148, 163, 184, 0.08); color: var(--text-light, #e2e8f0); }
+.bkk-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.bkk-ok-banner { display: grid; gap: 0.35rem; margin-top: 1rem; padding: 0.9rem 1rem; border-radius: 16px; background: linear-gradient(135deg, rgba(34, 197, 94, 0.18), rgba(168, 85, 247, 0.18)); border: 1px solid rgba(34, 197, 94, 0.5); animation: bkk-pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.bkk-ok-banner strong { font-family: 'Unbounded', 'Segoe UI', sans-serif; font-size: 1.05rem; color: #bbf7d0; }
+.bkk-ok-banner .bkk-btn { justify-self: start; }
+@keyframes bkk-pop { from { transform: scale(0.85); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Stage 1 -------------------------------------------------------------- */
+.bkk-bytes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.4rem; margin: 0.8rem 0; }
+.bkk-byte { display: grid; gap: 0.3rem; justify-items: center; padding: 0.6rem 0.3rem; border-radius: 14px; border: 1px solid #334155; background: #090d16; color: #fde68a; cursor: pointer; font: inherit; }
+.bkk-byte code { font-size: 0.78rem; letter-spacing: 0.06em; }
+.bkk-byte-letter { font-family: 'Unbounded', 'Segoe UI', sans-serif; font-size: 1.3rem; color: #64748b; }
+.bkk-byte.is-sel { border-color: var(--act); box-shadow: 0 0 0 3px var(--act-soft); }
+.bkk-byte.is-ok .bkk-byte-letter { color: #86efac; }
+.bkk-bench { padding: 0.9rem; border-radius: 16px; background: #090d16; border: 1px solid #1e293b; }
+.bkk-bits { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.35rem; }
+.bkk-bit { display: grid; gap: 0.2rem; justify-items: center; padding: 0.5rem 0; border-radius: 12px; border: 1px solid #334155; background: #0f172a; color: #cbd5e1; cursor: pointer; font: inherit; transition: transform 0.15s, background 0.2s, box-shadow 0.2s; }
+.bkk-bit-v { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 1.3rem; font-weight: 800; }
+.bkk-bit-p { font-size: 0.72rem; color: #94a3b8; }
+.bkk-bit.is-lit { background: linear-gradient(160deg, #a855f7, #7c3aed); color: #fff; border-color: transparent; box-shadow: 0 0 18px -4px rgba(168, 85, 247, 0.9); transform: translateY(-2px); }
+.bkk-bit.is-lit .bkk-bit-p { color: #f5f3ff; font-weight: 800; }
+.bkk-sum { margin-top: 0.6rem; text-align: center; font-size: 0.95rem; }
+.bkk-sum strong { font-family: 'Unbounded', 'Segoe UI', sans-serif; font-size: 1.4rem; color: #e9d5ff; margin-left: 0.3rem; }
+.bkk-letter-in { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.8rem; font-weight: 700; }
+.bkk-letter-in input { width: 3.5rem; text-align: center; font-size: 1.4rem; font-weight: 800; text-transform: uppercase; background: #090d16; color: #fff; border: 1px solid #334155; padding: 0.3rem; }
+.bkk-codes { display: grid; grid-template-columns: repeat(auto-fill, minmax(3.6rem, 1fr)); gap: 0.3rem; }
+.bkk-codes span { display: flex; justify-content: space-between; padding: 0.35rem 0.5rem; border-radius: 8px; background: #090d16; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 0.8rem; color: #cbd5e1; }
+.bkk-codes b { color: #e9d5ff; }
+
+/* Stage 2 -------------------------------------------------------------- */
+.bkk-bulletin { font-size: 0.82rem; padding: 0.55rem 0.8rem; border-radius: 12px; background: rgba(168, 85, 247, 0.12); border: 1px solid rgba(168, 85, 247, 0.5); color: #e9d5ff; margin-bottom: 0.8rem; }
+.bkk-somchai { display: flex; gap: 0.8rem; align-items: center; margin-bottom: 0.7rem; }
+.bkk-face { width: 3.4rem; height: 3.4rem; flex: none; display: grid; place-items: center; font-size: 2rem; border-radius: 50%; background: #1e293b; border: 3px solid #475569; transition: border-color 0.4s, transform 0.4s; }
+.bkk-face.mood-suspicious { border-color: #ef4444; }
+.bkk-face.mood-doubtful { border-color: #f59e0b; }
+.bkk-face.mood-thinking { border-color: #a855f7; }
+.bkk-face.mood-convinced { border-color: #22c55e; transform: scale(1.06); }
+.bkk-somchai-meta { display: grid; gap: 0.2rem; flex: 1; min-width: 0; }
+.bkk-trust { position: relative; height: 0.7rem; border-radius: 999px; background: #090d16; border: 1px solid #334155; overflow: visible; }
+.bkk-trust-fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: linear-gradient(90deg, #ef4444, #f59e0b 40%, #a855f7 65%, #22c55e); transition: width 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.bkk-trust-goal { position: absolute; top: -4px; bottom: -4px; width: 2px; background: #fff; }
+.bkk-somchai-meta b.up { color: #86efac; }
+.bkk-somchai-meta b.down { color: #fca5a5; }
+.bkk-log { height: 21rem; overflow-y: auto; display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem; border-radius: 16px; background: #090d16; border: 1px solid #1e293b; }
+.bkk-msg { max-width: 85%; padding: 0.55rem 0.8rem; border-radius: 16px; font-size: 0.9rem; line-height: 1.5; animation: bkk-pop 0.3s ease both; }
+.bkk-msg p { margin: 0; }
+.bkk-msg.somchai { align-self: flex-start; background: #1e293b; border-top-left-radius: 4px; }
+.bkk-msg.me { align-self: flex-end; background: linear-gradient(135deg, #a855f7, #7c3aed); color: #fff; border-top-right-radius: 4px; }
+.bkk-msg-who { display: block; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #d8b4fe; margin-bottom: 0.1rem; }
+.bkk-dots { display: inline-flex; gap: 4px; }
+.bkk-dots i { width: 6px; height: 6px; border-radius: 50%; background: #cbd5e1; animation: bkk-dot 1s infinite ease-in-out; }
+.bkk-dots i:nth-child(2) { animation-delay: 0.15s; }
+.bkk-dots i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes bkk-dot { 0%, 100% { opacity: 0.3; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-3px); } }
+.bkk-starters { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.6rem 0; }
+.bkk-starters button { font: inherit; font-size: 0.78rem; padding: 0.25rem 0.6rem; border-radius: 999px; border: 1px dashed rgba(168, 85, 247, 0.6); background: transparent; color: #e9d5ff; cursor: pointer; }
+.bkk-starters button:hover { background: rgba(168, 85, 247, 0.14); }
+.bkk-send { display: flex; gap: 0.5rem; }
+.bkk-send input { flex: 1; min-width: 0; background: #090d16; color: inherit; border: 1px solid #334155; padding: 0.6rem 0.85rem; font: inherit; }
+.bkk-concerns { list-style: none; padding: 0; margin: 0.6rem 0; display: grid; gap: 0.35rem; }
+.bkk-concerns li { display: flex; gap: 0.55rem; align-items: center; padding: 0.55rem 0.7rem; border-radius: 12px; background: #090d16; border: 1px solid #1e293b; font-size: 0.9rem; transition: background 0.3s, border-color 0.3s; }
+.bkk-concerns li.is-done { background: rgba(34, 197, 94, 0.12); border-color: rgba(34, 197, 94, 0.45); color: #bbf7d0; }
+.bkk-tips summary { cursor: pointer; font-weight: 700; color: #e9d5ff; font-size: 0.88rem; }
+.bkk-tips ul { margin: 0.4rem 0 0; padding-left: 1.1rem; }
+
+/* Stage 3 -------------------------------------------------------------- */
+.bkk-map-head { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.6rem; }
+.bkk-map-head h3 { margin: 0; }
+.bkk-level { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; font-size: 0.88rem; }
+.bkk-level input { width: 11rem; }
+.bkk-map { width: 100%; height: auto; display: block; border-radius: 16px; border: 1px solid #1e293b; }
+.bkk-pin { cursor: pointer; }
+.bkk-pin circle { transition: fill 0.25s, r 0.2s; }
+.bkk-pin:focus-visible circle { stroke: #fff; }
+.bkk-shelters { display: grid; gap: 0.4rem; }
+.bkk-shelter { display: flex; gap: 0.7rem; align-items: center; text-align: left; padding: 0.6rem 0.75rem; border-radius: 14px; border: 1px solid #334155; background: #090d16; color: inherit; cursor: pointer; font: inherit; }
+.bkk-shelter b { width: 2rem; height: 2rem; flex: none; display: grid; place-items: center; border-radius: 50%; background: #1e293b; font-weight: 900; }
+.bkk-shelter span { display: grid; gap: 0.1rem; }
+.bkk-shelter small { color: var(--text-muted, #94a3b8); font-size: 0.75rem; }
+.bkk-shelter.is-sel { border-color: #fde047; box-shadow: 0 0 0 3px rgba(253, 224, 71, 0.15); }
+.bkk-shelter.is-sel b { background: #fde047; color: #1a1000; }
+.bkk-shelter:disabled { opacity: 0.4; cursor: default; }
+.bkk-pick { margin-top: 0.8rem; }
+.bkk-verdict { margin-top: 0.8rem; padding: 0.9rem 1rem; border-radius: 16px; border: 1px solid; animation: bkk-pop 0.45s ease both; }
+.bkk-verdict.good { background: rgba(34, 197, 94, 0.12); border-color: rgba(34, 197, 94, 0.5); }
+.bkk-verdict.meh { background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.5); }
+.bkk-verdict.bad { background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.5); }
+.bkk-verdict ul { margin: 0.4rem 0; padding-left: 1.1rem; font-size: 0.88rem; }
+
+/* Stage 4 -------------------------------------------------------------- */
+.bkk-track { position: relative; height: 4.2rem; margin: 0.8rem 0; border-radius: 16px; background: linear-gradient(90deg, #0c4a6e, #1e3a8a 40%, #312e81); overflow: hidden; }
+.bkk-coast { position: absolute; left: 0.6rem; top: 50%; transform: translateY(-50%); font-weight: 800; font-size: 0.85rem; }
+.bkk-storm { position: absolute; top: 50%; transform: translate(-50%, -50%); font-size: 2.3rem; animation: bkk-spin 2.4s linear infinite; transition: left 0.2s; }
+.bkk-track-km { position: absolute; right: 0.6rem; bottom: 0.35rem; font-size: 0.78rem; font-weight: 800; color: #e0e7ff; }
+@keyframes bkk-spin { from { transform: translate(-50%, -50%) rotate(0); } to { transform: translate(-50%, -50%) rotate(-360deg); } }
+.bkk-gauge-row { display: flex; gap: 1rem; align-items: stretch; }
+.bkk-gauge { position: relative; width: 4.2rem; height: 11rem; border-radius: 14px; background: #090d16; border: 1px solid #334155; overflow: hidden; flex: none; }
+.bkk-gauge-fill { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(0deg, #0c4a6e, #38bdf8); transition: height 0.2s; }
+.bkk-gauge-house { position: absolute; left: 0.2rem; font-size: 0.68rem; font-weight: 800; border-top: 2px dashed #fde68a; width: calc(100% - 0.4rem); padding-top: 0.1rem; }
+.bkk-clock { flex: 1; display: grid; align-content: start; gap: 0.4rem; }
+.bkk-clock input { width: 100%; }
+.bkk-steps { padding-left: 1.2rem; display: grid; gap: 0.7rem; }
+.bkk-steps li { padding: 0.15rem 0; }
+.bkk-steps li.is-locked { opacity: 0.45; }
+.bkk-steps li.is-ok label { color: #bbf7d0; }
+.bkk-steps label { display: block; font-weight: 700; font-size: 0.9rem; margin-bottom: 0.3rem; }
+.bkk-step-row { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.bkk-step-row input { width: 7rem; background: #090d16; color: #fff; border: 1px solid #334155; padding: 0.45rem 0.6rem; font: inherit; font-weight: 800; }
+
+/* Stage 5 -------------------------------------------------------------- */
+.bkk-total { display: flex; align-items: baseline; gap: 0.4rem; margin: 0.3rem 0 0.8rem; }
+.bkk-total strong { font-family: 'Unbounded', 'Segoe UI', sans-serif; font-size: 3rem; color: #e9d5ff; line-height: 1; }
+.bkk-parts { display: grid; gap: 0.4rem; margin-bottom: 0.7rem; }
+.bkk-part { display: grid; grid-template-columns: 8rem 1fr 2.5rem; gap: 0.5rem; align-items: center; font-size: 0.88rem; }
+.bkk-part b { text-align: right; }
+.bkk-part-bar { height: 0.6rem; border-radius: 999px; background: #1e293b; overflow: hidden; }
+.bkk-part-bar span { display: block; height: 100%; background: linear-gradient(90deg, #a855f7, #22c55e); border-radius: 999px; }
+.bkk-publish { display: flex; gap: 0.5rem; margin-top: 0.6rem; }
+.bkk-publish input { flex: 1; min-width: 0; background: #090d16; color: inherit; border: 1px solid #334155; padding: 0.55rem 0.8rem; font: inherit; }
+.bkk-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.bkk-table th, .bkk-table td { text-align: left; padding: 0.45rem 0.5rem; border-bottom: 1px solid #1e293b; }
+.bkk-table th { color: var(--text-muted, #94a3b8); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bkk-storm { animation: none; }
+}
