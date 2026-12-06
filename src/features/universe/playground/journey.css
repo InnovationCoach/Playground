@@ -56,3 +56,19 @@
 .jy-maths { display: flex; align-items: center; gap: 5px; margin-top: 3px; font-size: 0.8rem; color: #cbd5e1; }
 .jy-maths.is-done { color: #bef264; }
 .jy-ready { display: flex; align-items: center; gap: 6px; }
+
+/* Planet missions (PlanetMissionSheet) and the longer mission card. */
+.pm-card { width: min(620px, 100%); }
+.pm-facts { margin: 6px 0 10px; padding: 8px 12px 8px 28px; border-radius: 10px; background: rgba(125, 211, 252, 0.08); font-size: 0.9rem; }
+.pm-facts li { margin: 3px 0; }
+.pm-steps { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; padding: 0; }
+.pm-step { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(148, 163, 184, 0.35);
+  background: transparent; color: #cbd5e1; font-size: 0.82rem; cursor: pointer; }
+.pm-step.is-current { border-color: #96d700; color: #fff; }
+.pm-step.is-done { color: #bef264; }
+.pm-step:disabled { opacity: 0.45; cursor: not-allowed; }
+.pm-step-title { margin: 10px 0 4px; font-size: 1rem; color: #fff; }
+.pm-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 6px; }
+.jy-list li.jy-group { display: block; margin: 6px 0 2px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #7dd3fc; list-style: none; }
+.jy-list li.is-compact .jy-hint { display: none; }
+.jy-tracker { max-height: calc(100% - 72px); overflow: auto; }

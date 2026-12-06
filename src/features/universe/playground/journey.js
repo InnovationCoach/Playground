@@ -8,6 +8,8 @@
  *   3. crew  – win the galaxy's crew mission with a crew of live classmates or AI crewmates
  * Each step also has a mission maths checkpoint (journeyMaths.js, Grade 6+). A step is done only
  * when its activity and its maths are both done.
+ * After those, the planet's missions (planetMissions.js) open one at a time until all are done.
+ * Each planet mission is 2–3 linked maths steps, sometimes with a Build Bay build.
  * Finishing every step opens the next galaxy. Locked galaxies can be viewed, not played.
  * Before landing the learner picks a character, a role and a crew, then reads the opening of the
  * comic story (where the galaxy has one) up to the point where the roles start work.
@@ -20,6 +22,7 @@ import { CREW_GALAXIES, galaxyInfo, missionById } from './crewMissions.js';
 import { getLayout } from './buildBay.js';
 import { LAB_BUILD_ID, checkMissionBuild } from './missionBuilds.js';
 import { missionMaths, missionMathsById } from './journeyMaths.js';
+import { planetMissionById, planetMissionsFor, planetStepById } from './planetMissions.js';
 
 export const STORM_PASS_SCORE = 60;
 
@@ -69,11 +72,18 @@ export function setCharacter(state, id, suit = null) {
 
 export const journeyPlanet = (galaxyId) => JOURNEY_PLANETS[galaxyId] || null;
 
-/** The steps for a galaxy, in order. The storm step only where the planet has a storm site. */
-export function journeySteps(galaxyId) {
+/** The core steps for a galaxy, in order. The storm step only where the planet has a storm site. */
+export function coreSteps(galaxyId) {
   const planetId = journeyPlanet(galaxyId);
   return STORM_PLANETS.has(planetId) ? ['lab', 'storm', 'crew'] : ['lab', 'crew'];
 }
+
+/** Every step for a galaxy, in order: the core steps, then the planet missions. */
+export function journeySteps(galaxyId) {
+  return [...coreSteps(galaxyId), ...planetMissionsFor(galaxyId).map((m) => m.id)];
+}
+
+const solvedItem = (state, id) => Boolean(journeyOf(state).maths?.[id]);
 
 export function labStatus(state, planetId) {
   return checkMissionBuild(LAB_BUILD_ID, getLayout(state, planetId));
@@ -86,6 +96,8 @@ export function bestStorm(state, planetId) {
 
 /** The activity part of a step: the lab built, the storm passed or the crew mission won. */
 export function activityDone(state, galaxyId, step) {
+  const pm = planetMissionById(step);
+  if (pm) return !pm.build || state?.crewMissions?.[pm.build]?.built === true;
   const planetId = journeyPlanet(galaxyId);
   const info = galaxyInfo(galaxyId);
   if (step === 'lab') return Boolean(journeyOf(state).labs?.[planetId]) || labStatus(state, planetId).done;
@@ -96,15 +108,23 @@ export function activityDone(state, galaxyId, step) {
 
 /** The maths checkpoint of a step (true when the step has none). */
 export function mathsDone(state, galaxyId, step) {
+  const pm = planetMissionById(step);
+  if (pm) return pm.steps.every((s) => solvedItem(state, s.id));
   const m = missionMaths(galaxyId, step);
-  return !m || Boolean(journeyOf(state).maths?.[m.id]);
+  return !m || solvedItem(state, m.id);
+}
+
+/** How many maths steps of a planet mission are solved. */
+export function missionStepsSolved(state, missionId) {
+  const pm = planetMissionById(missionId);
+  return pm ? pm.steps.filter((s) => solvedItem(state, s.id)).length : 0;
 }
 
 export const stepDone = (state, galaxyId, step) => activityDone(state, galaxyId, step) && mathsDone(state, galaxyId, step);
 
-/** Records a solved mission maths checkpoint. Gives no credits. */
+/** Records a solved maths checkpoint or planet mission step. Gives no credits. */
 export function solveMissionMaths(state, mathsId, now = Date.now()) {
-  if (!missionMathsById(mathsId)) return state;
+  if (!missionMathsById(mathsId) && !planetStepById(mathsId)) return state;
   const j = journeyOf(state);
   if (j.maths?.[mathsId]) return state;
   return { ...state, journey: { ...j, maths: { ...(j.maths || {}), [mathsId]: now } } };
@@ -128,7 +148,11 @@ export function galaxyProgress(state, galaxyId) {
     const activity = activityDone(state, galaxyId, id);
     const maths = mathsDone(state, galaxyId, id);
     const done = activity && maths;
-    const out = { id, done, activity, maths, mathsId: missionMaths(galaxyId, id)?.id || null, open: open || done, ...STEP_INFO[id] };
+    const pm = planetMissionById(id);
+    const info = pm
+      ? { kind: 'planet', title: pm.title, short: pm.title, hint: pm.brief, build: pm.build || null, solvedSteps: missionStepsSolved(state, id), totalSteps: pm.steps.length }
+      : { kind: 'core', ...STEP_INFO[id] };
+    const out = { id, done, activity, maths, mathsId: pm ? null : missionMaths(galaxyId, id)?.id || null, open: open || done, ...info };
     if (!done) open = false;
     return out;
   });
