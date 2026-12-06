@@ -33,6 +33,7 @@ import { EdmentumIntegrationConsole } from '../features/edmentum/EdmentumIntegra
 import { StudentOnboardingModal } from '../components/Onboarding/StudentOnboardingModal.jsx';
 import { showActivity, hideAllActivities, isLegacyActivity, isReactActivity, trackActivityOpen, ACTIVITY_NAV } from '../features/activities/activityHost.js';
 import { UrbanHeatDesigner } from '../features/activities/urbanHeat/UrbanHeatDesigner.jsx';
+import { BunkerSurvival } from '../features/activities/bunker/BunkerSurvival.jsx';
 import { SolarCarChallenge } from '../features/activities/solarCar/SolarCarChallenge.jsx';
 import { So2SulfateSimulation } from '../features/activities/so2Sulfate/So2SulfateSimulation.jsx';
 import { PlantMicroscopeLab } from '../features/activities/plantLab/PlantMicroscopeLab.jsx';
@@ -589,6 +590,7 @@ export function App() {
             <StudentDashboard profile={profile} uid={user?.uid} onProfileChanged={refreshProfile} />
           )}
           {view === 'phase1' && <UrbanHeatDesigner uid={user.uid} />}
+          {view === 'bunker' && <BunkerSurvival uid={user.uid} />}
           {view === 'solar' && <SolarCarChallenge uid={user.uid} />}
           {view === 'so2' && <So2SulfateSimulation uid={user.uid} />}
           {view === 'plants' && <PlantMicroscopeLab uid={user.uid} />}

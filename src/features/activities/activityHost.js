@@ -12,9 +12,6 @@
 
 export const LEGACY_ACTIVITIES = [
   { id: 'home', containerId: 'home-container', label: '🏠 Home Portal' },
-  { id: 'bunker', containerId: 'bunker-container', label: '🛡️ Activity 2: Bunker Survival',
-    description: 'Engineer a shelter that survives an extreme disaster.',
-    keywords: 'bunker survival disaster shelter engineering heatwave flood' },
   { id: 'coding', containerId: 'coding-container', label: '🐍 Activity 3: Micro:bit Coding',
     description: 'Program a micro:bit in MicroPython.',
     keywords: 'microbit micro:bit coding python programming computer science' },
@@ -35,6 +32,11 @@ export const REACT_ACTIVITIES = [
   { id: 'phase1', label: '🌴 Activity 1: Urban Heat',
     description: 'Choose a Townsville district and redesign it to beat the heat.',
     keywords: 'urban heat island climate city temperature trees budget townsville design shade cool roof' },
+  // Activity 2 left index.html on 2026-12-06: learners build the bunker in 3D,
+  // module by module, then run 90 days of disaster (features/activities/bunker).
+  { id: 'bunker', label: '🛡️ Activity 2: Bunker Survival',
+    description: 'Build a 3D bunker and survive 90 days of disaster.',
+    keywords: 'bunker survival disaster shelter engineering heatwave flood hypercane wildfire 3d build' },
   { id: 'solar', label: '☀️ Activity 5: Solar Car',
     description: 'Measure your real model car and predict its speed.',
     keywords: 'solar car energy engineering gears speed physics stem' },
