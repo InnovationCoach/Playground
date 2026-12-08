@@ -27,10 +27,10 @@ import {
   unlockFacilityServer
 } from '../lib/universe/livingProgression.js';
 import { simulateSpaceshipDesign } from '../../src/features/universe/lab/spaceshipSim.js';
-import { CREW_CREDITS, galaxyInfo, missionById } from '../../src/features/universe/playground/crewMissions.js';
+import { CREW_CREDITS, CREW_GALAXIES, galaxyInfo, missionById } from '../../src/features/universe/playground/crewMissions.js';
 import { BUILD_CREDITS } from '../../src/features/universe/playground/missionBuilds.js';
 import { MATHS_CHALLENGES, MATHS_CREDITS } from '../../src/features/universe/playground/mathsChallenges.js';
-import { SUIT_COLORS, characterById } from '../../src/features/universe/playground/journey.js';
+import { GALAXY_COMPLETE_CREDITS, SUIT_COLORS, characterById, galaxyProgress } from '../../src/features/universe/playground/journey.js';
 
 const MAX_PLANETS = 32;
 const MAX_LOG_ENTRIES = 30;
@@ -620,7 +620,8 @@ function emptyCreditLedger() {
     aid: [],
     crewWins: [],
     builds: [],
-    maths: []
+    maths: [],
+    galaxies: []
   };
 }
 
@@ -647,7 +648,8 @@ function sanitizeCreditLedger(raw) {
     aid: capLedgerList(raw.aid),
     crewWins: capLedgerList(raw.crewWins),
     builds: capLedgerList(raw.builds),
-    maths: capLedgerList(raw.maths)
+    maths: capLedgerList(raw.maths),
+    galaxies: capLedgerList(raw.galaxies)
   };
 }
 
@@ -677,7 +679,13 @@ function seedCreditLedgerFromExisting(existing = {}) {
   const maths = (Array.isArray(existing.mathsSolved) ? existing.mathsSolved : [])
     .filter((id) => typeof id === 'string' && VALID_MATHS_CHALLENGE_IDS.has(id));
 
-  return sanitizeCreditLedger({ goals, spark, aid, crewWins, builds, maths });
+  const galaxies = Object.keys(
+    existing.journey?.galaxiesRewarded && typeof existing.journey.galaxiesRewarded === 'object'
+      ? existing.journey.galaxiesRewarded
+      : {}
+  ).filter((gid) => Boolean(galaxyInfo(gid)));
+
+  return sanitizeCreditLedger({ goals, spark, aid, crewWins, builds, maths, galaxies });
 }
 
 function resolveCreditLedger(existing = {}) {
@@ -891,13 +899,47 @@ export function createUniversePlaygroundRouter({
         }
       }
 
+      const rawMergedJourney = mergeJourneyState(existing?.journey, clean.journey);
+      const candidateForJourney = {
+        ...clean,
+        ...(rawMergedJourney ? { journey: rawMergedJourney } : {})
+      };
+
+      const ledgerGalaxies = new Set(baseLedger.galaxies);
+      let galaxyCompleteCredits = 0;
+      for (const g of CREW_GALAXIES) {
+        const gid = g.galaxyId;
+        if (
+          rawMergedJourney?.galaxiesRewarded?.[gid] &&
+          !ledgerGalaxies.has(gid) &&
+          galaxyProgress(candidateForJourney, gid).complete
+        ) {
+          ledgerGalaxies.add(gid);
+          galaxyCompleteCredits += GALAXY_COMPLETE_CREDITS;
+        }
+      }
+
+      // Only keep galaxiesRewarded entries that are verified & recorded in creditLedger.galaxies
+      let mergedJourney = rawMergedJourney;
+      if (rawMergedJourney?.galaxiesRewarded) {
+        const verifiedRewarded = {};
+        for (const [gid, ts] of Object.entries(rawMergedJourney.galaxiesRewarded)) {
+          if (ledgerGalaxies.has(gid)) verifiedRewarded[gid] = ts;
+        }
+        const { galaxiesRewarded: _dropUnverified, ...restJourney } = rawMergedJourney;
+        mergedJourney = Object.keys(verifiedRewarded).length > 0
+          ? { ...restJourney, galaxiesRewarded: verifiedRewarded }
+          : restJourney;
+      }
+
       const nextLedger = sanitizeCreditLedger({
         goals: Array.from(ledgerGoals),
         spark: Array.from(ledgerSpark),
         aid: baseLedger.aid,
         crewWins: Array.from(ledgerCrewWins),
         builds: Array.from(ledgerBuilds),
-        maths: Array.from(ledgerMaths)
+        maths: Array.from(ledgerMaths),
+        galaxies: Array.from(ledgerGalaxies)
       });
 
       const maxAllowedCredits =
@@ -906,10 +948,9 @@ export function createUniversePlaygroundRouter({
         sparkCredits +
         crewWinCredits +
         crewBuildCredits +
-        mathsCredits;
+        mathsCredits +
+        galaxyCompleteCredits;
       const authorizedCredits = Math.max(0, Math.min(clean.credits, maxAllowedCredits));
-
-      const mergedJourney = mergeJourneyState(existing?.journey, clean.journey);
 
       // Server-authoritative progression fields, week, hazards, bulletin, aidedThisWeek, and creditLedger cannot be forged via PUT /state
       const merged = {

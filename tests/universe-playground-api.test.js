@@ -3,6 +3,9 @@ import express from 'express';
 import { EventEmitter } from 'node:events';
 import { createUniversePlaygroundRouter, defaultMinWeekGapHours, sanitizeJourney } from '../server/routes/universePlayground.js';
 import { initialPlaygroundState } from '../src/features/universe/playground/playgroundModel.js';
+import { GALAXY_COMPLETE_CREDITS, awardGalaxyBonuses, coreSteps } from '../src/features/universe/playground/journey.js';
+import { missionMaths } from '../src/features/universe/playground/journeyMaths.js';
+import { planetMissionsFor } from '../src/features/universe/playground/planetMissions.js';
 
 function makeHazardPlanet(planetId, week) {
   return {
@@ -753,7 +756,8 @@ describe('Universe Playground Server API (Phase 5)', () => {
           aid: ['1:ignis'],
           crewWins: ['crew-storm-shelter'],
           builds: ['crew-storm-shelter'],
-          maths: ['g45-cargo-crates']
+          maths: ['g45-cargo-crates'],
+          galaxies: ['lyra-spiral']
         }
       }
     });
@@ -765,7 +769,8 @@ describe('Universe Playground Server API (Phase 5)', () => {
       aid: [],
       crewWins: [],
       builds: [],
-      maths: []
+      maths: [],
+      galaxies: []
     });
 
     // Legitimately solve g45-cargo-crates -> still earns +20 because pre-fill was ignored
@@ -1351,5 +1356,85 @@ describe('Universe Playground Server API (Phase 5)', () => {
       state: { ...baseState, journey: 'corrupt' }
     });
     expect(badPut.status).toBe(400);
+  });
+
+  it('authorizes GALAXY_COMPLETE_CREDITS (+25 Cr) strictly once per genuinely completed galaxy via creditLedger.galaxies and rejects forged claims', async () => {
+    const db = makeMemoryDb();
+    const app = express();
+    app.use((req, _res, next) => {
+      req.universeCaller = { uid: 'learner-galaxy-bonus', orgId: 'org-spark', role: 'student' };
+      next();
+    });
+    app.use('/api/universe/playground', createUniversePlaygroundRouter({ getDb: () => db, getMinWeekGapHours: () => 0 }));
+
+    const baseState = initialPlaygroundState('aurelia'); // 100 Cr
+
+    // 1. Forged galaxiesRewarded on an incomplete galaxy pays +0 Cr and strips the forged key
+    const forgedPut = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: {
+        ...baseState,
+        credits: baseState.credits + GALAXY_COMPLETE_CREDITS,
+        journey: {
+          active: 'aurora-elliptical',
+          galaxiesRewarded: { 'aurora-elliptical': 1700000001 }
+        }
+      }
+    });
+    expect(forgedPut.status).toBe(200);
+    expect(forgedPut.json.state.credits).toBe(baseState.credits);
+    expect(forgedPut.json.state.creditLedger.galaxies).toEqual([]);
+    expect(forgedPut.json.state.journey.galaxiesRewarded).toBeUndefined();
+
+    // 2. Legitimately complete every Aurora step (lab, crew win, build, core maths, all planet mission maths)
+    const maths = {};
+    for (const step of coreSteps('aurora-elliptical')) {
+      const m = missionMaths('aurora-elliptical', step);
+      if (m) maths[m.id] = 1700000100;
+    }
+    for (const pm of planetMissionsFor('aurora-elliptical')) {
+      for (const s of pm.steps) maths[s.id] = 1700000200;
+    }
+
+    const completedBeforeBonus = {
+      ...baseState,
+      // Crew win (+40) + build (+15) already earned in the same save
+      credits: baseState.credits + 40 + 15,
+      crewMissions: {
+        'crew-greenhouse-colony': { status: 'success', attempts: 1, rolesWon: ['engineer'], built: true, builtAt: 1700000300 }
+      },
+      journey: {
+        active: 'aurora-elliptical',
+        labs: { aurelia: 1700000050 },
+        kits: { 'crew-greenhouse-colony': true },
+        crewWins: { 'crew-greenhouse-colony': 1700000150 },
+        maths
+      }
+    };
+    const { state: rewardedState, awarded, credits: bonusCr } = awardGalaxyBonuses(completedBeforeBonus, 1700000400);
+    expect(awarded).toEqual(['aurora-elliptical']);
+    expect(bonusCr).toBe(GALAXY_COMPLETE_CREDITS);
+
+    const legitPut = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: rewardedState
+    });
+    expect(legitPut.status).toBe(200);
+    expect(legitPut.json.state.credits).toBe(baseState.credits + 40 + 15 + GALAXY_COMPLETE_CREDITS);
+    expect(legitPut.json.state.creditLedger.galaxies).toEqual(['aurora-elliptical']);
+    expect(legitPut.json.state.journey.galaxiesRewarded).toEqual({ 'aurora-elliptical': 1700000400 });
+
+    // 3. Replaying or claiming again pays +0 Cr
+    const replayPut = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: {
+        ...rewardedState,
+        credits: legitPut.json.state.credits + GALAXY_COMPLETE_CREDITS,
+        journey: {
+          ...rewardedState.journey,
+          galaxiesRewarded: { 'aurora-elliptical': 1700000999 }
+        }
+      }
+    });
+    expect(replayPut.status).toBe(200);
+    expect(replayPut.json.state.credits).toBe(legitPut.json.state.credits);
+    expect(replayPut.json.state.creditLedger.galaxies).toEqual(['aurora-elliptical']);
   });
 });
