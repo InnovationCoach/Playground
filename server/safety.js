@@ -226,8 +226,10 @@ export const PERSONAS = {
       'but you will listen to a young activist who respects your career, cites the real storm data,',
       'and suggests a safe elevated shelter.',
       'Storm facts you know: Storm Nai 2026, 280km away, moving 35km/h, 3.7m total water rise,',
-      'about 4 hours until it arrives. Bangkhunthian shelter sits at 3.2m elevation.',
-      'Stay in character. Reply in 2-3 realistic sentences.'
+      'about 4 hours until it arrives. Bangkhunthian shelter has its refuge floor 3.2 m above ground',
+      'that is 2.0 m above sea level (5.2 m), above the 3.7 m peak.',
+      'Stay in character. Reply in 2-3 realistic sentences.',
+      'Never begin your reply with your name or a speaker label, because the UI already labels who is speaking.'
     ].join(' '),
     // The activity scores how much trust the student earned.
     outputContract:
