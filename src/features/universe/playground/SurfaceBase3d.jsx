@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { CELL, GRID_SIZE, PAD_CELL, cellToWorld } from './buildBay.js';
+import { CELL, CLICK_JITTER, GRID_SIZE, PAD_CELL, cellToWorld } from './buildBay.js';
 import { BaseLayout3D, HomePad, PartModel } from './buildParts3d.jsx';
 import { StormReplay, WindArrow } from './stormReplay3d.jsx';
 import { cellHeights } from './surfaceStorm.js';
@@ -8,7 +8,7 @@ import { cellHeights } from './surfaceStorm.js';
 function GroundPlot({ x, z, y, filled, hover, onPick, onHover }) {
   const [wx, wz] = cellToWorld(x, z);
   return <mesh position={[wx, y + 0.06, wz]} rotation={[-Math.PI / 2, 0, 0]}
-    onClick={(e) => { if (e.delta < 6) { e.stopPropagation(); onPick(x, z); } }}
+    onClick={(e) => { if (e.delta < CLICK_JITTER) { e.stopPropagation(); onPick(x, z); } }}
     onPointerOver={(e) => { e.stopPropagation(); onHover([x, z]); document.body.style.cursor = 'pointer'; }}
     onPointerOut={() => { onHover(null); document.body.style.cursor = ''; }}>
     <planeGeometry args={[CELL * 0.92, CELL * 0.92]} />

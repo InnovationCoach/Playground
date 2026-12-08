@@ -1,6 +1,6 @@
 /**
  * Mission maths: one olympiad-style checkpoint for each step of each galaxy's journey.
- * Grade 6 and up: Lyra Spiral is Grade 6, then Grade 7, Grades 8–9 and Grades 10+.
+ * Grade 6 and up: Lyra Spiral (Grades 5–6 card) is Grade 6, then Grade 7, Grades 8–9 and Grades 10+.
  *
  * Problems are original and written for SPARK, in the style of SEAMO / AMC 8 / UKMT papers
  * (a short story, one clear question, a strategy that makes it easy). Each step of the journey
@@ -20,7 +20,8 @@ export const MISSION_MATHS = [
       'Fixing 28 to 58 adds 30 to that total.',
       'A mean of 42 over 6 readings means the new total is 6 × 42. The sixth reading is the difference.'
     ],
-    solution: ['5 × 36 = 180', '180 + 30 = 210 after the fix', '6 × 42 = 252', '252 − 210 = 42 km/h']
+    solution: ['5 × 36 = 180', '180 + 30 = 210 after the fix', '6 × 42 = 252', '252 − 210 = 42 km/h'],
+    nudges: [{ match: 72, message: 'Did you fix the faulty reading first? Changing 28 to 58 adds 30 to the total of 180.' }, { match: 48, message: 'Work with totals, not averages: the 5 readings add up to 5 × 36 = 180.' }]
   },
   {
     id: 'mm-lyra-storm', galaxyId: 'lyra-spiral', step: 'storm', grade: 'Grade 6',
@@ -33,35 +34,38 @@ export const MISSION_MATHS = [
       'Which number times itself makes 36?',
       'The wind can be 6 times as fast as the test wind.'
     ],
-    solution: ['Push × 36 means speed × 6, because 6 × 6 = 36', '20 × 6 = 120 km/h', 'So the frame survives the 110 km/h gusts.']
+    solution: ['Push × 36 means speed × 6, because 6 × 6 = 36', '20 × 6 = 120 km/h', 'So the frame survives the 110 km/h gusts.'],
+    nudges: [{ match: 720, message: 'That is 20 × 36. The push grows with speed × speed, so 36 times the push is not 36 times the speed. Which number times itself makes 36?' }, { match: 56, message: 'Adding 36 does not work: the push grows with speed × speed. Which number times itself makes 36?' }]
   },
   {
     id: 'mm-lyra-crew', galaxyId: 'lyra-spiral', step: 'crew', grade: 'Grade 6',
     title: 'Filling the pods', heuristic: 'Suppose, then adjust',
-    story: '38 settlers need shelter. Small pods hold 4 people and big pods hold 6.',
-    question: 'The crew sets up 8 pods and every pod is exactly full. How many big pods are there?',
-    answer: 3, unit: 'big pods', tolerance: 0,
+    story: 'All 24 settlers need shelter in the crew’s 4 pods (6 each on average). For a family plan, some pods are set up small, sleeping 4, and some big, sleeping 8.',
+    question: 'All 4 pods are used and every pod is exactly full. How many big pods are there?',
+    answer: 2, unit: 'big pods', tolerance: 0,
     hints: [
-      'Suppose all 8 pods were small. How many people would fit?',
-      '8 × 4 = 32, so 6 people still need a place.',
-      'Swapping a small pod for a big one makes room for 2 more people.'
+      'Suppose all 4 pods were small. How many people would fit?',
+      '4 × 4 = 16, so 8 people still need a place.',
+      'Swapping a small pod for a big one makes room for 4 more people.'
     ],
-    solution: ['All small: 8 × 4 = 32', '38 − 32 = 6 people short', 'Each swap adds 2: 6 ÷ 2 = 3 big pods', 'Check: 3 × 6 + 5 × 4 = 18 + 20 = 38']
+    solution: ['All small: 4 × 4 = 16', '24 − 16 = 8 people short', 'Each swap adds 4: 8 ÷ 4 = 2 big pods', 'Check: 2 × 8 + 2 × 4 = 16 + 8 = 24'],
+    nudges: [{ match: 4, message: 'If all 4 pods were big they would sleep 32, more than 24. Start from all small, then swap.' }]
   },
 
   /* ------------------------------------------- Aurora Elliptical · Aurelia · Grade 7 */
   {
     id: 'mm-aurora-lab', galaxyId: 'aurora-elliptical', step: 'lab', grade: 'Grade 7',
-    title: 'Stronger plant food', heuristic: 'Track the part that changes',
-    story: 'The greenhouse tank holds 40 litres of plant food that is 15% nutrient and 85% water.',
-    question: 'How many litres of pure nutrient must you add to make the mix 32% nutrient?',
+    title: 'Stronger plant food', heuristic: 'Track the part that stays the same',
+    story: 'The greenhouse tank holds 40 litres of plant-food mix that is 15% plant-food concentrate and 85% water.',
+    question: 'How many litres of pure plant-food concentrate must you add to make the mix 32% concentrate?',
     answer: 10, unit: 'litres', tolerance: 0,
     hints: [
-      'The tank has 15% of 40 = 6 litres of nutrient now.',
-      'Adding x litres of nutrient gives 6 + x litres of nutrient in 40 + x litres of mix.',
-      'Solve 6 + x = 0.32 × (40 + x). Or: the water (34 L) stays the same and must become 68% of the mix.'
+      'Adding concentrate does not change the water. The water is 85% of 40 = 34 litres.',
+      'After you add concentrate, the mix is 32% concentrate, so the same 34 L of water must be 100% − 32% = 68% of the new mix.',
+      'If 68% of the new mix is 34 L, the whole mix is 34 ÷ 0.68 = 50 L. How much concentrate did you add?'
     ],
-    solution: ['Water = 85% of 40 = 34 L, and it does not change', 'New mix: 34 L is 68%, so the mix is 34 ÷ 0.68 = 50 L', '50 − 40 = 10 L of nutrient added']
+    solution: ['Water = 85% of 40 = 34 L, and it does not change', 'New mix: 34 L is 68%, so the mix is 34 ÷ 0.68 = 50 L', '50 − 40 = 10 L of concentrate added'],
+    nudges: [{ match: 6.8, message: 'Adding concentrate makes the mix bigger too, so 32% is of the new total, not of 40 L. Track the water: it stays 34 L.' }, { match: 50, message: 'That is the size of the new mix. How much did you add to the 40 L?' }]
   },
   {
     id: 'mm-aurora-crew', galaxyId: 'aurora-elliptical', step: 'crew', grade: 'Grade 7',
@@ -94,7 +98,7 @@ export const MISSION_MATHS = [
   {
     id: 'mm-cygnus-crew', galaxyId: 'cygnus-nebula', step: 'crew', grade: 'Grades 8–9',
     title: 'Pumping out the tunnel', heuristic: 'Work as a fraction per hour',
-    story: 'Pump A alone empties a flooded ice tunnel in 6 hours. Pumps A and B together empty it in 2 hours.',
+    story: 'Geothermal meltwater from a warm vent has flooded an ice tunnel at Camp B. Pump A alone empties it in 6 hours. Pumps A and B together empty it in 2 hours.',
     question: 'Both pumps run for 1 hour, then pump B breaks. How many more hours does pump A need to finish?',
     answer: 3, unit: 'hours', tolerance: 0,
     hints: [
@@ -122,7 +126,7 @@ export const MISSION_MATHS = [
   {
     id: 'mm-helix-crew', galaxyId: 'helix-rift', step: 'crew', grade: 'Grades 10+',
     title: 'The leaking battery', heuristic: 'Repeated percentage change',
-    story: 'A storm-grid battery holds 1000 kWh. Every hour it loses 10% of the charge it has at the start of that hour.',
+    story: 'The settlement’s main storage bank holds 1000 kWh (as much as 50 of the 20 kWh night batteries). A fault makes it lose 10% of the charge it has at the start of each hour.',
     question: 'After how many whole hours does the charge first drop below 500 kWh?',
     answer: 7, unit: 'hours', tolerance: 0,
     hints: [

@@ -4,13 +4,13 @@
  * A learner picks a galaxy (difficulty) and a role. Each role links to STEAM subjects or
  * social studies and gets its own tasks. The mission only succeeds when every role's
  * work is right. Open roles are filled by classmates on the same device (pass-and-play)
- * or by AI crewmates. AI crewmates show their working, and from the Navigator rank up one
+ * or by AI crewmates. AI crewmates show their working, and from the Explorer rank up one
  * of them makes a realistic slip that the learner must catch in the crew check.
  *
  * Pure model, no React. All problems are original (no competition questions reused).
  */
 
-import { parseAnswer } from './mathsChallenges.js';
+import { checkAnswer } from './mathsChallenges.js';
 
 export const CREW_ROLES = [
   { id: 'engineer', name: 'Engineer', subjects: ['Mathematics', 'Engineering'], icon: 'wrench', summary: 'Designs structures and machines. Solves maths and engineering problems.' },
@@ -23,8 +23,8 @@ export const CREW_ROLES = [
 
 /** The four galaxies are the four difficulty ranks. */
 export const CREW_GALAXIES = [
-  { galaxyId: 'lyra-spiral', tier: 1, rank: 'Cadet', grades: 'Grades 4–5', band: 'g4-5', missionId: 'crew-storm-shelter' },
-  { galaxyId: 'aurora-elliptical', tier: 2, rank: 'Navigator', grades: 'Grades 6–7', band: 'g6-7', missionId: 'crew-greenhouse-colony' },
+  { galaxyId: 'lyra-spiral', tier: 1, rank: 'Cadet', grades: 'Grades 5–6', band: 'g4-5', missionId: 'crew-storm-shelter' },
+  { galaxyId: 'aurora-elliptical', tier: 2, rank: 'Explorer', grades: 'Grades 6–7', band: 'g6-7', missionId: 'crew-greenhouse-colony' },
   { galaxyId: 'cygnus-nebula', tier: 3, rank: 'Commander', grades: 'Grades 8–9', band: 'g8-9', missionId: 'crew-ice-rescue' },
   { galaxyId: 'helix-rift', tier: 4, rank: 'Admiral', grades: 'Grades 10–12', band: 'g10-12', missionId: 'crew-storm-grid' }
 ];
@@ -65,7 +65,7 @@ export const CREW_MISSIONS = [
       ],
       technologist: [
         c('Technology', 'The storm alarm must ring when the wind is faster than 60 km/h. Which rule is right?', ['IF wind > 60 THEN ring alarm', 'IF wind < 60 THEN ring alarm', 'Ring the alarm every 60 minutes'], 0, 'The alarm should ring only when the wind is above 60 km/h.'),
-        n('Computing', 'A sensor records the wind every 15 minutes. How many readings does it make in 2 hours?', 8, '2 hours = 120 minutes, and 120 ÷ 15 = 8.', { unit: 'readings', slip: { answer: 6, working: '120 ÷ 15 = 6 readings.' } })
+        n('Computing', 'A sensor records the wind every 15 minutes, starting 15 minutes after t = 0 (no reading at t = 0). How many readings does it make in 2 hours?', 8, '2 hours = 120 minutes, and 120 ÷ 15 = 8 readings after t = 0.', { unit: 'readings', slip: { answer: 6, working: '120 ÷ 15 = 6 readings.' } })
       ],
       designer: [
         c('Arts', 'The shelter badge must have exactly one line of symmetry. Which letter works?', ['A', 'F', 'G'], 0, 'A has one vertical line of symmetry. F and G have none.'),
@@ -86,7 +86,7 @@ export const CREW_MISSIONS = [
     galaxyId: 'aurora-elliptical',
     planet: 'Aurelia',
     title: 'Greenhouse Colony',
-    brief: 'Aurelia’s first 40 settlers need food. Your crew must design, water, program and share a greenhouse colony.',
+    brief: 'Aurelia’s first 36 settlers need food. Your crew must design, water, program and share a greenhouse colony.',
     tasks: {
       engineer: [
         n('Mathematics', 'The greenhouse floor is a rectangle 12 m long and 7.5 m wide. What is its area?', 90, '12 × 7.5 = 90 m².', { unit: 'm²', slip: { answer: 39, working: '12 + 7.5 + 12 + 7.5 = 39 m².' } }),
@@ -98,7 +98,7 @@ export const CREW_MISSIONS = [
       ],
       technologist: [
         n('Computing', 'A spreadsheet adds 4 new readings every hour. How many readings after one full day?', 96, '24 × 4 = 96 readings.', { unit: 'readings', slip: { answer: 28, working: '24 + 4 = 28 readings.' } }),
-        c('Technology', 'The watering code says: if soil < 30: water_on(). The soil sensor reads 25. What happens?', ['The water turns on', 'The water turns off', 'Nothing happens'], 0, '25 is less than 30, so the condition is true and the water turns on.')
+        c('Technology', 'The watering code says: if soil < 30%: water_on(). The soil sensor reads 25%. What happens?', ['The water turns on', 'The water turns off', 'Nothing happens'], 0, '25% is less than 30%, so the condition is true and the water turns on.')
       ],
       designer: [
         n('Mathematics', 'Dome tiles are green and white in the ratio 3 : 5. There are 64 tiles. How many are green?', 24, '3 + 5 = 8 parts; 64 ÷ 8 = 8; green = 3 × 8 = 24.', { unit: 'tiles', slip: { answer: 40, working: '5 parts × 8 = 40 green tiles.' } }),
@@ -110,7 +110,7 @@ export const CREW_MISSIONS = [
       ],
       envoy: [
         c('Social Studies', 'There is only enough water for 3 of 4 crops. Which way of choosing is most democratic?', ['The settler with the most credits decides', 'Every settler hears the facts about each crop, then gets one vote', 'The oldest settler decides'], 1, 'One person, one vote, after everyone has the same information.'),
-        n('Mathematics', 'A survey of 40 settlers finds 25% want potatoes. How many settlers is that?', 10, '25% = one quarter; 40 ÷ 4 = 10.', { unit: 'settlers', slip: { answer: 4, working: '25% of 40 = 4 settlers.' } })
+        n('Mathematics', 'A survey of all 36 settlers finds 25% want potatoes. How many settlers is that?', 9, '25% = one quarter; 36 ÷ 4 = 9.', { unit: 'settlers', slip: { answer: 25, working: '25% of 36 = 25 settlers.' } })
       ]
     }
   },
@@ -119,10 +119,10 @@ export const CREW_MISSIONS = [
     galaxyId: 'cygnus-nebula',
     planet: 'Nyxara',
     title: 'Ice-Moon Rescue',
-    brief: 'A research team is trapped on the ice of Nyxara. Your crew must plan the route, the power and a fair rescue order before the heat runs out.',
+    brief: 'Two research teams are trapped on the ice of Nyxara: 3 people at Camp A and 5 at Camp B. Your crew must plan the route, the power and a fair rescue order before the heat runs out.',
     tasks: {
       engineer: [
-        n('Mathematics', 'A ramp rises 5 m over a horizontal distance of 12 m. How long is the ramp?', 13, '√(5² + 12²) = √169 = 13 m.', { unit: 'm', slip: { answer: 17, working: '5 + 12 = 17 m.' } }),
+        n('Mathematics', 'The loading ramp up to the sled bay rises 5 m over a horizontal distance of 12 m. How long is the ramp?', 13, '√(5² + 12²) = √169 = 13 m.', { unit: 'm', slip: { answer: 17, working: '5 + 12 = 17 m.' } }),
         n('Engineering', 'An ice drill uses 2.4 kW for 3.5 hours. How much energy does it use?', 8.4, '2.4 × 3.5 = 8.4 kWh.', { unit: 'kWh', tolerance: 0.01 })
       ],
       scientist: [
@@ -138,12 +138,12 @@ export const CREW_MISSIONS = [
         c('Arts', 'Rescue signs must be read on white snow in low light. Which colour pair is clearest?', ['White on pale yellow', 'Black on orange', 'Light grey on white'], 1, 'Black on orange has strong contrast and stands out against snow.')
       ],
       navigator: [
-        n('Mathematics', 'The team is 6 km north and 8 km east of base. What is the straight-line distance?', 10, '√(6² + 8²) = √100 = 10 km.', { unit: 'km', slip: { answer: 14, working: '6 + 8 = 14 km.' } }),
+        n('Mathematics', 'Camp A is 6 km north and 8 km east of base. What is the straight-line distance?', 10, '√(6² + 8²) = √100 = 10 km.', { unit: 'km', slip: { answer: 14, working: '6 + 8 = 14 km.' } }),
         n('Geography', 'The sled averages 12 km/h over 10 km. How many minutes does the trip take?', 50, '10 ÷ 12 = 5/6 h = 50 minutes.', { unit: 'minutes' })
       ],
       envoy: [
-        c('Social Studies', 'There is one sled. Team A: 3 people, 2 hours of heat left. Team B: 5 people, 6 hours of heat left. Which plan is most just?', ['Rescue Team B first because it is bigger', 'Rescue Team A first because their danger is most urgent, then return for B well within 6 hours', 'Flip a coin'], 1, 'Both teams can be saved if the most urgent danger goes first.'),
-        n('Mathematics', 'Rations: 5 people for 4 days, 3 meals a day each. How many meals are needed?', 60, '5 × 4 × 3 = 60 meals.', { unit: 'meals', slip: { answer: 45, working: '5 × 3 × 3 = 45 meals.' } })
+        c('Social Studies', 'There is one sled. Camp A: 3 people, 2 hours of heat left. Camp B: 5 people, 6 hours of heat left. Which plan is most just?', ['Rescue Camp B first because it is bigger', 'Rescue Camp A first because their danger is most urgent, then return for Camp B well within 6 hours', 'Flip a coin'], 1, 'Both teams can be saved if the most urgent danger goes first.'),
+        n('Mathematics', 'Rations for Camp B: 5 people for 4 days, 3 meals a day each. How many meals are needed?', 60, '5 × 4 × 3 = 60 meals.', { unit: 'meals', slip: { answer: 45, working: '5 × 3 × 3 = 45 meals.' } })
       ]
     }
   },
@@ -155,7 +155,7 @@ export const CREW_MISSIONS = [
     brief: 'Tempestra’s 120 settlers need a power grid that survives lightning storms. Your crew must size it, protect it, code it and share the power fairly.',
     tasks: {
       engineer: [
-        n('Engineering', 'Turbine power P = ½ × ρ × A × v³ × Cp. Air density ρ = 1.2 kg/m³, area A = 20 m², wind v = 10 m/s, Cp = 0.4. What is P in kW?', 4.8, '0.5 × 1.2 × 20 × 1000 × 0.4 = 4800 W = 4.8 kW.', { unit: 'kW', tolerance: 0.01, slip: { answer: 0.48, working: '0.5 × 1.2 × 20 × 10² × 0.4 = 480 W = 0.48 kW.' } }),
+        n('Engineering', 'Turbine power P = ½ × ρ × A × v³ × Cp. Air density ρ = 1.2 kg/m³, area A = 20 m², wind v = 10 m/s, Cp = 0.4. What is P in kW?', 4.8, '0.5 × 1.2 × 20 × 1000 × 0.4 = 4800 W = 4.8 kW (the build plan rounds this to about 5 kW per turbine).', { unit: 'kW', tolerance: 0.01, slip: { answer: 0.48, working: '0.5 × 1.2 × 20 × 10² × 0.4 = 480 W = 0.48 kW.' } }),
         n('Mathematics', 'A mast beam fails at 36 kN. You need a safety factor of 2.5. What is the largest safe working load?', 14.4, '36 ÷ 2.5 = 14.4 kN.', { unit: 'kN', tolerance: 0.01 })
       ],
       scientist: [
@@ -258,14 +258,15 @@ export function aiReports(mission, crew, attempt = 0) {
   return out;
 }
 
-/** Numbers: accepts "30 000", "30,000", "8.5", "3/4". Choices: the option index as text. */
+/**
+ * Numbers: accepts "30 000", "30,000", "30,000 credits", "8.5", "3/4", "1 1/2", "−4" (see parseNumericAnswer).
+ * Choices: the option index as text. A wrong number may carry a `nudge` (targeted hint).
+ */
 export function checkCrewTask(task, raw) {
   if (task.kind === 'choice') return { answered: raw !== '' && raw !== null && raw !== undefined, correct: Number(raw) === task.correct };
-  let text = String(raw ?? '').trim();
-  if (/^-?\d{1,3}([ ,]\d{3})+(\.\d+)?$/.test(text)) text = text.replace(/[ ,]/g, '');
-  const value = parseAnswer(text);
-  if (!Number.isFinite(value)) return { answered: false, correct: false };
-  return { answered: true, correct: Math.abs(value - task.answer) <= (task.tolerance || 0) + 1e-9, value };
+  const res = checkAnswer(task, raw);
+  if (res.reason === 'not-a-number') return { answered: false, correct: false };
+  return { answered: true, correct: res.correct, value: res.value, ...(res.nudge ? { nudge: res.nudge } : {}) };
 }
 
 /**
@@ -308,8 +309,12 @@ export function recordCrewResult(state, missionId, result, learnerRoleId, now = 
     lastRole: learnerRoleId,
     ...(firstWin ? { wonAt: now } : prev.wonAt ? { wonAt: prev.wonAt } : {})
   };
+  // The mission journey counts the crew step only for a win played in this crew run (journey.crewWins),
+  // not for an old crewMissions status, so an earlier win elsewhere never ticks the step on its own.
+  const j = state.journey && typeof state.journey === 'object' ? state.journey : {};
+  const journey = result.success && !j.crewWins?.[missionId] ? { ...j, crewWins: { ...(j.crewWins || {}), [missionId]: now } } : state.journey;
   return {
-    state: { ...state, credits: (state.credits || 0) + credits, crewRole: learnerRoleId, crewMissions: { ...(state.crewMissions || {}), [missionId]: record } },
+    state: { ...state, credits: (state.credits || 0) + credits, crewRole: learnerRoleId, crewMissions: { ...(state.crewMissions || {}), [missionId]: record }, ...(journey ? { journey } : {}) },
     firstWin,
     credits
   };
@@ -333,7 +338,7 @@ export const TASK_VISUALS = {
     'designer-1': { type: 'bar', rows: [{ label: 'Green', units: 3, color: '#22c55e' }, { label: 'White', units: 5, color: '#e2e8f0' }], total: 64, unitName: 'tiles' },
     'navigator-1': { type: 'compass', mode: 'bearing', marks: [{ label: 'Depot', bearing: 90 }], centre: 'Camp' },
     'navigator-2': { type: 'ruler', length: 4.5, perCm: 2, unit: 'km' },
-    'envoy-2': { type: 'bar', rows: [{ label: 'All settlers (100%)', units: 4, color: '#a78bfa' }], total: 40, unitName: 'settlers', caption: '25% is one of four equal parts.' }
+    'envoy-2': { type: 'bar', rows: [{ label: 'All settlers (100%)', units: 4, color: '#a78bfa' }], total: 36, unitName: 'settlers', caption: '25% is one of four equal parts.' }
   },
   'crew-ice-rescue': {
     'engineer-1': { type: 'triangle', a: 5, b: 12, unit: 'm', caption: 'Rise 5 m, run 12 m. The ramp is the long side.' },

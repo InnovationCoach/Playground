@@ -17,7 +17,7 @@ export const PLANET_MISSIONS = [
     id: 'pm-thalassa-shelter', galaxyId: 'lyra-spiral', planetId: 'thalassa', grade: 'Grade 6',
     title: 'Build the storm shelter', place: 'Landing pad',
     brief: 'Your crew won the plan for the shelter. Check the numbers for the 24 settlers, then build it on your base.',
-    facts: ['24 settlers must fit in the shelter.', 'Each pod has 8 bunks. In a storm, 25% of the bunks hold supplies instead of people.', 'Each settler needs 3 litres of water a day, and the storm lasts 3 days.', 'The sealed rain tank holds 250 litres when full, and rain adds 10 litres to it each day.'],
+    facts: ['24 settlers must fit in the shelter.', 'Each pod has 8 bunks. In a storm, 25% of the bunks hold supplies instead of people.', 'Each settler needs 3 litres of water a day, and the storm lasts 3 days.', 'The sealed rain tank holds 250 litres when full. Each day the settlers drink 72 L first, then 10 litres of rain refills the tank.'],
     build: 'crew-storm-shelter',
     steps: [
       {
@@ -31,8 +31,9 @@ export const PLANET_MISSIONS = [
         id: 'pm-thal-shelter-water', title: 'Water for three days', heuristic: 'Track what comes in and what goes out',
         question: 'The tank is full when the storm starts. How many litres are left in it when the storm ends?',
         answer: 64, unit: 'litres', tolerance: 0,
-        hints: ['Water used: 24 settlers × 3 litres × 3 days.', 'Water in: the full tank plus 10 litres of rain on each of the 3 days.', 'Left = water in − water used.'],
-        solution: ['Used: 24 × 3 × 3 = 216 L', 'In: 250 + 3 × 10 = 280 L', 'Left: 280 − 216 = 64 L, so one tank is enough']
+        hints: ['Each day the settlers drink 24 × 3 = 72 litres.', 'Then 10 litres of rain come in, so each day the tank goes down by 72 − 10 = 62 litres.', 'Day by day: 250 → 188 → 126 → 64. The tank is never over 250 L.'],
+        solution: ['Each day: drink 72 L, then rain adds 10 L: down 62 L a day', 'Day 1: 250 − 72 + 10 = 188 L. Day 2: 126 L. Day 3: 64 L', '250 − 3 × 62 = 64 L, so one tank is enough'],
+        nudges: [{ match: 34, message: 'That counts no rain at all. Rain adds 10 litres after the settlers drink each day.' }]
       }
     ]
   },
@@ -52,16 +53,18 @@ export const PLANET_MISSIONS = [
       {
         id: 'pm-thal-wind-factor', title: 'Capacity factor', heuristic: 'Part of a whole as a percentage',
         question: 'The capacity factor is full-power hours ÷ all hours. What is it, as a percentage to one decimal place?',
-        answer: 33.6, unit: '%', tolerance: 0.5,
-        hints: ['All hours = 168.', '56.5 ÷ 168 ≈ 0.336.'],
-        solution: ['56.5 ÷ 168 ≈ 0.336', '≈ 33.6%']
+        answer: 33.6, unit: '%', tolerance: 0.05,
+        hints: ['All hours = 168.', '56.5 ÷ 168 ≈ 0.3363.', 'As a percentage: × 100, then round to one decimal place.'],
+        solution: ['56.5 ÷ 168 ≈ 0.3363', '≈ 33.6%'],
+        nudges: [{ match: (v) => Math.abs(v - 33.6) <= 1 || Math.abs(v - 0.336) <= 0.01, message: 'Close. Divide carefully and round to one decimal place: 56.5 ÷ 168 = 0.3363…, which is 33.6%.' }]
       },
       {
         id: 'pm-thal-wind-turbines', title: 'How many turbines?', heuristic: 'Use your answer, then round up',
         question: 'The station needs 2 MW on average. How many 1 MW turbines must it build?',
         answer: 6, unit: 'turbines', tolerance: 0,
-        hints: ['One turbine gives on average 1 MW × 0.336 = 0.336 MW.', '2 ÷ 0.336 ≈ 5.95.', 'You cannot build part of a turbine.'],
-        solution: ['Average per turbine ≈ 0.336 MW', '2 ÷ 0.336 ≈ 5.95', 'Round up: 6 turbines']
+        hints: ['Use the capacity factor from step 2 (33.6%, or exactly 56.5 ÷ 168): one turbine gives on average about 0.336 MW.', '2 ÷ 0.336 ≈ 5.95.', 'You cannot build part of a turbine, so round up.'],
+        solution: ['Average per turbine ≈ 0.336 MW', '2 ÷ 0.336 ≈ 5.95', 'Round up: 6 turbines'],
+        nudges: [{ match: 7, message: 'Check the capacity factor you used: it is 33.6% (56.5 ÷ 168). 2 ÷ 0.336 ≈ 5.95, so 6 turbines are enough.' }, { match: 5, message: '5 turbines give only about 5 × 0.336 = 1.68 MW. Round up, not down.' }]
       }
     ]
   },
@@ -69,7 +72,7 @@ export const PLANET_MISSIONS = [
     id: 'pm-thalassa-tide', galaxyId: 'lyra-spiral', planetId: 'thalassa', grade: 'Grade 6',
     title: 'Tide watch', place: 'Tide gauge',
     brief: 'Storms are worse at high tide. Read the tide gauge and check whether the research platform stays dry.',
-    facts: ['At 06:00 the tide is 1.2 m.', 'It rises steadily to 4.8 m at 12:00.', 'The platform deck is 5.5 m above the zero mark.'],
+    facts: ['At 06:00 the tide is 1.2 m.', 'It rises steadily to 4.8 m at 12:00.', 'The research platform stands on a fixed coastal pier (it does not float), so its deck stays 5.5 m above the zero mark at every tide.'],
     steps: [
       {
         id: 'pm-thal-tide-rate', title: 'How fast it rises', heuristic: 'Rate = change ÷ time',
@@ -90,7 +93,8 @@ export const PLANET_MISSIONS = [
         question: 'A storm surge makes the high tide 25% higher. By how many centimetres does the water go over the deck?',
         answer: 50, unit: 'cm', tolerance: 0,
         hints: ['25% higher: 4.8 × 1.25.', 'That is 6.0 m. The deck is at 5.5 m.', '1 m = 100 cm.'],
-        solution: ['4.8 × 1.25 = 6.0 m', '6.0 − 5.5 = 0.5 m = 50 cm over the deck']
+        solution: ['4.8 × 1.25 = 6.0 m', '6.0 − 5.5 = 0.5 m = 50 cm over the deck'],
+        nudges: [{ match: 1.2, message: 'That is how much higher the tide gets (6.0 − 4.8). Compare the new high tide with the deck at 5.5 m.' }]
       }
     ]
   },
@@ -152,7 +156,7 @@ export const PLANET_MISSIONS = [
     id: 'pm-aurelia-water', galaxyId: 'aurora-elliptical', planetId: 'aurelia', grade: 'Grade 7',
     title: 'Water from the sky', place: 'Greenhouse roof',
     brief: 'The greenhouse roof collects rain for the plants. Will it be enough?',
-    facts: ['360 plants each need 0.25 L of water a day.', 'The roof is 12 m by 7.5 m.', '1 mm of rain on 1 m² gives 1 litre.', 'This week’s rain (mm): 0, 0, 6, 0, 3, 0, 0.', 'The tank held 50 L at the start of the week.'],
+    facts: ['360 plants each need 0.25 L of water a day.', 'The roof is 12 m by 7.5 m.', '1 mm of rain on 1 m² gives 1 litre.', 'This week’s rain (mm), Day 1 to Day 7: 0, 0, 6, 0, 3, 0, 0.', 'The irrigation tank stores up to 600 L and delivers 90 L a day to the plants.', 'The tank held 50 L at the start of the week.'],
     steps: [
       {
         id: 'pm-aur-water-mm', title: 'Rain needed', heuristic: 'Area turns mm into litres',
@@ -167,6 +171,14 @@ export const PLANET_MISSIONS = [
         answer: 230, unit: 'L', tolerance: 0,
         hints: ['Rain in: (6 + 3) mm × 90 m².', 'Water out: 7 days × 90 L.', 'Start + in − out.'],
         solution: ['In: 9 × 90 = 810 L', 'Out: 7 × 90 = 630 L', '50 + 810 − 630 = 230 L']
+      },
+      {
+        id: 'pm-aur-water-reserve', title: 'Never run dry', heuristic: 'Check day by day, not just the total',
+        question: 'Days 1–2 have no rain. How much extra reserve water is needed before Day 3’s rain so the tank never runs dry?',
+        answer: 130, unit: 'L', tolerance: 0,
+        hints: ['The week’s total looks fine, but the rain comes late. Look at Days 1 and 2 only.', 'Days 1 and 2 use 2 × 90 = 180 L, and no rain comes in.', 'The tank starts with 50 L. How much is missing?'],
+        solution: ['Days 1–2 need 2 × 90 = 180 L', 'The tank has only 50 L', '180 − 50 = 130 L of extra reserve, then Day 3’s rain (540 L) refills it'],
+        nudges: [{ match: 180, message: 'That is what Days 1–2 use. The tank already holds 50 L of it.' }, { match: 40, message: 'That covers Day 1 only. Day 2 has no rain either.' }]
       }
     ]
   },
@@ -176,7 +188,7 @@ export const PLANET_MISSIONS = [
     id: 'pm-nyxara-rescue', galaxyId: 'cygnus-nebula', planetId: 'nyxara', grade: 'Grades 8–9',
     title: 'Build the rescue route', place: 'Ice shelf',
     brief: 'Your crew planned the rescue. Work out the ramp and the sled run, then build the route.',
-    facts: ['The ice ramp rises 2.4 m over a level distance of 7 m.', 'The sled goes 12 km to the beacon at 8 km/h and comes back at 12 km/h.'],
+    facts: ['Each ice ramp on the rescue route rises 2.4 m over a level distance of 7 m (smaller than the 13 m loading ramp at the sled bay).', 'The ice route to Camp A’s beacon is 12 km: longer than the 10 km straight line, because it goes round the crevasses.', 'The sled goes out at 8 km/h and comes back at 12 km/h. Camp A has 2 hours of heat left.'],
     build: 'crew-ice-rescue',
     steps: [
       {
@@ -191,7 +203,8 @@ export const PLANET_MISSIONS = [
         question: 'What is the sled’s average speed for the whole round trip, in km/h?',
         answer: 9.6, unit: 'km/h', tolerance: 0.01,
         hints: ['It is not (8 + 12) ÷ 2.', 'Times: 12 ÷ 8 h there, 12 ÷ 12 h back.', 'Total 24 km in 2.5 h.'],
-        solution: ['There: 1.5 h. Back: 1 h', '24 km ÷ 2.5 h = 9.6 km/h']
+        solution: ['There: 12 ÷ 8 = 1.5 h, inside Camp A’s 2 hours of heat. Back: 1 h', '24 km ÷ 2.5 h = 9.6 km/h'],
+        nudges: [{ match: 10, message: 'Averaging the two speeds does not work: the sled spends longer at the slow speed. Use total distance ÷ total time.' }]
       }
     ]
   },
@@ -223,7 +236,7 @@ export const PLANET_MISSIONS = [
     id: 'pm-tempestra-grid', galaxyId: 'helix-rift', planetId: 'tempestra', grade: 'Grades 10+',
     title: 'Build the storm grid', place: 'Ridge',
     brief: 'Your crew planned the storm grid. Check the energy it gives, size the batteries, then build it.',
-    facts: ['2 storm turbines give 5 kW each at full power.', 'Their capacity factor is 40%: on average they give 40% of full power.', 'At night only the clinic runs. It needs 4 kW for 9 calm hours.', 'Each night battery stores 20 kWh.'],
+    facts: ['2 storm turbines give about 5 kW each at full power (4.8 kW, rounded).', 'Their capacity factor is 40%: on average they give 40% of full power.', 'By day the clinic (4 kW) and the water pump (3 kW) run. On calm nights only the clinic runs: 4 kW for 9 calm hours.', 'Each night battery stores 20 kWh.'],
     build: 'crew-storm-grid',
     steps: [
       {

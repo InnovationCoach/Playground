@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, CloudLightning, Hammer, Map as MapIcon, RotateCw, Timer, Trash2, Undo2, Users, X, Zap } from 'lucide-react';
-import { BUILD_PARTS, getLayout, partAllowance } from './buildBay.js';
+import { BUILD_PARTS, GRID_SIZE, PAD_CELL, getLayout, partAllowance, partById } from './buildBay.js';
 import { STORM_SITES, WIND_DIRS, damageBand } from './stormModel.js';
 import { StormResults } from './StormResults.jsx';
 import { ShareToGallery, StormGallery } from './StormGallery.jsx';
@@ -107,9 +107,10 @@ export function useSurfaceStormSession({ active = true, state, planetId, base, o
 }
 
 /** Panel over the planet view for building and storm testing on the surface. */
-export function SurfaceStormHud({ planetName, base, run, gallery = null, meId = null, onOpenPlotMap, onClose }) {
-  const { session, planetId, items, allowance, forecast, heights, secondsLeft: left, actions } = run;
+export function SurfaceStormHud({ planetName, base, run, gallery = null, meId = null, onClose }) {
+  const { session, planetId, items, allowance, forecast, heights, secondsLeft: left, actions, sceneBuild } = run;
   const [galleryOpen, setGalleryOpen] = useState(false);
+  const [mapOpen, setMapOpen] = useState(false);
   const site = STORM_SITES[base.site];
   const wind = WIND_DIRS[forecast];
   const parts = BUILD_PARTS.filter((p) => allowance[p.id] > 0).sort((a, b) => KIT_FIRST(a) - KIT_FIRST(b));
@@ -127,6 +128,7 @@ export function SurfaceStormHud({ planetName, base, run, gallery = null, meId = 
       <button type="button" className="su-icon" onClick={onClose} aria-label="Close storm test"><X size={16} aria-hidden="true" /></button>
     </header>
     <p className="su-site"><strong>{site.name}.</strong> {site.blurb}</p>
+    {base.note && <p className="su-site su-note">{base.note}</p>}
 
     {session.phase === 'warning' && <div className="su-warning" role="timer" aria-live="off">
       <Timer size={18} aria-hidden="true" />
@@ -147,9 +149,10 @@ export function SurfaceStormHud({ planetName, base, run, gallery = null, meId = 
       <div className="su-tools">
         <button type="button" className="su-btn" onClick={actions.turn}><RotateCw size={14} aria-hidden="true" /> Turn ({session.rot * 90}°)</button>
         <button type="button" className={`su-btn${session.remove ? ' is-on' : ''}`} aria-pressed={session.remove} onClick={actions.toggleRemove}><Trash2 size={14} aria-hidden="true" /> Remove</button>
-        {onOpenPlotMap && <button type="button" className="su-btn" onClick={onOpenPlotMap}><MapIcon size={14} aria-hidden="true" /> Plot map</button>}
+        <button type="button" className={`su-btn${mapOpen ? ' is-open' : ''}`} aria-expanded={mapOpen} onClick={() => setMapOpen((o) => !o)}><MapIcon size={14} aria-hidden="true" /> Plot map</button>
         {gallery && <button type="button" className={`su-btn${galleryOpen ? ' is-open' : ''}`} aria-expanded={galleryOpen} onClick={() => setGalleryOpen((o) => !o)}><Users size={14} aria-hidden="true" /> Class gallery</button>}
       </div>
+      {mapOpen && <SurfacePlotMap items={items} onPick={sceneBuild?.onPick || null} />}
       {gallery && galleryOpen && <StormGallery store={gallery} site={base.site} windFrom={forecast} heights={heights} meId={meId}
         onUseAsA={(entry) => { actions.useAsA(entry); setGalleryOpen(false); }} />}
       {session.layoutA && <LayoutANote layoutA={session.layoutA} actions={actions} />}
@@ -175,6 +178,23 @@ export function SurfaceStormHud({ planetName, base, run, gallery = null, meId = 
       </details>
     </div>}
   </section>;
+}
+
+/** The same 9 × 9 plots as the ground, as buttons: works with the keyboard and on small screens. */
+function SurfacePlotMap({ items, onPick }) {
+  const at = (x, z) => items.find((it) => it.x === x && it.z === z);
+  return <div className="su-map" role="grid" aria-label="Plot map, 9 by 9. Row 1 is north.">
+    {Array.from({ length: GRID_SIZE }, (_, z) => <div role="row" key={z} className="su-map-row">
+      {Array.from({ length: GRID_SIZE }, (_, x) => {
+        const it = at(x, z), pad = x === PAD_CELL.x && z === PAD_CELL.z;
+        const name = pad ? 'Landing pad' : it ? partById(it.partId)?.name : 'Empty';
+        return <button key={x} type="button" role="gridcell" disabled={pad || !onPick}
+          className={`su-cell${pad ? ' is-pad' : ''}${it ? ' is-filled' : ''}`}
+          aria-label={`Row ${z + 1}, column ${x + 1}: ${name}`} title={name}
+          onClick={() => onPick?.(x, z)}>{pad ? '★' : it ? (name || '?').charAt(0) : ''}</button>;
+      })}
+    </div>)}
+  </div>;
 }
 
 /** Before the storm: the learner commits to a prediction, then checks it after. */

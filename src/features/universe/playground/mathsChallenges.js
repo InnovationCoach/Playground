@@ -242,20 +242,111 @@ export const MATHS_CHALLENGES = [
   }
 ];
 
-/** Reads "50", "50 kg", "8.5°", "0,99", "1/2" and similar. Returns NaN when it cannot. */
-export function parseAnswer(raw) {
-  const text = String(raw ?? '').trim().replace(/,/g, '.').replace(/[^\d.\-/]/g, ' ').trim();
-  if (!text) return NaN;
-  const first = text.split(/\s+/)[0];
-  if (/^-?\d+\/\d+$/.test(first)) { const [a, b] = first.split('/').map(Number); return b ? a / b : NaN; }
-  return Number(first);
+// Units learners type after a number. Longest first so "kWh" is stripped before "kW" and "h".
+const KNOWN_UNITS = [
+  'mm/day', 'km/h', 'km/hr', 'm/s', 'kg/m³', 'kg/m3', 'per hour', 'm per hour', 'credits', 'credit', 'litres', 'liters', 'litre', 'liter',
+  'kcal', 'kWh', 'kw', 'kW', 'MW', 'kN', 'cm²', 'cm2', 'm²', 'm2', 'm³', 'm3', 'km', 'cm', 'mm', 'kg', 'Cr', 'min', 'minutes', 'minute',
+  'hours', 'hour', 'hrs', 'hr', 'days', 'day', 'tonnes', 'tonne', 'pods', 'pod', 'big pods', 'modules', 'module', 'turbines', 'turbine',
+  'batteries', 'battery', 'settlers', 'seeds', 'tiles', 'readings', 'bottles', 'meals', 'degrees', '°C', '°', '%', 'L', 'l', 'm', 'h', 't', 'g', 's', 'W'
+].sort((a, b) => b.length - a.length);
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+const UNIT_TAIL = new RegExp(`\\s*(?:${KNOWN_UNITS.map(escapeRe).join('|')})\\.?\\s*$`, 'i');
+
+/**
+ * Reads a learner's number the way a teacher would. Accepts:
+ *   "50", "50 kg", "8.5°", "0,99" (decimal comma), "43,200" / "43 200" / "30,000 credits" (thousands),
+ *   "1/2", "1 / 2", "1 1/2" (mixed number), "1e-3", "−4" (Unicode minus), "99%".
+ * Returns { value, percent, unit } where unit is what was typed after the number ('' if none),
+ * or { value: NaN } when it cannot read a number. `percent` is true when the learner typed "%".
+ */
+export function parseNumericAnswer(raw) {
+  let text = String(raw ?? '')
+    .replace(/[−–—‒]/g, '-') // minus, en and em dashes
+    .replace(/[     ]/g, ' ') // non-breaking and thin spaces
+    .replace(/[×]/g, 'x')
+    .trim();
+  if (!text) return { value: NaN, percent: false, unit: '' };
+  const percent = /%\s*$/.test(text);
+  // Strip one trailing unit (repeat once for things like "50 cm." or "30,000 credits").
+  let unit = '';
+  for (let i = 0; i < 2; i += 1) {
+    const m = text.match(UNIT_TAIL);
+    if (!m || m.index === 0 && !/\d/.test(text.slice(0, m.index))) break;
+    unit = unit || m[0].trim().replace(/\.$/, '');
+    text = text.slice(0, m.index).trim();
+  }
+  text = text.replace(/^[a-z]{1,3}\s*=\s*/i, '').replace(/^(?:about|approx\.?|roughly)\s+/i, '').replace(/^[≈~=]\s*/, '').replace(/^\+/, '');
+  // Mixed number "1 1/2" or "-2 3/4".
+  let m = text.match(/^(-?)(\d+)\s+(\d+)\s*\/\s*(\d+)$/);
+  if (m) { const d = Number(m[4]); return { value: d ? (m[1] ? -1 : 1) * (Number(m[2]) + Number(m[3]) / d) : NaN, percent, unit }; }
+  // Fraction "1/2" or "1 / 2" (decimals allowed: "2.5/5").
+  m = text.match(/^(-?\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/);
+  if (m) { const d = Number(m[2]); return { value: d ? Number(m[1]) / d : NaN, percent, unit }; }
+  // Thousands with commas or spaces: "43,200", "43 200", "1,800,000", "7,850.5".
+  if (/^-?\d{1,3}(?:[ ,]\d{3})+(?:\.\d+)?$/.test(text)) return { value: Number(text.replace(/[ ,]/g, '')), percent, unit };
+  // Thousands with dots and a decimal comma: "43.200,5".
+  if (/^-?\d{1,3}(?:\.\d{3})+,\d+$/.test(text)) return { value: Number(text.replace(/\./g, '').replace(',', '.')), percent, unit };
+  // A single comma with 1–2 digits after it and no dot is a decimal comma: "0,99", "8,5".
+  if (/^-?\d+,\d{1,2}$/.test(text)) return { value: Number(text.replace(',', '.')), percent, unit };
+  // Plain or scientific: "8.5", ".5", "1e-3", "2.4E3".
+  if (/^-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?$/i.test(text)) return { value: Number(text), percent, unit };
+  return { value: NaN, percent, unit };
 }
 
+/** Reads "50", "50 kg", "8.5°", "0,99", "1/2" and similar. Returns NaN when it cannot. */
+export function parseAnswer(raw) {
+  return parseNumericAnswer(raw).value;
+}
+
+const close = (a, b, tol) => Math.abs(a - b) <= (tol || 0) + 1e-9;
+const normUnit = (u) => String(u || '').trim().toLowerCase().replace(/²/g, '2').replace(/³/g, '3');
+
+/**
+ * Checks a number answer against { answer, tolerance, unit, nudges }.
+ * "99%" counts as 0.99 when the answer has no % unit, and 0.98 counts as 98 when it does.
+ * A wrong answer can carry a targeted hint: a matching nudge ({ match, message }) or a
+ * units hint when the number is right but in other units (0.5 typed when 50 cm is expected).
+ */
 export function checkAnswer(challenge, raw) {
-  const value = parseAnswer(raw);
+  const parsed = parseNumericAnswer(raw);
+  const { value } = parsed;
   if (!Number.isFinite(value)) return { correct: false, reason: 'not-a-number' };
-  const correct = Math.abs(value - challenge.answer) <= (challenge.tolerance || 0) + 1e-9;
-  return { correct, value };
+  const tol = challenge.tolerance || 0;
+  const pctAnswer = normUnit(challenge.unit) === '%';
+  const candidates = [value];
+  if (parsed.percent && !pctAnswer) candidates.push(value / 100);
+  if (pctAnswer && Math.abs(value) <= 1 && Math.abs(challenge.answer) > 1) candidates.push(value * 100);
+  if (candidates.some((v) => close(v, challenge.answer, tol))) return { correct: true, value };
+  return { correct: false, value, nudge: answerNudge(challenge, value, parsed.unit) };
+}
+
+/** The targeted hint for a wrong number, or null. */
+export function answerNudge(challenge, value, typedUnit = '') {
+  const tol = challenge.tolerance || 0;
+  for (const n of challenge.nudges || []) {
+    const hit = typeof n.match === 'function' ? n.match(value) : close(value, Number(n.match), n.tolerance ?? tol);
+    if (hit) return n.message;
+  }
+  const unit = challenge.unit;
+  if (!unit || !Number.isFinite(challenge.answer) || challenge.answer === 0) return null;
+  const want = canonUnit(unit);
+  if (!UNIT_WORDS.has(want)) return null; // counts like "pods" or "settlers" have no other units
+  const typed = canonUnit(typedUnit);
+  if (typed && typed !== want && UNIT_WORDS.has(typed)) return `Check your units — this asks for ${unit}.`;
+  for (const f of [10, 100, 1000, 60]) {
+    if (close(value * f, challenge.answer, tol * f + 1e-6) || close(value / f, challenge.answer, tol)) return `Check your units — this asks for ${unit}.`;
+  }
+  return null;
+}
+// Measurement units where a factor of 10, 100, 1000 or 60 means a units slip (not counts like "pods").
+const UNIT_WORDS = new Set(['m', 'cm', 'mm', 'km', 'l', 'kg', 't', 'g', 'kw', 'kwh', 'mw', 'w', 'h', 'min', 's', 'km/h', 'm/s', 'm/h', 'm2', 'cm2', 'kcal']);
+const UNIT_SYNONYMS = {
+  litres: 'l', liters: 'l', litre: 'l', liter: 'l', hours: 'h', hour: 'h', hr: 'h', hrs: 'h', minutes: 'min', minute: 'min',
+  tonnes: 't', tonne: 't', 'm per hour': 'm/h', 'km/hr': 'km/h', 'seconds': 's'
+};
+function canonUnit(u) {
+  const n = normUnit(u);
+  return UNIT_SYNONYMS[n] || n;
 }
 
 /** Records a solve once: credits and the Build Bay part are granted the first time only. */

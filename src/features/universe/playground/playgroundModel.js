@@ -690,6 +690,47 @@ function mergeCrewMissions(a, b) {
   return out;
 }
 
+const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+
+/**
+ * Merges two copies of state.journey (this device and the server). Timestamp maps (labs, maths,
+ * crewWins, galaxiesRewarded, landed) and flag maps (kits) are unioned, keeping the earliest time;
+ * the best storm score per planet is kept; picks (character, crews, stories, active) prefer remote.
+ */
+export function mergeJourney(local, remote) {
+  const l = isObj(local) ? local : {};
+  const r = isObj(remote) ? remote : {};
+  if (!isObj(local)) return isObj(remote) ? remote : local;
+  if (!isObj(remote)) return local;
+  const unionMap = (a, b) => {
+    const out = { ...(isObj(a) ? a : {}) };
+    for (const [k, v] of Object.entries(isObj(b) ? b : {})) {
+      if (!v) continue;
+      const cur = out[k];
+      out[k] = cur && Number.isFinite(cur) && Number.isFinite(v) ? Math.min(cur, v) : cur || v;
+    }
+    return out;
+  };
+  const storms = { ...(isObj(l.storms) ? l.storms : {}) };
+  for (const [pid, s] of Object.entries(isObj(r.storms) ? r.storms : {})) {
+    const cur = storms[pid];
+    if (!isObj(cur)) { storms[pid] = s; continue; }
+    const best = Math.max(Number.isFinite(cur.best) ? cur.best : -1, Number.isFinite(s?.best) ? s.best : -1);
+    storms[pid] = { ...cur, ...s, best, runs: Math.max(cur.runs || 0, s?.runs || 0), lastAt: Math.max(cur.lastAt || 0, s?.lastAt || 0) };
+  }
+  const out = { ...l, ...r, storms };
+  for (const k of ['labs', 'kits', 'maths', 'crewWins', 'galaxiesRewarded', 'landed']) {
+    const m = unionMap(l[k], r[k]);
+    if (Object.keys(m).length) out[k] = m;
+  }
+  for (const k of ['crews', 'stories']) {
+    if (isObj(l[k]) || isObj(r[k])) out[k] = { ...(isObj(l[k]) ? l[k] : {}), ...(isObj(r[k]) ? r[k] : {}) };
+  }
+  if (!r.character && l.character) out.character = l.character;
+  if (!r.active && l.active) out.active = l.active;
+  return out;
+}
+
 export function mergeRemotePlaygroundState(local, remote) {
   if (!remote || typeof remote !== 'object') return local;
   const byId = new Map();
@@ -712,8 +753,8 @@ export function mergeRemotePlaygroundState(local, remote) {
     buildLayouts: layouts,
     buildSeenParts: union(remote.buildSeenParts, local?.buildSeenParts),
     mathsSolved: union(remote.mathsSolved, local?.mathsSolved),
-    // Mission journey progress (character, crews, lab, storm scores) is kept on the device for now.
-    ...(remote.journey || local?.journey ? { journey: remote.journey || local.journey } : {}),
+    // Mission journey progress: union of both copies so neither device loses a step.
+    ...(remote.journey || local?.journey ? { journey: mergeJourney(local?.journey, remote.journey) } : {}),
     crewMissions: mergeCrewMissions(remote.crewMissions, local?.crewMissions),
     ...(remote.crewRole || local?.crewRole ? { crewRole: remote.crewRole || local.crewRole } : {}),
     ...(remote.mathsBand || local?.mathsBand ? { mathsBand: remote.mathsBand || local.mathsBand } : {})

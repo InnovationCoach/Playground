@@ -12,6 +12,8 @@ import { MATHS_CHALLENGES } from './mathsChallenges.js';
 export const GRID_SIZE = 9; // 9 × 9 plots
 export const CELL = 4.5; // metres per plot in the planet scene
 export const PAD_CELL = { x: 4, z: 4 }; // the landing pad sits in the middle and is always there
+/** A click on a plot counts if the pointer moved less than this many pixels (more is a camera drag). */
+export const CLICK_JITTER = 10;
 
 /**
  * Every buildable part. `power` is kW produced (+) or used (−); `crew` is bunks;
@@ -56,13 +58,13 @@ export const BUILD_PARTS = [
   { id: 'crew-beacon', name: 'Crew Beacon', look: 'mast', power: -1, crew: 0, max: 4, source: { type: 'crew' }, summary: 'One beacon for each crew mission your crew wins. Uses 1 kW.' },
 
   // Crew mission kits: winning a crew mission unlocks the parts to build that mission in 3D.
-  { id: 'shelter-pod', name: 'Storm Shelter Pod', look: 'shelter', power: -1, crew: 0, max: 4, source: { type: 'crewkit', id: 'crew-storm-shelter' }, summary: 'Shelters 6 settlers in a storm. Uses 1 kW.' },
-  { id: 'storm-frame', name: 'Braced Storm Frame', look: 'truss', power: 0, crew: 0, max: 4, source: { type: 'crewkit', id: 'crew-storm-shelter' }, summary: 'Triangle-braced wind wall. Stays rigid in a gale.' },
+  { id: 'shelter-pod', name: 'Storm Shelter Pod', look: 'shelter', power: -1, crew: 6, max: 4, source: { type: 'crewkit', id: 'crew-storm-shelter' }, summary: 'Shelters 6 settlers in a storm. Uses 1 kW.' },
+  { id: 'storm-frame', name: 'Braced Storm Frame', look: 'truss', power: 0, crew: 0, max: 4, source: { type: 'crewkit', id: 'crew-storm-shelter' }, summary: 'Triangle-braced wind wall. Cuts the wind 1–2 plots behind it and braces the parts right next to it.' },
   { id: 'storm-alarm', name: 'Storm Alarm', look: 'alarm', power: -1, crew: 0, max: 1, source: { type: 'crewkit', id: 'crew-storm-shelter' }, summary: 'Rings when the wind passes 60 km/h. Uses 1 kW.' },
   { id: 'rain-tank', name: 'Sealed Rain Tank', look: 'tank', power: 0, crew: 0, water: 10, max: 1, source: { type: 'crewkit', id: 'crew-storm-shelter' }, summary: 'Keeps drinking water clean.' },
-  { id: 'greenhouse-module', name: 'Greenhouse Module', look: 'greenhouse', power: -1, crew: 0, food: 4, max: 4, source: { type: 'crewkit', id: 'crew-greenhouse-colony' }, summary: '30 m² of growing floor. Feeds 4. Uses 1 kW.' },
-  { id: 'irrigation-tank', name: 'Irrigation Tank', look: 'tank', power: 0, crew: 0, water: 10, max: 2, source: { type: 'crewkit', id: 'crew-greenhouse-colony' }, summary: 'Holds 90 L a day for the plants.' },
-  { id: 'soil-probe', name: 'Soil Probe', look: 'probe', power: 0, crew: 0, max: 2, source: { type: 'crewkit', id: 'crew-greenhouse-colony' }, summary: 'Turns the water on when soil is below 30.' },
+  { id: 'greenhouse-module', name: 'Greenhouse Module', look: 'greenhouse', power: -1, crew: 0, food: 12, max: 4, source: { type: 'crewkit', id: 'crew-greenhouse-colony' }, summary: '30 m² of growing floor. Grows 30,000 kcal a day: food for 12 settlers. Uses 1 kW.' },
+  { id: 'irrigation-tank', name: 'Irrigation Tank', look: 'tank', power: 0, crew: 0, water: 10, max: 2, source: { type: 'crewkit', id: 'crew-greenhouse-colony' }, summary: 'Stores 600 L (delivers 90 L/day).' },
+  { id: 'soil-probe', name: 'Soil Probe', look: 'probe', power: 0, crew: 0, max: 2, source: { type: 'crewkit', id: 'crew-greenhouse-colony' }, summary: 'Turns the water on when soil < 30%.' },
   { id: 'rescue-ramp', name: 'Ice Ramp', look: 'ramp', power: 0, crew: 0, max: 8, source: { type: 'crewkit', id: 'crew-ice-rescue' }, summary: 'Rescue route piece across the ice.' },
   { id: 'sled-depot', name: 'Sled Depot', look: 'garage', power: -2, crew: 0, max: 1, source: { type: 'crewkit', id: 'crew-ice-rescue' }, summary: 'Charges the rescue sled. Uses 2 kW.' },
   { id: 'rescue-beacon', name: 'Rescue Beacon', look: 'rescue', power: 0, crew: 0, max: 1, source: { type: 'crewkit', id: 'crew-ice-rescue' }, summary: 'Marks the trapped team. Sends code 101101.' },
@@ -193,15 +195,20 @@ export function analyseLayout(items, { solarFactor = 1 } = {}) {
 }
 
 /** Checklist shown beside the grid. Each line is short so it reads as a to-do list. */
-export function buildChecklist(items, analysis, newPartIds = []) {
-  return [
+export function buildChecklist(items, analysis, newPartIds = [], { skipPower = false } = {}) {
+  const list = [
     { id: 'place', label: 'Place at least 3 parts', done: items.length >= 3 },
     { id: 'new', label: newPartIds.length ? 'Use a part you just unlocked' : 'Use an unlocked (non-starter) part', done: items.some((it) => (newPartIds.length ? newPartIds.includes(it.partId) : partById(it.partId)?.source.type !== 'starter')) },
     { id: 'connect', label: 'Join every part to the landing pad', done: items.length > 0 && analysis.disconnected.length === 0 },
     { id: 'power', label: 'Make at least as much power as you use', done: items.length > 0 && analysis.balance >= 0 },
     { id: 'beds', label: 'Grow enough food for your crew', done: analysis.crew === 0 || analysis.food >= analysis.crew }
   ];
+  // A mission kit with no generator cannot balance its own power, so that check is left out.
+  return skipPower ? list.filter((c) => c.id !== 'power') : list;
 }
+
+/** True when a part list holds nothing that makes power. */
+export const kitHasNoGenerator = (partIds = []) => partIds.length > 0 && !partIds.some((id) => (partById(id)?.power || 0) > 0);
 
 /** Saves the layout for one planet and records which parts the learner has now built with. */
 export function saveLayout(state, planetId, items) {

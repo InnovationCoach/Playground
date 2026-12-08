@@ -16,9 +16,22 @@ export const SURFACE_BASES = {
   'ice-shelf': { anchor: [30, 0.8, -12], scale: 0.6, site: 'sea', floor: 0.8 }
 };
 
-export function surfaceBaseFor(sceneKind) {
-  return SURFACE_BASES[sceneKind] || null;
+/**
+ * The base for a surface scene. On Thalassa the comic story's site choice decides where the
+ * shelter is tested: the ridge (dry, gusts of 120 km/h) or the quarry (sheltered, but rain pools).
+ * With no choice the storm hits the sea platform (the pier by the station).
+ */
+export function surfaceBaseFor(sceneKind, storySite = null) {
+  const base = SURFACE_BASES[sceneKind] || null;
+  if (!base || sceneKind !== 'ocean-station' || !STORY_SITE_NOTES[storySite]) return base;
+  return { ...base, site: storySite, note: STORY_SITE_NOTES[storySite] };
 }
+export const STORY_SITE_NOTES = {
+  ridge: 'Your crew chose the ridge in the story, so this storm tests your shelter up on the dry, windy ridge: no floods, but the strongest gusts.',
+  quarry: 'Your crew chose the quarry in the story, so this storm tests your shelter down in the quarry: rock walls cut the wind, but rainwater pools in the low corner.'
+};
+/** Note shown when the storm hits the sea platform (no story choice yet). */
+export const PIER_NOTE = 'No site chosen in the story yet, so the storm hits the fixed coastal pier by the station: waves wash over the edge that faces the wind.';
 
 export const WARNING_SECONDS = 60;
 const FORECASTS = ['N', 'E', 'S', 'W'];

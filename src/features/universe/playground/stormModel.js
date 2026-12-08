@@ -198,6 +198,21 @@ export function surgeDepth(byCell, windFrom) {
   return { depth, held };
 }
 
+const WAVES_HELD = 'The storm frame holds back the waves';
+
+/** What a storm frame does, in one line (Build Bay part tooltip and storm feedback). */
+export const STORM_FRAME_TIP = 'A storm frame cuts the wind for the 1–2 plots behind it (when it stands across the wind) and braces only the parts right next to it.';
+
+/** The first feedback line for a damaged part: the main cause and what would fix it. */
+function causeLine(cause, pct, item, byCell, wind) {
+  if (cause === 'water') {
+    return `${pct}% water damage: this plot floods. Move it to higher or drier ground, or put a storm frame across the water's path.`;
+  }
+  const front = byCell.get(`${item.x + wind.step[0]},${item.z + wind.step[1]}`);
+  const corridor = front?.partId === 'corridor' ? ' A corridor gives light shelter, not bracing.' : '';
+  return `${pct}% wind damage: storm frames only cut wind 1–2 plots behind them and only brace parts right next to them.${corridor}`;
+}
+
 /** Flood level (0 to 1) and reason for one cell. */
 function floodAt(x, z, place, windFrom, ground, heights, surge) {
   if (place.flood === 'corner') {
@@ -207,7 +222,7 @@ function floodAt(x, z, place, windFrom, ground, heights, surge) {
   } else if (place.flood === 'surge' && surge) {
     const d = surge.depth[z][x];
     const level = d >= 0.12 ? Math.min(0.5, 0.55 * d) : 0;
-    if (surge.held[z][x] && d < 0.3) return { level, reason: 'The storm frame holds back the waves' };
+    if (surge.held[z][x] && d < 0.3) return { level, reason: WAVES_HELD };
     if (d >= 0.6) return { level, reason: 'Big waves wash over here' };
     if (d >= 0.3) return { level, reason: 'Waves wash in here' };
     if (level) return { level, reason: 'Shallow water reaches here' };
@@ -261,8 +276,15 @@ export function runStorm(items, { site = 'ridge', windFrom = 'N', heights = null
       if (f.reason) reasons.push(f.reason);
     }
     const damage = round(100 * (1 - (1 - wind01) * (1 - flood01)));
-    if (!reasons.length) reasons.push('Partly sheltered by other parts');
-    return { partId: it.partId, name: part.name, x: it.x, z: it.z, damage, exposure: Math.round(exposure * 100) / 100, reasons };
+    const windDamage = round(wind01 * 100);
+    const floodDamage = round(flood01 * 100);
+    const cause = damage >= 20 ? (windDamage >= floodDamage ? 'wind' : 'water') : null;
+    // A wave line that only praises the frame must not stand alone next to heavy wind damage.
+    const shown = reasons.map((r) => (r === WAVES_HELD && windDamage >= 20 ? `${WAVES_HELD}, but it does not stop the wind here` : r));
+    // Lead with what actually did the damage, so the feedback matches the score.
+    if (cause) shown.unshift(causeLine(cause, cause === 'wind' ? windDamage : floodDamage, it, byCell, wind));
+    if (!shown.length) shown.push('Partly sheltered by other parts');
+    return { partId: it.partId, name: part.name, x: it.x, z: it.z, damage, windDamage, floodDamage, cause, exposure: Math.round(exposure * 100) / 100, reasons: shown };
   });
   parts.sort((a, b) => b.damage - a.damage || a.z - b.z || a.x - b.x);
 

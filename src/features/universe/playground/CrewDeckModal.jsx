@@ -5,15 +5,15 @@ import {
   evaluateCrewMission, galaxyInfo, missionForGalaxy, recordCrewResult, roleById, taskId
 } from './crewMissions.js';
 import {
-  CHARACTERS, SUIT_COLORS, characterById, characterByRole, currentGalaxy, galaxiesWon, galaxyProgress, getCharacter, hasLanded,
-  isGalaxyUnlocked, journeyCrew, saveStoryPrelude, setActiveGalaxy, setCharacter, setJourneyCrew, storyPrelude
+  CHARACTERS, GALAXY_COMPLETE_CREDITS, SUIT_COLORS, characterById, characterByRole, coreSteps, currentGalaxy, galaxiesWon, galaxyProgress, galaxyRewards,
+  getCharacter, hasLanded, isGalaxyUnlocked, journeyCrew, saveStoryPrelude, setActiveGalaxy, setCharacter, setJourneyCrew, storyPrelude
 } from './journey.js';
 import { JourneyCharacter } from './JourneyCharacter.jsx';
 import { remoteCrewEntries, waitingOn } from './crewLink.js';
 import { CrewMemberView } from './CrewMemberView.jsx';
 import { TaskVisual } from './TaskVisual.jsx';
 import { GALAXY_COLORS, GalaxyIcon } from './GalaxyIcon.jsx';
-import { buildForMission } from './missionBuilds.js';
+import { BUILD_CREDITS, buildForMission } from './missionBuilds.js';
 import { taskVisual } from './crewMissions.js';
 import { ROLE_COLORS } from './missionStage3d.jsx';
 import { StoryPlayer } from './story/StoryPlayer.jsx';
@@ -30,7 +30,8 @@ import './crewDeck.css';
 const ROLE_ICON = { engineer: Wrench, scientist: FlaskConical, technologist: Cpu, designer: Palette, navigator: Compass, envoy: Users };
 const STEPS = ['Galaxy', 'Role', 'Crew', 'Tasks', 'Crew check', 'Launch'];
 // Before landing: pick a character and a crew, then land. The crew mission itself comes after the lab and storm.
-const PREP_STEPS = ['Galaxy', 'Character', 'Role', 'Crew', 'Story', 'Land'];
+// 'Story' only where the galaxy has a comic story.
+const prepSteps = (hasStory) => (hasStory ? ['Galaxy', 'Character', 'Role', 'Crew', 'Story', 'Land'] : ['Galaxy', 'Character', 'Role', 'Crew', 'Land']);
 
 function RoleIcon({ roleId, size = 16 }) {
   const Icon = ROLE_ICON[roleId] || Users;
@@ -275,8 +276,17 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
 
   // Retry keeps `result` until the next launch so only failed tasks reopen; clear it on a new mission.
   const resetToGalaxies = () => { if (captain) link.leave(); setStep(0); setGalaxyId(null); setResult(null); setReward(null); setWaiting(false); setStoryAt(null); setStoryResume(null); setCharOpen(false); setPhase('prep'); };
-  const stripSteps = prep ? PREP_STEPS : STEPS;
-  const stripAt = prep ? (step === 0 && !charOpen ? 0 : charOpen ? 1 : step === 1 ? 2 : storyAt ? 4 : prelude || !story ? 5 : 3) : step;
+  const stripSteps = prep ? prepSteps(Boolean(story)) : STEPS;
+  // Prep strip: Galaxy 0 · Character 1 · Role 2 · Crew 3 · (Story 4) · Land last. The crew step stays on "Crew"
+  // until the story is read; with no story it stays on "Crew" until the learner lands.
+  const stripAt = prep
+    ? (step === 0 && !charOpen ? 0 : charOpen ? 1 : step === 1 ? 2 : story && storyAt ? 4 : story && prelude ? 5 : 3)
+    : step;
+  // What comes after landing on this galaxy's planet (the storm step only where the planet has one).
+  const afterLanding = galaxyId && coreSteps(galaxyId).includes('storm') ? 'land, set up the field lab, then face the storm' : 'land and set up the field lab';
+  // Each new step or crewmate turn starts at the top of the page.
+  const bodyRef = useRef(null);
+  useEffect(() => { if (bodyRef.current) bodyRef.current.scrollTop = 0; }, [step, turn, handoff, charOpen, Boolean(storyAt), phase]);
 
   if (link?.mode === 'member') {
     return (
@@ -310,7 +320,7 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
         </Suspense>
       )}
 
-      <main className="cd-body">
+      <main className="cd-body" ref={bodyRef}>
         {storyAt && story && (
           <StoryPlayer story={story} at={storyAt} crew={crew} motion={motion} onAdvance={storyAdvance} onBack={() => setStoryAt(storyBack(storyAt))}
             onSkip={skipStory} won={state.crewMissions?.[mission.id]?.status === 'success'}
@@ -366,7 +376,13 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
                       )}
                       <span className="cd-gx-meta">
                         <span className="cd-pill">{g.grades}</span>
-                        <span className="cd-pill is-credit">{CREW_CREDITS[g.tier]} Cr first win</span>
+                        {journey
+                          ? galaxyRewards(state, g.galaxyId, CREW_CREDITS[g.tier], BUILD_CREDITS).map((rw) => (
+                            <span key={rw.id} className={`cd-pill is-credit${rw.earned ? ' is-earned' : ''}`} title={rw.label}>
+                              {rw.earned ? `${rw.label}: earned ✓` : rw.id === 'galaxy' ? `+${GALAXY_COMPLETE_CREDITS} Cr finish` : `+${rw.credits} Cr ${rw.id === 'crew' ? 'crew win' : 'build'}`}
+                            </span>
+                          ))
+                          : <span className={`cd-pill is-credit${state.crewMissions?.[g.missionId]?.status === 'success' ? ' is-earned' : ''}`}>{state.crewMissions?.[g.missionId]?.status === 'success' ? 'First win: earned ✓' : `${CREW_CREDITS[g.tier]} Cr first win`}</span>}
                       </span>
                       <span className="cd-gx-cta">{cta}</span>
                     </button>
@@ -522,7 +538,8 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
               </div>
               <p className="cd-muted">Any role nobody takes is filled by the AI crew.</p>
             </form>
-            {prep && prelude && <p className="cd-note jy-ready" role="status"><BookOpen size={14} aria-hidden="true" /> {prelude.skipped ? 'Story skipped.' : 'Story read.'} Next: land, set up the field lab, then face the storm. The story goes on after your crew mission.</p>}
+            {prep && prelude && <p className="cd-note jy-ready" role="status"><BookOpen size={14} aria-hidden="true" /> {prelude.skipped ? 'Story skipped.' : 'Story read.'} Next: {afterLanding}. The story goes on after your crew mission.</p>}
+            {prep && !story && <p className="cd-muted">Next: {afterLanding}.</p>}
             {prep && story && !prelude && <p className="cd-muted">Next you read how the mission begins. Then you land.</p>}
             <div className="cd-actions">
               <button type="button" className="bb-btn" onClick={() => setStep(1)}>Back</button>
@@ -647,7 +664,12 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
               <details className="cd-card cd-help" open>
                 <summary>How each role solved it</summary>
                 <ul className="cd-explain">
-                  {crew.flatMap((m) => mission.tasks[m.roleId].map((t, i) => <li key={taskId(m.roleId, i)}><strong>{roleById(m.roleId).name}:</strong> {t.explain}</li>))}
+                  {/* Only what this crew worked on here: the tasks answered on this device and the AI answers the crew reviewed. */}
+                  {crew.flatMap((m) => mission.tasks[m.roleId].map((t, i) => {
+                    const id = taskId(m.roleId, i);
+                    const shown = m.kind === 'learner' || m.kind === 'classmate' || (m.kind === 'ai' && checkIds.includes(id));
+                    return shown ? <li key={id}><strong>{m.kind === 'learner' ? 'You' : m.name} · {roleById(m.roleId).name}:</strong> {t.explain}</li> : null;
+                  }))}
                 </ul>
               </details>
             )}
