@@ -68,6 +68,64 @@ export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 const MODEL_ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,119}$/;
 const REQUEST_ID_PATTERN = /^[a-zA-Z0-9_-]{1,64}$/;
 const THINKING_OFF = { thinkingBudget: 0 };
+const MAX_ROLEPLAY_HISTORY = 8;
+const MAX_ROLEPLAY_HISTORY_TEXT = 500;
+
+/**
+ * Validates and maps optional /api/roleplay conversation history into Gemini `contents` turns.
+ * - Accepts 0..8 entries, each `{ role: 'student' | 'character', text: string (<= 500 chars) }`.
+ * - Rejects anything invalid (non-array, > 8 entries, bad role, non-string or > 500 chars).
+ * - Drops a trailing `student` entry that duplicates the current `message`.
+ * - Wraps `student` turns with `wrapStudentInput` and maps `character` turns to `role: 'model'`.
+ */
+export function parseRoleplayHistory(rawHistory, currentMessage = '') {
+  if (rawHistory === undefined || rawHistory === null) {
+    return { ok: true, turns: [] };
+  }
+  if (!Array.isArray(rawHistory)) {
+    return { ok: false, error: 'history must be an array.' };
+  }
+  if (rawHistory.length > MAX_ROLEPLAY_HISTORY) {
+    return { ok: false, error: `history may contain at most ${MAX_ROLEPLAY_HISTORY} entries.` };
+  }
+
+  const normalized = [];
+  for (let i = 0; i < rawHistory.length; i += 1) {
+    const entry = rawHistory[i];
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+      return { ok: false, error: `history[${i}] must be an object.` };
+    }
+    if (entry.role !== 'student' && entry.role !== 'character') {
+      return { ok: false, error: `history[${i}].role must be "student" or "character".` };
+    }
+    if (typeof entry.text !== 'string') {
+      return { ok: false, error: `history[${i}].text must be a string.` };
+    }
+    if (entry.text.length > MAX_ROLEPLAY_HISTORY_TEXT) {
+      return { ok: false, error: `history[${i}].text must be at most ${MAX_ROLEPLAY_HISTORY_TEXT} characters.` };
+    }
+    const trimmed = entry.text.trim();
+    if (trimmed) {
+      normalized.push({ role: entry.role, text: trimmed });
+    }
+  }
+
+  const trimmedMsg = typeof currentMessage === 'string' ? currentMessage.trim() : '';
+  if (normalized.length > 0 && trimmedMsg) {
+    const last = normalized[normalized.length - 1];
+    if (last.role === 'student' && (last.text === trimmedMsg || last.text === trimmedMsg.slice(0, MAX_ROLEPLAY_HISTORY_TEXT))) {
+      normalized.pop();
+    }
+  }
+
+  const turns = normalized.map((entry) => (
+    entry.role === 'student'
+      ? { role: 'user', parts: [{ text: wrapStudentInput(entry.text) }] }
+      : { role: 'model', parts: [{ text: entry.text }] }
+  ));
+
+  return { ok: true, turns };
+}
 
 /**
  * Resolves Gemini API key and model selection at app initialization time
@@ -868,7 +926,7 @@ export function createApp(options = {}) {
     try {
       const userId = req.user.uid;
       const ageBand = resolveAgeBand(req.body.ageBand);
-      const { personaId, message } = req.body;
+      const { personaId, message, history } = req.body;
 
       if (!personaId || !PERSONAS[personaId]) {
         const validPersonas = Object.keys(PERSONAS);
@@ -888,16 +946,30 @@ export function createApp(options = {}) {
         });
       }
 
+      const parsedHistory = parseRoleplayHistory(history, message);
+      if (!parsedHistory.ok) {
+        return res.status(400).json({
+          error: parsedHistory.error,
+          code: 'INVALID_HISTORY',
+          requestId
+        });
+      }
+
       if (!checkRateLimit(`${userId}-roleplay`, 20, 60000)) {
         return res.status(429).json({ error: 'Give them a moment to reply!', requestId });
       }
+
+      const contents = [
+        ...parsedHistory.turns,
+        { role: 'user', parts: [{ text: wrapStudentInput(message) }] }
+      ];
 
       const activeModel = getActiveModel();
       const instruction = buildPersonaInstruction(personaId, ageBand);
       const result = await withTimeout(
         executeWithRetry(
           () => activeModel.generateContent({
-            contents: [{ role: 'user', parts: [{ text: wrapStudentInput(message) }] }],
+            contents,
             systemInstruction: { parts: [{ text: instruction }] },
             generationConfig: { maxOutputTokens: 300, temperature: 0.8, topP: 0.9 }
           }),
@@ -912,7 +984,10 @@ export function createApp(options = {}) {
 
       const trustMatch = text.match(/TRUST:\s*(\d+)/i);
       const trust = trustMatch ? Math.min(30, Math.max(0, parseInt(trustMatch[1], 10) || 0)) : 0;
-      const reply = text.replace(/\|?\s*TRUST:\s*\d+/i, '').replace(/^RESPONSE:\s*/i, '').trim();
+      const reply = text
+        .replace(/\|?\s*TRUST:\s*\d+/i, '')
+        .replace(/^(?:RESPONSE|SOMCHAI(?:\s+SEENOI)?)\s*:\s*/i, '')
+        .trim();
 
       res.json({ reply, trust, blocked, requestId, timestamp: new Date().toISOString() });
     } catch (error) {
