@@ -42,8 +42,11 @@ export const PENDING_POLICY_TEXT = 'This expedition is not open yet.';
  * actually enforces). The catalog's sample requirement text is never shown, so the
  * screen cannot promise a mission that does not open it.
  */
-export function planetAccess(planet, { preview = false, serverAccess = null } = {}) {
+export function planetAccess(planet, { preview = false, serverAccess = null, journeyLock = null } = {}) {
   if (!planet) return { status: 'not-charted', preview };
+  // Mission journey: a planet in a galaxy the learner has not opened yet is view only.
+  const lock = typeof journeyLock === 'function' ? journeyLock(planet) : null;
+  if (lock) return { status: 'locked', requirementText: lock, preview, viewOnly: true };
   if (planet.access === 'public') return { status: planet.environmentId ? 'available' : 'charted', preview };
 
   if (serverAccess && typeof serverAccess === 'object' && planet.id in serverAccess) {

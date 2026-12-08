@@ -108,7 +108,8 @@ export function Beacon({ location, selected, onSelect, groundAt }) {
     <mesh position={[0, top, 0]} onClick={pickIt} onPointerOver={() => { document.body.style.cursor = 'pointer'; }} onPointerOut={() => { document.body.style.cursor = ''; }}>
       <octahedronGeometry args={[0.55, 0]} /><meshBasicMaterial color={color} />
     </mesh>
-    <Html position={[0, top + 1.1, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
+    {/* labelLift (catalog, optional) raises a label that would sit on top of a nearby one. */}
+    <Html position={[0, top + 1.1 + (location.labelLift || 0), 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
       <span className={`mx-label${selected ? ' is-on' : ''}`} aria-hidden="true">{location.name}</span>
     </Html>
   </group>;

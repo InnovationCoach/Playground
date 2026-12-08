@@ -794,7 +794,8 @@
               "kind": "mission",
               "id": "thalassa-wind-survey"
             }
-          ]
+          ],
+          "labelLift": 3.5
         },
         {
           "id": "vent",
@@ -1571,7 +1572,7 @@
         {
           "id": "platform",
           "name": "Nyxara Central Deck",
-          "purpose": "Floating habitat hub anchored in Nyxara's ice basin.",
+          "purpose": "Habitat hub anchored on the ice shelf above Nyxara's frozen basin.",
           "position": [
             8,
             0.8,
@@ -1588,8 +1589,8 @@
         },
         {
           "id": "tide-gauge",
-          "name": "Nyxara Biosignature Buoy",
-          "purpose": "Samples salinity, water level, and microbial blooms on Nyxara.",
+          "name": "Nyxara Ice Core Station",
+          "purpose": "Drills ice cores and samples meltwater for microbial life on Nyxara.",
           "position": [
             -4,
             0.2,
@@ -1601,13 +1602,13 @@
             22
           ],
           "observations": [
-            "Tracks Nyxara ocean chemistry in real time."
+            "Tracks Nyxara meltwater chemistry in real time."
           ]
         },
         {
           "id": "weather-mast",
           "name": "Nyxara Storm Mast",
-          "purpose": "Measures wind bands, temperature, and storm charge over Nyxara.",
+          "purpose": "Measures wind bands, temperature and blizzard charge over Nyxara.",
           "position": [
             -14,
             7.5,

@@ -31,7 +31,18 @@
 .mx-banner { margin: 0; padding: 5px 16px; font-size: 12px; text-align: center; color: #1b1406; background: var(--mx-amber); }
 
 .mx-stage { position: relative; min-height: 0; overflow: hidden; }
-.mx-canvas { position: absolute; inset: 0; touch-action: none; }
+/* Own stacking context: 3D labels (drei Html, high z-index) stay under the HUD cards and trackers. */
+.mx-canvas { position: absolute; inset: 0; touch-action: none; z-index: 0; isolation: isolate; }
+.mx-toast {
+  position: fixed; top: 112px; left: 50%; transform: translateX(-50%); z-index: 1300;
+  display: flex; align-items: center; gap: 12px; max-width: min(560px, calc(100vw - 32px));
+  padding: 10px 12px 10px 16px; border-radius: 14px; color: #ecfccb; font: 600 14px/1.35 'Plus Jakarta Sans', sans-serif;
+  background: rgba(20, 40, 12, 0.94); border: 1px solid rgba(150, 215, 0, 0.6); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+  animation: mx-toast-in .25s ease-out;
+}
+.mx-toast button { flex: none; width: 28px; height: 28px; border-radius: 999px; border: 1px solid rgba(236, 252, 203, 0.4); background: transparent; color: inherit; font-size: 16px; cursor: pointer; }
+@keyframes mx-toast-in { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@media (prefers-reduced-motion: reduce) { .mx-toast { animation: none; } }
 .mx-fade { position: absolute; inset: 0; background: var(--mx-space); pointer-events: none; animation: mx-fade .5s ease-out forwards; }
 .mx-root.is-still .mx-fade { animation-duration: .25s; }
 @keyframes mx-fade { from { opacity: 1; } to { opacity: 0; } }

@@ -26,12 +26,12 @@ import { PlaygroundPanel } from '../playground/PlaygroundPanel.jsx';
 import { UniverseOnboardingModal } from '../playground/UniverseOnboardingModal.jsx';
 import { loadPlaygroundState, mergeRemotePlaygroundState, savePlaygroundState, starModifiersForClass, syncAchievedGoals } from '../playground/playgroundModel.js';
 import { newlyUnlockedParts, getLayout } from '../playground/buildBay.js';
-import { SURFACE_BASES, stormShot, surfaceBaseFor } from '../playground/surfaceStorm.js';
+import { PIER_NOTE, SURFACE_BASES, stormShot, surfaceBaseFor } from '../playground/surfaceStorm.js';
 import { SurfaceStormHud, useSurfaceStormSession } from '../playground/SurfaceStormHud.jsx';
 import { createRemoteGalleryStore } from '../playground/stormGallery.js';
-import { galaxyInfo } from '../playground/crewMissions.js';
-import { LAB_BUILD_ID, markMissionBuilt } from '../playground/missionBuilds.js';
-import { activeGalaxy, journeyPlanet, labStatus, markLabDone, recordStormResult, solveMissionMaths } from '../playground/journey.js';
+import { CREW_GALAXIES, galaxyInfo, missionById } from '../playground/crewMissions.js';
+import { BUILD_CREDITS, LAB_BUILD_ID, markMissionBuilt } from '../playground/missionBuilds.js';
+import { activeGalaxy, awardGalaxyBonuses, galaxyLockMessage, isGalaxyUnlocked, journeyPlanet, labStatus, markLabDone, recordStormResult, solveMissionMaths, storyPrelude } from '../playground/journey.js';
 import { JourneyMaths, PlanetMissionSheet } from '../playground/JourneyMaths.jsx';
 import { planetMissionById } from '../playground/planetMissions.js';
 import { missionMathsById } from '../playground/journeyMaths.js';
@@ -204,7 +204,8 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
   const directMissionArrival = Boolean(initialMission?.id || initialArrival?.missionId);
   const [playgroundOpen, setPlaygroundOpen] = useState(false);
   const [buildBay, setBuildBay] = useState(null); // { partIds } while the Build Bay is open
-  const [stormNavKey, setStormNavKey] = useState(null); // shot key when the surface storm test opened; null when closed
+  const [stormOpen, setStormOpen] = useState(false); // surface storm test open on this surface
+  const [stormTravelKey, setStormTravelKey] = useState(null); // shot key of the last storm open/close (camera moves from where it is)
   // My Universe lands on the galaxy dashboard (the Crew Deck in journey mode), unless a mission link opened it.
   // { start?: { galaxyId } } opens it straight at a galaxy's crew mission.
   const [crewDeck, setCrewDeck] = useState(() => (enablePlayground && !directMissionArrival ? {} : false));
@@ -230,6 +231,14 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
   }, [enablePlayground, galleryStore, crewMe]);
   // The explainer no longer opens on its own: the dashboard is the landing page. It stays on the Guide button.
   const [introOpen, setIntroOpen] = useState(false);
+  // Short reward and status messages (credits earned, builds saved, locked galaxies).
+  const [toast, setToast] = useState(null);
+  const notify = useCallback((msg) => { if (msg) setToast({ msg, id: Date.now() + Math.random() }); }, []);
+  useEffect(() => {
+    if (!toast) return undefined;
+    const t = setTimeout(() => setToast(null), 6000);
+    return () => clearTimeout(t);
+  }, [toast]);
   const [playgroundState, setPlaygroundState] = useState(() => loadPlaygroundState(storageUid, cosmos.planets[0]?.id || 'thalassa'));
   const [classmatePeers, setClassmatePeers] = useState([]);
   const [visitingPeer, setVisitingPeer] = useState(null);
@@ -347,7 +356,18 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
   // Access answers are tagged with the scope that asked; a different viewer never sees them, even for one render.
   const [accessReply, setAccessReply] = useState(null);
   const serverAccess = accessReply && accessReply.key === viewerKey ? accessReply.destinations : null;
-  const opts = useMemo(() => ({ preview, serverAccess, pilotRegistry: missionRegistry }), [preview, serverAccess, missionRegistry]);
+  // Mission journey: planets in galaxies the learner has not opened yet are view only (no landing).
+  const lockKey = enablePlayground ? CREW_GALAXIES.map((g) => (isGalaxyUnlocked(playgroundState, g.galaxyId) ? 1 : 0)).join('') : '';
+  const journeyLock = useMemo(() => {
+    if (!enablePlayground) return null;
+    const st = playgroundState;
+    const nameOf = (gid) => cosmos.galaxyById?.(gid)?.name || gid;
+    return (p) => {
+      const gid = p ? cosmos.systemById?.(p.systemId)?.galaxyId : null;
+      return gid ? galaxyLockMessage(st, gid, nameOf) : null;
+    };
+  }, [enablePlayground, lockKey, cosmos]); // eslint-disable-line react-hooks/exhaustive-deps
+  const opts = useMemo(() => ({ preview, serverAccess, pilotRegistry: missionRegistry, journeyLock }), [preview, serverAccess, missionRegistry, journeyLock]);
   const webgl = useMemo(() => !forceTextView && hasWebGL2(), [forceTextView]);
   // initialMission is the explicit technical deep link (tests, drafts, device checks); it wins over an arrival.
   const arrivalEntry = initialMission ? null : initialArrival;
@@ -433,7 +453,12 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
   const [newer, setNewer] = useState(null);
   const [missionId, setMissionId] = useState(initialMission?.id ?? null); // deep link (previews and device tests)
   const [missionInitial, setMissionInitial] = useState(initialMission); // the route (and deep-link state) to open with
-  const openMission = useCallback((id, start = null) => { setMissionInitial(start); setMissionId(id); }, []);
+  // Set below to the lock message of the planet being viewed (missions there do not start while it is locked).
+  const missionLock = useRef(null);
+  const openMission = useCallback((id, start = null) => {
+    if (missionLock.current) { notify(missionLock.current); return; }
+    setMissionInitial(start); setMissionId(id);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const pilotEntry = missionId ? findPilotMission(missionRegistry, missionId) : null;
   const mission = !pilotEntry && MISSIONS.find((m) => m.id === missionId) || null;
   const [metrics, setMetrics] = useState(null);
@@ -766,17 +791,47 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
   const buildPlanet = buildBay?.planetId ? cosmos.planetById(buildBay.planetId) : null;
   const pendingParts = enablePlayground && ownPlanet ? newlyUnlockedParts(playgroundState, ownPlanet.id) : [];
   // Storm test on the planet surface: build on the real ground, then face a forecast storm.
-  const stormBase = environment ? surfaceBaseFor(environment.sceneKind) : null;
+  // Thalassa: the storm tests the site the crew chose in the comic story (ridge or quarry).
+  const storySite = environment?.planetId === 'thalassa' ? storyPrelude(playgroundState, 'lyra-spiral')?.decisions?.site || null : null;
+  const stormBase = useMemo(() => {
+    const b = environment ? surfaceBaseFor(environment.sceneKind, storySite) : null;
+    return b && environment.planetId === 'thalassa' && !b.note ? { ...b, note: PIER_NOTE } : b;
+  }, [environment, storySite]);
   const canStormTest = enablePlayground && !isVisitingSurface && Boolean(stormBase) && in3d;
-  const stormActive = canStormTest && stormNavKey !== null && stormNavKey === shotKey;
+  // A different surface (or leaving the surface) closes the storm test.
+  useEffect(() => { setStormOpen(false); }, [environment?.id]);
+  const stormActive = canStormTest && stormOpen;
+  const closeStormTest = () => { setStormOpen(false); setStormTravelKey(shotKey); };
   const stormRun = useSurfaceStormSession({ active: stormActive, state: playgroundState, planetId: environment?.planetId, base: stormBase || SURFACE_BASES['ocean-station'], onChange: updatePlayground });
   const stormCam = useMemo(() => (stormBase ? stormShot(stormBase) : null), [stormBase]);
   const openStormTest = () => {
     setPlaygroundOpen(false);
     setState((s) => (s.panelOpen ? { ...s, panelOpen: false, sheetExpanded: false } : s));
-    setStormNavKey(shotKey);
+    setStormOpen(true); setStormTravelKey(shotKey);
   };
-  const openBuildBay = (partIds = [], opts = {}) => setBuildBay({ partIds: partIds.length ? partIds : pendingParts.map((p) => p.id), challengeId: opts.challengeId || null, planetId: opts.planetId || null });
+  const openBuildBay = (partIds = [], o = {}) => {
+    const target = o.planetId ? cosmos.planetById(o.planetId) : ownPlanet;
+    const lock = target && journeyLock ? journeyLock(target) : null;
+    if (lock) { notify(lock); return; }
+    setBuildBay({ partIds: partIds.length ? partIds : pendingParts.map((p) => p.id), challengeId: o.challengeId || null, planetId: o.planetId || null });
+  };
+  const viewedPlanet = environment ? cosmos.planetById(environment.planetId) : planet;
+  missionLock.current = viewedPlanet && journeyLock ? journeyLock(viewedPlanet) : null;
+  /** A finished mission build: save it, pay the build bonus once, say so, and go back to the planet. */
+  const finishBuild = (next) => {
+    const id = buildBay?.challengeId;
+    const target = buildPlanet || ownPlanet;
+    if (id === LAB_BUILD_ID) {
+      updatePlayground(journeyGalaxy ? markLabDone(next, journeyGalaxy) : next);
+      notify('Field lab set up! Your mission kit is ready for the next step.');
+    } else {
+      const res = markMissionBuilt(next, id);
+      updatePlayground(res.state);
+      notify(`${missionById(id)?.title || 'Mission build'} saved!${res.first ? ` +${BUILD_CREDITS} Cr` : ''}`);
+    }
+    setBuildBay(null);
+    if (target && environment?.planetId !== target.id) flyToPlanet(target);
+  };
 
   // Mission journey: the galaxy being played, its planet and the task card on the planet.
   const journeyGalaxy = enablePlayground ? activeGalaxy(playgroundState) : null;
@@ -789,6 +844,16 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
     if (path) { go({ type: 'jump', path }); if (webgl && !contextLost) setView('3d'); }
   };
   const openJourneyLab = () => { if (journeyPlanetId) openBuildBay([], { challengeId: LAB_BUILD_ID, planetId: journeyPlanetId }); };
+
+  // Galaxy complete: pay the galaxy bonus once (journey.galaxiesRewarded) and say so.
+  useEffect(() => {
+    if (!enablePlayground || !remoteHydrated) return;
+    const res = awardGalaxyBonuses(playgroundState);
+    if (!res.awarded.length) return;
+    updatePlayground(res.state);
+    const names = res.awarded.map((gid) => cosmos.galaxyById?.(gid)?.name || gid).join(' and ');
+    notify(`${names} complete! +${res.credits} Cr galaxy bonus.`);
+  }, [enablePlayground, remoteHydrated, playgroundState, updatePlayground, notify, cosmos]);
 
   // A finished lab checklist sends the mission kit for the storm (once).
   useEffect(() => {
@@ -816,7 +881,7 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
       {here.level !== 'environment' && <><Starfield key={`stars-${quality}`} low={low} ultra={ultra} />{!low && <MilkyWay key={`milky-${quality}`} ultra={ultra} />}<Nebulae low={low} /><SpaceLevel cosmos={cosmos} entry={here} selected={nav.selected} onSelect={select} low={low} ultra={ultra} motion={motion} playgroundPlanets={activePlanetsMap} /></>}
       {environment && env.status === 'ready' && env.kind === environment.sceneKind && <env.Comp environment={environment} selected={nav.selected} onSelect={select} motion={motion} low={low} ultra={ultra} equipment={isVisitingSurface ? null : equipment} playgroundFeatures={surfaceRecord?.features || []} unlockedFacilities={surfaceFacilities} activeHazard={surfaceRecord?.activeHazard || null} baseLayout={surfaceLayout}
         surfaceBuild={stormRun.sceneBuild} surfaceStorm={stormRun.sceneStorm} onBaseHeights={stormRun.setHeights} />}
-      <CameraRig shot={stormActive && stormCam ? stormCam : shot} travel={stormNavKey === shotKey || stormNavKey === `closed:${shotKey}` ? STORM_TRAVEL : travel} motion={motion} onTravel={setTraveling} onDragChange={onDragChange} panelOpen={panelOpen} rightRailWidth={playgroundOpen ? 440 : panelOpen ? 392 : 0} api={api} />
+      <CameraRig shot={stormActive && stormCam ? stormCam : shot} travel={stormTravelKey === shotKey ? STORM_TRAVEL : travel} motion={motion} onTravel={setTraveling} onDragChange={onDragChange} panelOpen={panelOpen} rightRailWidth={playgroundOpen ? 440 : panelOpen ? 392 : 0} api={api} />
       {showMetrics && <SpikeMetrics onSample={(m) => setMetrics((prev) => (prev && Object.keys(m).every((k) => prev[k] === m[k]) ? prev : m))} />}
     </Canvas>
   </div>;
@@ -846,7 +911,9 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
     const p = cosmos.planetById(planetId), path = canLand(p, opts) && pathTo('environment', p.environmentId, cosmos);
     if (path) go({ type: 'jump', path });
   };
-  const arrivalCard = (inline) => !visitingPeer && arrivalDesign && arrival && !missionOpen && <ArrivalCard key={`${viewerKey}|${arrivalPlanetId}`} inline={inline}
+  // On the planet of the galaxy being played, the journey task card leads; the older arrival card is not shown.
+  const onJourneyPlanet = Boolean(journeyPlanetId && (environment?.planetId === journeyPlanetId || planet?.id === journeyPlanetId));
+  const arrivalCard = (inline) => !visitingPeer && !onJourneyPlanet && arrivalDesign && arrival && !missionOpen && <ArrivalCard key={`${viewerKey}|${arrivalPlanetId}`} inline={inline}
     design={arrivalDesign} state={arrival} dispatch={arrivalDo} hold={arrivalHold}
     video={video} videoState={videoState} onVideo={(v) => setVideoStates((all) => ({ ...all, [visitKey]: v }))} planetName={cosmos.planetById(arrivalPlanetId)?.name} choices={choices}
     onSelectSite={selectQuietly} onStart={(c) => openMission(c.id, c.routeId ? { id: c.id, route: c.routeId } : null)} />;
@@ -881,7 +948,7 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
             <button type="button" onClick={() => setCrewDeck({})} title="Your galaxies and missions: pick a galaxy, your explorer and your crew">
               <Users size={15} aria-hidden="true" />Missions
             </button>
-            {canStormTest && <button type="button" aria-pressed={stormActive} onClick={() => (stormActive ? setStormNavKey(`closed:${shotKey}`) : openStormTest())} title="Build a storm shelter on the ground and face a forecast storm">
+            {canStormTest && <button type="button" aria-pressed={stormActive} onClick={() => (stormActive ? closeStormTest() : openStormTest())} title="Build a storm shelter on the ground and face a forecast storm">
               <CloudLightning size={15} aria-hidden="true" />Storm test
             </button>}
             <button type="button" className={`mx-build-btn${pendingParts.length ? ' has-new' : ''}`} onClick={() => openBuildBay()} title="Place your unlocked parts on your base in 3D">
@@ -911,7 +978,7 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
           planetName={journeyPlanetObj.name} onPlanet={environment?.planetId === journeyPlanetId} canStorm={canStormTest}
           onLab={openJourneyLab} onStorm={openStormTest} onFly={() => flyToPlanet(journeyPlanetObj)}
           onCrew={() => setCrewDeck({ start: { galaxyId: journeyGalaxy } })}
-          crowded={!!(in3d && arrivalDesign && arrival && !missionOpen && !(arrival.phase === 'exploring' && arrival.postponed))}
+          crowded={!!(in3d && !onJourneyPlanet && arrivalDesign && arrival && !missionOpen && !(arrival.phase === 'exploring' && arrival.postponed))}
           onMaths={(id, stepTitle) => setJourneyMathsOpen({ id, stepTitle })}
           onMission={(id) => setPlanetMissionOpen(id)}
           onBuildMission={(buildId) => openBuildBay([], { challengeId: buildId, planetId: journeyPlanetId })}
@@ -944,7 +1011,7 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
         onShow3d={(level, id) => { const path = pathTo(level, id, cosmos); if (path) { go({ type: 'jump', path }); setView('3d'); } }} />}
       {in3d && !stormActive && arrivalCard(false)}
       {stormActive && <SurfaceStormHud planetName={cosmos.planetById(environment.planetId)?.name || 'your planet'} base={stormBase} run={stormRun} gallery={stormGallery} meId={crewMe?.id || (galleryStore ? 'preview-me' : null)}
-        onOpenPlotMap={() => openBuildBay()} onClose={() => setStormNavKey(`closed:${shotKey}`)} />}
+        onClose={closeStormTest} />}
       {enablePlayground && introOpen && (
         <UniverseOnboardingModal
           uid={storageUid}
@@ -1017,15 +1084,13 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
       {enablePlayground && buildBay && (buildPlanet || ownPlanet) && <Suspense fallback={<div className="mx-build-loading" role="status">Opening the Build Bay…</div>}>
         <BuildBayModal state={playgroundState} planet={buildPlanet || ownPlanet} newPartIds={buildBay.partIds} motion={motion}
           challengeId={buildBay.challengeId}
-          onChallengeDone={(next) => updatePlayground(buildBay.challengeId === LAB_BUILD_ID
-            ? (journeyGalaxy ? markLabDone(next, journeyGalaxy) : next)
-            : markMissionBuilt(next, buildBay.challengeId).state)}
+          onChallengeDone={finishBuild}
           solarFactor={starModifiersForClass(cosmos.systemById((buildPlanet || ownPlanet).systemId)?.starClass).solarBonus}
           onSave={updatePlayground} onClose={() => setBuildBay(null)}
           onViewOnPlanet={() => { setBuildBay(null); flyToPlanet(buildPlanet || ownPlanet); }} />
       </Suspense>}
       {enablePlayground && crewDeck && <Suspense fallback={<div className="mx-build-loading" role="status">Opening the Crew Deck…</div>}>
-        <CrewDeckModal key={crewDeck?.start?.galaxyId || 'home'} state={playgroundState} onChange={updatePlayground} peers={classmatePeers} link={crewLink}
+        <CrewDeckModal key={crewDeck?.start?.galaxyId || 'home'} state={playgroundState} onChange={updatePlayground} peers={classmatePeers} link={crewLink} notify={notify}
           galaxyNames={Object.fromEntries(cosmos.galaxies.map((g) => [g.id, g.name]))}
           onClose={() => setCrewDeck(false)}
           motion={motion}
@@ -1049,6 +1114,8 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
         {metrics ? <>{metrics.at && performance.now() - metrics.at < 1600 ? `${metrics.fps} fps` : 'idle · renders on demand'} · {metrics.calls} draw calls · {metrics.triangles.toLocaleString()} tris · {metrics.geometries} geometries · {metrics.textures} textures · {quality} detail</> : 'measuring…'}
       </div>}
     </div>
+    {toast && <div className="mx-toast" role="status" key={toast.id}><span>{toast.msg}</span>
+      <button type="button" onClick={() => setToast(null)} aria-label="Dismiss notification">×</button></div>}
     <p className="mx-sr" aria-live="polite" ref={live} />
   </div>;
 

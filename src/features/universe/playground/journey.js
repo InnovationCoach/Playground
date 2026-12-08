@@ -14,8 +14,9 @@
  * Before landing the learner picks a character, a role and a crew, then reads the opening of the
  * comic story (where the galaxy has one) up to the point where the roles start work.
  *
- * Pure model, no React. Journey progress lives in state.journey on the device (the server does
- * not store it yet; see docs) and never pays credits on its own.
+ * Pure model, no React. Journey progress lives in state.journey. The only credits the journey pays
+ * on its own are GALAXY_COMPLETE_CREDITS, once per galaxy, when every step of that galaxy is done
+ * (journey.galaxiesRewarded; the server enforces pay-once through its credit ledger).
  */
 
 import { CREW_GALAXIES, galaxyInfo, missionById } from './crewMissions.js';
@@ -25,6 +26,9 @@ import { missionMaths, missionMathsById } from './journeyMaths.js';
 import { planetMissionById, planetMissionsFor, planetStepById } from './planetMissions.js';
 
 export const STORM_PASS_SCORE = 60;
+
+/** Bonus paid once per galaxy when its last journey step is done. The server imports this value. */
+export const GALAXY_COMPLETE_CREDITS = 25;
 
 /** The planet each galaxy's journey lands on (the planet of its crew mission). */
 export const JOURNEY_PLANETS = {
@@ -115,7 +119,8 @@ export function activityDone(state, galaxyId, step) {
   const info = galaxyInfo(galaxyId);
   if (step === 'lab') return Boolean(journeyOf(state).labs?.[planetId]) || labStatus(state, planetId).done;
   if (step === 'storm') return (bestStorm(state, planetId) ?? -1) >= STORM_PASS_SCORE;
-  if (step === 'crew') return state?.crewMissions?.[info?.missionId]?.status === 'success';
+  // Only a win played in a crew run counts (journey.crewWins), never an old crewMissions status.
+  if (step === 'crew') return Boolean(info?.missionId && journeyOf(state).crewWins?.[info.missionId]);
   return false;
 }
 
@@ -174,19 +179,29 @@ export function galaxyProgress(state, galaxyId) {
 }
 
 /**
- * The first galaxy is always open. A later galaxy opens when every step of the one before is done.
- * A galaxy whose crew mission the learner already won stays open, so no one loses access they had.
+ * The first galaxy is always open. A later galaxy opens only when every step of the one before is
+ * done. Locked galaxies are view only: no landing, claiming, building or missions there.
  */
 export function isGalaxyUnlocked(state, galaxyId) {
   const info = galaxyInfo(galaxyId);
   if (!info) return false;
   if (info.tier === 1) return true;
-  if (state?.crewMissions?.[info.missionId]?.status === 'success') return true;
   const below = CREW_GALAXIES.find((g) => g.tier === info.tier - 1);
   return below ? galaxyProgress(state, below.galaxyId).complete : false;
 }
 
-/** The galaxy to suggest: the highest open galaxy that is not finished yet, else the last open one. */
+/**
+ * The message for a galaxy the learner cannot play yet, or null when it is open.
+ * nameOf(galaxyId) gives the display name.
+ */
+export function galaxyLockMessage(state, galaxyId, nameOf = (id) => id) {
+  const info = galaxyInfo(galaxyId);
+  if (!info || isGalaxyUnlocked(state, galaxyId)) return null;
+  const below = CREW_GALAXIES.find((g) => g.tier === info.tier - 1);
+  return `View only: finish every step in ${nameOf(below?.galaxyId)} to open ${nameOf(galaxyId)}. You can look around, but landing, claiming, building and missions open later.`;
+}
+
+/** "You are here": the first open galaxy that is not finished yet, else the last open one. */
 export function currentGalaxy(state) {
   const open = CREW_GALAXIES.filter((g) => isGalaxyUnlocked(state, g.galaxyId));
   return (open.find((g) => !galaxyProgress(state, g.galaxyId).complete) || open[open.length - 1] || CREW_GALAXIES[0]).galaxyId;
@@ -240,6 +255,34 @@ export function recordStormResult(state, planetId, result, now = Date.now()) {
   const prev = j.storms?.[planetId] || {};
   const best = Math.max(Number.isFinite(prev.best) ? prev.best : -1, score);
   return { ...state, journey: { ...j, storms: { ...(j.storms || {}), [planetId]: { best, runs: (prev.runs || 0) + 1, lastAt: now } } } };
+}
+
+/** True once the galaxy-complete bonus has been paid for this galaxy (on this device or the server). */
+export const galaxyRewarded = (state, galaxyId) => Boolean(journeyOf(state).galaxiesRewarded?.[galaxyId]);
+
+/**
+ * Pays GALAXY_COMPLETE_CREDITS once for every galaxy whose journey is complete and not yet paid,
+ * and records journey.galaxiesRewarded[galaxyId] = now so it never pays twice.
+ * Returns { state, awarded: [galaxyId…], credits }.
+ */
+export function awardGalaxyBonuses(state, now = Date.now()) {
+  const awarded = CREW_GALAXIES.map((g) => g.galaxyId).filter((gid) => !galaxyRewarded(state, gid) && galaxyProgress(state, gid).complete);
+  if (!awarded.length) return { state, awarded, credits: 0 };
+  const j = journeyOf(state);
+  const credits = awarded.length * GALAXY_COMPLETE_CREDITS;
+  const galaxiesRewarded = { ...(j.galaxiesRewarded || {}), ...Object.fromEntries(awarded.map((gid) => [gid, now])) };
+  return { state: { ...state, credits: (state.credits || 0) + credits, journey: { ...j, galaxiesRewarded } }, awarded, credits };
+}
+
+/** The rewards a galaxy card lists: crew first win, mission build and galaxy-complete bonus, each with earned state. */
+export function galaxyRewards(state, galaxyId, crewCredits = 0, buildCredits = 0) {
+  const info = galaxyInfo(galaxyId);
+  const rec = state?.crewMissions?.[info?.missionId];
+  return [
+    { id: 'crew', label: 'Crew mission first win', credits: crewCredits, earned: rec?.status === 'success' },
+    { id: 'build', label: 'Mission build', credits: buildCredits, earned: Boolean(rec?.built) },
+    { id: 'galaxy', label: 'Galaxy complete', credits: GALAXY_COMPLETE_CREDITS, earned: galaxyRewarded(state, galaxyId) }
+  ];
 }
 
 /** Text for a galaxy card. */

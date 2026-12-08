@@ -23,7 +23,7 @@ export function markUniverseIntroSeen(uid) {
 export const ONBOARDING_SCENES = [
   {
     id: 'explore',
-    title: '1. Explore 3 Galaxies & 15 Exoplanets',
+    title: '1. Explore 4 Galaxies & 17 Exoplanets',
     icon: Compass,
     caption: 'Drag to orbit in 3D space, scroll to zoom, and click any galaxy, star system, or exoplanet to inspect and land on its surface.'
   },
@@ -37,7 +37,7 @@ export const ONBOARDING_SCENES = [
     id: 'life-crew',
     title: '3. Discover Life & Govern Your AI Crew',
     icon: Dna,
-    caption: 'Scan biomes for living organisms, grow Flora producers before Fauna, and assign your 4 AI NPC crew specialists to research or defense.'
+    caption: 'Scan biomes for living organisms, grow Flora producers before Fauna, and assign your 6 AI crew specialists to research or defense.'
   },
   {
     id: 'hazards-lab',

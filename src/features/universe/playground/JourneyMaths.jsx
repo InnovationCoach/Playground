@@ -21,7 +21,8 @@ export function MathsProblem({ problem, solved = false, onSolve, okText = 'Corre
     if (res.reason === 'not-a-number') { setFeedback({ kind: 'warn', text: 'Type a number, for example 42.' }); return; }
     if (res.correct) { setFeedback({ kind: 'ok', text: okText }); onSolve?.(problem.id); return; }
     setTries((t) => t + 1);
-    setFeedback({ kind: 'no', text: hints < problem.hints.length ? 'Not yet. Try a hint.' : 'Not yet. Check each step again.' });
+    // A targeted nudge (a known slip, or the right number in the wrong units) beats a generic "not yet".
+    setFeedback({ kind: 'no', text: res.nudge ? `Not yet. ${res.nudge}` : hints < problem.hints.length ? 'Not yet. Try a hint.' : 'Not yet. Check each step again.' });
   };
 
   return (

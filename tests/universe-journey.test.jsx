@@ -35,10 +35,16 @@ const withLayout = (state, planetId, items) => ({ ...state, buildLayouts: { ...(
 const solve = (s, galaxyId, step) => solveMissionMaths(s, missionMaths(galaxyId, step).id);
 const solvePlanet = (s, missionId) => planetMissionById(missionId).steps.reduce((acc, st) => solveMissionMaths(acc, st.id), s);
 const planetsDone = (s, galaxyId) => planetMissionsFor(galaxyId).reduce((acc, m) => solvePlanet(acc, m.id), s);
+// A crew mission won in a crew run: the crewMissions record and the journey's crewWins entry.
+const crewWon = (s, missionId = 'crew-storm-shelter', extra = {}) => ({
+  ...s,
+  crewMissions: { ...(s.crewMissions || {}), [missionId]: { status: 'success', ...extra } },
+  journey: { ...(s.journey || {}), crewWins: { ...(s.journey?.crewWins || {}), [missionId]: 1 } }
+});
 // Lab, storm and crew done (with their maths), the shelter not built yet and no planet mission solved.
 const coreDone = (s) => {
   let st = solve(recordStormResult(labDone(s), 'thalassa', { score: 80 }), 'lyra-spiral', 'storm');
-  st = solve({ ...st, crewMissions: { 'crew-storm-shelter': { status: 'success' } } }, 'lyra-spiral', 'crew');
+  st = solve(crewWon(st), 'lyra-spiral', 'crew');
   return st;
 };
 const labDone = (s) => solve(markLabDone(s, 'lyra-spiral'), 'lyra-spiral', 'lab');
@@ -46,7 +52,7 @@ const lyraDone = (s) => {
   let st = labDone(s);
   st = solve(recordStormResult(st, 'thalassa', { score: 80 }), 'lyra-spiral', 'storm');
   st = solve(st, 'lyra-spiral', 'crew');
-  st = { ...st, crewMissions: { ...(st.crewMissions || {}), 'crew-storm-shelter': { status: 'success', built: true } } };
+  st = crewWon(st, 'crew-storm-shelter', { built: true });
   return planetsDone(st, 'lyra-spiral');
 };
 
@@ -113,9 +119,9 @@ describe('journey model', () => {
 
   it('opens the next galaxy only when every step is done', () => {
     const s = base();
-    const noStorm = { ...labDone(s), crewMissions: { 'crew-storm-shelter': { status: 'success' } } };
+    const noStorm = crewWon(labDone(s));
     expect(isGalaxyUnlocked(noStorm, 'aurora-elliptical')).toBe(false);
-    const noCrewMaths = { ...solve(recordStormResult(labDone(s), 'thalassa', { score: 80 }), 'lyra-spiral', 'storm'), crewMissions: { 'crew-storm-shelter': { status: 'success' } } };
+    const noCrewMaths = crewWon(solve(recordStormResult(labDone(s), 'thalassa', { score: 80 }), 'lyra-spiral', 'storm'));
     expect(isGalaxyUnlocked(noCrewMaths, 'aurora-elliptical')).toBe(false);
     const done = lyraDone(s);
     expect(galaxyProgress(done, 'lyra-spiral').complete).toBe(true);
@@ -123,10 +129,17 @@ describe('journey model', () => {
     expect(currentGalaxy(done)).toBe('aurora-elliptical');
   });
 
-  it('keeps a galaxy open for a learner who already won its crew mission', () => {
+  it('opens a galaxy only from the galaxy before, never from an old crew win', () => {
     const s = { ...base(), crewMissions: { 'crew-greenhouse-colony': { status: 'success' } } };
-    expect(isGalaxyUnlocked(s, 'aurora-elliptical')).toBe(true);
+    expect(isGalaxyUnlocked(s, 'aurora-elliptical')).toBe(false);
     expect(isGalaxyUnlocked(s, 'cygnus-nebula')).toBe(false);
+  });
+
+  it('counts the crew step only for a win played in a crew run', () => {
+    const ready = solve(solve(recordStormResult(labDone(base()), 'thalassa', { score: 80 }), 'lyra-spiral', 'storm'), 'lyra-spiral', 'crew');
+    const oldWin = { ...ready, crewMissions: { 'crew-storm-shelter': { status: 'success' } } };
+    expect(galaxyProgress(oldWin, 'lyra-spiral').steps.find((x) => x.id === 'crew').done).toBe(false);
+    expect(galaxyProgress(crewWon(ready), 'lyra-spiral').steps.find((x) => x.id === 'crew').done).toBe(true);
   });
 
   it('saves a character, crew and landing, and ignores bad input', () => {

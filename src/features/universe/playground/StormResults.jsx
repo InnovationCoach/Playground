@@ -17,7 +17,7 @@ export function StormResults({ storm, note = 'Turn or move parts and the test up
       {storm.parts.map((p) => <li key={`${p.x},${p.z}`}>
         <div className="bb-storm-row"><span>{p.name} <span className="bb-storm-cell">row {p.z + 1}, col {p.x + 1}</span></span><strong>{p.damage}% damage</strong></div>
         <div className="bb-storm-bar" aria-hidden="true"><span className={`is-${damageBand(p.damage)}`} style={{ width: `${Math.max(2, p.damage)}%` }} /></div>
-        <p className="bb-storm-why">{p.reasons.join('. ')}.</p>
+        <p className="bb-storm-why">{p.reasons.map((r) => r.replace(/\.$/, '')).join('. ')}.</p>
       </li>)}
     </ol>
     <p className="bb-note">Wind push grows with speed squared: a {storm.gust} km/h gust pushes {Math.round((storm.gust / 60) ** 2 * 10) / 10}× as hard as a 60 km/h one. Storm damage is to buildings only. {note}</p>

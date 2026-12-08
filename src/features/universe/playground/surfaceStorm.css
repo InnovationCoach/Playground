@@ -110,3 +110,14 @@
 .sg-tag:focus-visible { outline: 3px solid #96d700; outline-offset: 2px; }
 /* On narrow screens the explorer's details button sits at the bottom, so the panel moves to the top. */
 @media (max-width: 820px) { .su-hud { left: 8px; right: 8px; top: 8px; bottom: auto; width: auto; max-height: 55%; } }
+
+/* Light theme makes every <select> white (index.html); the storm HUD is dark, so keep its menus dark. */
+:root .su-hud select, :root[data-theme="light"] .su-hud select { background: #0f172a; color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.35); color-scheme: dark; }
+:root .su-hud select option, :root[data-theme="light"] .su-hud select option { background: #0f172a; color: #e2e8f0; }
+.su-map { display: grid; gap: 2px; margin: 8px 0; width: max-content; max-width: 100%; }
+.su-map-row { display: grid; grid-template-columns: repeat(9, 26px); gap: 2px; }
+.su-cell { width: 26px; height: 26px; padding: 0; border-radius: 4px; border: 1px solid rgba(148, 163, 184, 0.35); background: rgba(15, 23, 42, 0.8); color: #e2e8f0; font: 700 11px/1 inherit; cursor: pointer; }
+.su-cell.is-filled { background: rgba(56, 189, 248, 0.25); border-color: rgba(56, 189, 248, 0.6); }
+.su-cell.is-pad { background: rgba(150, 215, 0, 0.25); color: #d9f99d; cursor: default; }
+.su-cell:focus-visible { outline: 3px solid #96d700; outline-offset: 1px; }
+.su-cell:disabled:not(.is-pad) { cursor: default; opacity: 0.7; }

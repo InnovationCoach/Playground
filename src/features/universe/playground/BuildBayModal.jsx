@@ -3,14 +3,14 @@ import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import { Check, Circle, CloudLightning, Play, Flag, Hammer, PartyPopper, RotateCw, Save, Trash2, X } from 'lucide-react';
 import {
-  BUILD_PARTS, CELL, GRID_SIZE, PAD_CELL, analyseLayout, buildChecklist, cellToWorld, getLayout,
-  partAllowance, partById, placePart, removeAt, rotateAt, saveLayout, unlockReason
+  BUILD_PARTS, CELL, CLICK_JITTER, GRID_SIZE, PAD_CELL, analyseLayout, buildChecklist, cellToWorld, getLayout,
+  kitHasNoGenerator, partAllowance, partById, placePart, removeAt, rotateAt, saveLayout, unlockReason
 } from './buildBay.js';
 import { BaseLayout3D, HomePad, PartModel, StudioLook } from './buildParts3d.jsx';
 import { useDialogFocus } from '../pilot/dialogFocus.js';
-import { buildForMission, checkMissionBuild } from './missionBuilds.js';
+import { LAB_BUILD_ID, adjacentCells, buildForMission, checkMissionBuild } from './missionBuilds.js';
 import { Celebration, GoalMarker } from './missionStage3d.jsx';
-import { BAY_SITES, STORM_SITES, WIND_DIRS, damageBand, runStorm } from './stormModel.js';
+import { BAY_SITES, STORM_FRAME_TIP, STORM_SITES, WIND_DIRS, damageBand, runStorm } from './stormModel.js';
 import { DamageRing, StormReplay, WindArrow } from './stormReplay3d.jsx';
 import { StormResults } from './StormResults.jsx';
 import './buildBay.css';
@@ -26,33 +26,56 @@ const REASON_TEXT = {
   outside: 'That plot is off the map.'
 };
 
-function Plot({ x, z, color, hover, selected, onPick, onHover }) {
+function Plot({ x, z, color, hover, selected, hint, onPick, onHover }) {
   const [wx, wz] = cellToWorld(x, z);
+  const tint = selected ? '#96d700' : hover ? '#7dd3fc' : hint ? '#4ade80' : color;
   return <mesh position={[wx, 0.01, wz]} rotation={[-Math.PI / 2, 0, 0]}
-    onClick={(e) => { if (e.delta < 6) { e.stopPropagation(); onPick(x, z); } }}
+    onClick={(e) => { if (e.delta < CLICK_JITTER) { e.stopPropagation(); onPick(x, z); } }}
     onPointerOver={(e) => { e.stopPropagation(); onHover([x, z]); document.body.style.cursor = 'pointer'; }}
     onPointerOut={() => { onHover(null); document.body.style.cursor = ''; }}>
     <planeGeometry args={[CELL * 0.94, CELL * 0.94]} />
-    <meshStandardMaterial color={selected ? '#96d700' : hover ? '#7dd3fc' : color} transparent opacity={selected || hover ? 0.55 : 0.32} roughness={1} />
+    <meshStandardMaterial color={tint} transparent opacity={selected || hover ? 0.55 : hint ? 0.5 : 0.32} roughness={1} />
   </mesh>;
 }
 
-function Ghost({ partId, cell, rot }) {
-  if (!partId || !cell) return null;
+/** A crisp 1 × 1 plot outline under the pointer: green where the part can go, red where it cannot. */
+function PlotOutline({ cell, ok }) {
   const [wx, wz] = cellToWorld(cell[0], cell[1]);
-  return <group position={[wx, 0, wz]} rotation={[0, rot * (Math.PI / 2), 0]}>
-    <group scale={0.98}><PartModel partId={partId} /></group>
+  const h = CELL / 2;
+  const pts = useMemo(() => new Float32Array([-h, 0, -h, h, 0, -h, h, 0, -h, h, 0, h, h, 0, h, -h, 0, h, -h, 0, h, -h, 0, -h]), [h]);
+  return <group position={[wx, 0.04, wz]}>
+    <lineSegments>
+      <bufferGeometry><bufferAttribute attach="attributes-position" args={[pts, 3]} /></bufferGeometry>
+      <lineBasicMaterial color={ok ? '#22c55e' : '#ef4444'} linewidth={2} />
+    </lineSegments>
+    <mesh rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[CELL * 0.98, CELL * 0.98]} /><meshBasicMaterial color={ok ? '#22c55e' : '#ef4444'} transparent opacity={0.22} depthWrite={false} /></mesh>
   </group>;
 }
 
-function Scene({ kind, items, armed, armedRot, selectedCell, onPick, motion, marker, celebrate, storm, replay, onReplayDone }) {
+function Ghost({ partId, cell, rot, ok = true }) {
+  if (!partId || !cell) return null;
+  const [wx, wz] = cellToWorld(cell[0], cell[1]);
+  return <>
+    <PlotOutline cell={cell} ok={ok} />
+    {ok && <group position={[wx, 0, wz]} rotation={[0, rot * (Math.PI / 2), 0]}>
+      <group scale={0.98}><PartModel partId={partId} /></group>
+    </group>}
+  </>;
+}
+
+function Scene({ kind, items, armed, armedRot, armedLeft = 1, selectedCell, onPick, motion, marker, celebrate, storm, replay, onReplayDone }) {
   const [hover, setHover] = useState(null);
   const plots = useMemo(() => {
     const out = [];
-    for (let x = 0; x < GRID_SIZE; x += 1) for (let z = 0; z < GRID_SIZE; z += 1) if (!(x === PAD_CELL.x && z === PAD_CELL.z)) out.push([x, z]);
+    for (let x = 0; x < GRID_SIZE; x += 1) for (let z = 0; z < GRID_SIZE; z += 1) out.push([x, z]);
     return out;
   }, []);
   const occupied = new Set(items.map((it) => `${it.x},${it.z}`));
+  // Good plots for a part that must sit right next to another (sharing a side, not diagonal).
+  const hints = useMemo(() => new Set(armed ? adjacentCells(items, armed, GRID_SIZE, PAD_CELL).map(([x, z]) => `${x},${z}`) : []), [items, armed]);
+  const hoverKey = hover ? `${hover[0]},${hover[1]}` : null;
+  const hoverPad = hover && hover[0] === PAD_CELL.x && hover[1] === PAD_CELL.z;
+  const hoverOk = Boolean(hover && !hoverPad && !occupied.has(hoverKey) && armedLeft > 0);
   const half = (GRID_SIZE * CELL) / 2;
   return <>
     <color attach="background" args={[SKY[kind] || SKY.ocean]} />
@@ -63,9 +86,9 @@ function Scene({ kind, items, armed, armedRot, selectedCell, onPick, motion, mar
     <StudioLook envIntensity={0.4} />
     <mesh position={[0, -0.25, 0]} receiveShadow><boxGeometry args={[GRID_SIZE * CELL + 6, 0.5, GRID_SIZE * CELL + 6]} /><meshStandardMaterial color={GROUND[kind] || GROUND.ocean} roughness={1} /></mesh>
     <gridHelper args={[GRID_SIZE * CELL, GRID_SIZE, '#94a3b8', '#475569']} position={[0, 0.02, 0]} />
-    {plots.map(([x, z]) => <Plot key={`${x},${z}`} x={x} z={z} color={occupied.has(`${x},${z}`) ? '#64748b' : '#cbd5e1'}
+    {plots.map(([x, z]) => <Plot key={`${x},${z}`} x={x} z={z} color={x === PAD_CELL.x && z === PAD_CELL.z ? '#96d700' : occupied.has(`${x},${z}`) ? '#64748b' : '#cbd5e1'}
       hover={hover && hover[0] === x && hover[1] === z} selected={selectedCell && selectedCell[0] === x && selectedCell[1] === z}
-      onPick={onPick} onHover={setHover} />)}
+      hint={!replay && hints.has(`${x},${z}`)} onPick={onPick} onHover={setHover} />)}
     {storm && replay ? <StormReplay storm={storm} items={items} motion={motion} runId={replay.runId} onDone={onReplayDone} /> : <>
       <BaseLayout3D items={items} motion={motion} />
       {storm && storm.parts.map((p) => <DamageRing key={`${p.x},${p.z}`} x={p.x} z={p.z} damage={p.damage} />)}
@@ -73,7 +96,7 @@ function Scene({ kind, items, armed, armedRot, selectedCell, onPick, motion, mar
     </>}
     {marker && <GoalMarker position={(() => { const [mx, mz] = cellToWorld(marker.x, marker.z); return [mx, 0, mz]; })()} motion={motion} />}
     {celebrate && <Celebration motion={motion} />}
-    {armed && !replay && hover && !occupied.has(`${hover[0]},${hover[1]}`) && <Ghost partId={armed} cell={hover} rot={armedRot} />}
+    {armed && !replay && hover && <Ghost partId={armed} cell={hover} rot={armedRot} ok={hoverOk} />}
     <OrbitControls makeDefault enablePan={false} minDistance={18} maxDistance={half * 4} maxPolarAngle={1.35} target={[0, 0, 0]} />
   </>;
 }
@@ -100,10 +123,14 @@ export function BuildBayModal({ state, planet, solarFactor = 1, newPartIds: newI
   useEffect(() => { closeRef.current?.focus(); }, []);
 
   const analysis = useMemo(() => analyseLayout(items, { solarFactor }), [items, solarFactor]);
-  const checklist = useMemo(() => buildChecklist(items, analysis, newPartIds), [items, analysis, newPartIds]);
+  // A mission kit with no generator (storm shelter, greenhouse, rescue route) skips the general power check.
+  const skipPower = Boolean(challenge && kitHasNoGenerator(challenge.kit));
+  const checklist = useMemo(() => buildChecklist(items, analysis, newPartIds, { skipPower }), [items, analysis, newPartIds, skipPower]);
   const doneCount = checklist.filter((c) => c.done).length;
   const goalState = useMemo(() => (challenge ? checkMissionBuild(challengeId, items, analysis) : null), [challenge, challengeId, items, analysis]);
-  const alreadyBuilt = Boolean(challengeId && state.crewMissions?.[challengeId]?.built);
+  const alreadyBuilt = challengeId === LAB_BUILD_ID
+    ? Boolean(state.journey?.labs?.[planetId])
+    : Boolean(challengeId && state.crewMissions?.[challengeId]?.built);
   const [celebrate, setCelebrate] = useState(false);
   const [stormOpen, setStormOpen] = useState(false);
   const [stormSite, setStormSite] = useState('ridge');
@@ -121,24 +148,27 @@ export function BuildBayModal({ state, planet, solarFactor = 1, newPartIds: newI
 
   const pick = (x, z) => {
     if (replay) { setReplay(null); setMessage('Back to building. Change your layout and test again.'); return; }
+    if (x === PAD_CELL.x && z === PAD_CELL.z) { setSelectedCell(null); setMessage(REASON_TEXT.pad); return; }
     const existing = itemAt(x, z);
-    if (existing) { setSelectedCell([x, z]); setMessage(`${partById(existing.partId)?.name}: rotate it or remove it.`); return; }
+    if (existing) { setSelectedCell([x, z]); setMessage(`${partById(existing.partId)?.name} is on that plot. Turn it or remove it${armed ? `, or pick an empty plot for the ${partById(armed)?.name}` : ''}.`); return; }
     if (!armed) { setSelectedCell(null); setMessage('Pick a part on the left first.'); return; }
     const res = placePart(items, allowance, armed, x, z, armedRot);
     if (!res.ok) { setMessage(REASON_TEXT[res.reason] || 'That did not work.'); return; }
     setItems(res.items); setDirty(true); setSelectedCell(null);
     const left = allowance[armed] - used(armed) - 1;
-    setMessage(`Placed ${partById(armed)?.name}.${left > 0 ? ` ${left} more available.` : ''}`);
+    setMessage(`Placed ${partById(armed)?.name}.${left > 0 ? ` ${left} more available.` : ' That was the last one you have unlocked.'}`);
     if (left <= 0) setArmed(null);
   };
 
   const selectedItem = selectedCell && itemAt(selectedCell[0], selectedCell[1]);
+  // All mission goals met and not finished yet: Save finishes the build even with nothing new to save.
+  const canFinish = Boolean(goalState?.done && !alreadyBuilt && !celebrate && onChallengeDone);
   const save = () => {
     const next = saveLayout(state, planetId, items);
-    if (goalState?.done && !alreadyBuilt && onChallengeDone) {
-      onChallengeDone(next);
+    if (canFinish) {
       setCelebrate(true);
       setMessage(`Mission build complete! Your ${challenge.thing} now stands on ${planet?.name}.`);
+      onChallengeDone(next); // the host saves, shows the reward and returns to the planet
     } else {
       onSave?.(next);
       setMessage(goalState && !goalState.done ? `Saved. ${goalState.goals.length - goalState.doneCount} mission goal${goalState.goals.length - goalState.doneCount === 1 ? '' : 's'} to go.` : `Saved. Your base now stands on ${planet?.name} in 3D.`);
@@ -154,7 +184,7 @@ export function BuildBayModal({ state, planet, solarFactor = 1, newPartIds: newI
           <h2 id="bb-title">{challenge ? challenge.title : 'Build your base with what you unlocked'}</h2>
         </div>
         <div className="bb-head-actions">
-          <button type="button" className="bb-btn bb-btn-primary" onClick={save} disabled={!dirty}><Save size={15} aria-hidden="true" /> {dirty ? (goalState?.done && !alreadyBuilt ? 'Save and finish' : 'Save base') : 'Saved'}</button>
+          <button type="button" className="bb-btn bb-btn-primary" onClick={save} disabled={!dirty && !canFinish}><Save size={15} aria-hidden="true" /> {canFinish ? 'Save and finish' : dirty ? 'Save base' : 'Saved'}</button>
           {onViewOnPlanet && <button type="button" className="bb-btn" onClick={() => { if (dirty) save(); onViewOnPlanet(); }}>See it on {planet?.name}</button>}
           <button type="button" className="bb-btn bb-icon" ref={closeRef} onClick={onClose} aria-label="Close Build Bay"><X size={16} aria-hidden="true" /></button>
         </div>
@@ -173,11 +203,12 @@ export function BuildBayModal({ state, planet, solarFactor = 1, newPartIds: newI
                   <span>{g.label}</span><span className="sr-only">{g.done ? ' (done)' : ' (to do)'}</span>
                 </li>)}
               </ol>
-              {goalState.done && <p className="bb-win" role="status"><PartyPopper size={15} aria-hidden="true" /> {alreadyBuilt || celebrate ? 'Built! It stands on your base.' : 'All goals met. Save to finish the mission build.'}</p>}
+              {goalState.done && <p className="bb-win" role="status"><PartyPopper size={15} aria-hidden="true" /> {alreadyBuilt || celebrate ? 'Built! It stands on your base.' : 'All goals met. Press “Save and finish” to complete the mission build.'}</p>}
             </section>
           )}
           <section className="bb-card">
             <h3>Your build checklist <span className="bb-count">{doneCount}/{checklist.length}</span></h3>
+            {skipPower && <p className="bb-note">This mission kit has no generator, so there is no power check here. Your base’s other parts can still make power.</p>}
             <ol className="bb-checklist">
               {checklist.map((c) => <li key={c.id} className={c.done ? 'is-done' : ''}>
                 {c.done ? <Check size={14} aria-hidden="true" /> : <Circle size={14} aria-hidden="true" />}
@@ -193,11 +224,12 @@ export function BuildBayModal({ state, planet, solarFactor = 1, newPartIds: newI
                 const left = allowance[p.id] - used(p.id);
                 const isNew = newPartIds.includes(p.id);
                 return <li key={p.id}>
-                  <button type="button" className={`bb-part${armed === p.id ? ' is-armed' : ''}`} aria-pressed={armed === p.id} disabled={left <= 0}
+                  <button type="button" className={`bb-part${armed === p.id ? ' is-armed' : ''}`} aria-pressed={armed === p.id} disabled={left <= 0} title={p.id === 'storm-frame' ? STORM_FRAME_TIP : p.summary}
                     onClick={() => { setArmed(p.id); setSelectedCell(null); setMessage(`${p.name} selected. Pick an empty plot.`); }}>
                     <span className="bb-part-name">{p.name}{isNew && <span className="bb-new">New</span>}</span>
                     <span className="bb-part-meta">{p.power > 0 ? `+${p.power} kW` : p.power < 0 ? `${p.power} kW` : '0 kW'} · {left} left</span>
                     <span className="bb-part-why">{unlockReason(p)}</span>
+                    {p.id === 'storm-frame' && <span className="bb-part-tip">{STORM_FRAME_TIP}</span>}
                   </button>
                 </li>;
               })}
@@ -213,7 +245,7 @@ export function BuildBayModal({ state, planet, solarFactor = 1, newPartIds: newI
           <div className="bb-canvas">
             <Canvas shadows dpr={[1, 2]} camera={{ position: [26, 30, 34], fov: 42 }} frameloop={motion ? 'always' : 'demand'}>
               <Suspense fallback={null}>
-                <Scene kind={planet?.kind} items={items} armed={armed} armedRot={armedRot} selectedCell={selectedCell} onPick={pick} motion={motion} marker={challenge?.marker} celebrate={celebrate} storm={storm} replay={replay} onReplayDone={replayDone} />
+                <Scene kind={planet?.kind} items={items} armed={armed} armedRot={armedRot} armedLeft={armed ? allowance[armed] - used(armed) : 0} selectedCell={selectedCell} onPick={pick} motion={motion} marker={challenge?.marker} celebrate={celebrate} storm={storm} replay={replay} onReplayDone={replayDone} />
               </Suspense>
             </Canvas>
           </div>

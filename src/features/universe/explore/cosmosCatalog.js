@@ -100,6 +100,7 @@ export function validateCatalog(raw) {
       if (!isText(l.name, 60) || !isText(l.purpose)) fail(lw, 'name and purpose required');
       if (!isVec3(l.position) || !isVec3(l.view)) fail(lw, 'position and view must be [x,y,z]');
       if (!Array.isArray(l.observations) || !l.observations.every((o) => isText(o))) fail(lw, 'observations must be a list of text');
+      if (l.labelLift !== undefined && !(Number.isFinite(l.labelLift) && l.labelLift >= 0 && l.labelLift <= 12)) fail(lw, 'labelLift must be a number from 0 to 12');
       if (l.workstations !== undefined) {
         if (!Array.isArray(l.workstations) || l.workstations.length > 6) fail(lw, 'workstations must be a list of at most 6');
         else l.workstations.forEach((w, i) => { if (!WORKSTATION_KINDS.includes(w?.kind) || !isId(w?.id)) fail(lw, `workstation ${i + 1} needs kind (${WORKSTATION_KINDS.join(' or ')}) and a valid id`); });
