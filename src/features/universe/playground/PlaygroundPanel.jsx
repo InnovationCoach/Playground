@@ -1,3 +1,5 @@
+import { galaxyInfo } from './crewMissions.js';
+import { isGalaxyUnlocked } from './journey.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle, Award, Bot, Calculator, Check, ChevronDown, ChevronUp, Circle, Coins, Compass, Dna, Eye, Flame, Hammer, Rocket, ShieldAlert, Sparkles, Users, X, Zap
@@ -558,9 +560,11 @@ export function PlaygroundPanel({
                   const sys = cosmos.systemById(p.systemId);
                   const gal = sys ? cosmos.galaxyById(sys.galaxyId) : null;
                   const steward = stewardForPlanet(p.id, state, peers);
+                  // Planets in a galaxy the journey has not opened yet are view only: they cannot be claimed.
+                  const viewOnly = Boolean(gal && galaxyInfo(gal.id) && !isGalaxyUnlocked(state, gal.id)) && p.id !== activePlanet?.id;
                   return (
-                    <option key={p.id} value={p.id}>
-                      {p.name} ({p.kind}) — {gal?.name} / {sys?.name} · Steward: {steward}
+                    <option key={p.id} value={p.id} disabled={viewOnly}>
+                      {p.name} ({p.kind}) — {gal?.name} / {sys?.name} · {viewOnly ? 'Locked · view only' : `Steward: ${steward}`}
                     </option>
                   );
                 })}

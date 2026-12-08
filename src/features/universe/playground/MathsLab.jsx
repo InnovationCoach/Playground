@@ -45,7 +45,7 @@ export function MathsLab({ state, onChange, onBuild, notify }) {
     if (res.reason === 'not-a-number') { setFeedback({ kind: 'warn', text: 'Type a number, for example 42 or 8.5.' }); return; }
     if (!res.correct) {
       setTries((t) => t + 1);
-      setFeedback({ kind: 'warn', text: hintsShown < active.hints.length ? 'Not yet. Open the next hint and try again.' : 'Not yet. Check each step of your working.' });
+      setFeedback({ kind: 'warn', text: res.nudge ? `Not yet. ${res.nudge}` : hintsShown < active.hints.length ? 'Not yet. Open the next hint and try again.' : 'Not yet. Check each step of your working.' });
       return;
     }
     const out = solveChallenge(state, active.id);

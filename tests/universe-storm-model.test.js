@@ -15,7 +15,21 @@ describe('storm model', () => {
   it('an exposed ridge pod is badly damaged', () => {
     const res = runStorm([pod(4, 3)], { site: 'ridge', windFrom: 'N' });
     expect(find(res, 4, 3).damage).toBeGreaterThan(80);
-    expect(find(res, 4, 3).reasons[0]).toMatch(/Open to the wind from the north/);
+    // Feedback leads with the main cause of the damage, then the details.
+    expect(find(res, 4, 3).cause).toBe('wind');
+    expect(find(res, 4, 3).reasons[0]).toMatch(/^\d+% wind damage: storm frames only cut wind 1–2 plots behind them/);
+    expect(find(res, 4, 3).reasons[1]).toMatch(/Open to the wind from the north/);
+  });
+
+  it('never shows a wave-blocking line alone next to heavy wind damage', () => {
+    // A pod on the sea platform behind a frame: the waves are held back, but the gale still hits it.
+    const res = runStorm([pod(4, 2), frame(4, 1, 0), { partId: 'corridor', x: 4, z: 3, rot: 0 }], { site: 'sea', windFrom: 'N' });
+    for (const p of res.parts) {
+      if (p.windDamage >= 20) {
+        expect(p.reasons[0]).toMatch(/wind damage/);
+        expect(p.reasons).not.toContain('The storm frame holds back the waves');
+      }
+    }
   });
 
   it('a frame across the wind shelters the pod behind it', () => {

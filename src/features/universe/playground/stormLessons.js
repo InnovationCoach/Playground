@@ -140,7 +140,7 @@ export function stormStory(result, { prediction = null, compare = null, nextWind
   if (worst) {
     panels.push({
       id: 'worst', tone: worst.damage >= 60 ? 'bad' : 'storm', title: 'Hardest hit',
-      text: `The ${worst.name} at ${cellLabel(worst.x, worst.z)} takes ${worst.damage}% damage. ${worst.reasons.slice(0, 2).join('. ')}.`
+      text: `The ${worst.name} at ${cellLabel(worst.x, worst.z)} takes ${worst.damage}% damage. ${worst.reasons.slice(0, 2).map((r) => r.replace(/\.$/, '')).join('. ')}.`
     });
   }
   const safest = [...result.parts].reverse().find((p) => p.partId !== 'storm-frame' && p !== worst);
