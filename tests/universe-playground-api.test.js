@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import express from 'express';
 import { EventEmitter } from 'node:events';
-import { createUniversePlaygroundRouter, defaultMinWeekGapHours } from '../server/routes/universePlayground.js';
+import { createUniversePlaygroundRouter, defaultMinWeekGapHours, sanitizeJourney } from '../server/routes/universePlayground.js';
 import { initialPlaygroundState } from '../src/features/universe/playground/playgroundModel.js';
+import { GALAXY_COMPLETE_CREDITS, awardGalaxyBonuses, coreSteps } from '../src/features/universe/playground/journey.js';
+import { missionMaths } from '../src/features/universe/playground/journeyMaths.js';
+import { planetMissionsFor } from '../src/features/universe/playground/planetMissions.js';
 
 function makeHazardPlanet(planetId, week) {
   return {
@@ -753,7 +756,8 @@ describe('Universe Playground Server API (Phase 5)', () => {
           aid: ['1:ignis'],
           crewWins: ['crew-storm-shelter'],
           builds: ['crew-storm-shelter'],
-          maths: ['g45-cargo-crates']
+          maths: ['g45-cargo-crates'],
+          galaxies: ['lyra-spiral']
         }
       }
     });
@@ -765,7 +769,8 @@ describe('Universe Playground Server API (Phase 5)', () => {
       aid: [],
       crewWins: [],
       builds: [],
-      maths: []
+      maths: [],
+      galaxies: []
     });
 
     // Legitimately solve g45-cargo-crates -> still earns +20 because pre-fill was ignored
@@ -1209,8 +1214,227 @@ describe('Universe Playground Server API (Phase 5)', () => {
     expect(u2.status).toBe(200);
     expect(u2.json.state.week).toBe(3);
   });
+
+  it('sanitizes state.journey strictly, stripping emails, unknown IDs, and malformed shapes', () => {
+    expect(sanitizeJourney('not-an-object')).toBeNull();
+    expect(sanitizeJourney(['array'])).toBeNull();
+
+    const clean = sanitizeJourney({
+      character: { id: 'nova', suit: '#22d3ee', extra: 'drop' },
+      active: 'lyra-spiral',
+      landed: { 'lyra-spiral': true, 'bogus-galaxy': true, 'aurora-elliptical': false },
+      crews: {
+        'lyra-spiral': {
+          roleId: 'scientist',
+          classmates: [
+            { name: 'alex@school.edu', roleId: 'engineer' },
+            { name: 'BadRole', roleId: 'wizard' },
+            { name: '   ', roleId: 'designer' }
+          ]
+        },
+        'fake-galaxy': { roleId: 'engineer', classmates: [] }
+      },
+      crewWins: { 'crew-storm-shelter': 1700000100, 'not-a-mission': 12345 },
+      stories: {
+        'lyra-spiral': {
+          sceneId: 's5-ridge',
+          segment: 2,
+          decisions: { site: 'ridge', badKey: 'has spaces!' },
+          skipped: false
+        }
+      },
+      labs: { thalassa: 1700000001, 'bad id!': 100 },
+      kits: { 'crew-storm-shelter': true, 'unknown-kit': true },
+      storms: { thalassa: { best: 145, runs: 2, lastAt: 1700000050 } },
+      maths: { 'mm-lyra-lab': 1700000002, 'pm-aur-water-shortfall': 1700000003 },
+      galaxiesRewarded: { 'lyra-spiral': 1700000999, 'unknown-galaxy': 1700000999 },
+      unknownTopKey: 'ignored'
+    });
+
+    expect(clean).toEqual({
+      character: { id: 'mira', suit: '#22d3ee' },
+      active: 'lyra-spiral',
+      landed: { 'lyra-spiral': true },
+      crews: {
+        'lyra-spiral': {
+          roleId: 'scientist',
+          classmates: [{ name: 'alexschool.edu', roleId: 'engineer' }]
+        }
+      },
+      crewWins: { 'crew-storm-shelter': 1700000100 },
+      stories: {
+        'lyra-spiral': {
+          sceneId: 's5-ridge',
+          segment: 2,
+          decisions: { site: 'ridge' }
+        }
+      },
+      labs: { thalassa: 1700000001 },
+      kits: { 'crew-storm-shelter': true },
+      storms: { thalassa: { best: 100, runs: 2, lastAt: 1700000050 } },
+      maths: { 'mm-lyra-lab': 1700000002, 'pm-aur-water-shortfall': 1700000003 },
+      galaxiesRewarded: { 'lyra-spiral': 1700000999 }
+    });
+  });
+
+  it('persists state.journey across PUT /state, GET /, monotonic cross-device merges, and POST /weekly-event', async () => {
+    const db = makeMemoryDb();
+    const app = express();
+    app.use((req, _res, next) => {
+      req.universeCaller = { uid: 'learner-journey', orgId: 'org-spark', role: 'student' };
+      next();
+    });
+    app.use('/api/universe/playground', createUniversePlaygroundRouter({ getDb: () => db, getMinWeekGapHours: () => 0 }));
+
+    const baseState = initialPlaygroundState('thalassa');
+    const journeyV1 = {
+      character: { id: 'kai', suit: '#f59e0b' },
+      active: 'lyra-spiral',
+      landed: { 'lyra-spiral': true },
+      crews: { 'lyra-spiral': { roleId: 'engineer', classmates: [{ name: 'Maya', roleId: 'scientist' }] } },
+      crewWins: { 'crew-storm-shelter': 1700000500 },
+      stories: { 'lyra-spiral': { sceneId: 's5-ridge', segment: 1, decisions: { site: 'ridge' } } },
+      labs: { thalassa: 1700000100 },
+      kits: { 'crew-storm-shelter': true },
+      storms: { thalassa: { best: 96, runs: 2, lastAt: 1700000200 } },
+      maths: { 'mm-lyra-lab': 1700000150, 'mm-lyra-storm': 1700000250 }
+    };
+
+    const put1 = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: { ...baseState, journey: journeyV1 }
+    });
+    expect(put1.status).toBe(200);
+    expect(put1.json.state.journey).toEqual(journeyV1);
+
+    // Reload via GET / returns full persisted journey
+    const get1 = await invokeRouter(app, 'GET', '/api/universe/playground');
+    expect(get1.status).toBe(200);
+    expect(get1.json.state.journey).toEqual(journeyV1);
+
+    // Older tab omitting journey must NOT wipe stored journey
+    const putOlderTab = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: { ...baseState }
+    });
+    expect(putOlderTab.status).toBe(200);
+    expect(putOlderTab.json.state.journey).toEqual(journeyV1);
+
+    // Second device sending a lower storm score & different maths merges monotonically
+    const putDevice2 = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: {
+        ...baseState,
+        journey: {
+          active: 'aurora-elliptical',
+          landed: { 'aurora-elliptical': true },
+          storms: { thalassa: { best: 38, runs: 1, lastAt: 1700000100 } },
+          maths: { 'mm-aurora-lab': 1700000900 }
+        }
+      }
+    });
+    expect(putDevice2.status).toBe(200);
+    expect(putDevice2.json.state.journey.active).toBe('aurora-elliptical');
+    expect(putDevice2.json.state.journey.character).toEqual({ id: 'kai', suit: '#f59e0b' });
+    expect(putDevice2.json.state.journey.storms.thalassa).toEqual({ best: 96, runs: 2, lastAt: 1700000200 });
+    expect(putDevice2.json.state.journey.maths).toEqual({
+      'mm-lyra-lab': 1700000150,
+      'mm-lyra-storm': 1700000250,
+      'mm-aurora-lab': 1700000900
+    });
+    expect(putDevice2.json.state.journey.crewWins).toEqual({ 'crew-storm-shelter': 1700000500 });
+    expect(putDevice2.json.state.journey.stories['lyra-spiral'].decisions).toEqual({ site: 'ridge' });
+
+    // Server-side POST /weekly-event preserves stored journey untouched
+    const wk = await invokeRouter(app, 'POST', '/api/universe/playground/weekly-event', {
+      planetIds: ['thalassa', 'ignis', 'boreas']
+    });
+    expect(wk.status).toBe(200);
+    expect(wk.json.state.week).toBe(2);
+    expect(wk.json.state.journey.active).toBe('aurora-elliptical');
+    expect(wk.json.state.journey.crewWins).toEqual({ 'crew-storm-shelter': 1700000500 });
+
+    // Malformed non-object journey is rejected with 400
+    const badPut = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: { ...baseState, journey: 'corrupt' }
+    });
+    expect(badPut.status).toBe(400);
+  });
+
+  it('authorizes GALAXY_COMPLETE_CREDITS (+25 Cr) strictly once per genuinely completed galaxy via creditLedger.galaxies and rejects forged claims', async () => {
+    const db = makeMemoryDb();
+    const app = express();
+    app.use((req, _res, next) => {
+      req.universeCaller = { uid: 'learner-galaxy-bonus', orgId: 'org-spark', role: 'student' };
+      next();
+    });
+    app.use('/api/universe/playground', createUniversePlaygroundRouter({ getDb: () => db, getMinWeekGapHours: () => 0 }));
+
+    const baseState = initialPlaygroundState('aurelia'); // 100 Cr
+
+    // 1. Forged galaxiesRewarded on an incomplete galaxy pays +0 Cr and strips the forged key
+    const forgedPut = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: {
+        ...baseState,
+        credits: baseState.credits + GALAXY_COMPLETE_CREDITS,
+        journey: {
+          active: 'aurora-elliptical',
+          galaxiesRewarded: { 'aurora-elliptical': 1700000001 }
+        }
+      }
+    });
+    expect(forgedPut.status).toBe(200);
+    expect(forgedPut.json.state.credits).toBe(baseState.credits);
+    expect(forgedPut.json.state.creditLedger.galaxies).toEqual([]);
+    expect(forgedPut.json.state.journey.galaxiesRewarded).toBeUndefined();
+
+    // 2. Legitimately complete every Aurora step (lab, crew win, build, core maths, all planet mission maths)
+    const maths = {};
+    for (const step of coreSteps('aurora-elliptical')) {
+      const m = missionMaths('aurora-elliptical', step);
+      if (m) maths[m.id] = 1700000100;
+    }
+    for (const pm of planetMissionsFor('aurora-elliptical')) {
+      for (const s of pm.steps) maths[s.id] = 1700000200;
+    }
+
+    const completedBeforeBonus = {
+      ...baseState,
+      // Crew win (+40) + build (+15) already earned in the same save
+      credits: baseState.credits + 40 + 15,
+      crewMissions: {
+        'crew-greenhouse-colony': { status: 'success', attempts: 1, rolesWon: ['engineer'], built: true, builtAt: 1700000300 }
+      },
+      journey: {
+        active: 'aurora-elliptical',
+        labs: { aurelia: 1700000050 },
+        kits: { 'crew-greenhouse-colony': true },
+        crewWins: { 'crew-greenhouse-colony': 1700000150 },
+        maths
+      }
+    };
+    const { state: rewardedState, awarded, credits: bonusCr } = awardGalaxyBonuses(completedBeforeBonus, 1700000400);
+    expect(awarded).toEqual(['aurora-elliptical']);
+    expect(bonusCr).toBe(GALAXY_COMPLETE_CREDITS);
+
+    const legitPut = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: rewardedState
+    });
+    expect(legitPut.status).toBe(200);
+    expect(legitPut.json.state.credits).toBe(baseState.credits + 40 + 15 + GALAXY_COMPLETE_CREDITS);
+    expect(legitPut.json.state.creditLedger.galaxies).toEqual(['aurora-elliptical']);
+    expect(legitPut.json.state.journey.galaxiesRewarded).toEqual({ 'aurora-elliptical': 1700000400 });
+
+    // 3. Replaying or claiming again pays +0 Cr
+    const replayPut = await invokeRouter(app, 'PUT', '/api/universe/playground/state', {
+      state: {
+        ...rewardedState,
+        credits: legitPut.json.state.credits + GALAXY_COMPLETE_CREDITS,
+        journey: {
+          ...rewardedState.journey,
+          galaxiesRewarded: { 'aurora-elliptical': 1700000999 }
+        }
+      }
+    });
+    expect(replayPut.status).toBe(200);
+    expect(replayPut.json.state.credits).toBe(legitPut.json.state.credits);
+    expect(replayPut.json.state.creditLedger.galaxies).toEqual(['aurora-elliptical']);
+  });
 });
-
-
-
-
