@@ -30,9 +30,12 @@ import { simulateSpaceshipDesign } from '../../src/features/universe/lab/spacesh
 import { CREW_CREDITS, galaxyInfo, missionById } from '../../src/features/universe/playground/crewMissions.js';
 import { BUILD_CREDITS } from '../../src/features/universe/playground/missionBuilds.js';
 import { MATHS_CHALLENGES, MATHS_CREDITS } from '../../src/features/universe/playground/mathsChallenges.js';
+import { SUIT_COLORS, characterById } from '../../src/features/universe/playground/journey.js';
 
 const MAX_PLANETS = 32;
 const MAX_LOG_ENTRIES = 30;
+const MAX_JOURNEY_MATHS = 128;
+const MAX_JOURNEY_BYTES = 8192;
 const VALID_ATMOSPHERES = new Set(['thin', 'toxic', 'breathable', 'shielded']);
 
 const KNOWN_PARTS = {
@@ -44,6 +47,7 @@ const KNOWN_PARTS = {
 
 const GOAL_CREDIT_MAP = new Map(GOAL_REWARDS.map((g) => [g.id, g.credits]));
 const VALID_MATHS_CHALLENGE_IDS = new Set(MATHS_CHALLENGES.map((c) => c.id));
+const VALID_SUIT_COLORS = new Set(SUIT_COLORS);
 
 function playgroundDocRef(db, orgId, uid) {
   return db.collection('orgs').doc(orgId).collection('universePlayground').doc(uid);
@@ -292,6 +296,261 @@ function sanitizeBuildLayouts(raw) {
   return clean;
 }
 
+function sanitizePositiveTs(val) {
+  const n = Number(val);
+  return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
+}
+
+function sanitizeClassmateName(raw) {
+  if (typeof raw !== 'string') return '';
+  const cleaned = raw.replace(/[\u0000-\u001f\u007f@]/g, '').trim().slice(0, 20);
+  return cleaned;
+}
+
+export function sanitizeJourney(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const out = {};
+
+  // 1. character: { id, suit }
+  if (raw.character && typeof raw.character === 'object' && !Array.isArray(raw.character)) {
+    const base = characterById(raw.character.id);
+    if (base) {
+      const suit = VALID_SUIT_COLORS.has(raw.character.suit) ? raw.character.suit : base.suit;
+      out.character = { id: base.id, suit };
+    }
+  }
+
+  // 2. active galaxyId
+  if (typeof raw.active === 'string' && galaxyInfo(raw.active)) {
+    out.active = raw.active;
+  }
+
+  // 3. landed: { [galaxyId]: true }
+  if (raw.landed && typeof raw.landed === 'object' && !Array.isArray(raw.landed)) {
+    const landed = {};
+    for (const [gid, v] of Object.entries(raw.landed)) {
+      if (v === true && galaxyInfo(gid)) landed[gid] = true;
+    }
+    if (Object.keys(landed).length > 0) out.landed = landed;
+  }
+
+  // 4. crews: { [galaxyId]: { roleId, classmates: [{ name, roleId }] } }
+  if (raw.crews && typeof raw.crews === 'object' && !Array.isArray(raw.crews)) {
+    const crews = {};
+    for (const [gid, rec] of Object.entries(raw.crews)) {
+      if (!galaxyInfo(gid) || !rec || typeof rec !== 'object' || Array.isArray(rec)) continue;
+      const roleId = CREW_ROLE_ID_SET.has(rec.roleId) ? rec.roleId : null;
+      const classmates = [];
+      if (Array.isArray(rec.classmates)) {
+        for (const m of rec.classmates) {
+          if (classmates.length >= 5) break;
+          if (!m || typeof m !== 'object' || Array.isArray(m)) continue;
+          const name = sanitizeClassmateName(m.name);
+          if (!name || !CREW_ROLE_ID_SET.has(m.roleId)) continue;
+          classmates.push({ name, roleId: m.roleId });
+        }
+      }
+      crews[gid] = { roleId, classmates };
+    }
+    if (Object.keys(crews).length > 0) out.crews = crews;
+  }
+
+  // 5. crewWins: { [missionId]: timestamp } (tracks Journey-played crew wins separately from legacy crewMissions)
+  if (raw.crewWins && typeof raw.crewWins === 'object' && !Array.isArray(raw.crewWins)) {
+    const crewWins = {};
+    for (const [mid, ts] of Object.entries(raw.crewWins)) {
+      if (!CREW_MISSION_ID_SET.has(mid)) continue;
+      const cleanTs = sanitizePositiveTs(ts);
+      if (cleanTs !== null) crewWins[mid] = cleanTs;
+    }
+    if (Object.keys(crewWins).length > 0) out.crewWins = crewWins;
+  }
+
+  // 6. stories: { [galaxyId]: { sceneId?, segment?, decisions?, skipped? } }
+  if (raw.stories && typeof raw.stories === 'object' && !Array.isArray(raw.stories)) {
+    const stories = {};
+    for (const [gid, entry] of Object.entries(raw.stories)) {
+      if (!galaxyInfo(gid) || !entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
+      const cleanEntry = {};
+      if (typeof entry.sceneId === 'string' && isSafeShortId(entry.sceneId)) {
+        cleanEntry.sceneId = entry.sceneId;
+      }
+      if (entry.segment !== undefined && entry.segment !== null) {
+        const seg = Number(entry.segment);
+        if (Number.isInteger(seg) && seg >= 0 && seg <= 200) {
+          cleanEntry.segment = seg;
+        }
+      }
+      if (entry.decisions && typeof entry.decisions === 'object' && !Array.isArray(entry.decisions)) {
+        const decisions = {};
+        let count = 0;
+        for (const [dk, dv] of Object.entries(entry.decisions)) {
+          if (count >= 20) break;
+          if (isSafeShortId(dk) && typeof dv === 'string' && isSafeShortId(dv)) {
+            decisions[dk] = dv;
+            count += 1;
+          }
+        }
+        if (count > 0) cleanEntry.decisions = decisions;
+      }
+      if (entry.skipped === true) cleanEntry.skipped = true;
+      if (Object.keys(cleanEntry).length > 0) stories[gid] = cleanEntry;
+    }
+    if (Object.keys(stories).length > 0) out.stories = stories;
+  }
+
+  // 7. labs: { [planetId]: timestamp }
+  if (raw.labs && typeof raw.labs === 'object' && !Array.isArray(raw.labs)) {
+    const labs = {};
+    let count = 0;
+    for (const [pid, ts] of Object.entries(raw.labs)) {
+      if (count >= MAX_PLANETS) break;
+      if (!isSafeShortId(pid)) continue;
+      const cleanTs = sanitizePositiveTs(ts);
+      if (cleanTs !== null) {
+        labs[pid] = cleanTs;
+        count += 1;
+      }
+    }
+    if (count > 0) out.labs = labs;
+  }
+
+  // 8. kits: { [missionId]: true }
+  if (raw.kits && typeof raw.kits === 'object' && !Array.isArray(raw.kits)) {
+    const kits = {};
+    for (const [mid, v] of Object.entries(raw.kits)) {
+      if (v === true && CREW_MISSION_ID_SET.has(mid)) kits[mid] = true;
+    }
+    if (Object.keys(kits).length > 0) out.kits = kits;
+  }
+
+  // 9. storms: { [planetId]: { best, runs, lastAt } }
+  if (raw.storms && typeof raw.storms === 'object' && !Array.isArray(raw.storms)) {
+    const storms = {};
+    let count = 0;
+    for (const [pid, rec] of Object.entries(raw.storms)) {
+      if (count >= MAX_PLANETS) break;
+      if (!isSafeShortId(pid) || !rec || typeof rec !== 'object' || Array.isArray(rec)) continue;
+      const bestNum = Number(rec.best);
+      if (!Number.isFinite(bestNum)) continue;
+      const best = Math.max(0, Math.min(100, Math.round(bestNum)));
+      const runsNum = Number(rec.runs);
+      const runs = Number.isFinite(runsNum) ? Math.max(0, Math.min(10_000, Math.round(runsNum))) : 1;
+      const lastAt = sanitizePositiveTs(rec.lastAt) ?? Date.now();
+      storms[pid] = { best, runs, lastAt };
+      count += 1;
+    }
+    if (count > 0) out.storms = storms;
+  }
+
+  // 10. maths: { [mathsOrPlanetStepId]: timestamp }
+  if (raw.maths && typeof raw.maths === 'object' && !Array.isArray(raw.maths)) {
+    const maths = {};
+    let count = 0;
+    for (const [mid, ts] of Object.entries(raw.maths)) {
+      if (count >= MAX_JOURNEY_MATHS) break;
+      if (!isSafeShortId(mid)) continue;
+      const cleanTs = sanitizePositiveTs(ts);
+      if (cleanTs !== null) {
+        maths[mid] = cleanTs;
+        count += 1;
+      }
+    }
+    if (count > 0) out.maths = maths;
+  }
+
+  // 11. galaxiesRewarded: { [galaxyId]: timestamp } (future-proof for pay-once galaxy completion bonus)
+  if (raw.galaxiesRewarded && typeof raw.galaxiesRewarded === 'object' && !Array.isArray(raw.galaxiesRewarded)) {
+    const galaxiesRewarded = {};
+    for (const [gid, ts] of Object.entries(raw.galaxiesRewarded)) {
+      if (!galaxyInfo(gid)) continue;
+      const cleanTs = sanitizePositiveTs(ts);
+      if (cleanTs !== null) galaxiesRewarded[gid] = cleanTs;
+    }
+    if (Object.keys(galaxiesRewarded).length > 0) out.galaxiesRewarded = galaxiesRewarded;
+  }
+
+  if (Object.keys(out).length === 0) return {};
+  if (Buffer.byteLength(JSON.stringify(out), 'utf8') > MAX_JOURNEY_BYTES) return null;
+  return out;
+}
+
+function mergeTimestampMap(existingMap, incomingMap, maxKeys) {
+  const merged = {};
+  const add = (src) => {
+    if (!src || typeof src !== 'object') return;
+    for (const [k, ts] of Object.entries(src)) {
+      if (merged[k] === undefined && Object.keys(merged).length >= maxKeys) break;
+      merged[k] = merged[k] !== undefined ? Math.min(merged[k], ts) : ts;
+    }
+  };
+  add(existingMap);
+  add(incomingMap);
+  return Object.keys(merged).length > 0 ? merged : null;
+}
+
+function mergeBoolMap(existingMap, incomingMap) {
+  const merged = { ...(existingMap || {}), ...(incomingMap || {}) };
+  return Object.keys(merged).length > 0 ? merged : null;
+}
+
+function mergeJourneyState(existingRaw, incomingRaw) {
+  const existing = sanitizeJourney(existingRaw);
+  const incoming = sanitizeJourney(incomingRaw);
+  if (!existing && !incoming) return null;
+  if (!incoming) return existing;
+  if (!existing) return incoming;
+
+  const out = {};
+  const character = incoming.character || existing.character;
+  if (character) out.character = character;
+  const active = incoming.active || existing.active;
+  if (active) out.active = active;
+
+  const landed = mergeBoolMap(existing.landed, incoming.landed);
+  if (landed) out.landed = landed;
+
+  const crews = { ...(existing.crews || {}), ...(incoming.crews || {}) };
+  if (Object.keys(crews).length > 0) out.crews = crews;
+
+  const crewWins = mergeTimestampMap(existing.crewWins, incoming.crewWins, 16);
+  if (crewWins) out.crewWins = crewWins;
+
+  const stories = { ...(existing.stories || {}), ...(incoming.stories || {}) };
+  if (Object.keys(stories).length > 0) out.stories = stories;
+
+  const labs = mergeTimestampMap(existing.labs, incoming.labs, MAX_PLANETS);
+  if (labs) out.labs = labs;
+
+  const kits = mergeBoolMap(existing.kits, incoming.kits);
+  if (kits) out.kits = kits;
+
+  const storms = {};
+  for (const pid of new Set([...Object.keys(existing.storms || {}), ...Object.keys(incoming.storms || {})])) {
+    if (Object.keys(storms).length >= MAX_PLANETS) break;
+    const a = existing.storms?.[pid];
+    const b = incoming.storms?.[pid];
+    if (a && b) {
+      storms[pid] = {
+        best: Math.max(a.best, b.best),
+        runs: Math.max(a.runs, b.runs),
+        lastAt: Math.max(a.lastAt, b.lastAt)
+      };
+    } else {
+      storms[pid] = b || a;
+    }
+  }
+  if (Object.keys(storms).length > 0) out.storms = storms;
+
+  const maths = mergeTimestampMap(existing.maths, incoming.maths, MAX_JOURNEY_MATHS);
+  if (maths) out.maths = maths;
+
+  const galaxiesRewarded = mergeTimestampMap(existing.galaxiesRewarded, incoming.galaxiesRewarded, 16);
+  if (galaxiesRewarded) out.galaxiesRewarded = galaxiesRewarded;
+
+  return sanitizeJourney(out) || existing;
+}
+
 export function sanitizePlaygroundState(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   if (raw.version !== PLAYGROUND_VERSION) return null;
@@ -323,6 +582,8 @@ export function sanitizePlaygroundState(raw) {
 
   const crewRole = CREW_ROLE_ID_SET.has(raw.crewRole) ? raw.crewRole : null;
   const mathsBand = MATHS_BAND_ID_SET.has(raw.mathsBand) ? raw.mathsBand : null;
+  const journey = raw.journey !== undefined ? sanitizeJourney(raw.journey) : undefined;
+  if (raw.journey !== undefined && journey === null) return null;
 
   return {
     version: PLAYGROUND_VERSION,
@@ -345,6 +606,7 @@ export function sanitizePlaygroundState(raw) {
     buildSeenParts: sanitizeShortIdList(raw.buildSeenParts, 64),
     mathsSolved: sanitizeShortIdList(raw.mathsSolved, 64),
     ...(mathsBand ? { mathsBand } : {}),
+    ...(journey !== undefined ? { journey } : {}),
     planets: cleanPlanets
   };
 }
@@ -647,12 +909,15 @@ export function createUniversePlaygroundRouter({
         mathsCredits;
       const authorizedCredits = Math.max(0, Math.min(clean.credits, maxAllowedCredits));
 
+      const mergedJourney = mergeJourneyState(existing?.journey, clean.journey);
+
       // Server-authoritative progression fields, week, hazards, bulletin, aidedThisWeek, and creditLedger cannot be forged via PUT /state
       const merged = {
         ...preserveServerFields(
           existing,
           {
             ...clean,
+            ...(mergedJourney ? { journey: mergedJourney } : {}),
             week: serverWeek,
             planets: authoritativePlanets,
             weeklyBulletin: storedWeeklyBulletin,
