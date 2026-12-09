@@ -36,7 +36,7 @@ import { JourneyMaths, PlanetMissionSheet } from '../playground/JourneyMaths.jsx
 import { planetMissionById } from '../playground/planetMissions.js';
 import { missionMathsById } from '../playground/journeyMaths.js';
 import { JourneyTracker } from '../playground/JourneyTracker.jsx';
-import { createRemoteCrewTransport, crewDisplayName } from '../playground/crewLink.js';
+import { createRemoteCrewTransport, crewDisplayName, isBusySession } from '../playground/crewLink.js';
 import { useCrewLink } from '../playground/useCrewLink.js';
 import { CrewInviteToast } from '../playground/CrewInviteToast.jsx';
 
@@ -222,6 +222,15 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
     return createRemoteCrewTransport({ auth: firebase.auth, baseUrl: API_BASE });
   }, [enablePlayground, crewMe, crewTransport]);
   const crewLink = useCrewLink(linkTransport, crewMe);
+  // Build Bay reports whether it has unsaved changes, so accepting an invite never throws work away silently.
+  const buildBayControl = useRef(null);
+  const [pendingInvite, setPendingInvite] = useState(null);
+  const acceptInvite = (inv) => {
+    setPendingInvite(null);
+    // A captain alone in an empty crew leaves it to join someone else's.
+    if (crewLink.mode) crewLink.leave();
+    crewLink.reply(inv, true); setBuildBay(null); setCrewDeck({});
+  };
   // Class storm gallery: signed-in learners use the class API; a host can pass its own store
   // (the preview uses one on this device with sample entries), or null for off.
   const stormGallery = useMemo(() => {
@@ -1086,7 +1095,7 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
           challengeId={buildBay.challengeId}
           onChallengeDone={finishBuild}
           solarFactor={starModifiersForClass(cosmos.systemById((buildPlanet || ownPlanet).systemId)?.starClass).solarBonus}
-          onSave={updatePlayground} onClose={() => setBuildBay(null)}
+          onSave={updatePlayground} onClose={() => setBuildBay(null)} controlRef={buildBayControl}
           onViewOnPlanet={() => { setBuildBay(null); flyToPlanet(buildPlanet || ownPlanet); }} />
       </Suspense>}
       {enablePlayground && crewDeck && <Suspense fallback={<div className="mx-build-loading" role="status">Opening the Crew Deck…</div>}>
@@ -1102,11 +1111,21 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
           }}
           onBuild={ownPlanet ? (ids, opts) => { if (crewLink.mode === 'captain') crewLink.leave(); setCrewDeck(false); openBuildBay(ids, opts); } : null} />
       </Suspense>}
-      {enablePlayground && crewLink.incoming.length > 0 && !(crewLink.mode === 'captain') && (
+      {enablePlayground && crewLink.incoming.length > 0 && !(crewLink.mode === 'captain' && isBusySession(crewLink.session)) && !pendingInvite && (
         <CrewInviteToast invite={crewLink.incoming[0]} more={crewLink.incoming.length - 1} now={crewLink.now}
           galaxyNames={Object.fromEntries(cosmos.galaxies.map((g) => [g.id, g.name]))}
           onDecline={(inv) => crewLink.reply(inv, false)}
-          onAccept={(inv) => { if (crewLink.mode === 'member') crewLink.leave(); crewLink.reply(inv, true); setBuildBay(null); setCrewDeck({}); }} />
+          onAccept={(inv) => { if (buildBay && buildBayControl.current?.dirty) setPendingInvite(inv); else acceptInvite(inv); }} />
+      )}
+      {pendingInvite && (
+        <div className="mx-confirm" role="alertdialog" aria-labelledby="mx-confirm-h">
+          <p id="mx-confirm-h"><strong>Your base has changes that are not saved.</strong> Save them before you join {pendingInvite.captainName}’s crew?</p>
+          <div className="mx-confirm-actions">
+            <button type="button" className="bb-btn bb-btn-primary" onClick={() => { buildBayControl.current?.save?.(); acceptInvite(pendingInvite); }}>Save and join</button>
+            <button type="button" className="bb-btn" onClick={() => acceptInvite(pendingInvite)}>Join without saving</button>
+            <button type="button" className="bb-btn" onClick={() => setPendingInvite(null)}>Not yet</button>
+          </div>
+        </div>
       )}
       {pilotEntry && !client && <MissionSignInNotice mission={pilotEntry.mission} onClose={() => setMissionId(null)} />}
       {pilotEntry && client && <PilotMissionSheet key={`${viewerKey}|${pilotEntry.mission.id}`} entry={pilotEntry} initial={missionInitial?.id === pilotEntry.mission.id ? missionInitial : null} allowInReview={allowInReviewMissions} registry={missionRegistry} client={client} preview={preview} plan={missionPlan} onMissionApproved={() => { refreshRemotePlayground(); }} onClose={() => { setMissionId(null); refreshRemotePlayground(); }} />}

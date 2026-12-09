@@ -67,3 +67,95 @@ describe('Build Bay: Save and finish', () => {
     expect(host.textContent).toMatch(/Braced Storm Frame|Corridor/);
   });
 });
+
+describe('Build Bay: what to do and how to do it', () => {
+  const cell = (row, col) => host.querySelector(`[aria-label^="Row ${row}, column ${col}:"]`);
+  const btn = (re) => [...host.querySelectorAll('button')].find((b) => re.test(b.textContent));
+  const key = async (k, opts = {}) => { await act(async () => host.querySelector('.bb-overlay').dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, ...opts }))); };
+  const lab = (items) => <BuildBayModal state={withLayout(initialPlaygroundState(), items)} planet={planet} challengeId={LAB_BUILD_ID} onChallengeDone={() => {}} onClose={() => {}} motion={false} />;
+
+  it('shows only the mission checklist, with live numbers, and the kit first', async () => {
+    await render(lab([it_('wind-sensor', 6, 4), it_('wind-sensor', 7, 4)]));
+    expect(host.textContent).toContain('Mission build');
+    expect(host.textContent).not.toContain('Your build checklist');
+    expect(host.textContent).not.toContain('Grow enough food for your crew');
+    expect(host.textContent).toContain('Spacing: 1 / 3 plots');
+    expect(host.textContent).toContain('Needed for this mission');
+    expect(host.querySelector('.bb-other summary').textContent).toMatch(/Other base parts/);
+    // The facts are on the card, not in a hover tooltip.
+    const labCard = btn(/Field Lab/);
+    expect(labCard.getAttribute('title')).toBeNull();
+    expect(labCard.textContent).toContain('Tall');
+    expect(labCard.textContent).toContain('-2 kW');
+  });
+
+  it('explains an unmet goal with "Show me"', async () => {
+    await render(lab([it_('wind-sensor', 6, 4), it_('wind-sensor', 7, 4)]));
+    const goal = [...host.querySelectorAll('.bb-checklist li')].find((li) => li.textContent.includes('wind sensors'));
+    await act(async () => goal.querySelector('.bb-show').click());
+    expect(goal.textContent).toMatch(/diagonal steps too/);
+    expect(host.querySelectorAll('.bb-cell.is-focus')).toHaveLength(2);
+  });
+
+  it('shows water and battery storage in the base numbers', async () => {
+    const s = { ...withLayout(initialPlaygroundState(), greenhouse), crewMissions: { 'crew-greenhouse-colony': { status: 'success' } } };
+    await render(<BuildBayModal state={s} planet={planet} challengeId="crew-greenhouse-colony" onChallengeDone={() => {}} onClose={() => {}} motion={false} />);
+    const stats = host.querySelector('.bb-stats').textContent;
+    expect(stats).toContain('Battery storage');
+    expect(stats).toContain('600 L');
+  });
+
+  it('previews on the first tap of the plot map and places on the second', async () => {
+    await render(lab([]));
+    expect(btn(/Field Lab/).getAttribute('aria-pressed')).toBe('true');
+    await act(async () => cell(2, 2).click());
+    expect(cell(2, 2).className).toContain('is-preview');
+    expect(host.querySelector('.bb-message').textContent).toMatch(/Tap the same plot again/);
+    await act(async () => cell(2, 2).click());
+    expect(cell(2, 2).getAttribute('aria-label')).toContain('Field Lab');
+  });
+
+  it('turns with R, moves with M, and undoes with Ctrl+Z', async () => {
+    await render(<BuildBayModal state={withLayout(initialPlaygroundState(), [it_('corridor', 5, 4)])} planet={planet} onClose={() => {}} motion={false} />);
+    await act(async () => cell(5, 6).click()); // row 5 = z 4, column 6 = x 5
+    expect(host.querySelector('.bb-message').textContent).toMatch(/Corridor selected/);
+    await key('r');
+    expect(cell(5, 6).getAttribute('aria-label')).toContain('facing west');
+    expect(btn(/Turn selected/).textContent).toContain('90°');
+    await key('m');
+    expect(host.querySelector('.bb-message').textContent).toMatch(/Moving the Corridor/);
+    await act(async () => cell(1, 1).click());
+    expect(cell(1, 1).getAttribute('aria-label')).toContain('Corridor');
+    expect(cell(5, 6).getAttribute('aria-label')).toContain('Empty');
+    await key('z', { ctrlKey: true });
+    expect(cell(5, 6).getAttribute('aria-label')).toContain('Corridor');
+    expect(cell(1, 1).getAttribute('aria-label')).toContain('Empty');
+    await key('z', { ctrlKey: true, shiftKey: true });
+    expect(cell(1, 1).getAttribute('aria-label')).toContain('Corridor');
+  });
+
+  it('asks before closing with unsaved changes, and tells the host it is dirty', async () => {
+    const onClose = vi.fn();
+    const control = { current: null };
+    await render(<BuildBayModal state={withLayout(initialPlaygroundState(), [it_('corridor', 5, 4)])} planet={planet} onClose={onClose} motion={false} controlRef={control} />);
+    expect(control.current.dirty).toBe(false);
+    await act(async () => cell(5, 6).click());
+    await key('Delete');
+    expect(control.current.dirty).toBe(true);
+    await act(async () => host.querySelector('[aria-label="Close Build Bay"]').click());
+    expect(onClose).not.toHaveBeenCalled();
+    expect(host.textContent).toContain('not saved');
+    await act(async () => btn(/Keep building/).click());
+    expect(host.textContent).not.toContain('not saved');
+    // Escape first puts down what is in hand, then asks.
+    await act(async () => btn(/CORCorridor/).click());
+    await key('Escape');
+    expect(host.textContent).not.toContain('not saved');
+    expect(btn(/CORCorridor/).getAttribute('aria-pressed')).toBe('false');
+    await key('Escape');
+    expect(host.textContent).toContain('not saved');
+    await act(async () => btn(/Leave without saving/).click());
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+

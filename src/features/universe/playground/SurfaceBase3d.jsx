@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CELL, CLICK_JITTER, GRID_SIZE, PAD_CELL, cellToWorld } from './buildBay.js';
 import { BaseLayout3D, HomePad, PartModel } from './buildParts3d.jsx';
+import { GhostPart, PlotOutline } from './buildGuides3d.jsx';
 import { StormReplay, WindArrow } from './stormReplay3d.jsx';
 import { cellHeights } from './surfaceStorm.js';
 
@@ -18,7 +19,9 @@ function GroundPlot({ x, z, y, filled, hover, onPick, onHover }) {
 
 /**
  * The learner's base on a planet surface. Normally it just shows the saved layout.
- * In build mode it adds plots on the real ground to place, turn and remove parts.
+ * In build mode it adds plots on the real ground: tap a part to select it (then turn, move or remove
+ * it from the panel), tap an empty plot to place the chosen part. The part in hand shows see-through
+ * with a green outline where it fits and a red one where it does not, as in the Build Bay.
  * In storm mode it plays the storm replay where the base actually stands.
  * `groundAt(x, z)` is the scene's world ground height.
  */
@@ -42,7 +45,11 @@ export function SurfaceBase({ items = [], base, groundAt, motion = false, build 
   const occupied = new Set(items.map((it) => `${it.x},${it.z}`));
   const plots = [];
   if (build) for (let x = 0; x < GRID_SIZE; x += 1) for (let z = 0; z < GRID_SIZE; z += 1) if (!(x === PAD_CELL.x && z === PAD_CELL.z)) plots.push([x, z]);
-  const ghostCell = build?.armed && !build.remove && hover && !occupied.has(`${hover[0]},${hover[1]}`) ? hover : null;
+  const movingItem = build?.moving ? items.find((it) => it.x === build.moving[0] && it.z === build.moving[1]) : null;
+  const inHand = movingItem ? movingItem.partId : build?.armed || null;
+  const hoverPad = hover && hover[0] === PAD_CELL.x && hover[1] === PAD_CELL.z;
+  const hoverOk = Boolean(hover && !hoverPad && !occupied.has(`${hover[0]},${hover[1]}`));
+  const ghostCell = inHand && hover ? hover : null;
 
   return <group position={[ax, ay, az]} scale={base.scale}>
     {storm ? <StormReplay storm={storm.result} items={items} motion={motion} runId={storm.runId} onDone={storm.onDone} groundY={localY} groundAtLocal={groundAtLocal} /> : <>
@@ -54,8 +61,8 @@ export function SurfaceBase({ items = [], base, groundAt, motion = false, build 
     </>}
     {plots.map(([x, z]) => <GroundPlot key={`${x},${z}`} x={x} z={z} y={localY(x, z)} filled={occupied.has(`${x},${z}`)}
       hover={hover && hover[0] === x && hover[1] === z} onPick={build.onPick} onHover={setHover} />)}
-    {ghostCell && (() => { const [wx, wz] = cellToWorld(ghostCell[0], ghostCell[1]); return <group position={[wx, localY(ghostCell[0], ghostCell[1]), wz]} rotation={[0, (build.rot || 0) * (Math.PI / 2), 0]}>
-      <PartModel partId={build.armed} />
-    </group>; })()}
+    {build?.selected && !build.moving && <PlotOutline cell={build.selected} ok y={localY} />}
+    {build?.moving && <PlotOutline cell={build.moving} ok y={localY} />}
+    {ghostCell && <GhostPart partId={inHand} cell={ghostCell} rot={movingItem ? movingItem.rot || 0 : build.rot || 0} ok={hoverOk} y={localY} />}
   </group>;
 }

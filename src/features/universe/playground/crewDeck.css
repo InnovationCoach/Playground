@@ -361,3 +361,7 @@
   .jy-char-big { width: min(260px, 100%); margin: 0 auto; }
 }
 .cd-pill.is-earned { background: rgba(150, 215, 0, 0.14); color: #d9f99d; border-color: rgba(150, 215, 0, 0.4); }
+
+/* Leaving a crew that has classmates linked: ask first */
+.cd-confirm { border-color: #f59e0b; background: rgba(120, 53, 15, 0.35); }
+.cd-confirm p { margin: 4px 0 8px; }

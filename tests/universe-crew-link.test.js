@@ -11,9 +11,10 @@ const kim = { id: 'u-kim', name: 'Kim' };
 const T = 1_000_000;
 
 describe('crew link', () => {
-  it('shows only learners seen in the last 15 seconds, never me, by first name and initial', () => {
+  it('shows only learners seen in the last 35 seconds, never me, by first name and initial', () => {
     expect(crewDisplayName('Ana Lopez ana@school.org')).toBe('Ana L.');
-    const presence = { a: { id: 'u-ana', name: 'Ana L.', at: T }, r: { id: 'u-ravi', name: 'Ravi', at: T - 5000 }, k: { id: 'u-kim', name: 'Kim', at: T - 20000 } };
+    // 20 s covers a background tab whose timer the browser has slowed; 40 s is gone.
+    const presence = { a: { id: 'u-ana', name: 'Ana L.', at: T }, r: { id: 'u-ravi', name: 'Ravi', at: T - 20000 }, k: { id: 'u-kim', name: 'Kim', at: T - 40000 } };
     expect(livePeers(presence, 'u-ana', T).map((p) => p.name)).toEqual(['Ravi']);
   });
 

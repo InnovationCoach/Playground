@@ -63,7 +63,7 @@ export const BUILD_PARTS = [
   { id: 'storm-alarm', name: 'Storm Alarm', look: 'alarm', power: -1, crew: 0, max: 1, source: { type: 'crewkit', id: 'crew-storm-shelter' }, summary: 'Rings when the wind passes 60 km/h. Uses 1 kW.' },
   { id: 'rain-tank', name: 'Sealed Rain Tank', look: 'tank', power: 0, crew: 0, water: 10, max: 1, source: { type: 'crewkit', id: 'crew-storm-shelter' }, summary: 'Keeps drinking water clean.' },
   { id: 'greenhouse-module', name: 'Greenhouse Module', look: 'greenhouse', power: -1, crew: 0, food: 12, max: 4, source: { type: 'crewkit', id: 'crew-greenhouse-colony' }, summary: '30 m² of growing floor. Grows 30,000 kcal a day: food for 12 settlers. Uses 1 kW.' },
-  { id: 'irrigation-tank', name: 'Irrigation Tank', look: 'tank', power: 0, crew: 0, water: 10, max: 2, source: { type: 'crewkit', id: 'crew-greenhouse-colony' }, summary: 'Stores 600 L (delivers 90 L/day).' },
+  { id: 'irrigation-tank', name: 'Irrigation Tank', look: 'tank', power: 0, crew: 0, water: 10, litres: 600, max: 2, source: { type: 'crewkit', id: 'crew-greenhouse-colony' }, summary: 'Stores 600 L (delivers 90 L/day).' },
   { id: 'soil-probe', name: 'Soil Probe', look: 'probe', power: 0, crew: 0, max: 2, source: { type: 'crewkit', id: 'crew-greenhouse-colony' }, summary: 'Turns the water on when soil < 30%.' },
   { id: 'rescue-ramp', name: 'Ice Ramp', look: 'ramp', power: 0, crew: 0, max: 8, source: { type: 'crewkit', id: 'crew-ice-rescue' }, summary: 'Rescue route piece across the ice.' },
   { id: 'sled-depot', name: 'Sled Depot', look: 'garage', power: -2, crew: 0, max: 1, source: { type: 'crewkit', id: 'crew-ice-rescue' }, summary: 'Charges the rescue sled. Uses 2 kW.' },
@@ -166,13 +166,14 @@ export function rotateAt(items, x, z) {
  * or neighbouring modules (4-way adjacency, breadth-first from the pad).
  */
 export function analyseLayout(items, { solarFactor = 1 } = {}) {
-  let produced = 0, used = 0, crew = 0, food = 0, water = 0, storage = 0;
+  let produced = 0, used = 0, crew = 0, food = 0, water = 0, storage = 0, litres = 0, tanks = 0;
   for (const it of items) {
     const p = partById(it.partId);
     if (!p) continue;
     const pw = p.id === 'solar-float-array' ? p.power * solarFactor : p.power;
     if (pw > 0) produced += pw; else used += -pw;
     crew += p.crew || 0; food += p.food || 0; water += p.water || 0; storage += p.storage || 0;
+    if (p.water) { tanks += 1; litres += p.litres || 0; }
   }
   const occupied = new Map(items.map((it) => [key(it.x, it.z), it]));
   const seen = new Set([key(PAD_CELL.x, PAD_CELL.z)]);
@@ -189,6 +190,7 @@ export function analyseLayout(items, { solarFactor = 1 } = {}) {
   return {
     produced, used, balance: Math.round((produced - used) * 10) / 10,
     crew, food, water, storage,
+    tanks, litres, // water tanks, and the litres of those whose size is known
     disconnected,
     parts: items.length
   };

@@ -1,14 +1,21 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
-import { Check, Circle, CloudLightning, Play, Flag, Hammer, PartyPopper, RotateCw, Save, Trash2, X } from 'lucide-react';
+import {
+  Check, Circle, CloudLightning, Eye, Flag, Hammer, HelpCircle, Move, PartyPopper, Play, Redo2, RotateCw, Save, Trash2, Undo2, X
+} from 'lucide-react';
 import {
   BUILD_PARTS, CELL, CLICK_JITTER, GRID_SIZE, PAD_CELL, analyseLayout, buildChecklist, cellToWorld, getLayout,
   kitHasNoGenerator, partAllowance, partById, placePart, removeAt, rotateAt, saveLayout, unlockReason
 } from './buildBay.js';
-import { BaseLayout3D, HomePad, PartModel, StudioLook } from './buildParts3d.jsx';
+import { BaseLayout3D, HomePad, StudioLook } from './buildParts3d.jsx';
+import { CellTint, CompassRing, GhostPart, JoinLinks, PlotOutline } from './buildGuides3d.jsx';
+import {
+  BADGE_GROUPS, COACH_STEPS, armedGuide, coachStep, emptyHistory, facing, joinedLinks, moveItem, partBadge, partPills,
+  pushHistory, redoHistory, turnDegrees, undoHistory, windShadow
+} from './buildGuide.js';
 import { useDialogFocus } from '../pilot/dialogFocus.js';
-import { LAB_BUILD_ID, adjacentCells, buildForMission, checkMissionBuild } from './missionBuilds.js';
+import { LAB_BUILD_ID, buildForMission, checkMissionBuild, kitBalance } from './missionBuilds.js';
 import { Celebration, GoalMarker } from './missionStage3d.jsx';
 import { BAY_SITES, STORM_FRAME_TIP, STORM_SITES, WIND_DIRS, damageBand, runStorm } from './stormModel.js';
 import { DamageRing, StormReplay, WindArrow } from './stormReplay3d.jsx';
@@ -17,65 +24,48 @@ import './buildBay.css';
 
 const GROUND = { ocean: '#2f4a3a', basalt: '#2b2523', ice: '#5b7591' };
 const SKY = { ocean: '#0c2a45', basalt: '#2a1714', ice: '#10233d' };
+const COACH_KEY = 'spark-build-bay-coach-v1';
 
 const REASON_TEXT = {
-  occupied: 'That plot is taken. Pick an empty plot or remove the part first.',
+  occupied: 'That plot is taken. Pick an empty plot, or click the part to move or remove it.',
   pad: 'The landing pad stays in the middle.',
   limit: 'You have placed all the copies of that part you have unlocked.',
   locked: 'That part is still locked.',
-  outside: 'That plot is off the map.'
+  outside: 'That plot is off the map.',
+  same: 'Pick a different plot to move it to.',
+  empty: 'There is nothing on that plot to move.'
 };
 
-function Plot({ x, z, color, hover, selected, hint, onPick, onHover }) {
+const SHADOW_PARTS = new Set(['storm-frame']);
+const keyOf = (c) => `${c[0]},${c[1]}`;
+
+function Plot({ x, z, color, hover, selected, onPick, onHover }) {
   const [wx, wz] = cellToWorld(x, z);
-  const tint = selected ? '#96d700' : hover ? '#7dd3fc' : hint ? '#4ade80' : color;
-  return <mesh position={[wx, 0.01, wz]} rotation={[-Math.PI / 2, 0, 0]}
-    onClick={(e) => { if (e.delta < CLICK_JITTER) { e.stopPropagation(); onPick(x, z); } }}
+  const tint = selected ? '#96d700' : hover ? '#7dd3fc' : color;
+  return <mesh position={[wx, 0.01, wz]} rotation={[-Math.PI / 2, 0, 0]} userData={{ noShadow: true }}
+    onClick={(e) => { if (e.delta < CLICK_JITTER) { e.stopPropagation(); onPick(x, z, e.pointerType === 'touch' ? 'touch' : 'mouse'); } }}
     onPointerOver={(e) => { e.stopPropagation(); onHover([x, z]); document.body.style.cursor = 'pointer'; }}
     onPointerOut={() => { onHover(null); document.body.style.cursor = ''; }}>
     <planeGeometry args={[CELL * 0.94, CELL * 0.94]} />
-    <meshStandardMaterial color={tint} transparent opacity={selected || hover ? 0.55 : hint ? 0.5 : 0.32} roughness={1} />
+    <meshStandardMaterial color={tint} transparent opacity={selected || hover ? 0.55 : 0.32} roughness={1} />
   </mesh>;
 }
 
-/** A crisp 1 × 1 plot outline under the pointer: green where the part can go, red where it cannot. */
-function PlotOutline({ cell, ok }) {
-  const [wx, wz] = cellToWorld(cell[0], cell[1]);
-  const h = CELL / 2;
-  const pts = useMemo(() => new Float32Array([-h, 0, -h, h, 0, -h, h, 0, -h, h, 0, h, h, 0, h, -h, 0, h, -h, 0, h, -h, 0, -h]), [h]);
-  return <group position={[wx, 0.04, wz]}>
-    <lineSegments>
-      <bufferGeometry><bufferAttribute attach="attributes-position" args={[pts, 3]} /></bufferGeometry>
-      <lineBasicMaterial color={ok ? '#22c55e' : '#ef4444'} linewidth={2} />
-    </lineSegments>
-    <mesh rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[CELL * 0.98, CELL * 0.98]} /><meshBasicMaterial color={ok ? '#22c55e' : '#ef4444'} transparent opacity={0.22} depthWrite={false} /></mesh>
-  </group>;
-}
-
-function Ghost({ partId, cell, rot, ok = true }) {
-  if (!partId || !cell) return null;
-  const [wx, wz] = cellToWorld(cell[0], cell[1]);
-  return <>
-    <PlotOutline cell={cell} ok={ok} />
-    {ok && <group position={[wx, 0, wz]} rotation={[0, rot * (Math.PI / 2), 0]}>
-      <group scale={0.98}><PartModel partId={partId} /></group>
-    </group>}
-  </>;
-}
-
-function Scene({ kind, items, armed, armedRot, armedLeft = 1, selectedCell, onPick, motion, marker, celebrate, storm, replay, onReplayDone }) {
+function Scene({ kind, items, armed, armedRot, armedLeft = 1, selectedCell, moving, preview, guide, focusCells, shadow, onPick, motion, marker, celebrate, storm, replay, onReplayDone, windFrom }) {
   const [hover, setHover] = useState(null);
   const plots = useMemo(() => {
     const out = [];
     for (let x = 0; x < GRID_SIZE; x += 1) for (let z = 0; z < GRID_SIZE; z += 1) out.push([x, z]);
     return out;
   }, []);
-  const occupied = new Set(items.map((it) => `${it.x},${it.z}`));
-  // Good plots for a part that must sit right next to another (sharing a side, not diagonal).
-  const hints = useMemo(() => new Set(armed ? adjacentCells(items, armed, GRID_SIZE, PAD_CELL).map(([x, z]) => `${x},${z}`) : []), [items, armed]);
-  const hoverKey = hover ? `${hover[0]},${hover[1]}` : null;
-  const hoverPad = hover && hover[0] === PAD_CELL.x && hover[1] === PAD_CELL.z;
-  const hoverOk = Boolean(hover && !hoverPad && !occupied.has(hoverKey) && armedLeft > 0);
+  const occupied = new Set(items.map((it) => keyOf([it.x, it.z])));
+  const links = useMemo(() => joinedLinks(items), [items]);
+  const target = preview || hover;
+  const targetPad = target && target[0] === PAD_CELL.x && target[1] === PAD_CELL.z;
+  const targetOk = Boolean(target && !targetPad && !occupied.has(keyOf(target)) && (moving || armedLeft > 0));
+  const movingItem = moving ? items.find((it) => it.x === moving[0] && it.z === moving[1]) : null;
+  // A storm frame in hand shows its wind shadow where it would go; a selected one shows its own.
+  const shadowCells = armed && SHADOW_PARTS.has(armed) && target && targetOk ? windShadow(target, armedRot, windFrom).cells : shadow;
   const half = (GRID_SIZE * CELL) / 2;
   return <>
     <color attach="background" args={[SKY[kind] || SKY.ocean]} />
@@ -83,44 +73,83 @@ function Scene({ kind, items, armed, armedRot, armedLeft = 1, selectedCell, onPi
     <hemisphereLight args={['#e0f2fe', '#1e293b', 0.9]} />
     <directionalLight position={[30, 40, 20]} intensity={2.2} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004}
       shadow-camera-left={-26} shadow-camera-right={26} shadow-camera-top={26} shadow-camera-bottom={-26} shadow-camera-near={1} shadow-camera-far={110} />
-    <StudioLook envIntensity={0.4} />
+    <StudioLook envIntensity={0.4} version={items} />
     <mesh position={[0, -0.25, 0]} receiveShadow><boxGeometry args={[GRID_SIZE * CELL + 6, 0.5, GRID_SIZE * CELL + 6]} /><meshStandardMaterial color={GROUND[kind] || GROUND.ocean} roughness={1} /></mesh>
     <gridHelper args={[GRID_SIZE * CELL, GRID_SIZE, '#94a3b8', '#475569']} position={[0, 0.02, 0]} />
+    <CompassRing />
     {plots.map(([x, z]) => <Plot key={`${x},${z}`} x={x} z={z} color={x === PAD_CELL.x && z === PAD_CELL.z ? '#96d700' : occupied.has(`${x},${z}`) ? '#64748b' : '#cbd5e1'}
       hover={hover && hover[0] === x && hover[1] === z} selected={selectedCell && selectedCell[0] === x && selectedCell[1] === z}
-      hint={!replay && hints.has(`${x},${z}`)} onPick={onPick} onHover={setHover} />)}
+      onPick={onPick} onHover={setHover} />)}
+    {!replay && <>
+      <CellTint cells={guide?.good} color="#22c55e" opacity={0.42} />
+      <CellTint cells={guide?.avoid} color="#f59e0b" opacity={0.42} />
+      <CellTint cells={shadowCells} color="#60a5fa" opacity={0.5} lift={0.06} />
+      <CellTint cells={focusCells} color="#facc15" opacity={0.6} lift={0.07} />
+      {moving && <PlotOutline cell={moving} ok />}
+    </>}
     {storm && replay ? <StormReplay storm={storm} items={items} motion={motion} runId={replay.runId} onDone={onReplayDone} /> : <>
       <BaseLayout3D items={items} motion={motion} />
+      <JoinLinks links={links} />
       {storm && storm.parts.map((p) => <DamageRing key={`${p.x},${p.z}`} x={p.x} z={p.z} damage={p.damage} />)}
-      {storm && <WindArrow windFrom={storm.windFrom} />}
+      {(storm || shadowCells?.length > 0) && <WindArrow windFrom={storm?.windFrom || windFrom} />}
     </>}
     {marker && <GoalMarker position={(() => { const [mx, mz] = cellToWorld(marker.x, marker.z); return [mx, 0, mz]; })()} motion={motion} />}
     {celebrate && <Celebration motion={motion} />}
-    {armed && !replay && hover && <Ghost partId={armed} cell={hover} rot={armedRot} ok={hoverOk} />}
+    {(armed || movingItem) && !replay && target && <GhostPart partId={movingItem ? movingItem.partId : armed} cell={target} rot={movingItem ? movingItem.rot : armedRot} ok={targetOk} />}
     <OrbitControls makeDefault enablePan={false} minDistance={18} maxDistance={half * 4} maxPolarAngle={1.35} target={[0, 0, 0]} />
   </>;
+}
+
+function readCoachSeen() {
+  try { return globalThis.localStorage?.getItem(COACH_KEY) === '1'; } catch { return false; }
+}
+function writeCoachSeen() {
+  try { globalThis.localStorage?.setItem(COACH_KEY, '1'); } catch { /* private mode: the coach shows again next time */ }
+}
+
+/** A part card: the swatch, the numbers and the one-line description are on the card, not in a tooltip. */
+function PartCard({ part, armed, left, isNew, onArm }) {
+  const badge = partBadge(part.id);
+  return <li>
+    <button type="button" className={`bb-part${armed ? ' is-armed' : ''}`} aria-pressed={armed} disabled={left <= 0} onClick={onArm}>
+      <span className="bb-part-top">
+        <span className={`bb-badge is-${badge.group}`} aria-hidden="true">{badge.code}</span>
+        <span className="bb-part-name">{part.name}{isNew && <span className="bb-new">New</span>}</span>
+        <span className="bb-part-left">{left} left</span>
+      </span>
+      <span className="bb-pills">{partPills(part).map((p) => <span key={p.id} className={`bb-pill${p.tone ? ` is-${p.tone}` : ''}`}>{p.text}</span>)}</span>
+      <span className="bb-part-sum">{part.id === 'storm-frame' ? STORM_FRAME_TIP : part.summary}</span>
+      <span className="bb-part-why">{unlockReason(part)}</span>
+    </button>
+  </li>;
 }
 
 /**
  * Build Bay: place unlocked parts on a 9 × 9 plot map around the landing pad, check
  * power / food / connections, and save. The saved base appears on the planet surface.
+ * `controlRef` (optional) is kept up to date with { dirty, save } so the host can ask
+ * before it closes the Build Bay with unsaved changes.
  */
-export function BuildBayModal({ state, planet, solarFactor = 1, newPartIds: newIds = [], motion = true, onSave, onClose, onViewOnPlanet, challengeId = null, onChallengeDone = null }) {
+export function BuildBayModal({ state, planet, solarFactor = 1, newPartIds: newIds = [], motion = true, onSave, onClose, onViewOnPlanet, challengeId = null, onChallengeDone = null, controlRef = null }) {
   const planetId = planet?.id;
   const challenge = challengeId ? buildForMission(challengeId) : null;
   const newPartIds = challenge ? challenge.kit : newIds;
   const allowance = useMemo(() => partAllowance(state, planetId), [state, planetId]);
   const [items, setItems] = useState(() => getLayout(state, planetId));
+  const [history, setHistory] = useState(emptyHistory);
   const [armed, setArmed] = useState(() => newPartIds[0] || null);
   const [armedRot, setArmedRot] = useState(0);
   const [selectedCell, setSelectedCell] = useState(null);
+  const [moving, setMoving] = useState(null); // cell of the part being moved
+  const [preview, setPreview] = useState(null); // tap once to preview, again to place (touch and plot map)
+  const [focus, setFocus] = useState(null); // { goalId, cells, why } from "Show me"
   const [message, setMessage] = useState(newPartIds.length ? `New: ${newPartIds.map((id) => partById(id)?.name).filter(Boolean).join(', ')}. Pick a plot to place it.` : 'Pick a part, then pick a plot.');
   const [dirty, setDirty] = useState(false);
+  const [confirmClose, setConfirmClose] = useState(false);
+  const [coachOpen, setCoachOpen] = useState(() => !readCoachSeen());
+  const [placedSinceOpen, setPlacedSinceOpen] = useState(false);
   const dialogRef = useRef(null);
   const closeRef = useRef(null);
-
-  const onDialogKey = useDialogFocus(dialogRef, onClose, closeRef);
-  useEffect(() => { closeRef.current?.focus(); }, []);
 
   const analysis = useMemo(() => analyseLayout(items, { solarFactor }), [items, solarFactor]);
   // A mission kit with no generator (storm shelter, greenhouse, rescue route) skips the general power check.
@@ -131,6 +160,7 @@ export function BuildBayModal({ state, planet, solarFactor = 1, newPartIds: newI
   const alreadyBuilt = challengeId === LAB_BUILD_ID
     ? Boolean(state.journey?.labs?.[planetId])
     : Boolean(challengeId && state.crewMissions?.[challengeId]?.built);
+  const kitPower = challenge && !kitHasNoGenerator(challenge.kit) ? kitBalance(items, challenge.kit) : null;
   const [celebrate, setCelebrate] = useState(false);
   const [stormOpen, setStormOpen] = useState(false);
   const [stormSite, setStormSite] = useState('ridge');
@@ -144,23 +174,91 @@ export function BuildBayModal({ state, planet, solarFactor = 1, newPartIds: newI
   const used = (id) => items.filter((it) => it.partId === id).length;
   const available = BUILD_PARTS.filter((p) => allowance[p.id] > 0);
   const locked = BUILD_PARTS.filter((p) => !(allowance[p.id] > 0));
+  const kitParts = challenge ? available.filter((p) => challenge.kit.includes(p.id)) : available.filter((p) => newPartIds.includes(p.id));
+  const otherParts = available.filter((p) => !kitParts.includes(p));
   const itemAt = (x, z) => items.find((it) => it.x === x && it.z === z);
+  const selectedItem = selectedCell && itemAt(selectedCell[0], selectedCell[1]);
+  const guide = useMemo(() => (armed && !moving ? armedGuide(items, armed) : null), [items, armed, moving]);
+  const guideKeys = useMemo(() => ({ good: new Set((guide?.good || []).map(keyOf)), avoid: new Set((guide?.avoid || []).map(keyOf)) }), [guide]);
+  // Wind shadow of a selected storm frame (the one in hand is drawn by the scene where it would go).
+  const shadow = useMemo(() => (selectedItem && SHADOW_PARTS.has(selectedItem.partId) ? windShadow([selectedItem.x, selectedItem.z], selectedItem.rot, stormWind).cells : []), [selectedItem, stormWind]);
+  const focusKeys = new Set((focus?.cells || []).map(keyOf));
 
-  const pick = (x, z) => {
-    if (replay) { setReplay(null); setMessage('Back to building. Change your layout and test again.'); return; }
-    if (x === PAD_CELL.x && z === PAD_CELL.z) { setSelectedCell(null); setMessage(REASON_TEXT.pad); return; }
-    const existing = itemAt(x, z);
-    if (existing) { setSelectedCell([x, z]); setMessage(`${partById(existing.partId)?.name} is on that plot. Turn it or remove it${armed ? `, or pick an empty plot for the ${partById(armed)?.name}` : ''}.`); return; }
-    if (!armed) { setSelectedCell(null); setMessage('Pick a part on the left first.'); return; }
+  /** Every change to the layout goes through here, so it can be undone. */
+  const commit = (next) => { setHistory((h) => pushHistory(h, items)); setItems(next); setDirty(true); setFocus(null); };
+  const clearHand = () => { setArmed(null); setMoving(null); setPreview(null); setSelectedCell(null); setFocus(null); };
+
+  const arm = (id) => {
+    setArmed(id); setMoving(null); setPreview(null); setSelectedCell(null);
+    const p = partById(id);
+    const g = armedGuide(items, id);
+    const wind = SHADOW_PARTS.has(id) ? ` The blue plots show its wind shadow for a wind from the ${WIND_DIRS[stormWind].word}: turn it (R) to stand across the wind.` : '';
+    setMessage(`${p?.name} picked. ${g.note || 'Pick an empty plot.'}${wind}`);
+  };
+
+  const place = (x, z) => {
     const res = placePart(items, allowance, armed, x, z, armedRot);
     if (!res.ok) { setMessage(REASON_TEXT[res.reason] || 'That did not work.'); return; }
-    setItems(res.items); setDirty(true); setSelectedCell(null);
+    commit(res.items); setSelectedCell(null); setPreview(null); setPlacedSinceOpen(true);
     const left = allowance[armed] - used(armed) - 1;
-    setMessage(`Placed ${partById(armed)?.name}.${left > 0 ? ` ${left} more available.` : ' That was the last one you have unlocked.'}`);
+    const warn = guideKeys.avoid.has(keyOf([x, z])) ? ' Careful: that is an amber plot.' : '';
+    setMessage(`Placed ${partById(armed)?.name}.${warn}${left > 0 ? ` ${left} more available.` : ' That was the last one you have unlocked.'}`);
     if (left <= 0) setArmed(null);
   };
 
-  const selectedItem = selectedCell && itemAt(selectedCell[0], selectedCell[1]);
+  /** source: 'mouse' places at once; 'touch' and 'map' preview first, then place on a second tap. */
+  const pick = (x, z, source = 'map') => {
+    if (replay) { setReplay(null); setMessage('Back to building. Change your layout and test again.'); return; }
+    if (x === PAD_CELL.x && z === PAD_CELL.z) { setSelectedCell(null); setPreview(null); setMessage(REASON_TEXT.pad); return; }
+    if (moving) {
+      const it = itemAt(moving[0], moving[1]);
+      const res = moveItem(items, moving, [x, z]);
+      if (!res.ok) { setMessage(REASON_TEXT[res.reason] || 'That did not work.'); return; }
+      commit(res.items); setMoving(null); setSelectedCell([x, z]); setPreview(null);
+      setMessage(`Moved the ${partById(it?.partId)?.name}. Press Undo to put it back.`);
+      return;
+    }
+    const existing = itemAt(x, z);
+    if (existing) {
+      setSelectedCell([x, z]); setPreview(null);
+      setMessage(`${partById(existing.partId)?.name} selected (facing ${facing(existing.rot).word}). Turn it (R), move it (M) or remove it (Delete)${armed ? `, or pick an empty plot for the ${partById(armed)?.name}` : ''}.`);
+      return;
+    }
+    if (!armed) { setSelectedCell(null); setMessage('Pick a part first: the mission parts are at the top of the list.'); return; }
+    if (source !== 'mouse' && !(preview && preview[0] === x && preview[1] === z)) {
+      setPreview([x, z]); setSelectedCell(null);
+      setMessage(`Preview: ${partById(armed)?.name} on row ${z + 1}, column ${x + 1}. Tap the same plot again to place it.`);
+      return;
+    }
+    place(x, z);
+  };
+
+  const rotateSelected = () => {
+    if (!selectedItem) return;
+    commit(rotateAt(items, selectedCell[0], selectedCell[1]));
+    setMessage(`Turned to ${turnDegrees(selectedItem.rot + 1)}° (facing ${facing(selectedItem.rot + 1).word}).`);
+  };
+  const startMove = () => {
+    if (!selectedItem) return;
+    setMoving(selectedCell); setArmed(null); setPreview(null);
+    setMessage(`Moving the ${partById(selectedItem.partId)?.name}: pick an empty plot. Esc to cancel.`);
+  };
+  const removeSelected = () => {
+    if (!selectedItem) return;
+    commit(removeAt(items, selectedCell[0], selectedCell[1])); setSelectedCell(null); setMoving(null);
+    setMessage(`Removed the ${partById(selectedItem.partId)?.name}. Press Undo to bring it back.`);
+  };
+  const undo = () => {
+    const r = undoHistory(history, items);
+    if (!r) { setMessage('Nothing to undo.'); return; }
+    setItems(r.items); setHistory(r.history); setDirty(true); setSelectedCell(null); setMoving(null); setMessage('Undone.');
+  };
+  const redo = () => {
+    const r = redoHistory(history, items);
+    if (!r) { setMessage('Nothing to redo.'); return; }
+    setItems(r.items); setHistory(r.history); setDirty(true); setSelectedCell(null); setMoving(null); setMessage('Redone.');
+  };
+
   // All mission goals met and not finished yet: Save finishes the build even with nothing new to save.
   const canFinish = Boolean(goalState?.done && !alreadyBuilt && !celebrate && onChallengeDone);
   const save = () => {
@@ -175,9 +273,47 @@ export function BuildBayModal({ state, planet, solarFactor = 1, newPartIds: newI
     }
     setDirty(false);
   };
+  useEffect(() => {
+    if (!controlRef) return undefined;
+    controlRef.current = { dirty, save };
+    return undefined;
+  });
+  useEffect(() => () => { if (controlRef) controlRef.current = null; }, [controlRef]);
+
+  /** Close (X): ask first when there are changes that are not saved. */
+  const requestClose = () => { if (dirty) { setConfirmClose(true); return; } onClose(); };
+  /** Escape: first put down what is in hand, then close (asking if unsaved). */
+  const escape = () => {
+    if (confirmClose) { setConfirmClose(false); return; }
+    if (moving || armed || preview || selectedCell || focus) { clearHand(); setMessage('Put down. Pick a part, or click a placed part.'); return; }
+    requestClose();
+  };
+  const onDialogKey = useDialogFocus(dialogRef, escape, closeRef);
+  useEffect(() => { closeRef.current?.focus(); }, []);
+
+  const onKeyDown = (e) => {
+    const tag = e.target?.tagName;
+    const typing = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA';
+    if (!typing && !confirmClose) {
+      const k = e.key;
+      const mod = e.metaKey || e.ctrlKey;
+      if (mod && (k === 'z' || k === 'Z')) { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
+      if (mod && (k === 'y' || k === 'Y')) { e.preventDefault(); redo(); return; }
+      if (!mod && !e.altKey) {
+        if (k === 'r' || k === 'R') { e.preventDefault(); if (selectedItem) rotateSelected(); else if (armed) { setArmedRot((r) => (r + 1) % 4); setMessage(`New part turned to ${turnDegrees(armedRot + 1)}°.`); } return; }
+        if (k === 'm' || k === 'M') { e.preventDefault(); startMove(); return; }
+        if ((k === 'Delete' || k === 'Backspace') && selectedItem) { e.preventDefault(); removeSelected(); return; }
+      }
+    }
+    onDialogKey(e);
+  };
+
+  const step = coachStep({ armed: armed || moving, placedSinceOpen });
+  const closeCoach = () => { setCoachOpen(false); writeCoachSeen(); };
+  const groupsShown = BADGE_GROUPS.filter((g) => items.some((it) => partBadge(it.partId).group === g.id));
 
   return (
-    <div className="bb-overlay" role="dialog" aria-modal="true" aria-labelledby="bb-title" ref={dialogRef} onKeyDown={onDialogKey}>
+    <div className="bb-overlay" role="dialog" aria-modal="true" aria-labelledby="bb-title" ref={dialogRef} tabIndex={-1} onKeyDown={onKeyDown}>
       <header className="bb-head">
         <div>
           <span className="bb-eyebrow"><Hammer size={14} aria-hidden="true" /> Build Bay · {planet?.name}</span>
@@ -186,75 +322,113 @@ export function BuildBayModal({ state, planet, solarFactor = 1, newPartIds: newI
         <div className="bb-head-actions">
           <button type="button" className="bb-btn bb-btn-primary" onClick={save} disabled={!dirty && !canFinish}><Save size={15} aria-hidden="true" /> {canFinish ? 'Save and finish' : dirty ? 'Save base' : 'Saved'}</button>
           {onViewOnPlanet && <button type="button" className="bb-btn" onClick={() => { if (dirty) save(); onViewOnPlanet(); }}>See it on {planet?.name}</button>}
-          <button type="button" className="bb-btn bb-icon" ref={closeRef} onClick={onClose} aria-label="Close Build Bay"><X size={16} aria-hidden="true" /></button>
+          <button type="button" className="bb-btn bb-icon" ref={closeRef} onClick={requestClose} aria-label="Close Build Bay"><X size={16} aria-hidden="true" /></button>
         </div>
       </header>
 
+      {confirmClose && (
+        <div className="bb-confirm" role="alertdialog" aria-labelledby="bb-confirm-h">
+          <p id="bb-confirm-h"><strong>Your base has changes that are not saved.</strong></p>
+          <div className="bb-tools">
+            <button type="button" className="bb-btn bb-btn-primary" onClick={() => { setConfirmClose(false); save(); if (!canFinish) onClose(); }}>Save and leave</button>
+            <button type="button" className="bb-btn bb-danger" onClick={() => { setConfirmClose(false); onClose(); }}>Leave without saving</button>
+            <button type="button" className="bb-btn" onClick={() => setConfirmClose(false)}>Keep building</button>
+          </div>
+        </div>
+      )}
+
       <div className="bb-body">
         <aside className="bb-side" aria-label="Parts and plan">
-          {challenge && goalState && (
+          {challenge && goalState ? (
             <section className={`bb-card bb-challenge${goalState.done ? ' is-done' : ''}`} aria-labelledby="bb-ch">
               <h3 id="bb-ch"><span><Flag size={14} aria-hidden="true" /> Mission build</span> <span className="bb-count">{goalState.doneCount}/{goalState.goals.length}</span></h3>
               <p className="bb-note">{challenge.intro}</p>
               <div className="bb-progress" aria-hidden="true"><span style={{ width: `${(goalState.doneCount / goalState.goals.length) * 100}%` }} /></div>
               <ol className="bb-checklist">
-                {goalState.goals.map((g) => <li key={g.id} className={g.done ? 'is-done' : ''}>
+                {goalState.goals.map((g) => <li key={g.id} className={`${g.done ? 'is-done' : ''}${focus?.goalId === g.id ? ' is-focus' : ''}`}>
                   {g.done ? <Check size={14} aria-hidden="true" /> : <Circle size={14} aria-hidden="true" />}
-                  <span>{g.label}</span><span className="sr-only">{g.done ? ' (done)' : ' (to do)'}</span>
+                  <span className="bb-goal">
+                    <span>{g.label}</span><span className="sr-only">{g.done ? ' (done)' : ' (to do)'}</span>
+                    {g.progress && <span className="bb-goal-num">{g.progress}</span>}
+                    {focus?.goalId === g.id && <span className="bb-goal-why" role="status">{focus.why}</span>}
+                  </span>
+                  {!g.done && g.focus && <button type="button" className="bb-btn bb-show" aria-pressed={focus?.goalId === g.id}
+                    onClick={() => {
+                      if (focus?.goalId === g.id) { setFocus(null); return; }
+                      setFocus({ goalId: g.id, cells: g.focus.cells || [], why: g.focus.why });
+                      if (g.focus.part && allowance[g.focus.part] > used(g.focus.part)) { setArmed(g.focus.part); setMoving(null); setPreview(null); }
+                      setMessage(g.focus.why);
+                    }}><Eye size={13} aria-hidden="true" /> {focus?.goalId === g.id ? 'Hide' : 'Show me'}</button>}
                 </li>)}
               </ol>
+              {skipPower && <p className="bb-note">This mission kit has no generator, so there is no power goal here.</p>}
               {goalState.done && <p className="bb-win" role="status"><PartyPopper size={15} aria-hidden="true" /> {alreadyBuilt || celebrate ? 'Built! It stands on your base.' : 'All goals met. Press “Save and finish” to complete the mission build.'}</p>}
             </section>
+          ) : (
+            <section className="bb-card">
+              <h3>Your build checklist <span className="bb-count">{doneCount}/{checklist.length}</span></h3>
+              <ol className="bb-checklist">
+                {checklist.map((c) => <li key={c.id} className={c.done ? 'is-done' : ''}>
+                  {c.done ? <Check size={14} aria-hidden="true" /> : <Circle size={14} aria-hidden="true" />}
+                  <span>{c.label}</span><span className="sr-only">{c.done ? ' (done)' : ' (to do)'}</span>
+                </li>)}
+              </ol>
+            </section>
           )}
-          <section className="bb-card">
-            <h3>Your build checklist <span className="bb-count">{doneCount}/{checklist.length}</span></h3>
-            {skipPower && <p className="bb-note">This mission kit has no generator, so there is no power check here. Your base’s other parts can still make power.</p>}
-            <ol className="bb-checklist">
-              {checklist.map((c) => <li key={c.id} className={c.done ? 'is-done' : ''}>
-                {c.done ? <Check size={14} aria-hidden="true" /> : <Circle size={14} aria-hidden="true" />}
-                <span>{c.label}</span><span className="sr-only">{c.done ? ' (done)' : ' (to do)'}</span>
-              </li>)}
-            </ol>
-          </section>
 
           <section className="bb-card">
-            <h3>Parts you can place</h3>
-            <ul className="bb-parts">
-              {available.map((p) => {
-                const left = allowance[p.id] - used(p.id);
-                const isNew = newPartIds.includes(p.id);
-                return <li key={p.id}>
-                  <button type="button" className={`bb-part${armed === p.id ? ' is-armed' : ''}`} aria-pressed={armed === p.id} disabled={left <= 0} title={p.id === 'storm-frame' ? STORM_FRAME_TIP : p.summary}
-                    onClick={() => { setArmed(p.id); setSelectedCell(null); setMessage(`${p.name} selected. Pick an empty plot.`); }}>
-                    <span className="bb-part-name">{p.name}{isNew && <span className="bb-new">New</span>}</span>
-                    <span className="bb-part-meta">{p.power > 0 ? `+${p.power} kW` : p.power < 0 ? `${p.power} kW` : '0 kW'} · {left} left</span>
-                    <span className="bb-part-why">{unlockReason(p)}</span>
-                    {p.id === 'storm-frame' && <span className="bb-part-tip">{STORM_FRAME_TIP}</span>}
-                  </button>
-                </li>;
-              })}
-            </ul>
+            {kitParts.length > 0 && <>
+              <h3>{challenge ? 'Needed for this mission' : 'New parts'}</h3>
+              <ul className="bb-parts is-kit">
+                {kitParts.map((p) => <PartCard key={p.id} part={p} armed={armed === p.id} left={allowance[p.id] - used(p.id)} isNew={newPartIds.includes(p.id)} onArm={() => arm(p.id)} />)}
+              </ul>
+            </>}
+            {otherParts.length > 0 && (kitParts.length > 0
+              ? <details className="bb-other">
+                <summary>Other base parts ({otherParts.length})</summary>
+                <ul className="bb-parts">{otherParts.map((p) => <PartCard key={p.id} part={p} armed={armed === p.id} left={allowance[p.id] - used(p.id)} isNew={false} onArm={() => arm(p.id)} />)}</ul>
+              </details>
+              : <>
+                <h3>Parts you can place</h3>
+                <ul className="bb-parts">{otherParts.map((p) => <PartCard key={p.id} part={p} armed={armed === p.id} left={allowance[p.id] - used(p.id)} isNew={false} onArm={() => arm(p.id)} />)}</ul>
+              </>)}
             {locked.length > 0 && <details className="bb-locked">
               <summary>{locked.length} parts still locked</summary>
-              <ul>{locked.map((p) => <li key={p.id}><strong>{p.name}</strong>: {p.source.type === 'maths' ? 'solve a Maths Lab challenge' : p.source.type === 'feature' ? 'build it in the Feature Forge' : p.source.type === 'facility' ? 'complete STEM missions' : p.source.type === 'species' ? 'cultivate a species' : 'complete a STEM mission'}</li>)}</ul>
+              <ul>{locked.map((p) => <li key={p.id}><strong>{p.name}</strong>: {p.source.type === 'maths' ? 'solve a Maths Lab challenge' : p.source.type === 'feature' ? 'build it in the Feature Forge' : p.source.type === 'facility' ? 'complete STEM missions' : p.source.type === 'species' ? 'cultivate a species' : p.source.type === 'crewkit' ? 'win that crew mission' : p.source.type === 'crew' ? 'win a crew mission' : 'complete a STEM mission'}</li>)}</ul>
             </details>}
           </section>
         </aside>
 
         <div className="bb-stage">
+          {coachOpen && (
+            <ol className="bb-coach" aria-label="How to build">
+              {COACH_STEPS.map((c, i) => <li key={c.id} className={i === step ? 'is-now' : i < step ? 'is-done' : ''} aria-current={i === step ? 'step' : undefined}>
+                <span className="bb-coach-n">{i < step ? <Check size={12} aria-hidden="true" /> : i + 1}</span> {c.text}
+              </li>)}
+              <li className="bb-coach-end"><button type="button" className="bb-btn cd-small" onClick={closeCoach}>Got it</button></li>
+            </ol>
+          )}
           <div className="bb-canvas">
             <Canvas shadows dpr={[1, 2]} camera={{ position: [26, 30, 34], fov: 42 }} frameloop={motion ? 'always' : 'demand'}>
               <Suspense fallback={null}>
-                <Scene kind={planet?.kind} items={items} armed={armed} armedRot={armedRot} armedLeft={armed ? allowance[armed] - used(armed) : 0} selectedCell={selectedCell} onPick={pick} motion={motion} marker={challenge?.marker} celebrate={celebrate} storm={storm} replay={replay} onReplayDone={replayDone} />
+                <Scene kind={planet?.kind} items={items} armed={moving ? null : armed} armedRot={armedRot} armedLeft={armed ? allowance[armed] - used(armed) : 0}
+                  selectedCell={selectedCell} moving={moving} preview={preview} guide={guide} focusCells={focus?.cells} shadow={shadow} windFrom={stormWind}
+                  onPick={pick} motion={motion} marker={challenge?.marker} celebrate={celebrate} storm={storm} replay={replay} onReplayDone={replayDone} />
               </Suspense>
             </Canvas>
           </div>
+          <p className="bb-controls" aria-label="Controls">Drag: look around · Scroll or pinch: zoom · R: turn · M: move · Delete: remove · ⌘Z / Ctrl+Z: undo · Esc: put down</p>
           <p className="bb-message" role="status">{message}</p>
           <div className="bb-tools">
-            <button type="button" className="bb-btn" onClick={() => setArmedRot((r) => (r + 1) % 4)} disabled={!armed}><RotateCw size={14} aria-hidden="true" /> Turn new part</button>
-            <button type="button" className="bb-btn" disabled={!selectedItem} onClick={() => { setItems(rotateAt(items, selectedCell[0], selectedCell[1])); setDirty(true); }}><RotateCw size={14} aria-hidden="true" /> Turn selected</button>
-            <button type="button" className="bb-btn bb-danger" disabled={!selectedItem} onClick={() => { setItems(removeAt(items, selectedCell[0], selectedCell[1])); setSelectedCell(null); setDirty(true); setMessage('Removed.'); }}><Trash2 size={14} aria-hidden="true" /> Remove selected</button>
+            <button type="button" className="bb-btn" onClick={() => { setArmedRot((r) => (r + 1) % 4); }} disabled={!armed}><RotateCw size={14} aria-hidden="true" /> Turn new part ({turnDegrees(armedRot)}°)</button>
+            <button type="button" className="bb-btn" disabled={!selectedItem} onClick={rotateSelected}><RotateCw size={14} aria-hidden="true" /> Turn selected{selectedItem ? ` (${turnDegrees(selectedItem.rot)}°)` : ''}</button>
+            <button type="button" className={`bb-btn${moving ? ' bb-btn-primary' : ''}`} disabled={!selectedItem && !moving} aria-pressed={Boolean(moving)} onClick={() => (moving ? (setMoving(null), setMessage('Move cancelled.')) : startMove())}><Move size={14} aria-hidden="true" /> {moving ? 'Cancel move' : 'Move selected'}</button>
+            <button type="button" className="bb-btn bb-danger" disabled={!selectedItem} onClick={removeSelected}><Trash2 size={14} aria-hidden="true" /> Remove selected</button>
+            <button type="button" className="bb-btn" disabled={!history.past.length} onClick={undo} aria-label="Undo"><Undo2 size={14} aria-hidden="true" /> Undo</button>
+            <button type="button" className="bb-btn" disabled={!history.future.length} onClick={redo} aria-label="Redo"><Redo2 size={14} aria-hidden="true" /> Redo</button>
+            {(armed || moving || preview) && <button type="button" className="bb-btn" onClick={() => { clearHand(); setMessage('Put down.'); }}>Put down (Esc)</button>}
             <button type="button" className={`bb-btn${stormOpen ? ' bb-btn-primary' : ''}`} aria-pressed={stormOpen} onClick={() => { setStormOpen((o) => !o); setReplay(null); }}><CloudLightning size={14} aria-hidden="true" /> {stormOpen ? 'Hide storm test' : 'Storm test'}</button>
+            {!coachOpen && <button type="button" className="bb-btn" onClick={() => setCoachOpen(true)} aria-label="How to build"><HelpCircle size={14} aria-hidden="true" /> Help</button>}
           </div>
         </div>
 
@@ -266,29 +440,53 @@ export function BuildBayModal({ state, planet, solarFactor = 1, newPartIds: newI
               <div><dt>Power made</dt><dd>{analysis.produced} kW</dd></div>
               <div><dt>Power used</dt><dd>{analysis.used} kW</dd></div>
               <div className={analysis.balance < 0 ? 'is-warn' : 'is-ok'}><dt>Balance</dt><dd>{analysis.balance > 0 ? '+' : ''}{analysis.balance} kW</dd></div>
+              <div><dt>Battery storage</dt><dd>{analysis.storage} kWh</dd></div>
               <div><dt>Crew beds</dt><dd>{analysis.crew}</dd></div>
               <div className={analysis.crew > analysis.food ? 'is-warn' : ''}><dt>Food for</dt><dd>{analysis.food} crew</dd></div>
-              <div><dt>Not joined</dt><dd>{analysis.disconnected.length}</dd></div>
+              <div><dt>Water</dt><dd>{analysis.litres ? `${analysis.litres} L` : analysis.tanks ? '' : '0 L'}{analysis.tanks && analysis.litres ? ' · ' : ''}{analysis.tanks ? `${analysis.tanks} tank${analysis.tanks === 1 ? '' : 's'}` : ''}</dd></div>
+              <div className={analysis.disconnected.length ? 'is-warn' : ''}><dt>Not joined</dt><dd>{analysis.disconnected.length}</dd></div>
+              {kitPower && <div className={`bb-stat-wide ${kitPower.made >= kitPower.used && kitPower.used > 0 ? 'is-ok' : 'is-warn'}`}><dt>Mission kit power (what the goal counts)</dt><dd>{kitPower.made} kW made · {kitPower.used} kW used</dd></div>}
             </dl>
             {solarFactor !== 1 && <p className="bb-note">Solar here works at ×{solarFactor} because of this star.</p>}
           </section>
           <section className="bb-card">
             <h3>Plot map</h3>
-            <p className="bb-note">Same plots as the 3D view. Works with the keyboard.</p>
-            <div className="bb-map" role="grid" aria-label="Plot map, 9 by 9">
-              {Array.from({ length: GRID_SIZE }, (_, z) => <div role="row" key={z} className="bb-map-row">
-                {Array.from({ length: GRID_SIZE }, (_, x) => {
-                  const it = itemAt(x, z), pad = x === PAD_CELL.x && z === PAD_CELL.z;
-                  const goal = challenge?.marker && challenge.marker.x === x && challenge.marker.z === z;
-                  const name = `${pad ? 'Landing pad' : it ? partById(it.partId)?.name : 'Empty'}${goal ? ` (${challenge.marker.label})` : ''}`;
-                  const off = analysis.disconnected.some((d) => d.x === x && d.z === z);
-                  return <button key={x} type="button" role="gridcell" disabled={pad}
-                    className={`bb-cell${pad ? ' is-pad' : ''}${it ? ' is-filled' : ''}${goal ? ' is-goal' : ''}${off ? ' is-off' : ''}${selectedCell && selectedCell[0] === x && selectedCell[1] === z ? ' is-sel' : ''}`}
-                    aria-label={`Row ${z + 1}, column ${x + 1}: ${name}${off ? ', not joined to the pad' : ''}`}
-                    title={name} onClick={() => pick(x, z)}>{pad ? '★' : it ? (partById(it.partId)?.name || '?').charAt(0) : goal ? '⚑' : ''}</button>;
-                })}
-              </div>)}
+            <p className="bb-note">Same plots as the 3D view. Tap a plot to preview, tap again to place. Works with the keyboard.</p>
+            <div className="bb-map-wrap">
+              <span className="bb-map-n" aria-hidden="true">N</span>
+              <span className="bb-map-w" aria-hidden="true">W</span>
+              <div className="bb-map" role="grid" aria-label="Plot map, 9 by 9. Row 1 is north.">
+                {Array.from({ length: GRID_SIZE }, (_, z) => <div role="row" key={z} className="bb-map-row">
+                  {Array.from({ length: GRID_SIZE }, (_, x) => {
+                    const it = itemAt(x, z), pad = x === PAD_CELL.x && z === PAD_CELL.z;
+                    const k = `${x},${z}`;
+                    const goal = challenge?.marker && challenge.marker.x === x && challenge.marker.z === z;
+                    const badge = it ? partBadge(it.partId) : null;
+                    const face = it ? facing(it.rot) : null;
+                    const name = `${pad ? 'Landing pad' : it ? `${partById(it.partId)?.name}, facing ${face.word}` : 'Empty'}${goal ? ` (${challenge.marker.label})` : ''}`;
+                    const off = analysis.disconnected.some((d) => d.x === x && d.z === z);
+                    const state_ = !it && !pad ? (preview && preview[0] === x && preview[1] === z ? ' is-preview' : guideKeys.good.has(k) ? ' is-good' : guideKeys.avoid.has(k) ? ' is-avoid' : '') : '';
+                    const hint = guideKeys.good.has(k) ? ', good plot' : guideKeys.avoid.has(k) ? ', better to avoid' : '';
+                    return <button key={x} type="button" role="gridcell"
+                      className={`bb-cell${pad ? ' is-pad' : ''}${it ? ` is-filled is-${badge.group}` : ''}${goal ? ' is-goal' : ''}${off ? ' is-off' : ''}${focusKeys.has(k) ? ' is-focus' : ''}${moving && moving[0] === x && moving[1] === z ? ' is-moving' : ''}${selectedCell && selectedCell[0] === x && selectedCell[1] === z ? ' is-sel' : ''}${state_}`}
+                      aria-label={`Row ${z + 1}, column ${x + 1}: ${name}${off ? ', not joined to the pad' : ''}${hint}`}
+                      onClick={() => pick(x, z, 'map')}>
+                      {pad ? '★' : it ? <><span className="bb-cell-code">{badge.code}</span><span className="bb-cell-face" aria-hidden="true">{face.arrow}</span></> : goal ? '⚑' : ''}
+                    </button>;
+                  })}
+                </div>)}
+              </div>
+              <span className="bb-map-e" aria-hidden="true">E</span>
+              <span className="bb-map-s" aria-hidden="true">S</span>
             </div>
+            <ul className="bb-legend" aria-label="Plot map key">
+              <li><span className="bb-sw is-pad" aria-hidden="true">★</span> Landing pad</li>
+              {groupsShown.map((g) => <li key={g.id}><span className={`bb-sw is-${g.id}`} aria-hidden="true" /> {g.label}</li>)}
+              {guide?.good?.length > 0 && <li><span className="bb-sw is-good" aria-hidden="true" /> Good plot</li>}
+              {guide?.avoid?.length > 0 && <li><span className="bb-sw is-avoid" aria-hidden="true" /> Better to avoid</li>}
+              {analysis.disconnected.length > 0 && <li><span className="bb-sw is-off" aria-hidden="true" /> Not joined</li>}
+              <li><span aria-hidden="true">↑ ← ↓ →</span> Way a part faces</li>
+            </ul>
           </section>
         </aside>
       </div>

@@ -39,8 +39,20 @@ function Strut({ from, to, radius = 0.05, sides = 6, m = M.steel }) {
 /**
  * Studio lighting for a part scene: soft room reflections on metal and glass, and shadows from
  * every solid mesh. Put it once inside a <Canvas shadows>.
+ * Shadows are set up when the scene changes (pass what changes as `version`, e.g. the layout),
+ * not on every frame: walking the whole scene 60 times a second was the main cost of the Build Bay.
  */
-export function StudioLook({ envIntensity = 0.45 }) {
+export function applyStudioShadows(root) {
+  root.traverse((o) => {
+    if (!o.isMesh || o.userData.noShadow) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    const solid = mats.every((m) => m && !m.transparent && !m.isMeshBasicMaterial);
+    o.castShadow = solid;
+    o.receiveShadow = mats.every((m) => m && !m.isMeshBasicMaterial);
+  });
+}
+
+export function StudioLook({ envIntensity = 0.45, version = null }) {
   const { gl, scene, invalidate } = useThree();
   useEffect(() => {
     const pmrem = new THREE.PMREMGenerator(gl);
@@ -55,14 +67,12 @@ export function StudioLook({ envIntensity = 0.45 }) {
       env.dispose(); room.dispose(); pmrem.dispose();
     };
   }, [gl, scene, envIntensity, invalidate]);
-  useFrame(() => {
-    scene.traverse((o) => {
-      if (!o.isMesh || o.userData.noShadow) return;
-      const solid = !o.material.transparent && !o.material.isMeshBasicMaterial;
-      o.castShadow = solid;
-      o.receiveShadow = !o.material.isMeshBasicMaterial;
-    });
-  });
+  // Run once now and once on the next frame, after new parts have mounted.
+  useEffect(() => {
+    applyStudioShadows(scene);
+    const raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame(() => { applyStudioShadows(scene); invalidate(); }) : null;
+    return () => { if (raf !== null) cancelAnimationFrame(raf); };
+  }, [scene, version, invalidate]);
   return null;
 }
 

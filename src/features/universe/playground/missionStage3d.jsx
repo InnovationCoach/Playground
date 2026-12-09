@@ -239,7 +239,7 @@ export function MissionStage({ missionId, kind = 'ocean', roleStatus = {}, outco
         <hemisphereLight args={['#e0f2fe', '#0f172a', 0.9]} />
         <directionalLight position={[10, 20, 8]} intensity={2} castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-0.0004}
           shadow-camera-left={-20} shadow-camera-right={20} shadow-camera-top={20} shadow-camera-bottom={-20} shadow-camera-near={1} shadow-camera-far={60} />
-        <StudioLook envIntensity={0.4} />
+        <StudioLook envIntensity={0.4} version={`${pieces}-${outcome}-${Object.values(roleStatus).join(',')}`} />
         <pointLight position={[0, 6, 0]} intensity={outcome === 'success' ? 60 : 20} color={outcome === 'fail' ? '#ef4444' : '#96d700'} distance={30} />
         <mesh rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[19, 48]} /><meshStandardMaterial color={GROUND[kind] || GROUND.ocean} roughness={0.95} /></mesh>
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}><ringGeometry args={[12.2, 12.5, 64]} /><meshBasicMaterial color="#96d700" transparent opacity={0.35} /></mesh>
