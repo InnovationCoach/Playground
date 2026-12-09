@@ -2,7 +2,8 @@
  * Crew Link: learners on their own devices form one crew.
  *
  *  - Presence: while My Universe is open, each learner says "I'm here" every few seconds.
- *    Others see them in a live list for 15 seconds after their last heartbeat.
+ *    Others see them in a live list for 35 seconds after their last heartbeat, long enough
+ *    for a tab the browser slows down in the background.
  *  - Invites: the captain invites an online learner to one role. The invitee gets a
  *    notification and accepts or declines. Invites expire after 60 seconds.
  *  - Sync: the captain shares the crew (members, roles, phase). Members send their own
@@ -19,7 +20,7 @@
 import { API_CONTRACT_VERSION } from '../../../../shared/universe/index.js';
 
 export const HEARTBEAT_MS = 5000;
-export const PRESENCE_TTL_MS = 15000;
+export const PRESENCE_TTL_MS = 35000;
 export const INVITE_TTL_MS = 60000;
 export const EVENT_TYPES = ['presence', 'invite', 'invite-reply', 'invite-cancel', 'crew', 'answers', 'result', 'leave'];
 
@@ -34,7 +35,7 @@ export function crewDisplayName(raw, fallback = 'Explorer') {
   return parts.length > 1 ? `${first} ${parts[parts.length - 1][0].toUpperCase()}.` : first;
 }
 
-/** Learners seen in the last 15 seconds, except me, sorted by name. */
+/** Learners seen in the last 35 seconds, except me, sorted by name. */
 export function livePeers(presence, meId, now = Date.now()) {
   return Object.values(presence || {})
     .filter((p) => p && p.id !== meId && now - p.at < PRESENCE_TTL_MS)
@@ -46,6 +47,14 @@ export function isInviteLive(invite, now = Date.now()) {
 }
 
 /* ---------- crew session (owned by the captain) ---------- */
+
+/**
+ * A captain alone in a crew that is still forming, with no invite out, can still be invited
+ * by someone else: they show as available. Anything more than that shows as busy.
+ */
+export function isBusySession(s) {
+  return Boolean(s && (s.phase !== 'forming' || s.members.some((m) => !m.captain) || Object.values(s.invites || {}).some((i) => i.status === 'pending')));
+}
 
 export function createCrewSession({ crewId = newId('crew'), missionId, galaxyId, captain, captainRoleId }) {
   return {
@@ -182,6 +191,7 @@ export function createRemoteCrewTransport({ auth, baseUrl = '', fetchImpl = glob
   let stopped = false;
   let status = 'connecting';
   let report = () => {};
+  let onPoll = () => {};
   const headers = async () => {
     const token = await auth?.currentUser?.getIdToken?.();
     if (!token) return null;
@@ -200,6 +210,7 @@ export function createRemoteCrewTransport({ auth, baseUrl = '', fetchImpl = glob
       cursor = data?.cursor ?? cursor;
       (Array.isArray(data?.events) ? data.events : []).forEach((evt) => listeners.forEach((fn) => fn(evt)));
       setStatus('online');
+      onPoll();
     } catch {
       setStatus('offline');
     }
@@ -207,7 +218,8 @@ export function createRemoteCrewTransport({ auth, baseUrl = '', fetchImpl = glob
   };
   return {
     kind: 'remote',
-    start(onStatus) { report = onStatus || report; stopped = false; report('connecting'); poll(); },
+    /** onTick runs after every answered poll, so a heartbeat can ride on it in a throttled background tab. */
+    start(onStatus, onTick) { report = onStatus || report; onPoll = onTick || onPoll; stopped = false; report('connecting'); poll(); },
     async send(evt) {
       // Nothing is posted until the relay has answered a poll, so a server without the API never gets writes.
       if (status !== 'online') return;

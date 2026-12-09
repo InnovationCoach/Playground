@@ -1,8 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   HEARTBEAT_MS, addInvite, applyInviteReply, createCrewSession, eventForMe, expireInvites, finishSession,
-  isInviteLive, livePeers, markMemberDone, memberOf, removeMember, setCaptainRole, startTasks
+  isBusySession, isInviteLive, livePeers, markMemberDone, memberOf, removeMember, setCaptainRole, startTasks
 } from './crewLink.js';
+
+/** What my presence says: a member is busy; a captain only once the crew has someone, an invite out, or has started. */
+export function presenceStatus(session, mode) {
+  if (!session || !mode) return 'available';
+  if (mode === 'member') return 'busy';
+  return isBusySession(session) ? 'busy' : 'available';
+}
 
 /**
  * Keeps one learner connected to their class crew link while My Universe is open:
@@ -95,21 +102,42 @@ export function useCrewLink(transport, me) {
     }
   }, [share]);
 
+  // Heartbeat. Sent on a timer, as soon as the link is online, when the tab comes back into view,
+  // and after each answered poll if the timer fell behind (browsers slow timers in background tabs).
+  const lastBeat = useRef(0);
+  const beat = useCallback(() => {
+    lastBeat.current = Date.now();
+    send({ type: 'presence', status: presenceStatus(ref.current.session, ref.current.mode) });
+  }, [send]);
+
   // Connect, listen and send a heartbeat.
   useEffect(() => {
     if (!transport || !me?.id) { setStatus('off'); return undefined; }
     const off = transport.subscribe(onEvent);
-    transport.start(setStatus);
-    const beat = () => send({ type: 'presence', status: ref.current.session ? 'busy' : 'available' });
+    const onStatus = (st) => { setStatus(st); if (st === 'online') beat(); };
+    const onTick = () => { if (Date.now() - lastBeat.current >= HEARTBEAT_MS) beat(); };
+    transport.start(onStatus, onTick);
     beat();
     const t = setInterval(() => { beat(); setNow(Date.now()); }, HEARTBEAT_MS);
     const tick = setInterval(() => setNow(Date.now()), 1000);
+    const onVisible = () => { if (typeof document !== 'undefined' && document.visibilityState === 'visible') { beat(); setNow(Date.now()); } };
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisible);
     return () => {
       clearInterval(t); clearInterval(tick);
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisible);
       send({ type: 'presence', status: 'offline' });
       off(); transport.stop();
     };
-  }, [transport, me?.id, onEvent, send]);
+  }, [transport, me?.id, onEvent, send, beat]);
+
+  // Tell the class straight away when I become busy or free again.
+  const myStatus = presenceStatus(session, mode);
+  const sentStatus = useRef(myStatus);
+  useEffect(() => {
+    if (sentStatus.current === myStatus) return;
+    sentStatus.current = myStatus;
+    if (transport && me?.id) beat();
+  }, [myStatus, transport, me?.id, beat]);
 
   // Invites run out after 60 seconds on both ends.
   useEffect(() => {
@@ -128,7 +156,6 @@ export function useCrewLink(transport, me) {
       const s = createCrewSession({ missionId, galaxyId, captain: meRef.current, captainRoleId: roleId });
       ref.current.session = s; ref.current.mode = 'captain';
       setSession(s); setMode('captain'); setMemberAnswers({});
-      send({ type: 'presence', status: 'busy' });
       return s;
     },
     setCaptainRole(roleId) { captainUpdate((s) => setCaptainRole(s, roleId)); },
@@ -169,6 +196,13 @@ export function useCrewLink(transport, me) {
       setSession({ ...s, members: s.members.map((m) => (m.userId === meRef.current.id ? { ...m, done: true } : m)) });
     },
     finish(result) { captainUpdate((s) => finishSession(s, result)); },
+    /** Captain: crewmates who never sent answers are dropped, and the AI crew takes their roles. */
+    dropMembers(userIds) {
+      const s = ref.current.session;
+      if (!s || ref.current.mode !== 'captain' || !userIds?.length) return;
+      captainUpdate((cur) => userIds.reduce((acc, id) => removeMember(acc, id), cur));
+      send({ type: 'leave', to: userIds, crewId: s.crewId });
+    },
     leave() {
       const s = ref.current.session;
       const m = ref.current.mode;
@@ -180,7 +214,6 @@ export function useCrewLink(transport, me) {
       }
       ref.current.session = null; ref.current.mode = null;
       setSession(null); setMode(null); setMemberAnswers({});
-      send({ type: 'presence', status: 'available' });
     }
   };
   return api;

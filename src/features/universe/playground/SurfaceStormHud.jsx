@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, CloudLightning, Hammer, Map as MapIcon, RotateCw, Timer, Trash2, Undo2, Users, X, Zap } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, CloudLightning, Hammer, Map as MapIcon, Move, Pause, Play, RotateCw, Timer, Trash2, Undo2, Users, X, Zap } from 'lucide-react';
 import { BUILD_PARTS, GRID_SIZE, PAD_CELL, getLayout, partAllowance, partById } from './buildBay.js';
+import { HISTORY_LIMIT, facing, partBadge, turnDegrees } from './buildGuide.js';
+import { STORM_PASS_SCORE } from './journey.js';
 import { STORM_SITES, WIND_DIRS, damageBand } from './stormModel.js';
 import { StormResults } from './StormResults.jsx';
 import { ShareToGallery, StormGallery } from './StormGallery.jsx';
 import { PREDICT_BANDS, compareLayouts, predictChoices, predictionReady, stormStory } from './stormLessons.js';
 import {
-  WARNING_SECONDS, countdownLabel, forecastWind, saveSurfaceLayout, secondsLeft, surfacePick, surfaceStorm
+  WARNING_SECONDS, countdownLabel, forecastWind, saveSurfaceLayout, secondsLeft, surfaceEdit, surfacePick, surfaceStorm
 } from './surfaceStorm.js';
 import './surfaceStorm.css';
 
@@ -21,7 +23,11 @@ const KIT_FIRST = (p) => (p.source.type === 'crewkit' && p.source.id === 'crew-s
  * After a storm they can keep the layout as Layout A; later storms then rerun Layout A
  * in the same storm so the two layouts are a fair test. None of this is saved.
  */
-const FRESH = { phase: 'build', armed: null, rot: 0, remove: false, stormsRun: 0, endsAt: null, runId: 0, result: null, prediction: null, stormItems: null, layoutA: null, compare: null, story: 0, message: 'Choose a part, then click a plot on the ground.' };
+const FRESH = {
+  phase: 'build', armed: null, rot: 0, selected: null, moving: null, history: [], timed: true, pausedLeft: null,
+  stormsRun: 0, endsAt: null, runId: 0, result: null, prediction: null, stormItems: null, layoutA: null, compare: null, story: 0,
+  message: 'Choose a part, then click a plot on the ground. Click a placed part to turn, move or remove it.'
+};
 
 export function useSurfaceStormSession({ active = true, state, planetId, base, onChange }) {
   const [session, setSession] = useState(FRESH);
@@ -38,12 +44,24 @@ export function useSurfaceStormSession({ active = true, state, planetId, base, o
 
   const sessionRef = useRef(session);
   sessionRef.current = session;
+  /** Saves a change and remembers the layout before it, so Undo can put it back. */
+  const applyItems = useCallback((next) => {
+    const prev = live.current.items;
+    onChange(saveSurfaceLayout(state, planetId, next));
+    setSession((cur) => ({ ...cur, history: [...cur.history, prev].slice(-HISTORY_LIMIT) }));
+  }, [state, planetId, onChange]);
+
   const onPick = useCallback((x, z) => {
     const s = sessionRef.current;
-    const res = surfacePick(state, planetId, live.current.items, { armed: s.armed, rot: s.rot, remove: s.remove }, x, z);
-    if (res.changed) onChange(saveSurfaceLayout(state, planetId, res.items));
-    setSession((cur) => ({ ...cur, message: res.message, armed: res.armedLeft === 0 ? null : cur.armed }));
-  }, [state, planetId, onChange]);
+    const res = surfacePick(state, planetId, live.current.items, { armed: s.armed, rot: s.rot, moving: s.moving }, x, z);
+    if (res.changed) applyItems(res.items);
+    setSession((cur) => ({
+      ...cur, message: res.message,
+      armed: res.armedLeft === 0 ? null : cur.armed,
+      selected: res.select || null,
+      moving: cur.moving && !res.moved ? cur.moving : null
+    }));
+  }, [state, planetId, applyItems]);
 
   const hitNow = useCallback(() => {
     setSession((s) => {
@@ -58,27 +76,42 @@ export function useSurfaceStormSession({ active = true, state, planetId, base, o
     });
   }, [base]);
 
+  // The countdown only runs while it is timed and not paused (endsAt is set).
   useEffect(() => {
-    if (!active || session.phase !== 'warning') return undefined;
+    if (!active || session.phase !== 'warning' || !session.endsAt) return undefined;
     const id = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(id);
-  }, [active, session.phase]);
+  }, [active, session.phase, session.endsAt]);
   useEffect(() => {
-    if (active && session.phase === 'warning' && secondsLeft(session.endsAt, now) === 0) hitNow();
+    if (active && session.phase === 'warning' && session.endsAt && secondsLeft(session.endsAt, now) === 0) hitNow();
   }, [active, session.phase, session.endsAt, now, hitNow]);
 
   const actions = {
-    arm: (id) => set({ armed: id, remove: false, message: 'Click a plot on the ground to place it.' }),
-    turn: () => set((s) => ({ rot: (s.rot + 1) % 4, message: 'The next part will face the new way. Click a placed part to turn it.' })),
-    toggleRemove: () => set((s) => ({ remove: !s.remove, message: s.remove ? 'Remove mode off.' : 'Remove mode on: click a part to remove it.' })),
+    arm: (id) => set({ armed: id, selected: null, moving: null, message: 'Click a plot on the ground to place it.' }),
+    turn: () => set((s) => ({ rot: (s.rot + 1) % 4, message: `The next part will face ${turnDegrees(s.rot + 1)}°.` })),
+    turnSelected: () => { const r = surfaceEdit(live.current.items, sessionRef.current.selected, 'turn'); if (r.items !== live.current.items) applyItems(r.items); set({ message: r.message }); },
+    removeSelected: () => { const r = surfaceEdit(live.current.items, sessionRef.current.selected, 'remove'); if (r.items !== live.current.items) applyItems(r.items); set({ message: r.message, selected: null, moving: null }); },
+    moveSelected: () => set((s) => (s.selected ? { moving: s.selected, armed: null, message: 'Pick an empty plot to move it to.' } : {})),
+    cancelMove: () => set({ moving: null, message: 'Move cancelled.' }),
+    deselect: () => set({ selected: null, moving: null, message: 'Choose a part, or click a placed part.' }),
+    undo: () => {
+      const s = sessionRef.current;
+      if (!s.history.length) { set({ message: 'Nothing to undo.' }); return; }
+      onChange(saveSurfaceLayout(state, planetId, s.history[s.history.length - 1]));
+      set((cur) => ({ history: cur.history.slice(0, -1), selected: null, moving: null, message: 'Undone.' }));
+    },
+    setTimed: (timed) => set({ timed, message: timed ? `Timed: the storm comes ${WARNING_SECONDS} seconds after the warning. You can pause it.` : 'No timer: build as long as you need, then bring the storm yourself.' }),
     startWarning: () => {
       if (!live.current.items.length) { set({ message: 'Place some parts before the storm comes.' }); return; }
       if (!predictionReady(sessionRef.current.prediction)) { set({ message: 'Make your prediction first: how well will the base hold up?' }); return; }
       setNow(Date.now());
-      set({ phase: 'warning', endsAt: Date.now() + WARNING_SECONDS * 1000, message: 'Storm warning! Keep building until it arrives.' });
+      if (!sessionRef.current.timed) { set({ phase: 'warning', endsAt: null, pausedLeft: null, message: 'Storm warning, no timer. Keep building, then press “Bring the storm”.' }); return; }
+      set({ phase: 'warning', endsAt: Date.now() + WARNING_SECONDS * 1000, pausedLeft: null, message: 'Storm warning! Keep building until it arrives. You can pause the countdown.' });
     },
+    pause: () => set((s) => (s.endsAt ? { pausedLeft: secondsLeft(s.endsAt, Date.now()), endsAt: null, message: 'Countdown paused. Take your time.' } : {})),
+    resume: () => { setNow(Date.now()); set((s) => (s.pausedLeft != null ? { endsAt: Date.now() + s.pausedLeft * 1000, pausedLeft: null, message: 'Countdown running again.' } : {})); },
     stormNow: hitNow,
-    rebuild: () => set({ phase: 'build', result: null, compare: null, prediction: null, message: 'Fix your shelter, predict again, then face the next storm.' }),
+    rebuild: () => set({ phase: 'build', result: null, compare: null, prediction: null, pausedLeft: null, message: 'Fix your shelter, predict again, then face the next storm.' }),
     predict: (patch) => set((s) => ({ prediction: { ...(s.prediction || {}), ...patch } })),
     story: (i) => set({ story: i }),
     keepA: () => set((s) => (s.stormItems ? { layoutA: { items: s.stormItems, score: s.result?.score ?? null, windWord: s.result?.windWord }, message: 'Saved as Layout A. Change the layout and the next storm compares the two.' } : {})),
@@ -97,13 +130,14 @@ export function useSurfaceStormSession({ active = true, state, planetId, base, o
   };
 
   const building = active && (session.phase === 'build' || session.phase === 'warning');
-  const sceneBuild = useMemo(() => (building ? { armed: session.armed, rot: session.rot, remove: session.remove, onPick, windFrom: forecast } : null),
-    [building, session.armed, session.rot, session.remove, onPick, forecast]);
+  const sceneBuild = useMemo(() => (building ? { armed: session.armed, rot: session.rot, selected: session.selected, moving: session.moving, onPick, windFrom: forecast } : null),
+    [building, session.armed, session.rot, session.selected, session.moving, onPick, forecast]);
   const sceneStorm = useMemo(() => (active && !building && session.result ? { result: session.result, runId: session.runId, onDone: actions.replayDone } : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [active, building, session.result, session.runId]);
 
-  return { session, planetId, items, allowance, forecast, secondsLeft: secondsLeft(session.endsAt, now), heights, setHeights, sceneBuild, sceneStorm, actions };
+  const left = session.pausedLeft != null ? session.pausedLeft : secondsLeft(session.endsAt, now);
+  return { session, planetId, items, allowance, forecast, secondsLeft: left, heights, setHeights, sceneBuild, sceneStorm, actions };
 }
 
 /** Panel over the planet view for building and storm testing on the surface. */
@@ -132,10 +166,18 @@ export function SurfaceStormHud({ planetName, base, run, gallery = null, meId = 
 
     {session.phase === 'warning' && <div className="su-warning" role="timer" aria-live="off">
       <Timer size={18} aria-hidden="true" />
-      <div><strong>Storm in {countdownLabel(left)}</strong><span>From the {wind.word} · gusts of {site.gust} km/h</span></div>
-      <button type="button" className="su-btn" onClick={actions.stormNow}><Zap size={14} aria-hidden="true" /> Bring it now</button>
+      {session.timed
+        ? <div><strong>{session.pausedLeft != null ? `Paused at ${countdownLabel(left)}` : `Storm in ${countdownLabel(left)}`}</strong><span>From the {wind.word} · gusts of {site.gust} km/h</span></div>
+        : <div><strong>Storm warning · no timer</strong><span>From the {wind.word} · gusts of {site.gust} km/h. Bring it when you are ready.</span></div>}
+      <div className="su-warning-tools">
+        {session.timed && (session.pausedLeft != null
+          ? <button type="button" className="su-btn" onClick={actions.resume}><Play size={14} aria-hidden="true" /> Resume</button>
+          : <button type="button" className="su-btn" onClick={actions.pause}><Pause size={14} aria-hidden="true" /> Pause</button>)}
+        <button type="button" className="su-btn" onClick={actions.stormNow}><Zap size={14} aria-hidden="true" /> {session.timed ? 'Bring it now' : 'Bring the storm'}</button>
+      </div>
     </div>}
     {session.phase === 'build' && <p className="su-forecast">Forecast: storm from the <strong>{wind.word}</strong> (see the blue arrow), gusts of {site.gust} km/h.</p>}
+    {building && <p className="su-pass">Pass mark: <strong>{STORM_PASS_SCORE} / 100</strong></p>}
 
     {building && <>
       <div className="su-parts" role="group" aria-label="Parts you can place">
@@ -146,18 +188,38 @@ export function SurfaceStormHud({ planetName, base, run, gallery = null, meId = 
           </button>;
         })}
       </div>
+      {session.selected && (() => {
+        const it = items.find((i) => i.x === session.selected[0] && i.z === session.selected[1]);
+        if (!it) return null;
+        return <div className="su-selected" role="group" aria-label={`${partById(it.partId)?.name} selected`}>
+          <span><strong>{partById(it.partId)?.name}</strong> · {turnDegrees(it.rot)}°, facing {facing(it.rot).word}</span>
+          {session.moving
+            ? <button type="button" className="su-btn is-on" onClick={actions.cancelMove}><Move size={14} aria-hidden="true" /> Cancel move</button>
+            : <>
+              <button type="button" className="su-btn" onClick={actions.turnSelected}><RotateCw size={14} aria-hidden="true" /> Turn 90°</button>
+              <button type="button" className="su-btn" onClick={actions.moveSelected}><Move size={14} aria-hidden="true" /> Move</button>
+              <button type="button" className="su-btn su-danger" onClick={actions.removeSelected}><Trash2 size={14} aria-hidden="true" /> Remove</button>
+            </>}
+          <button type="button" className="su-btn" onClick={actions.deselect} aria-label="Done with this part"><Check size={14} aria-hidden="true" /> Done</button>
+        </div>;
+      })()}
       <div className="su-tools">
-        <button type="button" className="su-btn" onClick={actions.turn}><RotateCw size={14} aria-hidden="true" /> Turn ({session.rot * 90}°)</button>
-        <button type="button" className={`su-btn${session.remove ? ' is-on' : ''}`} aria-pressed={session.remove} onClick={actions.toggleRemove}><Trash2 size={14} aria-hidden="true" /> Remove</button>
+        <button type="button" className="su-btn" onClick={actions.turn} disabled={!session.armed}><RotateCw size={14} aria-hidden="true" /> Turn new part ({turnDegrees(session.rot)}°)</button>
+        <button type="button" className="su-btn" onClick={actions.undo} disabled={!session.history.length}><Undo2 size={14} aria-hidden="true" /> Undo</button>
         <button type="button" className={`su-btn${mapOpen ? ' is-open' : ''}`} aria-expanded={mapOpen} onClick={() => setMapOpen((o) => !o)}><MapIcon size={14} aria-hidden="true" /> Plot map</button>
         {gallery && <button type="button" className={`su-btn${galleryOpen ? ' is-open' : ''}`} aria-expanded={galleryOpen} onClick={() => setGalleryOpen((o) => !o)}><Users size={14} aria-hidden="true" /> Class gallery</button>}
       </div>
-      {mapOpen && <SurfacePlotMap items={items} onPick={sceneBuild?.onPick || null} />}
+      {mapOpen && <SurfacePlotMap items={items} selected={session.selected} onPick={sceneBuild?.onPick || null} />}
       {gallery && galleryOpen && <StormGallery store={gallery} site={base.site} windFrom={forecast} heights={heights} meId={meId}
         onUseAsA={(entry) => { actions.useAsA(entry); setGalleryOpen(false); }} />}
       {session.layoutA && <LayoutANote layoutA={session.layoutA} actions={actions} />}
       {session.phase === 'build' && <PredictStep prediction={session.prediction} choices={choices} onPredict={actions.predict} />}
-      {session.phase === 'build' && <button type="button" className="su-btn su-primary" onClick={actions.startWarning} aria-disabled={!ready}><CloudLightning size={15} aria-hidden="true" /> {ready ? `Start the storm warning (${WARNING_SECONDS} s)` : 'Predict first, then start the storm'}</button>}
+      {session.phase === 'build' && <fieldset className="su-timer">
+        <legend>Storm timer</legend>
+        <label><input type="radio" name="su-timed" checked={session.timed} onChange={() => actions.setTimed(true)} /> {WARNING_SECONDS} s countdown (you can pause)</label>
+        <label><input type="radio" name="su-timed" checked={!session.timed} onChange={() => actions.setTimed(false)} /> No timer</label>
+      </fieldset>}
+      {session.phase === 'build' && <button type="button" className="su-btn su-primary" onClick={actions.startWarning} aria-disabled={!ready}><CloudLightning size={15} aria-hidden="true" /> {ready ? (session.timed ? `Start the storm warning (${WARNING_SECONDS} s)` : 'Start the storm warning (no timer)') : 'Predict first, then start the storm'}</button>}
     </>}
 
     <p className="su-message" role="status">{session.message}</p>
@@ -165,6 +227,7 @@ export function SurfaceStormHud({ planetName, base, run, gallery = null, meId = 
     {session.phase === 'storm' && <p className="su-running">Watch which parts shake the most…</p>}
     {result && <div className="su-results">
       <h3>{result.scoreLabel}: <span className={`is-${damageBand(100 - (result.score ?? 0))}`}>{result.score}</span> <small>· storm from the {result.windWord}</small></h3>
+      {result.score != null && <p className={`su-pass ${result.score >= STORM_PASS_SCORE ? 'is-pass' : 'is-fail'}`}>{result.score >= STORM_PASS_SCORE ? `Passed: ${result.score} is at least the ${STORM_PASS_SCORE} pass mark.` : `Not yet: ${result.score} is below the ${STORM_PASS_SCORE} pass mark. Build again and face the next storm.`}</p>}
       <StoryPanels panels={story} index={Math.min(session.story, story.length - 1)} onIndex={actions.story} />
       {session.compare && <CompareTable compare={session.compare} />}
       <div className="su-tools">
@@ -181,19 +244,25 @@ export function SurfaceStormHud({ planetName, base, run, gallery = null, meId = 
 }
 
 /** The same 9 × 9 plots as the ground, as buttons: works with the keyboard and on small screens. */
-function SurfacePlotMap({ items, onPick }) {
+function SurfacePlotMap({ items, selected, onPick }) {
   const at = (x, z) => items.find((it) => it.x === x && it.z === z);
-  return <div className="su-map" role="grid" aria-label="Plot map, 9 by 9. Row 1 is north.">
-    {Array.from({ length: GRID_SIZE }, (_, z) => <div role="row" key={z} className="su-map-row">
-      {Array.from({ length: GRID_SIZE }, (_, x) => {
-        const it = at(x, z), pad = x === PAD_CELL.x && z === PAD_CELL.z;
-        const name = pad ? 'Landing pad' : it ? partById(it.partId)?.name : 'Empty';
-        return <button key={x} type="button" role="gridcell" disabled={pad || !onPick}
-          className={`su-cell${pad ? ' is-pad' : ''}${it ? ' is-filled' : ''}`}
-          aria-label={`Row ${z + 1}, column ${x + 1}: ${name}`} title={name}
-          onClick={() => onPick?.(x, z)}>{pad ? '★' : it ? (name || '?').charAt(0) : ''}</button>;
-      })}
-    </div>)}
+  return <div className="su-map-wrap">
+    <span className="su-map-n" aria-hidden="true">N</span>
+    <div className="su-map" role="grid" aria-label="Plot map, 9 by 9. Row 1 is north.">
+      {Array.from({ length: GRID_SIZE }, (_, z) => <div role="row" key={z} className="su-map-row">
+        {Array.from({ length: GRID_SIZE }, (_, x) => {
+          const it = at(x, z), pad = x === PAD_CELL.x && z === PAD_CELL.z;
+          const badge = it ? partBadge(it.partId) : null;
+          const name = pad ? 'Landing pad' : it ? `${partById(it.partId)?.name}, facing ${facing(it.rot).word}` : 'Empty';
+          const sel = selected && selected[0] === x && selected[1] === z;
+          return <button key={x} type="button" role="gridcell" disabled={pad || !onPick}
+            className={`su-cell${pad ? ' is-pad' : ''}${it ? ` is-filled is-${badge.group}` : ''}${sel ? ' is-sel' : ''}`}
+            aria-label={`Row ${z + 1}, column ${x + 1}: ${name}`}
+            onClick={() => onPick?.(x, z)}>{pad ? '★' : it ? <><span className="bb-cell-code">{badge.code}</span><span className="bb-cell-face" aria-hidden="true">{facing(it.rot).arrow}</span></> : ''}</button>;
+        })}
+      </div>)}
+    </div>
+    <span className="su-map-s" aria-hidden="true">S</span>
   </div>;
 }
 

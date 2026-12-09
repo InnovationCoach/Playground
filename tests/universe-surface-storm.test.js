@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  SURFACE_BASES, WARNING_SECONDS, cellHeights, cellWorld, countdownLabel, forecastWind, secondsLeft, stormShot, surfaceBaseFor, surfacePick, surfaceStorm
+  SURFACE_BASES, WARNING_SECONDS, cellHeights, cellWorld, countdownLabel, forecastWind, secondsLeft, stormShot, surfaceBaseFor, surfaceEdit, surfacePick, surfaceStorm
 } from '../src/features/universe/playground/surfaceStorm.js';
 import { getLayout } from '../src/features/universe/playground/buildBay.js';
 
@@ -32,15 +32,24 @@ describe('surface storm', () => {
     expect(countdownLabel(65)).toBe('1:05');
   });
 
-  it('places, turns and removes parts on the ground', () => {
+  it('places parts, selects a placed part instead of turning it, then turns, moves and removes it', () => {
     let res = surfacePick(state, 'thalassa', [], { armed: 'crew-pod', rot: 1 }, 4, 3);
     expect(res.changed).toBe(true);
     expect(res.items).toEqual([{ partId: 'crew-pod', x: 4, z: 3, rot: 1 }]);
+    // A tap on a placed part only selects it: nothing turns by accident.
     res = surfacePick(state, 'thalassa', res.items, { armed: 'crew-pod' }, 4, 3);
-    expect(res.items[0].rot).toBe(2);
-    expect(res.message).toMatch(/Turned/);
-    res = surfacePick(state, 'thalassa', res.items, { remove: true }, 4, 3);
-    expect(res.items).toEqual([]);
+    expect(res.changed).toBe(false);
+    expect(res.select).toEqual([4, 3]);
+    expect(res.items[0].rot).toBe(1);
+    let edit = surfaceEdit(res.items, [4, 3], 'turn');
+    expect(edit.items[0].rot).toBe(2);
+    expect(edit.message).toMatch(/Turned/);
+    res = surfacePick(state, 'thalassa', edit.items, { moving: [4, 3] }, 2, 3);
+    expect(res.changed).toBe(true);
+    expect(res.items).toEqual([{ partId: 'crew-pod', x: 2, z: 3, rot: 2 }]);
+    expect(surfacePick(state, 'thalassa', res.items, { moving: [2, 3] }, 4, 4).changed).toBe(false); // not onto the pad
+    edit = surfaceEdit(res.items, [2, 3], 'remove');
+    expect(edit.items).toEqual([]);
     expect(surfacePick(state, 'thalassa', [], { armed: 'crew-pod' }, 4, 4).changed).toBe(false);
     expect(surfacePick(state, 'thalassa', [], { armed: null }, 2, 2).message).toMatch(/Choose a part/);
     expect(surfacePick(state, 'thalassa', [], { armed: 'shelter-pod' }, 2, 2).changed).toBe(false); // still locked

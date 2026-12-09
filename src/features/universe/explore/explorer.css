@@ -368,3 +368,11 @@
 @keyframes mx-build-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(150, 215, 0, 0); } 50% { box-shadow: 0 0 0 6px rgba(150, 215, 0, 0.25); } }
 .mx-build-loading { position: fixed; inset: auto 0 24px; margin: 0 auto; width: max-content; padding: 8px 14px; border-radius: 10px; background: rgba(7, 19, 34, 0.92); color: #e2e8f0; z-index: 1300; }
 .mx-rank { margin: 0 0 6px; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #96d700; }
+
+/* Unsaved Build Bay changes when a crew invite is accepted */
+.mx-confirm {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 1310; width: min(520px, calc(100% - 24px));
+  background: #0f172a; color: #e2e8f0; border: 1px solid #f59e0b; border-radius: 14px; padding: 12px 14px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+}
+.mx-confirm p { margin: 0 0 10px; font-size: 0.9rem; }
+.mx-confirm-actions { display: flex; flex-wrap: wrap; gap: 8px; }

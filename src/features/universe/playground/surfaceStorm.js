@@ -1,4 +1,5 @@
-import { GRID_SIZE, cellToWorld, partAllowance, partById, placePart, removeAt, rotateAt, saveLayout } from './buildBay.js';
+import { GRID_SIZE, PAD_CELL, cellToWorld, partAllowance, partById, placePart, removeAt, rotateAt, saveLayout } from './buildBay.js';
+import { moveItem } from './buildGuide.js';
 import { runStorm } from './stormModel.js';
 
 /**
@@ -78,25 +79,42 @@ export function surfaceStorm(items, base, windFrom, heights) {
 }
 
 /**
- * What a click on a plot does while building on the surface:
- * empty plot places the chosen part, a filled plot turns it (or removes it in remove mode).
- * Returns { items, message, changed, armedLeft }.
+ * What a click on a plot does while building on the surface (select, then act):
+ *  - a placed part is selected (the panel then offers Turn, Move and Remove), never changed by the click;
+ *  - while moving a part, an empty plot is where it goes;
+ *  - an empty plot places the chosen part.
+ * Returns { items, message, changed, armedLeft, select }.
  */
-export function surfacePick(state, planetId, items, { armed, rot = 0, remove = false }, x, z) {
+export function surfacePick(state, planetId, items, { armed, rot = 0, moving = null }, x, z) {
   const existing = items.find((it) => it.x === x && it.z === z);
+  if (moving) {
+    if (existing && existing.x === moving[0] && existing.z === moving[1]) return { items, message: 'Pick an empty plot to move it to.', changed: false, select: moving };
+    const res = moveItem(items, moving, [x, z]);
+    const moved = items.find((it) => it.x === moving[0] && it.z === moving[1]);
+    if (!res.ok) return { items, message: res.reason === 'pad' ? 'The landing pad stays in the middle.' : 'That plot is taken. Pick an empty plot.', changed: false, select: moving };
+    return { items: res.items, message: `Moved the ${partById(moved?.partId)?.name || 'part'}.`, changed: true, select: [x, z], moved: true };
+  }
   if (existing) {
     const name = partById(existing.partId)?.name || 'Part';
-    if (remove) return { items: removeAt(items, x, z), message: `Removed the ${name}.`, changed: true };
-    return { items: rotateAt(items, x, z), message: `Turned the ${name}.`, changed: true };
+    return { items, message: `${name} selected. Turn it, move it or remove it.`, changed: false, select: [x, z] };
   }
-  if (x === 4 && z === 4) return { items, message: 'The landing pad stays in the middle.', changed: false };
-  if (remove) return { items, message: 'Remove mode is on. Pick a part to remove it.', changed: false };
+  if (x === PAD_CELL.x && z === PAD_CELL.z) return { items, message: 'The landing pad stays in the middle.', changed: false };
   if (!armed) return { items, message: 'Choose a part first.', changed: false };
   const allowance = partAllowance(state, planetId);
   const res = placePart(items, allowance, armed, x, z, rot);
   if (!res.ok) return { items, message: res.reason === 'limit' ? 'You have placed all of that part.' : 'That part cannot go there.', changed: false };
   const left = allowance[armed] - res.items.filter((it) => it.partId === armed).length;
   return { items: res.items, message: `Placed the ${partById(armed)?.name}.${left > 0 ? ` ${left} more to place.` : ''}`, changed: true, armedLeft: left };
+}
+
+/** Turns or removes the selected part. Returns { items, message }. */
+export function surfaceEdit(items, cell, action) {
+  const it = cell && items.find((i) => i.x === cell[0] && i.z === cell[1]);
+  if (!it) return { items, message: 'Select a part first.' };
+  const name = partById(it.partId)?.name || 'part';
+  if (action === 'turn') return { items: rotateAt(items, cell[0], cell[1]), message: `Turned the ${name} to ${(((it.rot || 0) + 1) % 4) * 90}°.` };
+  if (action === 'remove') return { items: removeAt(items, cell[0], cell[1]), message: `Removed the ${name}. Undo brings it back.` };
+  return { items, message: '' };
 }
 
 /** Saves a surface change the same way the Build Bay saves. */

@@ -69,6 +69,9 @@ const showValue = (task, value) => (task.kind === 'choice' ? task.options[Number
  * Crew Deck: a full-screen crew mission. Learners told us My Universe can feel like too much,
  * so it shows one step at a time with a progress strip.
  */
+/** After this long waiting on crewmates' devices, the captain can hand their roles to the AI crew. */
+export const SWITCH_TO_AI_MS = 45000;
+
 const LINK_TEXT = {
   online: 'Live crew link is on.',
   connecting: 'Connecting to your class…',
@@ -93,8 +96,14 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
   const motion = motionProp ?? !reducedMotion();
   const dialogRef = useRef(null);
   const closeRef = useRef(null);
-  // Closing as captain ends the crew for everyone, so members are told.
-  const close = () => { if (link?.mode === 'captain') link.leave(); onClose(); };
+  // Closing as captain ends the crew for everyone, so members are told. With classmates
+  // connected (or an invite out) the captain confirms first.
+  const [confirmLeave, setConfirmLeave] = useState(false);
+  const linkedOthers = link?.mode === 'captain' && link.session
+    ? [...link.session.members.filter((m) => !m.captain).map((m) => m.name), ...Object.values(link.session.invites || {}).filter((i) => i.status === 'pending').map((i) => i.toName)]
+    : [];
+  const leaveNow = () => { setConfirmLeave(false); if (link?.mode === 'captain') link.leave(); onClose(); };
+  const close = () => { if (linkedOthers.length && !confirmLeave) { setConfirmLeave(true); return; } leaveNow(); };
   const onDialogKey = useDialogFocus(dialogRef, close, closeRef);
   const gxName = (id) => galaxyNames[id] || String(id || '').split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
   const linkOn = link?.status === 'online';
@@ -136,6 +145,11 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
   const allHumans = crew.filter((m) => m.kind === 'learner' || m.kind === 'classmate');
   const remoteWaiting = captain && captain.phase === 'tasks' ? waitingOn(captain) : [];
   const [waiting, setWaiting] = useState(false);
+  const [waitingSince, setWaitingSince] = useState(null);
+  useEffect(() => { setWaitingSince(waiting ? Date.now() : null); }, [waiting]);
+  const nowMs = link?.now || Date.now();
+  const canSwitchToAi = waiting && waitingSince !== null && nowMs - waitingSince >= SWITCH_TO_AI_MS;
+  const switchToAi = () => { link?.dropMembers?.(remoteWaiting.map((m) => m.userId)); };
   const reports = useMemo(() => (mission ? aiReports(mission, crew, attempt) : {}), [mission, crew, attempt]);
   // The crew check covers each AI crewmate's task that has a known slip, so it stays short.
   const checkIds = mission ? crew.filter((m) => m.kind === 'ai').flatMap((m) => mission.tasks[m.roleId].map((t, i) => (t.slip ? taskId(m.roleId, i) : null)).filter(Boolean)) : [];
@@ -178,6 +192,7 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
     if (!ready) {
       setGalaxyId(gid); setPhase('prep'); setCharOpen(true); setPrelude(null); setStoryAt(null);
       if (saved?.roleId) { setRoleId(saved.roleId); setClassmates(saved.classmates); }
+      else if (character?.role) setRoleId(character.role);
       return;
     }
     if (progress.next && progress.next.id !== 'crew') { onChange(setActiveGalaxy(state, gid)); journey.onContinue?.(gid); return; }
@@ -185,11 +200,18 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
     setPhase('mission'); setRoleId(saved.roleId); setClassmates(saved.classmates);
     startMission(gid); setStep(2);
   };
-  // Opened at the crew mission from the planet: reconnect the live crew if it is not open yet.
+  // On the crew step the live crew must be open, however we got here: Next from the role step,
+  // a galaxy already landed on, Play again, or the planet task card. Without it nobody can be invited.
   useEffect(() => {
-    if (journey?.start?.galaxyId && linkOn && !captain && mission && roleId) link.openCrew({ missionId: mission.id, galaxyId, roleId });
-  }, [linkOn]); // eslint-disable-line react-hooks/exhaustive-deps
-  const saveCharacter = () => { onChange(setCharacter(state, charDraft.id, charDraft.suit)); setCharOpen(false); setStep(1); };
+    if (step === 2 && linkOn && !captain && link.mode !== 'member' && mission && roleId) link.openCrew({ missionId: mission.id, galaxyId, roleId });
+  }, [step, linkOn, captain, mission?.id, roleId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const saveCharacter = () => {
+    onChange(setCharacter(state, charDraft.id, charDraft.suit));
+    // The explorer's own role is ready as the default; the learner can keep it or switch.
+    const explorerRole = characterById(charDraft.id)?.role;
+    if (explorerRole && !journeyCrew(state, galaxyId)?.roleId) { setRoleId(explorerRole); setClassmates((l) => l.filter((m) => m.roleId !== explorerRole)); }
+    setCharOpen(false); setStep(1);
+  };
   /** Crew picked before landing: save it, mark this galaxy as the one being played, and land. The live crew stays connected. */
   const land = () => {
     let next = setActiveGalaxy(setJourneyCrew(state, galaxyId, roleId, classmates), galaxyId);
@@ -286,7 +308,7 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
   const afterLanding = galaxyId && coreSteps(galaxyId).includes('storm') ? 'land, set up the field lab, then face the storm' : 'land and set up the field lab';
   // Each new step or crewmate turn starts at the top of the page.
   const bodyRef = useRef(null);
-  useEffect(() => { if (bodyRef.current) bodyRef.current.scrollTop = 0; }, [step, turn, handoff, charOpen, Boolean(storyAt), phase]);
+  useEffect(() => { if (bodyRef.current) bodyRef.current.scrollTop = 0; }, [step, turn, handoff, charOpen, Boolean(storyAt), phase, confirmLeave]);
 
   if (link?.mode === 'member') {
     return (
@@ -321,6 +343,16 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
       )}
 
       <main className="cd-body" ref={bodyRef}>
+        {confirmLeave && (
+          <section className="cd-card cd-confirm" role="alertdialog" aria-labelledby="cd-leave-h" aria-describedby="cd-leave-p">
+            <h3 id="cd-leave-h" className="cd-h">Leave your crew?</h3>
+            <p id="cd-leave-p">{linkedOthers.join(', ')} {linkedOthers.length === 1 ? 'is' : 'are'} linked to your crew. Closing ends the crew for everyone.</p>
+            <div className="cd-actions">
+              <button type="button" className="bb-btn bb-btn-primary" onClick={() => setConfirmLeave(false)}>Stay with my crew</button>
+              <button type="button" className="bb-btn" onClick={leaveNow}>Leave and end the crew</button>
+            </div>
+          </section>
+        )}
         {storyAt && story && (
           <StoryPlayer story={story} at={storyAt} crew={crew} motion={motion} onAdvance={storyAdvance} onBack={() => setStoryAt(storyBack(storyAt))}
             onSkip={skipStory} won={state.crewMissions?.[mission.id]?.status === 'success'}
@@ -443,6 +475,7 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
           <section aria-labelledby="cd-r">
             <p className="cd-brief">{mission.brief}</p>
             <h3 id="cd-r" className="cd-h">Choose your role. You get that role’s tasks.</h3>
+            {character?.role && roleId === character.role && <p className="cd-muted">{roleById(roleId).name} is picked to match {character.name}. Keep it or switch to any role.</p>}
             <ul className="cd-roles">
               {CREW_ROLES.map((r) => (
                 <li key={r.id}>
@@ -565,6 +598,10 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
                 </li>
               ))}
             </ul>
+            {canSwitchToAi
+              ? <div className="cd-actions"><p className="cd-muted">A device may have dropped out. The AI crew can take over the missing roles.</p>
+                <button type="button" className="bb-btn bb-btn-primary" onClick={switchToAi}><Bot size={14} aria-hidden="true" /> Switch to AI</button></div>
+              : <p className="cd-muted">If a crewmate’s device drops out, you can hand their role to the AI crew after 45 seconds.</p>}
           </section>
         )}
 
