@@ -35,8 +35,19 @@ import { GALAXY_COMPLETE_CREDITS, SUIT_COLORS, characterById, galaxyProgress } f
 const MAX_PLANETS = 32;
 const MAX_LOG_ENTRIES = 30;
 const MAX_JOURNEY_MATHS = 128;
-const MAX_JOURNEY_BYTES = 8192;
+const MAX_JOURNEY_BYTES = 16384;
+const MAX_STRETCH_WINS = 32;
+const MAX_REFLECTIONS = 24;
+const MAX_REFLECTION_TEXT = 300;
 const VALID_ATMOSPHERES = new Set(['thin', 'toxic', 'breathable', 'shielded']);
+const VALID_ACCOMMODATION_KEYS = Object.freeze([
+  'tts',
+  'untimed',
+  'calmVisuals',
+  'readableType',
+  'hideStrategySpoilers'
+]);
+const VALID_HAZARD_MODES = new Set(['storm', 'frost', 'blizzard', 'supercell']);
 
 const KNOWN_PARTS = {
   hull: new Set(['lightweight-alloy', 'composite-frame', 'titanium-hull']),
@@ -307,6 +318,16 @@ function sanitizeClassmateName(raw) {
   return cleaned;
 }
 
+function sanitizeReflectionText(raw) {
+  if (typeof raw !== 'string') return '';
+  return raw
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .replace(/\S+@\S+\.\S+/g, '[redacted]')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, MAX_REFLECTION_TEXT);
+}
+
 export function sanitizeJourney(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const out = {};
@@ -424,7 +445,7 @@ export function sanitizeJourney(raw) {
     if (Object.keys(kits).length > 0) out.kits = kits;
   }
 
-  // 9. storms: { [planetId]: { best, runs, lastAt } }
+  // 9. storms: { [planetId]: { best, runs, lastAt, allWindsPassed?, hazardMode? } }
   if (raw.storms && typeof raw.storms === 'object' && !Array.isArray(raw.storms)) {
     const storms = {};
     let count = 0;
@@ -437,7 +458,12 @@ export function sanitizeJourney(raw) {
       const runsNum = Number(rec.runs);
       const runs = Number.isFinite(runsNum) ? Math.max(0, Math.min(10_000, Math.round(runsNum))) : 1;
       const lastAt = sanitizePositiveTs(rec.lastAt) ?? Date.now();
-      storms[pid] = { best, runs, lastAt };
+      const entry = { best, runs, lastAt };
+      if (rec.allWindsPassed === true) entry.allWindsPassed = true;
+      if (typeof rec.hazardMode === 'string' && VALID_HAZARD_MODES.has(rec.hazardMode)) {
+        entry.hazardMode = rec.hazardMode;
+      }
+      storms[pid] = entry;
       count += 1;
     }
     if (count > 0) out.storms = storms;
@@ -459,7 +485,7 @@ export function sanitizeJourney(raw) {
     if (count > 0) out.maths = maths;
   }
 
-  // 11. galaxiesRewarded: { [galaxyId]: timestamp } (future-proof for pay-once galaxy completion bonus)
+  // 11. galaxiesRewarded: { [galaxyId]: timestamp } (pay-once galaxy completion bonus)
   if (raw.galaxiesRewarded && typeof raw.galaxiesRewarded === 'object' && !Array.isArray(raw.galaxiesRewarded)) {
     const galaxiesRewarded = {};
     for (const [gid, ts] of Object.entries(raw.galaxiesRewarded)) {
@@ -468,6 +494,60 @@ export function sanitizeJourney(raw) {
       if (cleanTs !== null) galaxiesRewarded[gid] = cleanTs;
     }
     if (Object.keys(galaxiesRewarded).length > 0) out.galaxiesRewarded = galaxiesRewarded;
+  }
+
+  // 12. accommodations: { tts?, untimed?, calmVisuals?, readableType?, hideStrategySpoilers? }
+  if (raw.accommodations && typeof raw.accommodations === 'object' && !Array.isArray(raw.accommodations)) {
+    const accommodations = {};
+    for (const key of VALID_ACCOMMODATION_KEYS) {
+      if (typeof raw.accommodations[key] === 'boolean') {
+        accommodations[key] = raw.accommodations[key];
+      }
+    }
+    if (Object.keys(accommodations).length > 0) out.accommodations = accommodations;
+  }
+
+  // 13. compacted: { [galaxyId]: timestamp } (galaxies unlocked via Readiness Challenge)
+  if (raw.compacted && typeof raw.compacted === 'object' && !Array.isArray(raw.compacted)) {
+    const compacted = {};
+    for (const [gid, ts] of Object.entries(raw.compacted)) {
+      if (!galaxyInfo(gid)) continue;
+      const cleanTs = sanitizePositiveTs(ts);
+      if (cleanTs !== null) compacted[gid] = cleanTs;
+    }
+    if (Object.keys(compacted).length > 0) out.compacted = compacted;
+  }
+
+  // 14. stretchWins: { [stretchId]: timestamp } (Architect Stretch mastery records)
+  if (raw.stretchWins && typeof raw.stretchWins === 'object' && !Array.isArray(raw.stretchWins)) {
+    const stretchWins = {};
+    let count = 0;
+    for (const [sid, ts] of Object.entries(raw.stretchWins)) {
+      if (count >= MAX_STRETCH_WINS) break;
+      if (!isSafeShortId(sid)) continue;
+      const cleanTs = sanitizePositiveTs(ts);
+      if (cleanTs !== null) {
+        stretchWins[sid] = cleanTs;
+        count += 1;
+      }
+    }
+    if (count > 0) out.stretchWins = stretchWins;
+  }
+
+  // 15. reflections: { [key]: { text, at } } (bounded, PII-stripped learner reflections)
+  if (raw.reflections && typeof raw.reflections === 'object' && !Array.isArray(raw.reflections)) {
+    const reflections = {};
+    let count = 0;
+    for (const [rKey, rec] of Object.entries(raw.reflections)) {
+      if (count >= MAX_REFLECTIONS) break;
+      if (!isSafeShortId(rKey) || !rec || typeof rec !== 'object' || Array.isArray(rec)) continue;
+      const text = sanitizeReflectionText(rec.text);
+      if (!text) continue;
+      const at = sanitizePositiveTs(rec.at) ?? Date.now();
+      reflections[rKey] = { text, at };
+      count += 1;
+    }
+    if (count > 0) out.reflections = reflections;
   }
 
   if (Object.keys(out).length === 0) return {};
@@ -494,7 +574,7 @@ function mergeBoolMap(existingMap, incomingMap) {
   return Object.keys(merged).length > 0 ? merged : null;
 }
 
-function mergeJourneyState(existingRaw, incomingRaw) {
+export function mergeJourneyState(existingRaw, incomingRaw) {
   const existing = sanitizeJourney(existingRaw);
   const incoming = sanitizeJourney(incomingRaw);
   if (!existing && !incoming) return null;
@@ -531,11 +611,17 @@ function mergeJourneyState(existingRaw, incomingRaw) {
     const a = existing.storms?.[pid];
     const b = incoming.storms?.[pid];
     if (a && b) {
-      storms[pid] = {
+      const mergedStorm = {
         best: Math.max(a.best, b.best),
         runs: Math.max(a.runs, b.runs),
         lastAt: Math.max(a.lastAt, b.lastAt)
       };
+      if (a.allWindsPassed === true || b.allWindsPassed === true) {
+        mergedStorm.allWindsPassed = true;
+      }
+      const mode = b.hazardMode || a.hazardMode;
+      if (mode) mergedStorm.hazardMode = mode;
+      storms[pid] = mergedStorm;
     } else {
       storms[pid] = b || a;
     }
@@ -547,6 +633,28 @@ function mergeJourneyState(existingRaw, incomingRaw) {
 
   const galaxiesRewarded = mergeTimestampMap(existing.galaxiesRewarded, incoming.galaxiesRewarded, 16);
   if (galaxiesRewarded) out.galaxiesRewarded = galaxiesRewarded;
+
+  const accommodations = mergeBoolMap(existing.accommodations, incoming.accommodations);
+  if (accommodations) out.accommodations = accommodations;
+
+  const compacted = mergeTimestampMap(existing.compacted, incoming.compacted, 16);
+  if (compacted) out.compacted = compacted;
+
+  const stretchWins = mergeTimestampMap(existing.stretchWins, incoming.stretchWins, MAX_STRETCH_WINS);
+  if (stretchWins) out.stretchWins = stretchWins;
+
+  const reflections = {};
+  for (const rKey of new Set([...Object.keys(existing.reflections || {}), ...Object.keys(incoming.reflections || {})])) {
+    if (Object.keys(reflections).length >= MAX_REFLECTIONS) break;
+    const a = existing.reflections?.[rKey];
+    const b = incoming.reflections?.[rKey];
+    if (a && b) {
+      reflections[rKey] = b.at >= a.at ? b : a;
+    } else {
+      reflections[rKey] = b || a;
+    }
+  }
+  if (Object.keys(reflections).length > 0) out.reflections = reflections;
 
   return sanitizeJourney(out) || existing;
 }
