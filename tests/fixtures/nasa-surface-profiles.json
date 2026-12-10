@@ -1,0 +1,514 @@
+{
+ "thalassa": {
+  "eqTempK": 279,
+  "surfaceGravityG": 2.06,
+  "starCount": 1,
+  "starAngularDeg": 0.57,
+  "surfaceProfile": {
+   "terrainType": "ocean",
+   "terrainLabel": "High-Gravity Super-Earth Ocean (2.06 g)",
+   "sky": {
+    "top": "#2a66a3",
+    "horizon": "#cbe6f2",
+    "fog": "#b8dce8",
+    "fogNear": 60,
+    "fogFar": 170,
+    "starHex": "#fff1d6",
+    "secondaryStarHex": null
+   },
+   "lighting": {
+    "hemiSky": "#e0f2fe",
+    "hemiGround": "#294854",
+    "hemiIntensity": 0.86,
+    "keyColor": "#fff1d6",
+    "keyIntensity": 2.4,
+    "rimColor": "#5eead4",
+    "rimIntensity": 0.95
+   },
+   "ground": {
+    "baseHex": "#3c5848",
+    "rockHex": "#3b3b40",
+    "accentHex": "#1a8fa8",
+    "lavaGlowIntensity": 0,
+    "iceReflectivity": 0.15,
+    "waveIntensity": 0.65
+   },
+   "skyBodies": {
+    "starCount": 1,
+    "starAngularDeg": 0.57,
+    "starScaleVsSun": 1.07,
+    "renderStarRadiusScale": 1.03,
+    "tidallyLocked": false,
+    "starElevationDeg": 34,
+    "auroraIntensity": 0.1
+   },
+   "weather": {
+    "precipitationType": "rain",
+    "gravityFallMultiplier": 1.44,
+    "windShearLevel": "moderate",
+    "massIsUpperLimit": false
+   },
+   "modelHonestyNote": "Visualized procedurally from NASA Exoplanet Archive measurements (star temperature, radius, orbit, equilibrium temperature, and gravity). No telescope can directly photograph exoplanet surfaces."
+  },
+  "surfaceAnalog": {
+   "terrainType": "ocean",
+   "analogWorld": "Global Ocean & Storm Deck (Earth \u00b7 ISS / EPIC)",
+   "analogReason": "Temperate ocean super-Earths (Kepler-22 b, Kepler-62 e, Kepler-452 b) are modeled on Earth ocean-atmosphere dynamics scaled for higher surface gravity.",
+   "nasaId": "PIA17897",
+   "title": "ISS-RapidScat",
+   "center": "JPL",
+   "dateCreated": "2014-01-22",
+   "credit": "NASA/JPL-Caltech/JSC",
+   "thumbUrl": "https://images-assets.nasa.gov/image/PIA17897/PIA17897~medium.jpg",
+   "nasaPageUrl": "https://images.nasa.gov/details/PIA17897"
+  }
+ },
+ "ignis": {
+  "eqTempK": 2188,
+  "surfaceGravityG": 1.5,
+  "starCount": 1,
+  "starAngularDeg": 32.67,
+  "surfaceProfile": {
+   "terrainType": "magma",
+   "terrainLabel": "Silicate Magma Crust",
+   "sky": {
+    "top": "#16090e",
+    "horizon": "#b8421f",
+    "fog": "#4f1e18",
+    "fogNear": 45,
+    "fogFar": 135,
+    "starHex": "#fff1d6",
+    "secondaryStarHex": null
+   },
+   "lighting": {
+    "hemiSky": "#ffd6bf",
+    "hemiGround": "#241210",
+    "hemiIntensity": 0.72,
+    "keyColor": "#fff1d6",
+    "keyIntensity": 2.6,
+    "rimColor": "#fb7185",
+    "rimIntensity": 1.5
+   },
+   "ground": {
+    "baseHex": "#271e1f",
+    "rockHex": "#201819",
+    "accentHex": "#ff5722",
+    "lavaGlowIntensity": 0.9,
+    "iceReflectivity": 0,
+    "waveIntensity": 0
+   },
+   "skyBodies": {
+    "starCount": 1,
+    "starAngularDeg": 32.67,
+    "starScaleVsSun": 61.29,
+    "renderStarRadiusScale": 6.37,
+    "tidallyLocked": true,
+    "starElevationDeg": 14,
+    "auroraIntensity": 0.1
+   },
+   "weather": {
+    "precipitationType": "embers",
+    "gravityFallMultiplier": 1.22,
+    "windShearLevel": "extreme",
+    "massIsUpperLimit": false
+   },
+   "modelHonestyNote": "Visualized procedurally from NASA Exoplanet Archive measurements (star temperature, radius, orbit, equilibrium temperature, and gravity). No telescope can directly photograph exoplanet surfaces."
+  },
+  "surfaceAnalog": {
+   "terrainType": "magma",
+   "analogWorld": "Kilauea Basalt Field (Earth) / Io Volcanic Crust",
+   "analogReason": "High-temperature silicate lava worlds (>1,400 K) such as Kepler-10 b and CoRoT-7 b are modeled on terrestrial basaltic lava flows and tidally heated volcanic worlds.",
+   "nasaId": "PIA09968",
+   "title": "Lava Flow at Kilauea, Hawaii",
+   "center": "JPL",
+   "dateCreated": "2007-08-31",
+   "credit": "NASA/GSFC/METI/ERSDAC/JAROS, and U.S./Japan ASTER Science Team",
+   "thumbUrl": "https://images-assets.nasa.gov/image/PIA09968/PIA09968~thumb.jpg",
+   "nasaPageUrl": "https://images.nasa.gov/details/PIA09968"
+  }
+ },
+ "aurelia": {
+  "eqTempK": 265,
+  "surfaceGravityG": 1.24,
+  "starCount": 1,
+  "starAngularDeg": 0.57,
+  "surfaceProfile": {
+   "terrainType": "ocean",
+   "terrainLabel": "Warm G-Star Bio-Terrace Coast",
+   "sky": {
+    "top": "#6c3b14",
+    "horizon": "#fbe299",
+    "fog": "#f5d47f",
+    "fogNear": 60,
+    "fogFar": 170,
+    "starHex": "#fff1d6",
+    "secondaryStarHex": null
+   },
+   "lighting": {
+    "hemiSky": "#e0f2fe",
+    "hemiGround": "#294854",
+    "hemiIntensity": 0.86,
+    "keyColor": "#fff1d6",
+    "keyIntensity": 2.4,
+    "rimColor": "#5eead4",
+    "rimIntensity": 0.95
+   },
+   "ground": {
+    "baseHex": "#3c5848",
+    "rockHex": "#3b3b40",
+    "accentHex": "#1a8fa8",
+    "lavaGlowIntensity": 0,
+    "iceReflectivity": 0.15,
+    "waveIntensity": 0.65
+   },
+   "skyBodies": {
+    "starCount": 1,
+    "starAngularDeg": 0.57,
+    "starScaleVsSun": 1.07,
+    "renderStarRadiusScale": 1.03,
+    "tidallyLocked": false,
+    "starElevationDeg": 34,
+    "auroraIntensity": 0.1
+   },
+   "weather": {
+    "precipitationType": "rain",
+    "gravityFallMultiplier": 1.11,
+    "windShearLevel": "moderate",
+    "massIsUpperLimit": false
+   },
+   "modelHonestyNote": "Visualized procedurally from NASA Exoplanet Archive measurements (star temperature, radius, orbit, equilibrium temperature, and gravity). No telescope can directly photograph exoplanet surfaces."
+  },
+  "surfaceAnalog": {
+   "terrainType": "ocean",
+   "analogWorld": "Global Ocean & Storm Deck (Earth \u00b7 ISS / EPIC)",
+   "analogReason": "Temperate ocean super-Earths (Kepler-22 b, Kepler-62 e, Kepler-452 b) are modeled on Earth ocean-atmosphere dynamics scaled for higher surface gravity.",
+   "nasaId": "PIA17897",
+   "title": "ISS-RapidScat",
+   "center": "JPL",
+   "dateCreated": "2014-01-22",
+   "credit": "NASA/JPL-Caltech/JSC",
+   "thumbUrl": "https://images-assets.nasa.gov/image/PIA17897/PIA17897~medium.jpg",
+   "nasaPageUrl": "https://images.nasa.gov/details/PIA17897"
+  }
+ },
+ "glaciera": {
+  "eqTempK": 50,
+  "surfaceGravityG": 1.13,
+  "starCount": 1,
+  "starAngularDeg": null,
+  "surfaceProfile": {
+   "terrainType": "cryo-ice",
+   "terrainLabel": "Deep-Space Frozen Super-Earth (50 K)",
+   "sky": {
+    "top": "#050b1c",
+    "horizon": "#364d75",
+    "fog": "#223354",
+    "fogNear": 50,
+    "fogFar": 138,
+    "starHex": "#fff1d6",
+    "secondaryStarHex": null
+   },
+   "lighting": {
+    "hemiSky": "#dbeafe",
+    "hemiGround": "#314766",
+    "hemiIntensity": 0.9,
+    "keyColor": "#fff1d6",
+    "keyIntensity": 2.05,
+    "rimColor": "#a78bfa",
+    "rimIntensity": 1.15
+   },
+   "ground": {
+    "baseHex": "#6d8bb0",
+    "rockHex": "#a5c8ec",
+    "accentHex": "#93c5fd",
+    "lavaGlowIntensity": 0,
+    "iceReflectivity": 0.85,
+    "waveIntensity": 0
+   },
+   "skyBodies": {
+    "starCount": 1,
+    "starAngularDeg": 0.533,
+    "starScaleVsSun": 1,
+    "renderStarRadiusScale": 1,
+    "tidallyLocked": false,
+    "starElevationDeg": 22,
+    "auroraIntensity": 0.55
+   },
+   "weather": {
+    "precipitationType": "snow",
+    "gravityFallMultiplier": 1.06,
+    "windShearLevel": "high",
+    "massIsUpperLimit": false
+   },
+   "modelHonestyNote": "Visualized procedurally from NASA Exoplanet Archive measurements (star temperature, radius, orbit, equilibrium temperature, and gravity). No telescope can directly photograph exoplanet surfaces."
+  },
+  "surfaceAnalog": {
+   "terrainType": "cryo-ice",
+   "analogWorld": "Europa Fractured Ice Shell (Jupiter \u00b7 Galileo / Clipper)",
+   "analogReason": "Sub-zero worlds below 225 K (Kepler-421 b, Kepler-16 b, Kepler-62 f) are modeled on outer-Solar-System fractured water-ice shells and Antarctic ice shelves.",
+   "nasaId": "PIA01406",
+   "title": "Topography within Europa Mannannan Crater",
+   "center": "JPL",
+   "dateCreated": "1998-05-21",
+   "credit": "NASA/JPL/Brown University",
+   "thumbUrl": "https://images-assets.nasa.gov/image/PIA01406/PIA01406~thumb.jpg",
+   "nasaPageUrl": "https://images.nasa.gov/details/PIA01406"
+  }
+ },
+ "umbrion": {
+  "eqTempK": 571,
+  "surfaceGravityG": 1.08,
+  "starCount": 1,
+  "starAngularDeg": 7.32,
+  "surfaceProfile": {
+   "terrainType": "twilight-basalt",
+   "terrainLabel": "Tidally Locked Basalt Ridge",
+   "sky": {
+    "top": "#180d1e",
+    "horizon": "#c26943",
+    "fog": "#522f2d",
+    "fogNear": 50,
+    "fogFar": 145,
+    "starHex": "#ff9f68",
+    "secondaryStarHex": null
+   },
+   "lighting": {
+    "hemiSky": "#fde2d2",
+    "hemiGround": "#21181c",
+    "hemiIntensity": 0.76,
+    "keyColor": "#ff9f68",
+    "keyIntensity": 2.35,
+    "rimColor": "#f59e0b",
+    "rimIntensity": 1.25
+   },
+   "ground": {
+    "baseHex": "#2e2629",
+    "rockHex": "#352c30",
+    "accentHex": "#d97706",
+    "lavaGlowIntensity": 0.25,
+    "iceReflectivity": 0.05,
+    "waveIntensity": 0
+   },
+   "skyBodies": {
+    "starCount": 1,
+    "starAngularDeg": 7.32,
+    "starScaleVsSun": 13.73,
+    "renderStarRadiusScale": 3.25,
+    "tidallyLocked": true,
+    "starElevationDeg": 14,
+    "auroraIntensity": 0.9
+   },
+   "weather": {
+    "precipitationType": "dust",
+    "gravityFallMultiplier": 1.04,
+    "windShearLevel": "high",
+    "massIsUpperLimit": false
+   },
+   "modelHonestyNote": "Visualized procedurally from NASA Exoplanet Archive measurements (star temperature, radius, orbit, equilibrium temperature, and gravity). No telescope can directly photograph exoplanet surfaces."
+  },
+  "surfaceAnalog": {
+   "terrainType": "twilight-basalt",
+   "analogWorld": "Jezero Crater Basalt Ridge (Mars \u00b7 Perseverance)",
+   "analogReason": "Scorching, dry rocky exoplanets in short orbits (450\u20131,400 K) are modeled on dark volcanic basalt terrain photographed by NASA Mars rovers.",
+   "nasaId": "PIA23239",
+   "title": "Jezero Crater, Mars 2020's Landing Site",
+   "center": "JPL",
+   "dateCreated": "2019-05-15",
+   "credit": "NASA/JPL-Caltech/MSSS/JHU-APL",
+   "thumbUrl": "https://images-assets.nasa.gov/image/PIA23239/PIA23239~medium.jpg",
+   "nasaPageUrl": "https://images.nasa.gov/details/PIA23239"
+  }
+ },
+ "nyxara": {
+  "eqTempK": 206,
+  "surfaceGravityG": 1.48,
+  "starCount": 2,
+  "starAngularDeg": 0.49,
+  "surfaceProfile": {
+   "terrainType": "cryo-ice",
+   "terrainLabel": "Circumbinary Twin-Sun Ice Shelf",
+   "sky": {
+    "top": "#0b1938",
+    "horizon": "#6389ba",
+    "fog": "#3f5f8a",
+    "fogNear": 50,
+    "fogFar": 138,
+    "starHex": "#ffbd7a",
+    "secondaryStarHex": "#ff9d6e"
+   },
+   "lighting": {
+    "hemiSky": "#dbeafe",
+    "hemiGround": "#314766",
+    "hemiIntensity": 0.9,
+    "keyColor": "#ffbd7a",
+    "keyIntensity": 2.05,
+    "rimColor": "#a78bfa",
+    "rimIntensity": 1.15
+   },
+   "ground": {
+    "baseHex": "#6d8bb0",
+    "rockHex": "#a5c8ec",
+    "accentHex": "#93c5fd",
+    "lavaGlowIntensity": 0,
+    "iceReflectivity": 0.85,
+    "waveIntensity": 0
+   },
+   "skyBodies": {
+    "starCount": 2,
+    "starAngularDeg": 0.49,
+    "starScaleVsSun": 0.92,
+    "renderStarRadiusScale": 0.96,
+    "tidallyLocked": false,
+    "starElevationDeg": 22,
+    "auroraIntensity": 0.55
+   },
+   "weather": {
+    "precipitationType": "snow",
+    "gravityFallMultiplier": 1.22,
+    "windShearLevel": "high",
+    "massIsUpperLimit": false
+   },
+   "modelHonestyNote": "Visualized procedurally from NASA Exoplanet Archive measurements (star temperature, radius, orbit, equilibrium temperature, and gravity). No telescope can directly photograph exoplanet surfaces."
+  },
+  "surfaceAnalog": {
+   "terrainType": "cryo-ice",
+   "analogWorld": "Europa Fractured Ice Shell (Jupiter \u00b7 Galileo / Clipper)",
+   "analogReason": "Sub-zero worlds below 225 K (Kepler-421 b, Kepler-16 b, Kepler-62 f) are modeled on outer-Solar-System fractured water-ice shells and Antarctic ice shelves.",
+   "nasaId": "PIA01406",
+   "title": "Topography within Europa Mannannan Crater",
+   "center": "JPL",
+   "dateCreated": "1998-05-21",
+   "credit": "NASA/JPL/Brown University",
+   "thumbUrl": "https://images-assets.nasa.gov/image/PIA01406/PIA01406~thumb.jpg",
+   "nasaPageUrl": "https://images.nasa.gov/details/PIA01406"
+  }
+ },
+ "tempestra": {
+  "eqTempK": 284,
+  "surfaceGravityG": 1.59,
+  "starCount": 1,
+  "starAngularDeg": 1.53,
+  "surfaceProfile": {
+   "terrainType": "hycean-storm",
+   "terrainLabel": "M-Dwarf Hycean Storm Deck",
+   "sky": {
+    "top": "#190e26",
+    "horizon": "#a85b42",
+    "fog": "#4d2d37",
+    "fogNear": 48,
+    "fogFar": 140,
+    "starHex": "#ff8855",
+    "secondaryStarHex": null
+   },
+   "lighting": {
+    "hemiSky": "#f7d6cb",
+    "hemiGround": "#1e1620",
+    "hemiIntensity": 0.74,
+    "keyColor": "#ff8855",
+    "keyIntensity": 2.25,
+    "rimColor": "#c084fc",
+    "rimIntensity": 1.45
+   },
+   "ground": {
+    "baseHex": "#2b252c",
+    "rockHex": "#28232d",
+    "accentHex": "#0f766e",
+    "lavaGlowIntensity": 0,
+    "iceReflectivity": 0.1,
+    "waveIntensity": 0.9
+   },
+   "skyBodies": {
+    "starCount": 1,
+    "starAngularDeg": 1.53,
+    "starScaleVsSun": 2.87,
+    "renderStarRadiusScale": 1.61,
+    "tidallyLocked": false,
+    "starElevationDeg": 34,
+    "auroraIntensity": 0.9
+   },
+   "weather": {
+    "precipitationType": "rain",
+    "gravityFallMultiplier": 1.26,
+    "windShearLevel": "extreme",
+    "massIsUpperLimit": false
+   },
+   "modelHonestyNote": "Visualized procedurally from NASA Exoplanet Archive measurements (star temperature, radius, orbit, equilibrium temperature, and gravity). No telescope can directly photograph exoplanet surfaces."
+  },
+  "surfaceAnalog": {
+   "terrainType": "hycean-storm",
+   "analogWorld": "Hycean Exoplanet Atmosphere (NASA/ESA/CSA JWST & Hubble)",
+   "analogReason": "JWST detected methane and carbon dioxide in K2-18 b\u2019s hydrogen-rich atmosphere, making it NASA\u2019s benchmark Hycean ocean-storm candidate.",
+   "nasaId": "GSFC_20171208_Archive_e000704",
+   "title": "Hubble Sees a \u201cBehemoth\u201d Bleeding Atmosphere Around a Warm Exoplanet",
+   "center": "GSFC",
+   "dateCreated": "2017-12-08",
+   "credit": "NASA (GSFC)",
+   "thumbUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e000704/GSFC_20171208_Archive_e000704~medium.jpg",
+   "nasaPageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000704"
+  }
+ },
+ "vulcara": {
+  "eqTempK": 2040,
+  "surfaceGravityG": 1.1,
+  "starCount": 1,
+  "starAngularDeg": 43.68,
+  "surfaceProfile": {
+   "terrainType": "magma",
+   "terrainLabel": "Red-Giant Skimming Magma Crust",
+   "sky": {
+    "top": "#16090e",
+    "horizon": "#b8421f",
+    "fog": "#4f1e18",
+    "fogNear": 45,
+    "fogFar": 135,
+    "starHex": "#ffbd7a",
+    "secondaryStarHex": null
+   },
+   "lighting": {
+    "hemiSky": "#ffd6bf",
+    "hemiGround": "#241210",
+    "hemiIntensity": 0.72,
+    "keyColor": "#ffbd7a",
+    "keyIntensity": 2.6,
+    "rimColor": "#fb7185",
+    "rimIntensity": 1.5
+   },
+   "ground": {
+    "baseHex": "#271e1f",
+    "rockHex": "#201819",
+    "accentHex": "#ff5722",
+    "lavaGlowIntensity": 0.9,
+    "iceReflectivity": 0,
+    "waveIntensity": 0
+   },
+   "skyBodies": {
+    "starCount": 1,
+    "starAngularDeg": 43.68,
+    "starScaleVsSun": 81.95,
+    "renderStarRadiusScale": 7.26,
+    "tidallyLocked": true,
+    "starElevationDeg": 14,
+    "auroraIntensity": 0.1
+   },
+   "weather": {
+    "precipitationType": "embers",
+    "gravityFallMultiplier": 1.05,
+    "windShearLevel": "extreme",
+    "massIsUpperLimit": false
+   },
+   "modelHonestyNote": "Visualized procedurally from NASA Exoplanet Archive measurements (star temperature, radius, orbit, equilibrium temperature, and gravity). No telescope can directly photograph exoplanet surfaces."
+  },
+  "surfaceAnalog": {
+   "terrainType": "magma",
+   "analogWorld": "Kilauea Basalt Field (Earth) / Io Volcanic Crust",
+   "analogReason": "High-temperature silicate lava worlds (>1,400 K) such as Kepler-10 b and CoRoT-7 b are modeled on terrestrial basaltic lava flows and tidally heated volcanic worlds.",
+   "nasaId": "PIA09968",
+   "title": "Lava Flow at Kilauea, Hawaii",
+   "center": "JPL",
+   "dateCreated": "2007-08-31",
+   "credit": "NASA/GSFC/METI/ERSDAC/JAROS, and U.S./Japan ASTER Science Team",
+   "thumbUrl": "https://images-assets.nasa.gov/image/PIA09968/PIA09968~thumb.jpg",
+   "nasaPageUrl": "https://images.nasa.gov/details/PIA09968"
+  }
+ }
+}

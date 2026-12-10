@@ -18,6 +18,25 @@ async function authHeaders(auth) {
   return headers;
 }
 
+/**
+ * Optional NASA astronomy bulletin (offline archive data plus cached DONKI space weather).
+ * Signed-in only; returns null when signed out, on any error, or if the route is not deployed.
+ * The browser never calls api.nasa.gov: the server holds any key.
+ */
+export async function loadAstronomyBulletin({ auth, baseUrl = '', planetId = null } = {}) {
+  try {
+    const headers = await authHeaders(auth);
+    if (!headers) return null;
+    const q = planetId && /^[a-z0-9-]{1,40}$/.test(planetId) ? `?planetId=${encodeURIComponent(planetId)}` : '';
+    const res = await fetch(`${baseUrl}/api/universe/playground/astronomy-bulletin${q}`, { headers });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data?.bulletin && typeof data.bulletin === 'object' ? data.bulletin : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function loadRemotePlaygroundState({ auth, baseUrl = '' } = {}) {
   try {
     const headers = await authHeaders(auth);

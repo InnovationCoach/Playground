@@ -1,9 +1,9 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { Canvas } from '@react-three/fiber';
+import { Canvas, useThree } from '@react-three/fiber';
 import { ContactShadows, OrbitControls } from '@react-three/drei';
 import {
-  Check, Circle, CloudLightning, Eye, Flag, Hammer, HelpCircle, Move, PartyPopper, Play, Redo2, RotateCw, Save, Trash2, Undo2, X
+  Check, Circle, CloudLightning, Eye, Sun, Flag, Hammer, HelpCircle, Move, PartyPopper, Play, Redo2, RotateCw, Save, Trash2, Undo2, X
 } from 'lucide-react';
 import {
   BUILD_PARTS, CELL, CLICK_JITTER, GRID_SIZE, PAD_CELL, analyseLayout, buildChecklist, cellToWorld, getLayout,
@@ -27,6 +27,7 @@ import { BAY_SITES, STORM_FRAME_TIP, STORM_SITES, WIND_DIRS, damageBand, runStor
 import { DamageRing, StormReplay, WindArrow } from './stormReplay3d.jsx';
 import { StormResults } from './StormResults.jsx';
 import { ComfortButton, useCalmVisuals } from './ComfortKit.jsx';
+import { NasaSurfaceCard } from './NasaSurfaceCard.jsx';
 import './buildBay.css';
 
 const COACH_KEY = 'spark-build-bay-coach-v1';
@@ -75,7 +76,28 @@ function Plot({ x, z, color, hover, selected, onPick, onHover }) {
   </mesh>;
 }
 
-function Scene({ kind, planetId, items, armed, armedRot, armedLeft = 1, selectedCell, moving, preview, guide, focusCells, shadow, onPick, motion, calm = false, marker, celebrate, storm, replay, onReplayDone, windFrom,
+/** Sky view: drops the camera low and lifts the target so the host star(s) come into view; off restores the build view. */
+function SkyView({ on }) {
+  const { camera, controls, invalidate } = useThree();
+  useEffect(() => {
+    if (!controls?.target || !camera?.position) return;
+    if (on) {
+      controls.maxPolarAngle = 1.5;
+      controls.target.set(0, 6, 0);
+      const d = 34, p = 1.5, az = (53 * Math.PI) / 180;
+      camera.position.set(Math.sin(p) * Math.cos(az) * d, 6 + Math.cos(p) * d, Math.sin(p) * Math.sin(az) * d);
+    } else {
+      controls.maxPolarAngle = 1.35;
+      controls.target.set(0, 0, 0);
+      camera.position.set(26, 30, 34);
+    }
+    controls.update?.();
+    invalidate?.();
+  }, [on, camera, controls, invalidate]);
+  return null;
+}
+
+function Scene({ kind, planetId, profile = null, flare = false, skyView = false, items, armed, armedRot, armedLeft = 1, selectedCell, moving, preview, guide, focusCells, shadow, onPick, motion, calm = false, marker, celebrate, storm, replay, onReplayDone, windFrom,
   powered = true, lens = 'normal', layoutVersion = 0, blueprint = null, ripple = 0, chip = null }) {
   const [hover, setHover] = useState(null);
   const plots = useMemo(() => {
@@ -92,11 +114,12 @@ function Scene({ kind, planetId, items, armed, armedRot, armedLeft = 1, selected
   // A storm frame in hand shows its wind shadow where it would go; a selected one shows its own.
   const shadowCells = armed && SHADOW_PARTS.has(armed) && target && targetOk ? windShadow(target, armedRot, windFrom).cells : shadow;
   const half = (GRID_SIZE * CELL) / 2;
-  const look = backdropFor(planetId, kind);
+  const look = backdropFor(planetId, kind, profile);
   const anim = motionPlan({ motion, calm });
   const selectedItem = chip && selectedCell ? items.find((it) => it.x === selectedCell[0] && it.z === selectedCell[1]) : null;
   return <>
-    <PlanetBackdrop planetId={planetId} kind={kind} motion={anim.motes} />
+    <PlanetBackdrop planetId={planetId} kind={kind} profile={profile} flare={flare} motion={anim.motes} />
+    <SkyView on={skyView} />
     {/* planetary three-point light: warm key sun, cool sky / ground fill, planet-tinted rim */}
     <hemisphereLight args={look.hemi} />
     <directionalLight position={[30, 42, 22]} intensity={look.key[1]} color={look.key[0]} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-radius={4}
@@ -171,7 +194,7 @@ function PartCard({ part, armed, left, isNew, onArm }) {
  * `controlRef` (optional) is kept up to date with { dirty, save } so the host can ask
  * before it closes the Build Bay with unsaved changes.
  */
-export function BuildBayModal({ state, planet, solarFactor = 1, newPartIds: newIds = [], motion = true, onSave, onClose, onViewOnPlanet, challengeId = null, onChallengeDone = null, controlRef = null }) {
+export function BuildBayModal({ state, planet, solarFactor = 1, newPartIds: newIds = [], motion = true, onSave, onClose, onViewOnPlanet, challengeId = null, onChallengeDone = null, controlRef = null, spaceWeather = null }) {
   const calm = useCalmVisuals();
   const planetId = planet?.id;
   const challenge = challengeId ? buildForMission(challengeId) : null;
@@ -191,6 +214,8 @@ export function BuildBayModal({ state, planet, solarFactor = 1, newPartIds: newI
   const [coachOpen, setCoachOpen] = useState(() => !readCoachSeen());
   const [placedSinceOpen, setPlacedSinceOpen] = useState(false);
   const [lens, setLens] = useState('normal');
+  const [skyView, setSkyView] = useState(false);
+  const hasSky = Boolean(planet?.astronomy?.surfaceProfile?.skyBodies);
   const [blueprintOn, setBlueprintOn] = useState(false);
   const [layoutVersion, setLayoutVersion] = useState(0);
   const [ripple, setRipple] = useState(0);
@@ -396,6 +421,8 @@ export function BuildBayModal({ state, planet, solarFactor = 1, newPartIds: newI
         </div>
       )}
 
+      <NasaSurfaceCard astronomy={planet?.astronomy} spaceWeather={spaceWeather} className="bb-nsf" />
+
       <div className="bb-body">
         <aside className="bb-side" aria-label="Parts and plan">
           {challenge && goalState ? (
@@ -480,13 +507,17 @@ export function BuildBayModal({ state, planet, solarFactor = 1, newPartIds: newI
               onClick={() => { setLens(l.id); setMessage(LENS_HINTS[l.id]); }}>
               {l.icon && <span aria-hidden="true">{l.icon}</span>} {l.label}
             </button>)}
+            {hasSky && <button type="button" className={`bb-lens-btn${skyView ? ' is-on' : ''}`} aria-pressed={skyView}
+              onClick={() => { setSkyView((v) => !v); setMessage(skyView ? 'Back to the build view.' : `Sky view: ${planet?.name}'s host star, sized from its real angle in NASA data.`); }}>
+              <Sun size={13} aria-hidden="true" /> Sky view
+            </button>}
           </div>
           {lens !== 'normal' && <LensKey lens={lens} />}
           <div className="bb-canvas">
             <Canvas shadows dpr={[1, 2]} camera={{ position: [26, 30, 34], fov: 42 }} frameloop={motion ? 'always' : 'demand'}
               onCreated={({ gl }) => { gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.05; }}>
               <Suspense fallback={null}>
-                <Scene calm={calm} kind={planet?.kind} planetId={planetId} items={items} armed={moving ? null : armed} armedRot={armedRot} armedLeft={armed ? allowance[armed] - used(armed) : 0}
+                <Scene calm={calm} kind={planet?.kind} planetId={planetId} profile={planet?.astronomy?.surfaceProfile || null} skyView={skyView} flare={Boolean(spaceWeather?.recentSolarFlare)} items={items} armed={moving ? null : armed} armedRot={armedRot} armedLeft={armed ? allowance[armed] - used(armed) : 0}
                   selectedCell={selectedCell} moving={moving} preview={preview} guide={guide} focusCells={focus?.cells} shadow={shadow} windFrom={stormWind}
                   onPick={pick} motion={motion} marker={challenge?.marker} celebrate={celebrate} storm={storm} replay={replay} onReplayDone={replayDone}
                   powered={powered} lens={lens} layoutVersion={layoutVersion} blueprint={blueprint} ripple={goalState?.done ? ripple : 0}
