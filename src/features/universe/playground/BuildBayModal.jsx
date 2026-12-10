@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import * as THREE from 'three';
 import { Canvas } from '@react-three/fiber';
-import { OrbitControls } from '@react-three/drei';
+import { ContactShadows, OrbitControls } from '@react-three/drei';
 import {
   Check, Circle, CloudLightning, Eye, Flag, Hammer, HelpCircle, Move, PartyPopper, Play, Redo2, RotateCw, Save, Trash2, Undo2, X
 } from 'lucide-react';
@@ -8,6 +9,11 @@ import {
   BUILD_PARTS, CELL, CLICK_JITTER, GRID_SIZE, PAD_CELL, analyseLayout, buildChecklist, cellToWorld, getLayout,
   kitHasNoGenerator, partAllowance, partById, placePart, removeAt, rotateAt, saveLayout, unlockReason
 } from './buildBay.js';
+import { LENS_MODES, blueprintState, justCompleted, motionPlan, nextLens } from './buildVisuals.js';
+import { BlueprintOutline, CoverageLens, PowerLens, PowerRipple, SelectionRing, WindLens } from './buildLenses3d.jsx';
+import { PlanetBackdrop, backdropFor } from './planetBackdrop3d.jsx';
+import { PartThumb } from './partThumbs.jsx';
+import { surfaceOrFlat } from './textures3d.js';
 import { BaseLayout3D, HomePad, StudioLook } from './buildParts3d.jsx';
 import { CellTint, CompassRing, GhostPart, JoinLinks, PlotOutline } from './buildGuides3d.jsx';
 import {
@@ -23,8 +29,6 @@ import { StormResults } from './StormResults.jsx';
 import { ComfortButton, useCalmVisuals } from './ComfortKit.jsx';
 import './buildBay.css';
 
-const GROUND = { ocean: '#2f4a3a', basalt: '#2b2523', ice: '#5b7591' };
-const SKY = { ocean: '#0c2a45', basalt: '#2a1714', ice: '#10233d' };
 const COACH_KEY = 'spark-build-bay-coach-v1';
 
 const REASON_TEXT = {
@@ -38,6 +42,25 @@ const REASON_TEXT = {
 };
 
 const SHADOW_PARTS = new Set(['storm-frame']);
+
+const LENS_HINTS = {
+  normal: 'Normal view.',
+  power: 'Power flow: gold makes power, cyan stores it, blue uses it. Amber parts are not joined or the base is short of power.',
+  wind: 'Wind & hazard: ribbons show the wind. Blue plots are calm behind a storm frame; amber outlines are parts the wind hits.',
+  coverage: 'Coverage & clearance: the rain gauge needs clear sky (amber if a tall building is next to it); wind sensors need 3 plots of space.'
+};
+
+const LENS_KEYS = {
+  power: [['#facc15', 'Makes power'], ['#22d3ee', 'Stores power'], ['#60a5fa', 'Uses power'], ['#f59e0b', 'Not joined or short']],
+  wind: [['#bae6fd', 'Wind'], ['#3b82f6', 'Calm pocket'], ['#f59e0b', 'Exposed']],
+  coverage: [['#22d3ee', 'Clear'], ['#f59e0b', 'Blocked or too close'], ['#f472b6', 'Alarm range'], ['#facc15', 'Lightning rod range']]
+};
+
+function LensKey({ lens }) {
+  return <ul className="bb-lens-key" aria-label="Lens key">
+    {(LENS_KEYS[lens] || []).map(([c, t]) => <li key={t}><span className="bb-sw" style={{ background: c }} aria-hidden="true" /> {t}</li>)}
+  </ul>;
+}
 const keyOf = (c) => `${c[0]},${c[1]}`;
 
 function Plot({ x, z, color, hover, selected, onPick, onHover }) {
@@ -48,11 +71,12 @@ function Plot({ x, z, color, hover, selected, onPick, onHover }) {
     onPointerOver={(e) => { e.stopPropagation(); onHover([x, z]); document.body.style.cursor = 'pointer'; }}
     onPointerOut={() => { onHover(null); document.body.style.cursor = ''; }}>
     <planeGeometry args={[CELL * 0.94, CELL * 0.94]} />
-    <meshStandardMaterial color={tint} transparent opacity={selected || hover ? 0.55 : 0.32} roughness={1} />
+    <meshStandardMaterial color={tint} transparent opacity={selected || hover ? 0.55 : 0.16} roughness={1} depthWrite={false} />
   </mesh>;
 }
 
-function Scene({ kind, items, armed, armedRot, armedLeft = 1, selectedCell, moving, preview, guide, focusCells, shadow, onPick, motion, calm = false, marker, celebrate, storm, replay, onReplayDone, windFrom }) {
+function Scene({ kind, planetId, items, armed, armedRot, armedLeft = 1, selectedCell, moving, preview, guide, focusCells, shadow, onPick, motion, calm = false, marker, celebrate, storm, replay, onReplayDone, windFrom,
+  powered = true, lens = 'normal', layoutVersion = 0, blueprint = null, ripple = 0, chip = null }) {
   const [hover, setHover] = useState(null);
   const plots = useMemo(() => {
     const out = [];
@@ -68,15 +92,24 @@ function Scene({ kind, items, armed, armedRot, armedLeft = 1, selectedCell, movi
   // A storm frame in hand shows its wind shadow where it would go; a selected one shows its own.
   const shadowCells = armed && SHADOW_PARTS.has(armed) && target && targetOk ? windShadow(target, armedRot, windFrom).cells : shadow;
   const half = (GRID_SIZE * CELL) / 2;
+  const look = backdropFor(planetId, kind);
+  const anim = motionPlan({ motion, calm });
+  const selectedItem = chip && selectedCell ? items.find((it) => it.x === selectedCell[0] && it.z === selectedCell[1]) : null;
   return <>
-    <color attach="background" args={[SKY[kind] || SKY.ocean]} />
-    <fog attach="fog" args={[SKY[kind] || SKY.ocean, 70, 140]} />
-    <hemisphereLight args={['#e0f2fe', '#1e293b', 0.9]} />
-    <directionalLight position={[30, 40, 20]} intensity={2.2} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004}
+    <PlanetBackdrop planetId={planetId} kind={kind} motion={anim.motes} />
+    {/* planetary three-point light: warm key sun, cool sky / ground fill, planet-tinted rim */}
+    <hemisphereLight args={look.hemi} />
+    <directionalLight position={[30, 42, 22]} intensity={look.key[1]} color={look.key[0]} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-radius={4}
       shadow-camera-left={-26} shadow-camera-right={26} shadow-camera-top={26} shadow-camera-bottom={-26} shadow-camera-near={1} shadow-camera-far={110} />
+    <directionalLight position={[-28, 16, -30]} intensity={look.rim[1]} color={look.rim[0]} />
     <StudioLook envIntensity={0.4} version={items} />
-    <mesh position={[0, -0.25, 0]} receiveShadow><boxGeometry args={[GRID_SIZE * CELL + 6, 0.5, GRID_SIZE * CELL + 6]} /><meshStandardMaterial color={GROUND[kind] || GROUND.ocean} roughness={1} /></mesh>
+    <mesh position={[0, -0.25, 0]} receiveShadow><boxGeometry args={[GRID_SIZE * CELL + 6, 0.5, GRID_SIZE * CELL + 6]} /><meshStandardMaterial color={look.ground} roughness={1} /></mesh>
+    <mesh position={[0, 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow userData={{ noShadow: true }} raycast={() => null}>
+      <planeGeometry args={[GRID_SIZE * CELL, GRID_SIZE * CELL]} /><meshStandardMaterial {...surfaceOrFlat('padGrid')} />
+    </mesh>
     <gridHelper args={[GRID_SIZE * CELL, GRID_SIZE, '#94a3b8', '#475569']} position={[0, 0.02, 0]} />
+    {/* baked contact shadows: drawn once per layout change, no per-frame cost */}
+    <ContactShadows key={`cs-${layoutVersion}`} frames={1} resolution={256} scale={48} blur={1.8} opacity={0.48} far={12} position={[0, 0.1, 0]} />
     <CompassRing />
     {plots.map(([x, z]) => <Plot key={`${x},${z}`} x={x} z={z} color={x === PAD_CELL.x && z === PAD_CELL.z ? '#96d700' : occupied.has(`${x},${z}`) ? '#64748b' : '#cbd5e1'}
       hover={hover && hover[0] === x && hover[1] === z} selected={selectedCell && selectedCell[0] === x && selectedCell[1] === z}
@@ -89,8 +122,14 @@ function Scene({ kind, items, armed, armedRot, armedLeft = 1, selectedCell, movi
       {moving && <PlotOutline cell={moving} ok />}
     </>}
     {storm && replay ? <StormReplay storm={storm} items={items} motion={motion} calm={calm} runId={replay.runId} onDone={onReplayDone} /> : <>
-      <BaseLayout3D items={items} motion={motion} />
-      <JoinLinks links={links} />
+      <BaseLayout3D items={items} motion={anim.spin} powered={powered} windFrom={windFrom} wind={storm ? (storm.gust || 60) / 60 : 1} dropIn={anim.dropIn} />
+      {lens === 'normal' && <JoinLinks links={links} />}
+      {lens === 'power' && <PowerLens items={items} powered={powered} motion={anim.flow} />}
+      {lens === 'wind' && <WindLens items={items} windFrom={windFrom} motion={anim.windRibbons} />}
+      {lens === 'coverage' && <CoverageLens items={items} />}
+      {blueprint?.visible && <BlueprintOutline cells={blueprint.cells} />}
+      {ripple > 0 && <PowerRipple items={items} run={ripple} motion={anim.ripple} />}
+      {selectedItem && !moving && <SelectionRing item={selectedItem} motion={anim.corridorPulse} {...chip} />}
       {storm && storm.parts.map((p) => <DamageRing key={`${p.x},${p.z}`} x={p.x} z={p.z} damage={p.damage} />)}
       {(storm || shadowCells?.length > 0) && <WindArrow windFrom={storm?.windFrom || windFrom} />}
     </>}
@@ -114,6 +153,7 @@ function PartCard({ part, armed, left, isNew, onArm }) {
   return <li>
     <button type="button" className={`bb-part${armed ? ' is-armed' : ''}`} aria-pressed={armed} disabled={left <= 0} onClick={onArm}>
       <span className="bb-part-top">
+        <PartThumb partId={part.id} size={48} />
         <span className={`bb-badge is-${badge.group}`} aria-hidden="true">{badge.code}</span>
         <span className="bb-part-name">{part.name}{isNew && <span className="bb-new">New</span>}</span>
         <span className="bb-part-left">{left} left</span>
@@ -150,6 +190,10 @@ export function BuildBayModal({ state, planet, solarFactor = 1, newPartIds: newI
   const [confirmClose, setConfirmClose] = useState(false);
   const [coachOpen, setCoachOpen] = useState(() => !readCoachSeen());
   const [placedSinceOpen, setPlacedSinceOpen] = useState(false);
+  const [lens, setLens] = useState('normal');
+  const [blueprintOn, setBlueprintOn] = useState(false);
+  const [layoutVersion, setLayoutVersion] = useState(0);
+  const [ripple, setRipple] = useState(0);
   const dialogRef = useRef(null);
   const closeRef = useRef(null);
 
@@ -163,6 +207,16 @@ export function BuildBayModal({ state, planet, solarFactor = 1, newPartIds: newI
     ? Boolean(state.journey?.labs?.[planetId])
     : Boolean(challengeId && state.crewMissions?.[challengeId]?.built);
   const kitPower = challenge && !kitHasNoGenerator(challenge.kit) ? kitBalance(items, challenge.kit) : null;
+  const powered = skipPower || items.length === 0 || analysis.balance >= 0;
+  const blueprint = useMemo(() => blueprintState(challengeId, items, blueprintOn), [challengeId, items, blueprintOn]);
+  // Bake the contact shadows again only when the layout changes.
+  useEffect(() => { setLayoutVersion((v) => v + 1); }, [items]);
+  // All mission goals just met: run the power-up ripple once.
+  const wasDone = useRef(Boolean(goalState?.done));
+  useEffect(() => {
+    if (justCompleted(wasDone.current, goalState?.done)) setRipple((r) => r + 1);
+    wasDone.current = Boolean(goalState?.done);
+  }, [goalState?.done]);
   const [celebrate, setCelebrate] = useState(false);
   const [stormOpen, setStormOpen] = useState(false);
   const [stormSite, setStormSite] = useState('ridge');
@@ -235,10 +289,11 @@ export function BuildBayModal({ state, planet, solarFactor = 1, newPartIds: newI
     place(x, z);
   };
 
-  const rotateSelected = () => {
+  const rotateSelected = (step = 1) => {
     if (!selectedItem) return;
-    commit(rotateAt(items, selectedCell[0], selectedCell[1]));
-    setMessage(`Turned to ${turnDegrees(selectedItem.rot + 1)}° (facing ${facing(selectedItem.rot + 1).word}).`);
+    commit(rotateAt(items, selectedCell[0], selectedCell[1], step));
+    const next = selectedItem.rot + step;
+    setMessage(`Turned to ${turnDegrees(next)}° (facing ${facing(next).word}).`);
   };
   const startMove = () => {
     if (!selectedItem) return;
@@ -304,6 +359,7 @@ export function BuildBayModal({ state, planet, solarFactor = 1, newPartIds: newI
       if (!mod && !e.altKey) {
         if (k === 'r' || k === 'R') { e.preventDefault(); if (selectedItem) rotateSelected(); else if (armed) { setArmedRot((r) => (r + 1) % 4); setMessage(`New part turned to ${turnDegrees(armedRot + 1)}°.`); } return; }
         if (k === 'm' || k === 'M') { e.preventDefault(); startMove(); return; }
+        if (k === 'l' || k === 'L') { e.preventDefault(); const n = nextLens(lens); setLens(n); setMessage(`Lens: ${LENS_MODES.find((l) => l.id === n).label}.`); return; }
         if ((k === 'Delete' || k === 'Backspace') && selectedItem) { e.preventDefault(); removeSelected(); return; }
       }
     }
@@ -364,6 +420,14 @@ export function BuildBayModal({ state, planet, solarFactor = 1, newPartIds: newI
                     }}><Eye size={13} aria-hidden="true" /> {focus?.goalId === g.id ? 'Hide' : 'Show me'}</button>}
                 </li>)}
               </ol>
+              {blueprint.offered && <div className="bb-blueprint">
+                <label className="bb-switch">
+                  <input type="checkbox" role="switch" checked={blueprintOn} disabled={!blueprintOn && blueprint.placed >= 2}
+                    onChange={(e) => { setBlueprintOn(e.target.checked); setMessage(e.target.checked ? 'Starter blueprint on: the dotted cyan plots show one layout that works. You can build it your own way too.' : 'Starter blueprint off.'); }} />
+                  <span>Show starter blueprint</span>
+                </label>
+                <span className="bb-note">{blueprintOn && !blueprint.visible ? 'Blueprint hidden: you have placed 2 parts, so you are on your way.' : 'Optional: faint outlines of one layout that meets every goal.'}</span>
+              </div>}
               {skipPower && <p className="bb-note">This mission kit has no generator, so there is no power goal here.</p>}
               {goalState.done && <p className="bb-win" role="status"><PartyPopper size={15} aria-hidden="true" /> {alreadyBuilt || celebrate ? 'Built! It stands on your base.' : 'All goals met. Press “Save and finish” to complete the mission build.'}</p>}
             </section>
@@ -411,20 +475,30 @@ export function BuildBayModal({ state, planet, solarFactor = 1, newPartIds: newI
               <li className="bb-coach-end"><button type="button" className="bb-btn cd-small" onClick={closeCoach}>Got it</button></li>
             </ol>
           )}
+          <div className="bb-lens" role="radiogroup" aria-label="Engineering lens (L)">
+            {LENS_MODES.map((l) => <button key={l.id} type="button" role="radio" aria-checked={lens === l.id} className={`bb-lens-btn${lens === l.id ? ' is-on' : ''}`}
+              onClick={() => { setLens(l.id); setMessage(LENS_HINTS[l.id]); }}>
+              {l.icon && <span aria-hidden="true">{l.icon}</span>} {l.label}
+            </button>)}
+          </div>
+          {lens !== 'normal' && <LensKey lens={lens} />}
           <div className="bb-canvas">
-            <Canvas shadows dpr={[1, 2]} camera={{ position: [26, 30, 34], fov: 42 }} frameloop={motion ? 'always' : 'demand'}>
+            <Canvas shadows dpr={[1, 2]} camera={{ position: [26, 30, 34], fov: 42 }} frameloop={motion ? 'always' : 'demand'}
+              onCreated={({ gl }) => { gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.05; }}>
               <Suspense fallback={null}>
-                <Scene calm={calm} kind={planet?.kind} items={items} armed={moving ? null : armed} armedRot={armedRot} armedLeft={armed ? allowance[armed] - used(armed) : 0}
+                <Scene calm={calm} kind={planet?.kind} planetId={planetId} items={items} armed={moving ? null : armed} armedRot={armedRot} armedLeft={armed ? allowance[armed] - used(armed) : 0}
                   selectedCell={selectedCell} moving={moving} preview={preview} guide={guide} focusCells={focus?.cells} shadow={shadow} windFrom={stormWind}
-                  onPick={pick} motion={motion} marker={challenge?.marker} celebrate={celebrate} storm={storm} replay={replay} onReplayDone={replayDone} />
+                  onPick={pick} motion={motion} marker={challenge?.marker} celebrate={celebrate} storm={storm} replay={replay} onReplayDone={replayDone}
+                  powered={powered} lens={lens} layoutVersion={layoutVersion} blueprint={blueprint} ripple={goalState?.done ? ripple : 0}
+                  chip={{ onTurnLeft: () => rotateSelected(1), onTurnRight: () => rotateSelected(3), onMove: () => (moving ? setMoving(null) : startMove()), onRemove: removeSelected, moving: Boolean(moving) }} />
               </Suspense>
             </Canvas>
           </div>
-          <p className="bb-controls" aria-label="Controls">Drag: look around · Scroll or pinch: zoom · R: turn · M: move · Delete: remove · ⌘Z / Ctrl+Z: undo · Esc: put down</p>
+          <p className="bb-controls" aria-label="Controls">Drag: look around · Scroll or pinch: zoom · R: turn · M: move · Delete: remove · L: lens · ⌘Z / Ctrl+Z: undo · Esc: put down</p>
           <p className="bb-message" role="status">{message}</p>
           <div className="bb-tools">
             <button type="button" className="bb-btn" onClick={() => { setArmedRot((r) => (r + 1) % 4); }} disabled={!armed}><RotateCw size={14} aria-hidden="true" /> Turn new part ({turnDegrees(armedRot)}°)</button>
-            <button type="button" className="bb-btn" disabled={!selectedItem} onClick={rotateSelected}><RotateCw size={14} aria-hidden="true" /> Turn selected{selectedItem ? ` (${turnDegrees(selectedItem.rot)}°)` : ''}</button>
+            <button type="button" className="bb-btn" disabled={!selectedItem} onClick={() => rotateSelected()}><RotateCw size={14} aria-hidden="true" /> Turn selected{selectedItem ? ` (${turnDegrees(selectedItem.rot)}°)` : ''}</button>
             <button type="button" className={`bb-btn${moving ? ' bb-btn-primary' : ''}`} disabled={!selectedItem && !moving} aria-pressed={Boolean(moving)} onClick={() => (moving ? (setMoving(null), setMessage('Move cancelled.')) : startMove())}><Move size={14} aria-hidden="true" /> {moving ? 'Cancel move' : 'Move selected'}</button>
             <button type="button" className="bb-btn bb-danger" disabled={!selectedItem} onClick={removeSelected}><Trash2 size={14} aria-hidden="true" /> Remove selected</button>
             <button type="button" className="bb-btn" disabled={!history.past.length} onClick={undo} aria-label="Undo"><Undo2 size={14} aria-hidden="true" /> Undo</button>

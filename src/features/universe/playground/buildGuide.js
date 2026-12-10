@@ -44,8 +44,11 @@ export const BADGE_GROUPS = [
   { id: 'link', label: 'Route and links' }, { id: 'other', label: 'Other' }
 ];
 
-/** Which way a part faces on the plot map. Turn 0 faces north; each turn is 90° anticlockwise seen from above, like the 3D view. */
-export const FACING = [{ arrow: '↑', word: 'north' }, { arrow: '←', word: 'west' }, { arrow: '↓', word: 'south' }, { arrow: '→', word: 'east' }];
+/**
+ * Which way a part faces: the side its door, windows or working face is on in 3D (the model's +z).
+ * Turn 0 faces south, towards the default camera; each turn is 90° anticlockwise seen from above.
+ */
+export const FACING = [{ arrow: '↓', word: 'south' }, { arrow: '→', word: 'east' }, { arrow: '↑', word: 'north' }, { arrow: '←', word: 'west' }];
 export const facing = (rot) => FACING[((rot || 0) % 4 + 4) % 4];
 export const turnDegrees = (rot) => (((rot || 0) % 4 + 4) % 4) * 90;
 

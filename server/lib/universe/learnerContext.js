@@ -5,7 +5,7 @@
  */
 
 import { PLANET_PROFILES, getPlanetRecord, initialPlaygroundState } from '../../../src/features/universe/playground/playgroundModel.js';
-import { PLANET_GALAXY_MAP } from './planetAllocation.js';
+import { PLANET_GALAXY_MAP, getGalaxyMeta, getPlanetAstronomy } from './planetAllocation.js';
 
 const CONDITION_BY_TRAIT = {
   'Steady Trade Swells': 'tidal_energy_and_buoyancy',
@@ -39,8 +39,10 @@ export function buildLearnerContext({
   const pg = playgroundState || initialPlaygroundState('thalassa');
   const planetId = pg.claimedPlanetId || 'thalassa';
   const galaxyId = PLANET_GALAXY_MAP[planetId] || 'lyra-spiral';
+  const galaxyMeta = getGalaxyMeta(galaxyId);
   const planet = getPlanetRecord(pg, planetId);
   const profile = PLANET_PROFILES[planetId] || {};
+  const astronomy = getPlanetAstronomy(planetId);
 
   const strengths = [];
   const practiceAreas = [];
@@ -70,8 +72,11 @@ export function buildLearnerContext({
     ageBand,
     planetId,
     galaxyId,
+    galaxyName: galaxyMeta?.name || galaxyId,
+    galaxyRealName: galaxyMeta?.realName || null,
     planetTrait: planet.trait || profile.trait || 'Frontier Exoplanet',
     planetCondition: CONDITION_BY_TRAIT[planet.trait || profile.trait] || 'resource_stewardship',
+    ...(astronomy ? { astronomy } : {}),
     metrics: {
       habitability: planet.habitability,
       biodiversity: planet.biodiversity,

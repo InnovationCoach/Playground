@@ -204,7 +204,7 @@ describe('canon: locked galaxies are view only', () => {
     const journeyLock = (p) => galaxyLockMessage(s, galaxyOf(p), (id) => catalogV2.galaxies.find((g) => g.id === id).name);
     const opts = { serverAccess: null, journeyLock };
     expect(planetAccess(aurelia, opts)).toMatchObject({ status: 'locked', viewOnly: true });
-    expect(planetAccess(aurelia, opts).requirementText).toMatch(/View only: finish every step in Lyra Spiral to open Aurora Elliptical/);
+    expect(planetAccess(aurelia, opts).requirementText).toMatch(/View only: finish every step in Milky Way · Lyra Spiral to open Messier 87 · Aurora Elliptical/);
     expect(canLand(aurelia, opts)).toBe(false);
     expect(galaxyLockMessage(s, 'lyra-spiral')).toBeNull();
     expect(planetAccess(thalassa, opts).status).not.toBe('locked');

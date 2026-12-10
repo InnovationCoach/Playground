@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { CELL, GRID_SIZE, PAD_CELL, cellToWorld } from './buildBay.js';
 import { HomePad, PartModel } from './buildParts3d.jsx';
 import { WIND_DIRS, damageBand, frameAcross } from './stormModel.js';
+import { layoutStatus } from './buildVisuals.js';
 import {
   REPLAY_SECONDS, crestAt, downwind, floodLevel, puddleFill, pulseArrival, waterHeight, leanRotation, lightning, partTilt, replayPlan, ringShown, stormIntensity
 } from './stormReplay.js';
@@ -315,7 +316,7 @@ function Lightning({ clock, site }) {
 }
 
 /** One part that sways and leans downwind during the replay. */
-function SwayingPart({ item, entry, clock, windFrom, y = 0, damp = 1 }) {
+function SwayingPart({ item, entry, clock, windFrom, y = 0, damp = 1, status = null, wind = 1, motion = false }) {
   const ref = useRef();
   const [wx, wz] = cellToWorld(item.x, item.z);
   useFrame(() => {
@@ -323,7 +324,7 @@ function SwayingPart({ item, entry, clock, windFrom, y = 0, damp = 1 }) {
     ref.current.rotation.set(rx, 0, rz);
   });
   return <group ref={ref} position={[wx, y, wz]}>
-    <group rotation={[0, (item.rot || 0) * (Math.PI / 2), 0]}><PartModel partId={item.partId} /></group>
+    <group rotation={[0, (item.rot || 0) * (Math.PI / 2), 0]}><PartModel partId={item.partId} status={status} rot={item.rot || 0} windFrom={windFrom} wind={wind} motion={motion && damp >= 1} /></group>
   </group>;
 }
 
@@ -354,6 +355,7 @@ export function StormReplay({ storm, items, motion = true, calm = false, runId, 
   const byKey = useMemo(() => new Map(plan.map((e) => [e.key, e])), [plan]);
   const doneRef = useRef(onDone);
   doneRef.current = onDone;
+  const layout = useMemo(() => layoutStatus(items), [items]);
 
   useEffect(() => {
     clock.current = { t: motion ? 0 : REPLAY_SECONDS, done: false };
@@ -369,7 +371,7 @@ export function StormReplay({ storm, items, motion = true, calm = false, runId, 
   const [px, pz] = cellToWorld(PAD_CELL.x, PAD_CELL.z);
   return <group>
     {showPad && <group position={[px, groundY(PAD_CELL.x, PAD_CELL.z), pz]}><HomePad /></group>}
-    {items.map((it) => <SwayingPart key={`${it.x},${it.z}`} item={it} entry={byKey.get(`${it.x},${it.z}`)} clock={clock} windFrom={storm.windFrom} y={groundY(it.x, it.z)} damp={calm ? 0.4 : 1} />)}
+    {items.map((it) => <SwayingPart key={`${it.x},${it.z}`} item={it} entry={byKey.get(`${it.x},${it.z}`)} clock={clock} windFrom={storm.windFrom} y={groundY(it.x, it.z)} damp={calm ? 0.4 : 1} status={layout.statusAt(it)} wind={(storm.gust || 60) / 60} motion={motion} />)}
     {plan.map((e) => <TimedRing key={e.key} entry={e} clock={clock} y={groundY(e.x, e.z)} />)}
     <WindArrow windFrom={storm.windFrom} />
     {motion && <WindStreaks key={calm ? 'wind-calm' : 'wind-full'} clock={clock} windFrom={storm.windFrom} gust={storm.gust} calm={calm} />}

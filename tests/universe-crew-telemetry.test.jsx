@@ -171,7 +171,7 @@ describe('Text View parity badges', () => {
     const opts = { preview: true };
     render(<ExplorerTextView cosmos={cosmos} opts={opts} canUse3d={false} playgroundPlanets={state.planets} />);
     const built = byText('.mx-pg-badge.is-built', '1 feature built');
-    expect(built.closest('details').querySelector('summary strong').textContent).toBe('Thalassa');
+    expect(built.closest('details').querySelector('summary strong').textContent).toBe('Thalassa (Kepler-22 b)');
     const hazard = host.querySelector('.mx-pg-badge.is-hazard');
     expect(hazard.textContent).toContain('Hazard:');
 
