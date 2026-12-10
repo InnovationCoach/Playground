@@ -18,6 +18,7 @@ import {
   sendPlanetaryAid
 } from '../../src/features/universe/playground/playgroundModel.js';
 import { PLANET_GALAXY_MAP, UNIVERSE_GALAXIES, selectBalancedPlanet } from '../lib/universe/planetAllocation.js';
+import { buildAstronomyBulletin } from '../lib/universe/realPhysicsHazards.js';
 import { buildLearnerContext } from '../lib/universe/learnerContext.js';
 import { generateUniverseMission } from '../lib/universe/architect.js';
 import {
@@ -364,7 +365,7 @@ export function sanitizeJourney(raw) {
       const classmates = [];
       if (Array.isArray(rec.classmates)) {
         for (const m of rec.classmates) {
-          if (classmates.length >= 5) break;
+          if (classmates.length >= 6) break;
           if (!m || typeof m !== 'object' || Array.isArray(m)) continue;
           const name = sanitizeClassmateName(m.name);
           if (!name || !CREW_ROLE_ID_SET.has(m.roleId)) continue;
@@ -1752,6 +1753,59 @@ export function createUniversePlaygroundRouter({
     } catch (err) {
       console.error('[Universe Aid POST Error]:', err);
       return sendUniverseError(req, res, 503, 'SERVICE_UNAVAILABLE', 'Could not send planetary aid.');
+    }
+  });
+
+  /**
+   * GET /api/universe/playground/astronomy-bulletin
+   * Offline, PII-free NASA Exoplanet Archive physics profile & weekly discovery spotlight.
+   * Optional query params: ?planetId=<id>&week=<int 1..10000>.
+   */
+  router.get('/astronomy-bulletin', async (req, res) => {
+    const caller = req.universeCaller;
+    if (!caller?.uid || !caller?.orgId) {
+      return sendUniverseError(req, res, 401, 'UNAUTHENTICATED', 'Sign in to load the astronomy bulletin.');
+    }
+
+    let requestedPlanetId = null;
+    if (req.query?.planetId !== undefined && req.query?.planetId !== '') {
+      const rawPid = String(req.query.planetId).trim();
+      if (!isSafeId(rawPid) || !PLANET_GALAXY_MAP[rawPid]) {
+        return sendUniverseError(req, res, 400, 'INVALID_PLANET', 'Unknown planetId for astronomy bulletin.');
+      }
+      requestedPlanetId = rawPid;
+    }
+
+    let requestedWeek = null;
+    if (req.query?.week !== undefined && req.query?.week !== '') {
+      const parsedWeek = Number(req.query.week);
+      if (!Number.isInteger(parsedWeek) || parsedWeek < 1 || parsedWeek > 10000) {
+        return sendUniverseError(req, res, 400, 'INVALID_WEEK', 'week must be an integer between 1 and 10000.');
+      }
+      requestedWeek = parsedWeek;
+    }
+
+    try {
+      let planetId = requestedPlanetId;
+      let week = requestedWeek;
+
+      if (!planetId || !week) {
+        const db = getDb();
+        const pgSnap = await playgroundDocRef(db, caller.orgId, caller.uid).get();
+        const pg = pgSnap.exists ? (sanitizePlaygroundState(pgSnap.data()) || initialPlaygroundState('thalassa')) : initialPlaygroundState('thalassa');
+        if (!planetId) {
+          planetId = (pg.claimedPlanetId && PLANET_GALAXY_MAP[pg.claimedPlanetId]) ? pg.claimedPlanetId : 'thalassa';
+        }
+        if (!week) {
+          week = Number.isInteger(pg.week) && pg.week >= 1 ? pg.week : 1;
+        }
+      }
+
+      const bulletin = buildAstronomyBulletin({ planetId, week });
+      return res.status(200).json({ ok: true, bulletin });
+    } catch (err) {
+      console.error('[Universe Astronomy Bulletin Error]:', err);
+      return sendUniverseError(req, res, 503, 'SERVICE_UNAVAILABLE', 'Could not load astronomy bulletin.');
     }
   });
 
