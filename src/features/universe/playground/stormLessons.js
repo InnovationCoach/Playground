@@ -1,5 +1,6 @@
 import { partById } from './buildBay.js';
 import { WIND_DIRS, runStorm } from './stormModel.js';
+import { runHazard } from './hazardModel.js';
 
 /**
  * Phase 3 of the storm test: predict first, compare two layouts in the same storm,
@@ -96,9 +97,10 @@ export function layoutChanges(aItems = [], bItems = []) {
  * A fair test: both layouts face the same storm (same site, wind and ground).
  * Layout A is run again under this storm's wind, so a change in score comes from the layout.
  */
-export function compareLayouts(aItems, bItems, { site, windFrom, heights = null }) {
-  const a = runStorm(aItems, { site, windFrom, heights });
-  const b = runStorm(bItems, { site, windFrom, heights });
+export function compareLayouts(aItems, bItems, { site, windFrom, heights = null, hazard = null }) {
+  const run = (items) => (hazard ? runHazard(items, hazard, { windFrom }) : runStorm(items, { site, windFrom, heights }));
+  const a = run(aItems);
+  const b = run(bItems);
   const changes = layoutChanges(aItems, bItems);
   const delta = a.score == null || b.score == null ? null : b.score - a.score;
   const fairLabel = a.scoreLabel === b.scoreLabel;
@@ -114,6 +116,9 @@ export function compareLayouts(aItems, bItems, { site, windFrom, heights = null 
 
 function hitLine(result) {
   const n = result.windWord;
+  if (result.hazardMode === 'frost') return `The temperature falls all night, then hail drums down from the ${n}.`;
+  if (result.hazardMode === 'blizzard') return `A blizzard roars in from the ${n} at −67 °C and snow piles up against the base.`;
+  if (result.hazardMode === 'supercell') return `The supercell arrives from the ${n}: lightning strikes again and again.`;
   if (result.site === 'sea') return `Waves crash over the ${n} edge of the platform and roll across the deck.`;
   if (result.site === 'plain') return 'Rain hammers the plain and runs downhill into puddles.';
   if (result.site === 'quarry') return 'Heavy rain pours into the quarry and pools in the low corner.';
@@ -129,7 +134,8 @@ export function stormStory(result, { prediction = null, compare = null, nextWind
   const panels = [];
   panels.push({
     id: 'warning', tone: 'calm', title: 'The warning',
-    text: `The forecast says a storm is coming from the ${result.windWord}, with gusts of ${result.gust} km/h. ${result.people.warned ? 'The storm alarm sounds and the settlers head for shelter.' : 'There is no storm alarm, so some settlers are still outside.'}`
+    text: result.hazardMode ? `The forecast warns of a ${result.hazardName.toLowerCase()} from the ${result.windWord}. The crew checks the base against the rules.`
+      : `The forecast says a storm is coming from the ${result.windWord}, with gusts of ${result.gust} km/h. ${result.people.warned ? 'The storm alarm sounds and the settlers head for shelter.' : 'There is no storm alarm, so some settlers are still outside.'}`
   });
   const badly = result.parts.filter((p) => p.damage >= 60).length;
   panels.push({

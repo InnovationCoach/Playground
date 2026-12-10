@@ -296,7 +296,9 @@ export function recordStormResult(state, planetId, result, now = Date.now()) {
   const j = journeyOf(state);
   const prev = j.storms?.[planetId] || {};
   const best = Math.max(Number.isFinite(prev.best) ? prev.best : -1, score);
-  return { ...state, journey: { ...j, storms: { ...(j.storms || {}), [planetId]: { best, runs: (prev.runs || 0) + 1, lastAt: now } } } };
+  // hazardMode (Step C): which hazard this planet's best score is for ('storm', 'frost', 'blizzard' or 'supercell').
+  const hazardMode = ['storm', 'frost', 'blizzard', 'supercell'].includes(result?.hazardMode) ? result.hazardMode : (prev.hazardMode || 'storm');
+  return { ...state, journey: { ...j, storms: { ...(j.storms || {}), [planetId]: { ...prev, best, runs: (prev.runs || 0) + 1, lastAt: now, hazardMode } } } };
 }
 
 /** True once the galaxy-complete bonus has been paid for this galaxy (on this device or the server). */
