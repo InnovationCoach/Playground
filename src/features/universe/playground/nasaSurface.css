@@ -1,0 +1,26 @@
+.nsf { display: grid; gap: 6px; max-width: 420px; font-size: 13px; color: #e2e8f0; }
+.nsf-toggle { display: inline-flex; align-items: center; gap: 6px; justify-self: start; padding: 6px 10px; border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.45); background: rgba(15, 23, 42, 0.82); color: #e2e8f0; font: inherit; cursor: pointer; }
+.nsf-toggle:hover { border-color: #7dd3fc; }
+.nsf-toggle:focus-visible { outline: 2px solid #7dd3fc; outline-offset: 2px; }
+.nsf-toggle .is-open { transform: rotate(180deg); }
+.nsf-card { padding: 12px 14px; border-radius: 12px; background: rgba(15, 23, 42, 0.94); border: 1px solid rgba(148, 163, 184, 0.35);
+  max-height: min(60vh, 460px); overflow: auto; display: grid; gap: 8px; }
+.nsf-card h3 { margin: 0; font-size: 14px; color: #f8fafc; }
+.nsf-facts { margin: 0; padding-left: 16px; display: grid; gap: 3px; }
+.nsf-facts b { color: #7dd3fc; font-weight: 600; margin-right: 4px; }
+.nsf-note { margin: 0; color: #cbd5e1; font-style: italic; }
+.nsf-ref { margin: 0; display: flex; gap: 10px; align-items: flex-start; }
+.nsf-ref img { width: 120px; height: 90px; object-fit: cover; border-radius: 8px; flex: none; background: #0f172a; }
+.nsf-ref figcaption { display: grid; gap: 3px; }
+.nsf-ref small { color: #94a3b8; }
+.nsf-ref a { color: #7dd3fc; display: inline-flex; gap: 4px; align-items: center; }
+.nsf-flare { margin: 0; padding: 6px 10px; border-radius: 10px; background: rgba(192, 132, 252, 0.18); border: 1px solid rgba(192, 132, 252, 0.5); display: flex; gap: 6px; align-items: center; }
+.nsf-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.mx-nsf { position: absolute; left: 12px; bottom: 44px; z-index: 6; }
+.bb-nsf { padding: 6px 16px 0; }
+.is-readable .nsf { font-size: 15px; line-height: 1.7; }
+.is-readable .nsf-card { border-width: 2px; border-color: rgba(226, 232, 240, 0.55); }
+@media (max-width: 560px) { .nsf-ref { flex-direction: column; } .mx-nsf { right: 12px; } }
+.bb-nsf { position: relative; z-index: 5; }
+.bb-nsf .nsf-card { position: absolute; top: calc(100% + 4px); left: 16px; width: min(420px, calc(100vw - 32px)); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); }

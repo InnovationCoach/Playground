@@ -29,6 +29,7 @@ import { UniverseOnboardingModal } from '../playground/UniverseOnboardingModal.j
 import { loadPlaygroundState, mergeRemotePlaygroundState, savePlaygroundState, starModifiersForClass, syncAchievedGoals } from '../playground/playgroundModel.js';
 import { newlyUnlockedParts, getLayout } from '../playground/buildBay.js';
 import { PIER_NOTE, SURFACE_BASES, stormShot, surfaceBaseFor } from '../playground/surfaceStorm.js';
+import { NasaSurfaceCard } from '../playground/NasaSurfaceCard.jsx';
 import { SurfaceStormHud, useSurfaceStormSession } from '../playground/SurfaceStormHud.jsx';
 import { createRemoteGalleryStore } from '../playground/stormGallery.js';
 import { CREW_GALAXIES, galaxyInfo, missionById } from '../playground/crewMissions.js';
@@ -49,6 +50,7 @@ import { CrewInviteToast } from '../playground/CrewInviteToast.jsx';
 import {
   loadClassmatePlanets,
   loadRemotePlaygroundState,
+  loadAstronomyBulletin,
   runWeeklyEventRemote,
   saveRemotePlaygroundState,
   sendCoopAidRemote,
@@ -229,6 +231,14 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
   // Live crews: presence and invites while My Universe is open. Signed-in learners use the class
   // relay; a host can pass its own transport (previews use tabs on one computer), or null for off.
   const crewMe = useMemo(() => (viewer?.uid ? { id: viewer.uid, name: crewDisplayName(firebase.auth?.currentUser?.displayName) } : null), [viewer?.uid]);
+  // Optional NASA space weather (a real recent solar flare) for M-dwarf aurora. Signed-in only; ignored if absent.
+  const [spaceWeather, setSpaceWeather] = useState(null);
+  useEffect(() => {
+    if (!viewer?.uid) { setSpaceWeather(null); return undefined; }
+    let live = true;
+    loadAstronomyBulletin({ auth: firebase.auth, baseUrl: API_BASE }).then((b) => { if (live) setSpaceWeather(b?.spaceWeather || null); });
+    return () => { live = false; };
+  }, [viewer?.uid]);
   const linkTransport = useMemo(() => {
     if (!enablePlayground || !crewMe) return null;
     if (crewTransport !== undefined) return crewTransport;
@@ -1063,6 +1073,7 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
         if (buildBay) { setBuildBay(null); if (journeyPlanetObj) flyToPlanet(journeyPlanetObj); }
       }} />}
       {in3d && !stormActive && arrivalCard(false)}
+      {in3d && environment && !stormActive && <NasaSurfaceCard className="mx-nsf" astronomy={cosmos.planetById(environment.planetId)?.astronomy} spaceWeather={spaceWeather} />}
       {stormActive && <SurfaceStormHud planetName={cosmos.planetById(environment.planetId)?.name || 'your planet'} base={stormBase} run={stormRun} gallery={stormGallery} meId={crewMe?.id || (galleryStore ? 'preview-me' : null)}
         onClose={closeStormTest} />}
       {enablePlayground && introOpen && (
@@ -1140,6 +1151,7 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
           onChallengeDone={finishBuild}
           solarFactor={starModifiersForClass(cosmos.systemById((buildPlanet || ownPlanet).systemId)?.starClass).solarBonus}
           onSave={updatePlayground} onClose={() => setBuildBay(null)} controlRef={buildBayControl}
+          spaceWeather={spaceWeather}
           onViewOnPlanet={() => { setBuildBay(null); flyToPlanet(buildPlanet || ownPlanet); }} />
       </Suspense>}
       {enablePlayground && crewDeck && <Suspense fallback={<div className="mx-build-loading" role="status">Opening the Crew Deck…</div>}>
