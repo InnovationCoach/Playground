@@ -11,6 +11,7 @@ import {
 import { readinessFor } from './readiness.js';
 import { ReadinessChallenge } from './ReadinessChallenge.jsx';
 import { ComfortButton, ReadAloudButton } from './ComfortKit.jsx';
+import { NasaTelemetryStrip } from '../explore/NasaTelemetryStrip.jsx';
 import { JourneyCharacter } from './JourneyCharacter.jsx';
 import { remoteCrewEntries, waitingOn } from './crewLink.js';
 import { CrewMemberView } from './CrewMemberView.jsx';
@@ -95,7 +96,7 @@ function inviteLabel(inv, now) {
  *   onView(galaxyId)      – a locked galaxy: fly there to look, nothing to play
  *   start: { galaxyId }   – open straight at the crew mission for this galaxy (from the planet task card)
  */
-export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyNames = {}, onBuild = null, notify, link = null, motion: motionProp, journey = null }) {
+export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyNames = {}, astronomyFor = null, onBuild = null, notify, link = null, motion: motionProp, journey = null }) {
   const motion = motionProp ?? !reducedMotion();
   const dialogRef = useRef(null);
   const closeRef = useRef(null);
@@ -493,6 +494,7 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
         {step === 1 && mission && !charOpen && (
           <section aria-labelledby="cd-r">
             <p className="cd-brief">{mission.brief} <ReadAloudButton text={mission.brief} label="Read the brief" /></p>
+            <NasaTelemetryStrip astronomy={astronomyFor?.(galaxyId) || null} compact />
             <h3 id="cd-r" className="cd-h">Choose your role. You get that role’s tasks.</h3>
             {character?.role && roleId === character.role && <p className="cd-muted">{roleById(roleId).name} is picked to match {character.name}. Keep it or switch to any role.</p>}
             <ul className="cd-roles">

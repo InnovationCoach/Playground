@@ -4,6 +4,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { Html, OrbitControls } from '@react-three/drei';
 import { glowTexture, nebulaTexture, planetTextures, ringTexture, seeded, disposeAll } from './proceduralTextures.js';
 import { childrenOf } from './explorerModel.js';
+import { morphologyFor, planetCues, systemStarColor } from './realAstronomy.js';
 
 /**
  * Space levels of the exploration spike. Each level is its own presentation
@@ -80,31 +81,48 @@ export function MilkyWay({ ultra = false }) {
   </group>;
 }
 
-/** Particle disc: two-armed spiral or a soft elliptical cloud. One draw call plus a core glow. */
-function GalaxyDisc({ galaxy, radius = 6, low }) {
+/**
+ * Particle disc: two-armed spiral or a soft elliptical cloud. One draw call plus a core glow.
+ * Charted galaxies also get the look of the real galaxy they stand for (Real Cosmos):
+ * a central bar (Milky Way), a jet and globular clusters (M87), star-forming rings and a
+ * companion (M31), or a dust lane and radio lobes (Centaurus A).
+ */
+function GalaxyDisc({ galaxy, radius = 6, low, motion = true }) {
   const k = radius / 6; // close-up views are larger: more, finer stars and proportionally wider arms
+  const morph = morphologyFor(galaxy.id);
   const tex = useOwnedTextures(() => ({ dot: glowTexture(), core: glowTexture('rgba(255,244,220,1)', 'rgba(255,200,150,0)') }), []);
   const { positions, colors, count } = useMemo(() => {
     const n = (low ? 2200 : 4200) * (galaxy.type === 'spiral' ? 1 : 0.8) * (k > 1.5 ? 1.8 : 1) | 0, rnd = seeded(galaxy.id.length * 131);
     const pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
     const core = new THREE.Color(galaxy.colors.core), arm = new THREE.Color(galaxy.colors.arm), dust = new THREE.Color(galaxy.colors.dust);
+    const gold = new THREE.Color('#ffd58a');
     const gauss = () => (rnd() + rnd() + rnd() - 1.5) / 1.5;
+    const bar = morph === 'barred-spiral' ? 0.3 : 0; // bar half-length as a share of the radius
     for (let i = 0; i < n; i += 1) {
-      let x, y, z, t;
-      if (galaxy.type === 'spiral') {
-        t = rnd() ** 0.7; const r = t * radius, a = (i % 2) * Math.PI + t * 5.2 + gauss() * 0.35;
+      let x, y, z, t, c;
+      if (galaxy.type === 'spiral' && bar && i % 7 === 0) { // every 7th star: both arms keep an even share
+        // Barred spiral (SBbc): an old, warm stellar bar through the core, ending where the arms start.
+        const u = gauss() * 1.05; t = Math.abs(u) * bar;
+        x = u * bar * radius; z = gauss() * 0.06 * radius; y = gauss() * 0.05 * radius;
+        c = gold.clone().lerp(core, 0.35 + rnd() * 0.3);
+      } else if (galaxy.type === 'spiral') {
+        t = rnd() ** 0.7;
+        // With a bar the arms begin at its ends (angle 0 and π) instead of at the very centre.
+        const r = bar ? (bar + t * (1 - bar)) * radius : t * radius, a = (i % 2) * Math.PI + t * (bar ? 4.4 : 5.2) + gauss() * 0.35;
         x = Math.cos(a) * r + gauss() * 0.35 * k; z = Math.sin(a) * r + gauss() * 0.35 * k; y = gauss() * 0.35 * k * (1 - t);
       } else {
         // Light falls off steeply from the core: many stars near the centre, a thin golden halo outside.
         const u = rnd() ** 2.2, th = rnd() * Math.PI * 2, ph = Math.acos(2 * rnd() - 1), r = u * radius * 0.85;
         t = u; x = r * Math.sin(ph) * Math.cos(th) * 1.25; z = r * Math.sin(ph) * Math.sin(th) * 0.85; y = r * Math.cos(ph) * 0.6;
       }
-      const c = core.clone().lerp(rnd() < 0.08 ? dust : arm, Math.min(1, galaxy.type === 'spiral' ? t * 1.4 : 0.6 + t * 1.4));
+      if (!c) c = core.clone().lerp(rnd() < 0.08 ? dust : arm, Math.min(1, galaxy.type === 'spiral' ? t * 1.4 : 0.6 + t * 1.4));
       pos.set([x, y, z], i * 3); col.set([c.r, c.g, c.b], i * 3);
     }
     return { positions: pos, colors: col, count: n };
-  }, [galaxy, radius, low]);
-  return <group rotation={[galaxy.tilt, 0, 0.15]}>
+  }, [galaxy, radius, low, morph]);
+  // M31 is seen strongly inclined; the extra tilt makes its rings read as ellipses.
+  const tiltX = galaxy.tilt + (morph === 'm31-rings' ? 0.38 : 0);
+  return <group rotation={[tiltX, 0, 0.15]}>
     <points>
       <bufferGeometry>
         <bufferAttribute attach="attributes-position" count={count} array={positions} itemSize={3} />
@@ -114,7 +132,106 @@ function GalaxyDisc({ galaxy, radius = 6, low }) {
         opacity={galaxy.type === 'spiral' ? (k > 1.5 ? 0.8 : 1) : 0.55} depthWrite={false} blending={THREE.AdditiveBlending} />
     </points>
     <sprite scale={[radius * 1.1, radius * 1.1, 1]}><spriteMaterial map={tex.core} color={galaxy.type === 'spiral' ? '#ffffff' : galaxy.colors.arm} opacity={galaxy.type === 'spiral' ? 1 : 0.7} transparent depthWrite={false} blending={THREE.AdditiveBlending} /></sprite>
+    {morph && <GalaxyFeatures morph={morph} radius={radius} low={low} motion={motion} seed={galaxy.id.length * 977} dot={tex.dot} glow={tex.core} tiltX={tiltX} />}
   </group>;
+}
+
+/** A soft cloud of points: one draw call. `place(rnd, i)` returns [x, y, z]. */
+function PointCloud({ count, seed, place, color, size, opacity = 0.9, map }) {
+  const positions = useMemo(() => {
+    const rnd = seeded(seed), p = new Float32Array(count * 3);
+    for (let i = 0; i < count; i += 1) p.set(place(rnd, i), i * 3);
+    return p;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [count, seed]);
+  return <points>
+    <bufferGeometry><bufferAttribute attach="attributes-position" count={count} array={positions} itemSize={3} /></bufferGeometry>
+    <pointsMaterial map={map} color={color} size={size} sizeAttenuation transparent opacity={opacity} depthWrite={false} blending={THREE.AdditiveBlending} />
+  </points>;
+}
+
+const gaussOf = (rnd) => (rnd() + rnd() + rnd() - 1.5) / 1.5;
+
+/** Relativistic jet: a narrow blue-white beam with bright knots. Knots drift outward only with motion on. */
+function PlasmaJet({ length, width, motion, map }) {
+  const knots = useRef([]);
+  const spots = [0.22, 0.45, 0.66, 0.86];
+  useFrame((state) => {
+    if (!motion) return;
+    const t = state.clock.elapsedTime * 0.06;
+    knots.current.forEach((k, i) => {
+      if (!k) return;
+      const f = (spots[i] + t) % 1;
+      k.position.y = f * length;
+      k.material.opacity = 0.6 * Math.sin(Math.PI * f);
+    });
+  });
+  return <group>
+    <mesh position={[0, length / 2, 0]}>
+      <cylinderGeometry args={[width * 0.55, width * 0.18, length, 12, 1, true]} />
+      <meshBasicMaterial color="#cfe8ff" transparent opacity={0.42} depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} />
+    </mesh>
+    <mesh position={[0, length / 2, 0]}>
+      <cylinderGeometry args={[width * 1.8, width * 0.6, length, 12, 1, true]} />
+      <meshBasicMaterial color="#7fb8ff" transparent opacity={0.07} depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} />
+    </mesh>
+    {spots.map((f, i) => <sprite key={i} ref={(el) => { knots.current[i] = el; }} position={[0, f * length, 0]} scale={[width * 5, width * 5, 1]}>
+      <spriteMaterial map={map} color="#e6f3ff" transparent opacity={0.6 * Math.sin(Math.PI * f)} depthWrite={false} blending={THREE.AdditiveBlending} />
+    </sprite>)}
+  </group>;
+}
+
+/** Real-galaxy details layered onto the particle disc, in the disc's own frame. */
+function GalaxyFeatures({ morph, radius: R, low, motion, seed, dot, glow, tiltX = 0 }) {
+  const tex = useOwnedTextures(() => (morph === 'cen-a-dustlane' ? { lobe: nebulaTexture('#c03a8a', 23) } : {}), [morph]);
+  if (morph === 'barred-spiral') {
+    // Warm gold glow along the bar and core (old, cool stars).
+    return <sprite scale={[R * 0.95, R * 0.42, 1]}><spriteMaterial map={glow} color="#ffc768" transparent opacity={0.55} depthWrite={false} blending={THREE.AdditiveBlending} /></sprite>;
+  }
+  if (morph === 'm87-jet') {
+    const n = low ? 70 : 150;
+    return <group>
+      {/* Thousands of globular clusters swarm around M87: a golden halo of bright points. */}
+      <PointCloud count={n} seed={seed} map={dot} color="#ffd27a" size={R * 0.055} opacity={0.9}
+        place={(rnd) => { const u = 2 * rnd() - 1, a = rnd() * Math.PI * 2, s = Math.sqrt(1 - u * u), r = R * (0.45 + rnd() ** 0.6 * 0.75); return [r * s * Math.cos(a) * 1.2, r * u * 0.75, r * s * Math.sin(a)]; }} />
+      <group rotation={[0.35, 0, -1.05]}><PlasmaJet length={R * 0.9} width={R * 0.011} motion={motion} map={dot} /></group>
+    </group>;
+  }
+  if (morph === 'm31-rings') {
+    const n = low ? 260 : 560;
+    const ring = (rnd, r, w) => { const a = rnd() * Math.PI * 2, rr = r + gaussOf(rnd) * w; return [Math.cos(a) * rr, gaussOf(rnd) * 0.015 * R, Math.sin(a) * rr]; };
+    return <group>
+      {/* Star-forming dust rings (the famous 10 kpc ring and an inner one). */}
+      <PointCloud count={n} seed={seed} map={dot} color="#2fb4ff" size={R * 0.042} opacity={0.9} place={(rnd) => ring(rnd, R * 0.62, R * 0.03)} />
+      <PointCloud count={(n / 3) | 0} seed={seed + 7} map={dot} color="#6fd8ff" size={R * 0.032} opacity={0.75} place={(rnd) => ring(rnd, R * 0.3, R * 0.018)} />
+      {/* Companions: a compact M32 and a fainter, elongated M110. */}
+      <sprite position={[R * 0.5, R * 0.12, R * 0.42]} scale={[R * 0.14, R * 0.14, 1]}><spriteMaterial map={glow} color="#ffe9c4" transparent opacity={0.7} depthWrite={false} blending={THREE.AdditiveBlending} /></sprite>
+      <sprite position={[-R * 0.55, R * 0.32, -R * 0.75]} scale={[R * 0.3, R * 0.18, 1]}><spriteMaterial map={glow} color="#f4dcc0" transparent opacity={0.45} depthWrite={false} blending={THREE.AdditiveBlending} /></sprite>
+    </group>;
+  }
+  if (morph === 'cen-a-dustlane') {
+    return <group>
+      {/* A dark, warped dust lane cuts across the bright core (normal blending so it hides the light behind it).
+          The disc's tilt is undone, then the lane is pitched ~29° so the default cameras (which look down
+          19–32°) see it almost edge-on, as Centaurus A is seen from Earth. */}
+      <group rotation={[-tiltX, 0, -0.15, 'ZYX']}><group rotation={[-0.5, 0, 0.42]}>
+        <mesh scale={[1, 0.07, 1]} renderOrder={2}>
+          <sphereGeometry args={[R * 0.34, 40, 12]} />
+          <meshBasicMaterial color="#1a0e0a" transparent opacity={0.88} depthWrite={false} />
+        </mesh>
+        <mesh scale={[1.18, 0.12, 1.18]} renderOrder={1}>
+          <sphereGeometry args={[R * 0.34, 40, 12]} />
+          <meshBasicMaterial color="#4a2414" transparent opacity={0.35} depthWrite={false} />
+        </mesh>
+        {/* Radio lobes far above and below the lane, at right angles to it, fed by faint jets. */}
+        {[1, -1].map((sgn) => <group key={sgn}>
+          <sprite position={[0, sgn * R * 0.72, 0]} scale={[R * 0.62, R * 0.78, 1]}><spriteMaterial map={tex.lobe} color="#ffb3f0" transparent opacity={0.95} depthWrite={false} blending={THREE.AdditiveBlending} /></sprite>
+          <mesh position={[0, sgn * R * 0.26, 0]}><cylinderGeometry args={[R * 0.004, R * 0.01, R * 0.36, 8, 1, true]} /><meshBasicMaterial color="#e48ad6" transparent opacity={0.14} depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} /></mesh>
+        </group>)}
+      </group></group>
+    </group>;
+  }
+  return null;
 }
 
 function Label({ position, children, dim }) {
@@ -133,10 +250,10 @@ function HitSphere({ radius, onPick }) {
   </mesh>;
 }
 
-function UniverseLevel({ cosmos, selected, onSelect, low }) {
+function UniverseLevel({ cosmos, selected, onSelect, low, motion = true }) {
   const tex = useOwnedTextures(() => ({ far: glowTexture('rgba(190,205,235,1)', 'rgba(190,205,235,0)') }), []);
   return <group>{childrenOf({ level: 'universe' }, cosmos).map(({ item: g }) => <group key={g.id} position={g.position}>
-    <GalaxyDisc galaxy={g} low={low} />
+    <GalaxyDisc galaxy={g} low={low} motion={motion} />
     <HitSphere radius={6.5} onPick={() => onSelect(g.id)} />
     {selected === g.id && <Halo radius={7.4} />}
     <Label position={[0, -4.6, 0]}>{g.name}</Label>
@@ -146,7 +263,7 @@ function UniverseLevel({ cosmos, selected, onSelect, low }) {
   </group>;
 }
 
-function GalaxyLevel({ cosmos, galaxyId, selected, onSelect, low }) {
+function GalaxyLevel({ cosmos, galaxyId, selected, onSelect, low, motion = true }) {
   const galaxy = cosmos.galaxyById(galaxyId);
   const markers = useMemo(() => {
     const rnd = seeded(galaxyId.length * 7), n = galaxy.uncharted;
@@ -158,12 +275,13 @@ function GalaxyLevel({ cosmos, galaxyId, selected, onSelect, low }) {
   }, [galaxyId, galaxy.uncharted]);
   const sys = childrenOf({ level: 'galaxy', id: galaxyId }, cosmos);
   return <group>
-    <GalaxyDisc galaxy={galaxy} radius={14} low={low} />
+    <GalaxyDisc galaxy={galaxy} radius={14} low={low} motion={motion} />
     {sys.map(({ item: s }, i) => { const p = [5 + i * 3, 1.2, 3]; return <group key={s.id} position={p}>
-      <mesh><sphereGeometry args={[0.35, 16, 16]} /><meshBasicMaterial color={s.starColor} /></mesh>
+      <mesh><sphereGeometry args={[0.35, 16, 16]} /><meshBasicMaterial color={systemStarColor(s, cosmos.planets)} /></mesh>
       <HitSphere radius={1.4} onPick={() => onSelect(s.id)} />
       {selected === s.id && <group rotation={[Math.PI / 2 - galaxy.tilt, 0, 0]}><Halo radius={1} /></group>}
-      <Label position={[0, -1.1, 0]}>{s.name}</Label>
+      {/* Neighbouring systems alternate their labels below and above so longer names never overlap. */}
+      <Label position={[0, i % 2 ? 1.1 : -1.1, 0]}>{s.name}</Label>
     </group>; })}
     {markers.map((p, i) => <group key={i} position={p}><mesh><sphereGeometry args={[0.18, 8, 8]} /><meshBasicMaterial color="#7f8fb0" /></mesh><Label position={[0, -0.8, 0]} dim>Not charted</Label></group>)}
   </group>;
@@ -171,8 +289,11 @@ function GalaxyLevel({ cosmos, galaxyId, selected, onSelect, low }) {
 
 // Rim glow that is strongest on the sunlit side and fades across the terminator, with a
 // warmer tint right at the day–night edge (a look, not a radiative-transfer model).
+// Real Cosmos cues from NASA data: `tidal` (tidally locked: sharper day/night and a glowing
+// terminator band), `heat` (extreme starlight: a hot thermal rim) and `ice` (very little
+// starlight: a pale, cool rim). All three are 0 for planets without astronomy data.
 const ATMOSPHERE_VERT = 'varying vec3 vN; varying vec3 vP; void main(){ vec4 wp = modelMatrix * vec4(position,1.0); vP = wp.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * wp; }';
-const ATMOSPHERE_FRAG = 'uniform vec3 color; uniform float strength; uniform vec3 sunPos; varying vec3 vN; varying vec3 vP; void main(){ vec3 V = normalize(cameraPosition - vP); vec3 L = normalize(sunPos - vP); float rim = pow(1.0 - max(dot(vN, V), 0.0), 2.6); float ndl = dot(vN, L); float lit = smoothstep(-0.35, 0.55, ndl); float edge = 1.0 - smoothstep(0.0, 0.35, abs(ndl)); vec3 c = mix(color, vec3(1.0, 0.62, 0.38), edge * 0.45); gl_FragColor = vec4(c, rim * strength * (0.12 + 0.88 * lit)); }';
+const ATMOSPHERE_FRAG = 'uniform vec3 color; uniform float strength; uniform vec3 sunPos; uniform float tidal; uniform float heat; uniform float ice; varying vec3 vN; varying vec3 vP; void main(){ vec3 V = normalize(cameraPosition - vP); vec3 L = normalize(sunPos - vP); float rim = pow(1.0 - max(dot(vN, V), 0.0), 2.6); float ndl = dot(vN, L); float lit = smoothstep(-0.35 + 0.25 * tidal, 0.55 - 0.4 * tidal, ndl); float edge = 1.0 - smoothstep(0.0, 0.35, abs(ndl)); vec3 c = mix(color, vec3(1.0, 0.62, 0.38), edge * 0.45); c = mix(c, vec3(0.82, 0.93, 1.0), ice * 0.55); float a = rim * strength * (0.12 + 0.88 * lit) * (1.0 + ice * 0.35); float band = tidal * (1.0 - smoothstep(0.0, 0.1, abs(ndl))) * 0.3; float thermal = heat * pow(rim, 1.4) * 0.85 * (1.0 - lit * 0.45); gl_FragColor = vec4(c * a + vec3(1.0, 0.55, 0.25) * band + vec3(1.0, 0.3, 0.08) * thermal, 1.0); }';
 
 /** A lit sphere with its own surface map, atmosphere rim, optional clouds and rings. */
 export function PlanetBody({ planet, size = 1, detail = false, low, ultra = false, motion = true, sunPos = [-800, 300, 600] }) {
@@ -189,7 +310,8 @@ export function PlanetBody({ planet, size = 1, detail = false, low, ultra = fals
   const { invalidate } = useThree();
   useEffect(() => { invalidate(); }, [tex, invalidate]); // on-demand rendering: show new maps right away
   const [sx, sy, sz] = sunPos;
-  const atmosphere = useMemo(() => new THREE.ShaderMaterial({ vertexShader: ATMOSPHERE_VERT, fragmentShader: ATMOSPHERE_FRAG, uniforms: { color: { value: new THREE.Color(planet.colors.atmosphere) }, strength: { value: 1.15 }, sunPos: { value: new THREE.Vector3(sx, sy, sz) } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), [planet, sx, sy, sz]);
+  const cues = useMemo(() => planetCues(planet.astronomy), [planet]);
+  const atmosphere = useMemo(() => new THREE.ShaderMaterial({ vertexShader: ATMOSPHERE_VERT, fragmentShader: ATMOSPHERE_FRAG, uniforms: { color: { value: new THREE.Color(planet.colors.atmosphere) }, strength: { value: 1.15 }, sunPos: { value: new THREE.Vector3(sx, sy, sz) }, tidal: { value: cues.tidal ? 1 : 0 }, heat: { value: cues.hot ? 1 : 0 }, ice: { value: cues.cryo ? 1 : 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), [planet, cues, sx, sy, sz]);
   useEffect(() => () => atmosphere.dispose(), [atmosphere]);
   const ringGeo = useMemo(() => {
     if (!planet.rings) return null;
@@ -204,7 +326,7 @@ export function PlanetBody({ planet, size = 1, detail = false, low, ultra = fals
   return <group>
     <mesh rotation={[0, planet.angle, 0.12]}>
       <sphereGeometry args={[size, seg, seg / 2]} />
-      <meshStandardMaterial map={tex.map} roughness={tex.rough ? 1 : planet.kind === 'ocean' ? 0.55 : 0.95} roughnessMap={tex.rough || null} metalness={0}
+      <meshStandardMaterial map={tex.map} roughness={cues.cryo ? (tex.rough ? 0.6 : 0.38) : tex.rough ? 1 : planet.kind === 'ocean' ? 0.55 : 0.95} roughnessMap={tex.rough || null} metalness={0}
         bumpMap={tex.bump || null} bumpScale={tex.bump ? (planet.kind === 'basalt' ? 6 : 3) : 1}
         emissiveMap={tex.emissive || null} emissive={tex.emissive ? '#ffffff' : '#000000'} emissiveIntensity={tex.emissive ? 1.2 : 0} />
     </mesh>
@@ -214,12 +336,15 @@ export function PlanetBody({ planet, size = 1, detail = false, low, ultra = fals
   </group>;
 }
 
+/** The star at the centre of a system. `color` is its blackbody colour when NASA data gives a temperature. */
 function StarBody({ color, radius = 1.6 }) {
   const tex = useOwnedTextures(() => ({ corona: glowTexture('rgba(255,236,190,1)', 'rgba(255,190,120,0)') }), []);
+  // The corona and the light take the star's colour, lifted towards white so planets stay readable.
+  const tint = useMemo(() => new THREE.Color(color).lerp(new THREE.Color('#ffffff'), 0.35), [color]);
   return <group>
     <mesh><sphereGeometry args={[radius, 32, 32]} /><meshBasicMaterial color={color} /></mesh>
-    <sprite scale={[radius * 7, radius * 7, 1]}><spriteMaterial map={tex.corona} transparent depthWrite={false} blending={THREE.AdditiveBlending} /></sprite>
-    <pointLight intensity={420} distance={0} decay={2} color="#fff3d6" />
+    <sprite scale={[radius * 7, radius * 7, 1]}><spriteMaterial map={tex.corona} color={color} transparent depthWrite={false} blending={THREE.AdditiveBlending} /></sprite>
+    <pointLight intensity={420} distance={0} decay={2} color={tint} />
   </group>;
 }
 
@@ -230,7 +355,7 @@ function SystemLevel({ cosmos, systemId, selected, onSelect, low, ultra = false,
   const system = cosmos.systemById(systemId);
   const planets = childrenOf({ level: 'system', id: systemId }, cosmos).map((c) => c.item);
   return <group>
-    <StarBody color={system.starColor} />
+    <StarBody color={systemStarColor(system, cosmos.planets)} />
     <ambientLight intensity={0.05} />
     {planets.map((p) => {
       const pg = playgroundPlanets?.[p.id];
@@ -261,8 +386,8 @@ function PlanetLevel({ cosmos, planetId, low, ultra = false, motion = true }) {
 }
 
 export function SpaceLevel({ cosmos, entry, selected, onSelect, low, ultra = false, motion = true, playgroundPlanets = null }) {
-  if (entry.level === 'universe') return <UniverseLevel cosmos={cosmos} selected={selected} onSelect={onSelect} low={low} />;
-  if (entry.level === 'galaxy') return <GalaxyLevel cosmos={cosmos} galaxyId={entry.id} selected={selected} onSelect={onSelect} low={low} />;
+  if (entry.level === 'universe') return <UniverseLevel cosmos={cosmos} selected={selected} onSelect={onSelect} low={low} motion={motion} />;
+  if (entry.level === 'galaxy') return <GalaxyLevel cosmos={cosmos} galaxyId={entry.id} selected={selected} onSelect={onSelect} low={low} motion={motion} />;
   if (entry.level === 'system') return <SystemLevel cosmos={cosmos} systemId={entry.id} selected={selected} onSelect={onSelect} low={low} ultra={ultra} motion={motion} playgroundPlanets={playgroundPlanets} />;
   if (entry.level === 'planet') return <PlanetLevel cosmos={cosmos} planetId={entry.id} low={low} ultra={ultra} motion={motion} />;
   return null;
