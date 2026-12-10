@@ -38,7 +38,9 @@ import { accommodationsOf, saveReflection as saveReflectionTo, setAccommodation 
 import { ComfortProvider } from '../playground/ComfortKit.jsx';
 import { ToolsMenu } from '../playground/ToolsMenu.jsx';
 import { GoalPill } from '../playground/GoalPill.jsx';
-import { activeGalaxy, activeGoal, awardGalaxyBonuses, galaxyLockMessage, galaxyProgress, isGalaxyUnlocked, journeyPlanet, labInfo, labStatus, markLabDone, roleForGalaxy, recordStormResult, solveMissionMaths, storyPrelude } from '../playground/journey.js';
+import { activeGalaxy, activeGoal, awardGalaxyBonuses, galaxyLockMessage, galaxyProgress, hasLanded, isGalaxyUnlocked, journeyPlanet, labInfo, labStatus, markLabDone, roleForGalaxy, recordStormResult, solveMissionMaths, storyPrelude } from '../playground/journey.js';
+import { OriginComicModal } from '../playground/story/OriginComicModal.jsx';
+import { hasSeenOriginComic, markOriginComicSeen, saveOriginComicProgress } from '../playground/story/originComic.js';
 import { JourneyMaths, PlanetMissionSheet } from '../playground/JourneyMaths.jsx';
 import { planetMissionById } from '../playground/planetMissions.js';
 import { missionMathsById } from '../playground/journeyMaths.js';
@@ -221,9 +223,11 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
   const [buildBay, setBuildBay] = useState(null); // { partIds } while the Build Bay is open
   const [stormOpen, setStormOpen] = useState(false); // surface storm test open on this surface
   const [stormTravelKey, setStormTravelKey] = useState(null); // shot key of the last storm open/close (camera moves from where it is)
-  // My Universe lands on the galaxy dashboard (the Crew Deck in journey mode), unless a mission link opened it.
-  // { start?: { galaxyId } } opens it straight at a galaxy's crew mission.
-  const [crewDeck, setCrewDeck] = useState(() => (enablePlayground && !directMissionArrival ? {} : false));
+  // My Universe lands cleanly in the Universe view so learners can enter the Milky Way first
+  // (where the 2060 Origin Comic starts before launching their first mission).
+  const [crewDeck, setCrewDeck] = useState(false);
+  const [originComicOpen, setOriginComicOpen] = useState(false);
+  const originAutoTriggered = useRef(false);
   // Mission maths checkpoint open from the on-planet card: { id, stepTitle } or null.
   const [journeyMathsOpen, setJourneyMathsOpen] = useState(null);
   // Planet mission open from the on-planet card: its id, or null.
@@ -896,6 +900,34 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
   };
   const openJourneyLab = () => { if (journeyPlanetId) openBuildBay([], { challengeId: labBuildFor(journeyGalaxy), planetId: journeyPlanetId }); };
 
+  // Guided 2060 Origin Comic: opens automatically the first time a learner enters Milky Way · Lyra Spiral,
+  // then hands off directly into their First Mission on Thalassa (Kepler-22 b).
+  const originSeen = enablePlayground ? hasSeenOriginComic(playgroundState, storageUid) : true;
+  const enterMilkyWay = () => {
+    const path = pathTo('galaxy', 'lyra-spiral', cosmos);
+    if (path) go({ type: 'jump', path });
+  };
+  const finishOriginComic = (pledgeId, launchFirstMission) => {
+    markOriginComicSeen(storageUid);
+    const next = saveOriginComicProgress(playgroundState, pledgeId);
+    updatePlayground(next);
+    setOriginComicOpen(false);
+    if (launchFirstMission) {
+      if (hasLanded(next, 'lyra-spiral')) {
+        flyToPlanet(cosmos.planetById(journeyPlanet('lyra-spiral')));
+      } else {
+        setCrewDeck({ start: { galaxyId: 'lyra-spiral', mode: 'prep' } });
+      }
+    }
+  };
+  useEffect(() => {
+    if (!enablePlayground || directMissionArrival || !remoteHydrated || originSeen || originAutoTriggered.current) return;
+    if (here.level === 'galaxy' && here.id === 'lyra-spiral' && !crewDeck && !buildBay && !playgroundOpen) {
+      originAutoTriggered.current = true;
+      setOriginComicOpen(true);
+    }
+  }, [enablePlayground, directMissionArrival, remoteHydrated, originSeen, here.level, here.id, crewDeck, buildBay, playgroundOpen]);
+
   // Galaxy complete: pay the galaxy bonus once (journey.galaxiesRewarded) and say so.
   useEffect(() => {
     if (!enablePlayground || !remoteHydrated) return;
@@ -1076,6 +1108,26 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
       {in3d && environment && !stormActive && <NasaSurfaceCard className="mx-nsf" astronomy={cosmos.planetById(environment.planetId)?.astronomy} spaceWeather={spaceWeather} />}
       {stormActive && <SurfaceStormHud planetName={cosmos.planetById(environment.planetId)?.name || 'your planet'} base={stormBase} run={stormRun} gallery={stormGallery} meId={crewMe?.id || (galleryStore ? 'preview-me' : null)}
         onClose={closeStormTest} />}
+      {enablePlayground && here.level === 'universe' && !originSeen && !crewDeck && !buildBay && !playgroundOpen && !introOpen && !originComicOpen && !stormActive && (
+        <aside className="mx-origin-guide" aria-label="Start your 2060 Odyssey">
+          <div className="mx-origin-guide-copy">
+            <span className="mx-origin-eyebrow">Year 2060 · Start Here</span>
+            <strong>Enter the Milky Way to begin your 2060 Odyssey</strong>
+            <p>See Earth’s 2025–2060 starship origin comic — 15 years after leaving home — and launch your first exoplanet mission.</p>
+          </div>
+          <button type="button" className="mx-origin-cta" onClick={enterMilkyWay}>
+            Enter Milky Way
+            <ChevronRight size={16} aria-hidden="true" />
+          </button>
+        </aside>
+      )}
+      {enablePlayground && originComicOpen && (
+        <OriginComicModal
+          motion={motion}
+          onLaunchMission={(pledgeId) => finishOriginComic(pledgeId, true)}
+          onSkip={(pledgeId) => finishOriginComic(pledgeId, false)}
+        />
+      )}
       {enablePlayground && introOpen && (
         <UniverseOnboardingModal
           uid={storageUid}
@@ -1139,7 +1191,7 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
           <span className="mx-eyebrow">{LEVEL_LABEL[here.level]}</span>
           <h2 id="mx-panel-title" ref={heading} tabIndex={-1}>{here.level === 'universe' ? 'My Universe' : itemFor(here, cosmos)?.name}</h2>
           {here.level === 'universe' && newerNotice}
-          <Panel cosmos={cosmos} nav={nav} opts={opts} onOpenMission={openMission} onOpenActivity={onOpenActivity ? handleOpenActivity : undefined} go={go} select={select} env={env} onRetry={load} onTextView={() => setView('text')} />
+          <Panel cosmos={cosmos} nav={nav} opts={opts} originSeen={originSeen} onReplayOrigin={enablePlayground ? () => setOriginComicOpen(true) : null} onOpenMission={openMission} onOpenActivity={onOpenActivity ? handleOpenActivity : undefined} go={go} select={select} env={env} onRetry={load} onTextView={() => setView('text')} />
           <p className="mx-hint">Drag to look around · pinch or scroll to zoom · arrow keys rotate · D toggles details · Esc goes back · L for text view</p>
         </aside>
       </div>}
@@ -1155,7 +1207,7 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
           onViewOnPlanet={() => { setBuildBay(null); flyToPlanet(buildPlanet || ownPlanet); }} />
       </Suspense>}
       {enablePlayground && crewDeck && <Suspense fallback={<div className="mx-build-loading" role="status">Opening the Crew Deck…</div>}>
-        <CrewDeckModal key={crewDeck?.start?.galaxyId || 'home'} state={playgroundState} onChange={updatePlayground} peers={classmatePeers} link={crewLink} notify={notify}
+        <CrewDeckModal key={crewDeck?.start ? `${crewDeck.start.galaxyId}-${crewDeck.start.mode || 'mission'}` : 'home'} state={playgroundState} onChange={updatePlayground} peers={classmatePeers} link={crewLink} notify={notify}
           galaxyNames={Object.fromEntries(cosmos.galaxies.map((g) => [g.id, g.name]))}
           astronomyFor={(gid) => cosmos.planetById(journeyPlanet(gid))?.astronomy || null}
           onClose={() => setCrewDeck(false)}
@@ -1198,7 +1250,7 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
   return typeof document === 'undefined' ? ui : createPortal(ui, document.body);
 }
 
-function Destinations({ cosmos, nav, opts, select }) {
+function Destinations({ cosmos, nav, opts, select, highlightStart = false }) {
   const here = current(nav);
   const kids = childrenOf(here, cosmos);
   if (!kids.length) return null;
@@ -1206,20 +1258,20 @@ function Destinations({ cosmos, nav, opts, select }) {
   return <div className="mx-dest"><h3>{title}</h3><ul>
     {kids.map(({ id, level, item }) => <li key={id}>
       <button type="button" aria-pressed={nav.selected === id} onClick={() => select(id)}>
-        <span>{item.name}</span>{level === 'planet' && <StatusChip access={planetAccess(item, opts)} />}
+        <span>{item.name}{highlightStart && level === 'galaxy' && id === 'lyra-spiral' && <span className="mx-start-pill">Start here</span>}</span>{level === 'planet' && <StatusChip access={planetAccess(item, opts)} />}
       </button>
     </li>)}
   </ul></div>;
 }
 
-function Panel({ cosmos, nav, opts, go, select, env, onRetry, onTextView, onOpenMission, onOpenActivity }) {
+function Panel({ cosmos, nav, opts, originSeen = true, onReplayOrigin = null, go, select, env, onRetry, onTextView, onOpenMission, onOpenActivity }) {
   const here = current(nav);
   const item = itemFor(here, cosmos);
   const kids = childrenOf(here, cosmos);
   const chosen = kids.find((k) => k.id === nav.selected)?.item;
   if (here.level === 'universe') return <>
-    <p>Deep space, not to scale. Choose a galaxy to explore. Charted places are listed here and lit in the view.</p>
-    <Destinations cosmos={cosmos} nav={nav} opts={opts} select={select} />
+    <p>Deep space, not to scale. Start in the Milky Way to watch the 2060 origin story and begin your first mission, or explore any charted galaxy.</p>
+    <Destinations cosmos={cosmos} nav={nav} opts={opts} select={select} highlightStart={!originSeen} />
     {chosen && <div className="mx-detail"><h3>{chosen.name}</h3><RankLine galaxyId={chosen.id} /><RealGalaxyLine galaxy={chosen} /><p>{chosen.summary}</p>
       <button type="button" className="mx-primary" onClick={() => go({ type: 'open', id: chosen.id })}>Explore {chosen.name}<ChevronRight size={16} aria-hidden="true" /></button></div>}
   </>;
@@ -1227,6 +1279,12 @@ function Panel({ cosmos, nav, opts, go, select, env, onRetry, onTextView, onOpen
     <RankLine galaxyId={item.id} />
     <RealGalaxyLine galaxy={item} />
     <p>{item.summary}</p>
+    {item.id === 'lyra-spiral' && onReplayOrigin && (
+      <button type="button" className="mx-origin-replay" onClick={onReplayOrigin}>
+        <PlayCircle size={15} aria-hidden="true" />
+        Watch 2060 Origin Comic
+      </button>
+    )}
     <Destinations cosmos={cosmos} nav={nav} opts={opts} select={select} />
     {!kids.length && <p className="mx-muted">No star systems are charted here yet.</p>}
     {item.uncharted > 0 && <p className="mx-muted">{item.uncharted} more systems are visible but not charted.</p>}

@@ -114,14 +114,15 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
   const captain = link?.mode === 'captain' ? link.session : null;
   const [inviteRole, setInviteRole] = useState({}); // peerId -> roleId
 
+  const startPrep = Boolean(journey?.start?.galaxyId && journey?.start?.mode === 'prep');
   const startCrew = journey?.start?.galaxyId ? journeyCrew(state, journey.start.galaxyId) : null;
-  const [step, setStep] = useState(journey?.start?.galaxyId ? 2 : 0);
+  const [step, setStep] = useState(journey?.start?.galaxyId && !startPrep ? 2 : 0);
   const [galaxyId, setGalaxyId] = useState(journey?.start?.galaxyId || null);
   const [roleId, setRoleId] = useState(startCrew?.roleId || state.crewRole || null);
   const [classmates, setClassmates] = useState(startCrew?.classmates || []); // [{ name, roleId }]
   // 'prep' = character and crew before landing; 'mission' = the crew mission on the planet.
-  const [phase, setPhase] = useState(journey?.start?.galaxyId ? 'mission' : 'prep');
-  const [charOpen, setCharOpen] = useState(false);
+  const [phase, setPhase] = useState(journey?.start?.galaxyId && !startPrep ? 'mission' : 'prep');
+  const [charOpen, setCharOpen] = useState(startPrep);
   const character = getCharacter(state);
   const [charDraft, setCharDraft] = useState(() => ({ id: character?.id || CHARACTERS[0].id, suit: character?.suit || null }));
   const [draftName, setDraftName] = useState('');
