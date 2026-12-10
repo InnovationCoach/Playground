@@ -96,6 +96,76 @@ export const DIAGRAMS = {
   'pm-tem-light-distance': { kind: 'trip', legs: [{ label: 'sound at 340 m/s for 6 s', time: '? m' }], caption: 'Distance = speed × time.' },
   'pm-tem-light-chance': { kind: 'decay', start: 100, factor: 0.95, steps: 10, unit: '%', xLabel: 'hours', caption: 'Chance of no strike: × 0.95 each hour.' },
 
+  /* ---------- elective tracks (Step B) ---------- */
+  'pm-thal-grav-weight': { kind: 'model', caption: 'Mass stays 40 kg. Each kg weighs 20.2 N here.', rows: [
+    { label: 'Mass', parts: rep(4, 1, '10 kg') },
+    { label: 'Weight', parts: [seg(4, '? N', 'unknown')] }
+  ] },
+  'pm-thal-grav-plan': { kind: 'model', caption: 'Start at 12 and add 3 each week until you reach 30.', rows: [
+    { label: 'Week 1', parts: [seg(4, '12')] },
+    { label: 'Target', parts: [seg(4, '12'), seg(6, '+3 +3 … ?', 'unknown')] }
+  ] },
+  'pm-thal-clim-light': { kind: 'model', caption: 'Earth’s starlight plus 1% more.', rows: [
+    { label: 'Earth', parts: [seg(10, '1,361 W/m²')] },
+    { label: 'Kepler-22 b', parts: [seg(10, '1,361'), seg(0.6, '+1%', 'add')] }
+  ] },
+  'pm-thal-clim-green': { kind: 'model', caption: 'Find Earth’s warming, add it, then change K to °C.', rows: [
+    { label: 'Earth', parts: [seg(5, '255 K'), seg(1.5, '+? K', 'add')] },
+    { label: 'Kepler-22 b', parts: [seg(5.5, '279 K'), seg(1.5, 'same +', 'add'), seg(1, '− 273', 'unknown')] }
+  ] },
+  'pm-aur-nut-protein': { kind: 'model', caption: 'All the protein, shared out 80 g per kg of beans.', rows: [
+    { label: '36 settlers', parts: rep(6, 1, '6 × 50 g') },
+    { label: 'Beans', parts: [seg(6, '? kg × 80 g', 'unknown')] }
+  ] },
+  'pm-aur-nut-vitd': { kind: 'model', caption: 'One tablet covers two days.', rows: [
+    { label: 'Need, 2 days', parts: [seg(3, '15 µg'), seg(3, '15 µg')] },
+    { label: 'Tablet', parts: [seg(5, '25 µg'), seg(1, '?', 'unknown')] }
+  ] },
+  'pm-aur-light-roof': { kind: 'model', caption: 'Starlight outside, then 82% of it under the roof.', rows: [
+    { label: 'Outside', parts: [seg(10, '1,361 × 1.10')] },
+    { label: 'Inside', parts: [seg(8.2, '82% = ?', 'unknown'), seg(1.8, 'blocked')] }
+  ] },
+  'pm-aur-light-ratio': { kind: 'bars', caption: 'How many of the short bar fit in the long one?', rows: [{ label: 'Aurelia', value: 1.1 }, { label: 'Kepler-186 f', value: 0.3 }], unit: '× Earth' },
+  'pm-nyx-body-rewarm': { kind: 'model', caption: 'Each hour adds 1.5 °C.', rows: [
+    { label: '34 → 36.5 °C', parts: [seg(2.5, '2.5 °C')] },
+    { label: 'Hours', parts: [seg(1.5, '1 h'), seg(1, '?', 'unknown')] }
+  ] },
+  'pm-nyx-body-oxygen': { kind: 'model', caption: 'The pack empties 1.2 L each minute.', rows: [
+    { label: 'Pack', parts: [seg(6, '600 L')] },
+    { label: 'Use', parts: [seg(1.2, '1.2 L/min'), seg(4.8, '? minutes → hours', 'unknown')] }
+  ] },
+  'pm-nyx-alb-snow': { kind: 'model', caption: 'Snow reflects 85%. It keeps the rest.', rows: [
+    { label: 'Starlight', parts: [seg(10, '0.25 × 1,361')] },
+    { label: 'Snow', parts: [seg(8.5, 'reflected 85%'), seg(1.5, '?', 'unknown')] }
+  ] },
+  'pm-nyx-alb-roof': { kind: 'bars', caption: 'Compare what each surface keeps.', rows: [{ label: 'Dark roof', value: 0.9 }, { label: 'Snow', value: 0.15 }], unit: 'kept' },
+  'pm-nyx-sled-pressure': { kind: 'model', caption: 'Pressure = force ÷ area of both runners.', rows: [
+    { label: 'Force', parts: [seg(6, '3,000 N')] },
+    { label: 'Area', parts: [seg(2, '2 m × 0.05 m'), seg(2, '2 m × 0.05 m')] }
+  ] },
+  'pm-nyx-sled-width': { kind: 'model', caption: 'Area needed = force ÷ safe pressure. Share it between 2 runners.', rows: [
+    { label: 'Area', parts: [seg(6, '3,000 ÷ 10,000 m²')] },
+    { label: 'Runners', parts: [seg(3, '2 m × ? cm', 'unknown'), seg(3, '2 m × ? cm', 'unknown')] }
+  ] },
+  'pm-tem-rad-storm': { kind: 'model', caption: 'Hours outdoors × dose each hour.', rows: [
+    { label: 'Day 1–3', parts: rep(3, 2, '2 h') },
+    { label: 'Dose', parts: [seg(6, '× 0.5 mSv = ?', 'unknown')] }
+  ] },
+  'pm-tem-rad-year': { kind: 'model', caption: 'Indoor dose plus storm dose, against the 50 mSv limit.', rows: [
+    { label: 'Limit', parts: [seg(10, '50 mSv')] },
+    { label: 'Year', parts: [seg(7, '250 × 8 × 0.02'), seg(1, 'storm', 'add'), seg(2, 'spare?', 'unknown')] }
+  ] },
+  'pm-tem-orb-closer': { kind: 'squares', n: 7, caption: 'Orbit 0.7 times as big: square it, then flip it.', label: '1 ÷ (0.7 × 0.7) = ?' },
+  'pm-tem-orb-dist': { kind: 'squares', n: 5, caption: 'Which distance, times itself, gives 0.025?', label: '? × ? = 0.025' },
+  'pm-tem-air-net': { kind: 'model', caption: 'CO₂ in from breathing, out through two scrubbers.', rows: [
+    { label: 'In', parts: [seg(4.5, '+450')] },
+    { label: 'Out', parts: [seg(3, '−300'), seg(3, '−300')] }
+  ] },
+  'pm-tem-air-hours': { kind: 'model', caption: 'How many 150 ppm steps from 3,000 down to 1,200?', rows: [
+    { label: 'Drop', parts: [seg(9, '3,000 − 1,200')] },
+    { label: 'Steps', parts: [seg(1.5, '150'), seg(1.5, '150'), seg(6, '… ?', 'unknown')] }
+  ] },
+
   /* ---------- Maths Lab ---------- */
   'g45-cargo-crates': { kind: 'model', caption: 'Take the extra 14 kg away and the bars are equal.', rows: [
     { label: 'Blue', parts: [seg(4, '?', 'unknown')] },

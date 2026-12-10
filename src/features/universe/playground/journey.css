@@ -123,3 +123,19 @@
 .sk-units button.is-on { border-color: #96d700; color: #d9f99d; }
 .sk-unit-text { margin: 0; font-size: 0.82rem; color: #e0f2fe; }
 .cd-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* Step B: domain badges, role recommendations and elective tracks */
+.jy-tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0; }
+.jy-domain { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.02em; color: #0b1220; }
+.jy-domain.is-maths-physics { background: #fbbf24; }
+.jy-domain.is-science { background: #5eead4; }
+.jy-domain.is-human-health { background: #fda4af; }
+.jy-domain.is-systems { background: #93c5fd; }
+.jy-rec { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 0.68rem; font-weight: 700; color: #d9f99d; border: 1px solid #96d700; }
+.jy-electives { margin-top: 10px; border-top: 1px solid rgba(148, 163, 184, 0.25); padding-top: 8px; }
+.jy-electives h4 { margin: 0; font-size: 0.82rem; color: #e2e8f0; }
+.jy-electives ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+.jy-electives li { display: grid; gap: 2px; padding: 6px 8px; border-radius: 8px; background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(148, 163, 184, 0.2); }
+.jy-electives li.is-rec { border-color: rgba(150, 215, 0, 0.6); }
+.jy-electives li.is-done { opacity: 0.7; }
+.jy-electives strong { font-size: 0.84rem; }
+.jy-go.is-small { justify-self: start; padding: 4px 10px; font-size: 0.78rem; min-height: 32px; }

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { BookOpen, ChevronLeft, ChevronRight, Compass, Cpu, FlaskConical, Lightbulb, Palette, Radio, Rocket, SkipForward, Sparkles, Users, Wrench } from 'lucide-react';
+import { BookOpen, ChevronLeft, ChevronRight, Compass, Cpu, FlaskConical, HeartPulse, Lightbulb, Palette, Radio, Rocket, SkipForward, Sparkles, Users, Wrench } from 'lucide-react';
 import { STORY_ROLES, canGoBack, speakerFor, visiblePanels } from './storyModel.js';
 import { SceneArt } from './SceneArt.jsx';
 import { characterArtFor, panelArtFor, portraitSrcFor } from './storyArt.js';
@@ -7,14 +7,18 @@ import { ROLE_COLORS } from '../missionStage3d.jsx';
 import { ReadAloudButton, ReflectionBox } from '../ComfortKit.jsx';
 import './story.css';
 
-const ICON = { engineer: Wrench, scientist: FlaskConical, technologist: Cpu, designer: Palette, navigator: Compass, envoy: Users };
+const ICON = { engineer: Wrench, scientist: FlaskConical, medic: HeartPulse, technologist: Cpu, designer: Palette, navigator: Compass, envoy: Users };
 const STAGE_LABEL = {
   briefing: 'Mission briefing', discovery: 'Emergency', investigation: 'Investigation', roles: 'Your roles',
   collaboration: 'Crew at work', decision: 'Crew decision', consequence: 'What happens', conclusion: 'Mission complete'
 };
 
+// The Health Officer has no approved comic portrait yet: a badge card stands in (no new image asset).
+const MEDIC_ART = { color: '#f43f5e', accent: '#fecdd3', roleTitle: 'Health Officer' };
+const roleArt = (roleId) => (roleId === 'medic' ? { ...characterArtFor('control'), ...MEDIC_ART } : characterArtFor(roleId));
+
 function CharacterPortrait({ who, speaker, variant = 'bubble' }) {
-  const art = characterArtFor(speaker?.roleId || who);
+  const art = roleArt(speaker?.roleId || who);
   const src = portraitSrcFor(speaker, who);
   const Icon = speaker?.roleId ? ICON[speaker.roleId] : Radio;
   const color = speaker?.roleId ? (ROLE_COLORS[speaker.roleId] || art.color) : art.color;
@@ -58,9 +62,9 @@ function CrewCastStrip({ crew, cast }) {
         <span id={headId}>Meet your crew</span>
       </div>
       <ul className="sp-cast-grid">
-        {STORY_ROLES.map((roleId) => {
+        {[...STORY_ROLES, ...((crew || []).some((m) => m.roleId === 'medic') ? ['medic'] : [])].map((roleId) => {
           const sp = speakerFor(roleId, crew, cast);
-          const art = characterArtFor(roleId);
+          const art = roleArt(roleId);
           const isLearner = sp.kind === 'learner';
           return (
             <li key={roleId} className={`sp-cast-card${isLearner ? ' is-you' : ''}`} style={{ '--c': art.color, '--accent': art.accent }}>

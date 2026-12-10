@@ -21,7 +21,7 @@ import {
   pushHistory, redoHistory, turnDegrees, undoHistory, windShadow
 } from './buildGuide.js';
 import { useDialogFocus } from '../pilot/dialogFocus.js';
-import { LAB_BUILD_ID, buildForMission, checkMissionBuild, kitBalance } from './missionBuilds.js';
+import { buildForMission, checkMissionBuild, isLabBuild, kitBalance, roleGoalIds } from './missionBuilds.js';
 import { Celebration, GoalMarker } from './missionStage3d.jsx';
 import { BAY_SITES, STORM_FRAME_TIP, STORM_SITES, WIND_DIRS, damageBand, runStorm } from './stormModel.js';
 import { DamageRing, StormReplay, WindArrow } from './stormReplay3d.jsx';
@@ -171,12 +171,15 @@ function PartCard({ part, armed, left, isNew, onArm }) {
  * `controlRef` (optional) is kept up to date with { dirty, save } so the host can ask
  * before it closes the Build Bay with unsaved changes.
  */
-export function BuildBayModal({ state, planet, solarFactor = 1, newPartIds: newIds = [], motion = true, onSave, onClose, onViewOnPlanet, challengeId = null, onChallengeDone = null, controlRef = null }) {
+export function BuildBayModal({ roleId = null, state, planet, solarFactor = 1, newPartIds: newIds = [], motion = true, onSave, onClose, onViewOnPlanet, challengeId = null, onChallengeDone = null, controlRef = null }) {
   const calm = useCalmVisuals();
   const planetId = planet?.id;
   const challenge = challengeId ? buildForMission(challengeId) : null;
   const newPartIds = challenge ? challenge.kit : newIds;
-  const allowance = useMemo(() => partAllowance(state, planetId), [state, planetId]);
+  const labKit = challenge?.journey ? challenge.kit : null;
+  const allowance = useMemo(() => partAllowance(state, planetId, labKit), [state, planetId, labKit]);
+  const myRole = roleId || state?.crewRole || null;
+  const myGoals = useMemo(() => new Set(roleGoalIds(challengeId, myRole)), [challengeId, myRole]);
   const [items, setItems] = useState(() => getLayout(state, planetId));
   const [history, setHistory] = useState(emptyHistory);
   const [armed, setArmed] = useState(() => newPartIds[0] || null);
@@ -203,7 +206,7 @@ export function BuildBayModal({ state, planet, solarFactor = 1, newPartIds: newI
   const checklist = useMemo(() => buildChecklist(items, analysis, newPartIds, { skipPower }), [items, analysis, newPartIds, skipPower]);
   const doneCount = checklist.filter((c) => c.done).length;
   const goalState = useMemo(() => (challenge ? checkMissionBuild(challengeId, items, analysis) : null), [challenge, challengeId, items, analysis]);
-  const alreadyBuilt = challengeId === LAB_BUILD_ID
+  const alreadyBuilt = isLabBuild(challengeId)
     ? Boolean(state.journey?.labs?.[planetId])
     : Boolean(challengeId && state.crewMissions?.[challengeId]?.built);
   const kitPower = challenge && !kitHasNoGenerator(challenge.kit) ? kitBalance(items, challenge.kit) : null;
@@ -404,10 +407,11 @@ export function BuildBayModal({ state, planet, solarFactor = 1, newPartIds: newI
               <p className="bb-note">{challenge.intro}</p>
               <div className="bb-progress" aria-hidden="true"><span style={{ width: `${(goalState.doneCount / goalState.goals.length) * 100}%` }} /></div>
               <ol className="bb-checklist">
-                {goalState.goals.map((g) => <li key={g.id} className={`${g.done ? 'is-done' : ''}${focus?.goalId === g.id ? ' is-focus' : ''}`}>
+                {goalState.goals.map((g) => <li key={g.id} className={`${g.done ? 'is-done' : ''}${focus?.goalId === g.id ? ' is-focus' : ''}${myGoals.has(g.id) ? ' is-mine' : ''}`}>
                   {g.done ? <Check size={14} aria-hidden="true" /> : <Circle size={14} aria-hidden="true" />}
                   <span className="bb-goal">
                     <span>{g.label}</span><span className="sr-only">{g.done ? ' (done)' : ' (to do)'}</span>
+                    {myGoals.has(g.id) && <span className="bb-goal-mine">Your role’s goal</span>}
                     {g.progress && <span className="bb-goal-num">{g.progress}</span>}
                     {focus?.goalId === g.id && <span className="bb-goal-why" role="status">{focus.why}</span>}
                   </span>

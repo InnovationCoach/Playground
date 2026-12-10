@@ -41,8 +41,9 @@ function FallbackSvg({ character, size, label }) {
     <svg className="jc-svg" width={size} height={size} viewBox="0 0 100 100" role="img" aria-label={label}>
       <path d="M18 100 C18 82 30 72 50 72 C70 72 82 82 82 100 Z" fill={suit} />
       <path d="M36 74 C40 80 60 80 64 74 L62 72 C58 76 42 76 38 72 Z" fill="#e2e8f0" opacity="0.9" />
-      <circle cx="50" cy="88" r="5" fill="#0f172a" opacity="0.35" />
-      <circle cx="50" cy="88" r="2.6" fill="#f8fafc" />
+      {character.role === 'medic'
+        ? <g aria-hidden="true"><circle cx="50" cy="88" r="7" fill="#f8fafc" /><rect x="48" y="83" width="4" height="10" rx="1" fill="#e11d48" /><rect x="45" y="86" width="10" height="4" rx="1" fill="#e11d48" /></g>
+        : <><circle cx="50" cy="88" r="5" fill="#0f172a" opacity="0.35" /><circle cx="50" cy="88" r="2.6" fill="#f8fafc" /></>}
       <rect x="44" y="62" width="12" height="12" rx="4" fill={skin} />
       <path d={hair.back} fill={hairColor} />
       <ellipse cx="50" cy="46" rx="23" ry="24" fill={skin} />

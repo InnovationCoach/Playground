@@ -29,6 +29,7 @@ export const BUILD_PARTS = [
   { id: 'field-lab', name: 'Field Lab', look: 'lab', power: -2, crew: 1, max: 1, source: { type: 'journey' }, summary: 'Small lab for your first readings. Uses 2 kW.' },
   { id: 'wind-sensor', name: 'Wind Sensor', look: 'anemometer', power: 0, crew: 0, max: 2, source: { type: 'journey' }, summary: 'Spinning cups measure the wind speed.' },
   { id: 'rain-gauge', name: 'Rain Gauge', look: 'gauge', power: 0, crew: 0, max: 1, source: { type: 'journey' }, summary: 'Measures how much rain falls.' },
+  { id: 'seismic-anchor', name: 'Seismic Beacon Anchor', look: 'rescue', power: 0, crew: 0, max: 2, source: { type: 'journey' }, summary: 'Listens for ice quakes and marks the safe route.' },
 
   // Feature Forge builds (credits): one part each.
   { id: 'geodesic-biodome', name: 'Geodesic Biodome', look: 'dome', power: -4, crew: 4, max: 2, source: { type: 'feature', id: 'geodesic-biodome' }, summary: 'Glass dome for four crew. Uses 4 kW.' },
@@ -109,7 +110,22 @@ export function unlockReason(part) {
 }
 
 /** How many copies of each part this learner may place on this planet. 0 = locked. */
-export function partAllowance(state, planetId) {
+/**
+ * How many of each part the learner may place. `grantKit` (a Step 1 lab kit) opens that kit's
+ * parts for the lab, and a planet whose lab is done keeps them, so a saved lab never turns invalid.
+ */
+/** Parts each planet's Step 1 lab gives (mirrors the kits in missionBuilds.js; a test keeps them equal). */
+export const LAB_KITS_BY_PLANET = {
+  thalassa: ['field-lab', 'wind-sensor', 'rain-gauge', 'corridor'],
+  aurelia: ['field-lab', 'soil-probe', 'irrigation-tank', 'corridor'],
+  nyxara: ['field-lab', 'seismic-anchor', 'sled-depot', 'corridor'],
+  tempestra: ['field-lab', 'lightning-rod', 'grid-battery', 'clinic', 'water-pump', 'corridor']
+};
+const labKitForPlanet = (planetId) => LAB_KITS_BY_PLANET[planetId] || [];
+
+export function partAllowance(state, planetId, grantKit = null) {
+  const labKit = state?.journey?.labs?.[planetId] ? labKitForPlanet(planetId) : [];
+  const granted = new Set([...(grantKit || []), ...labKit]);
   const record = getPlanetRecord(state, planetId);
   const solvedRewards = new Set((state.mathsSolved || []).map((id) => MATHS_CHALLENGES.find((c) => c.id === id)?.reward).filter(Boolean));
   const missions = (state.completedMissionIds || []).length;
@@ -127,6 +143,7 @@ export function partAllowance(state, planetId) {
     else if (s.type === 'maths') unlocked = solvedRewards.has(s.id);
     else if (s.type === 'crew') { unlocked = crewWon > 0; cap = Math.min(part.max, crewWon); }
     else if (s.type === 'crewkit') unlocked = state.crewMissions?.[s.id]?.status === 'success' || state.journey?.kits?.[s.id] === true;
+    if (!unlocked && granted.has(part.id)) { unlocked = true; cap = part.max; }
     out[part.id] = unlocked ? cap : 0;
   }
   return out;

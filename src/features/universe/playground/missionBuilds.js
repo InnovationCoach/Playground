@@ -123,33 +123,107 @@ export const MISSION_BUILDS = {
 
 /** Task 1 of every mission journey: set up a small weather lab before the storm. Not a crew mission build, so no credits. */
 const TALL = TALL_LOOKS;
-export const LAB_BUILD_ID = 'journey-lab';
-MISSION_BUILDS[LAB_BUILD_ID] = {
-  thing: 'field lab',
-  title: 'Set up your field lab',
-  intro: 'Before the storm comes, scientists measure it. Set up a lab, two wind sensors and a rain gauge, and join them to your landing pad.',
-  kit: ['field-lab', 'wind-sensor', 'rain-gauge', 'corridor'],
-  journey: true,
-  goals: [
-    { id: 'lab', label: 'Place the field lab', check: (items) => count(items, 'field-lab') >= 1, focus: () => ({ cells: [], part: 'field-lab', why: 'Pick the Field Lab and place it on any empty plot.' }) },
-    { id: 'wind', label: `Place 2 wind sensors at least ${SENSOR_SPACING} plots apart, so you can compare readings`, check: (items) => {
-      const s = items.filter((it) => it.partId === 'wind-sensor');
-      return s.length >= 2 && cellsApart(s[0], s[1]) >= SENSOR_SPACING;
-    }, progress: (items) => {
-      const s = items.filter((it) => it.partId === 'wind-sensor');
-      return s.length < 2 ? `${s.length} / 2 wind sensors` : `Spacing: ${cellsApart(s[0], s[1])} / ${SENSOR_SPACING} plots`;
-    }, focus: (items) => ({ cells: cellsOf(items, 'wind-sensor'), part: 'wind-sensor', why: `Count the plots between them, diagonal steps too: they need ${SENSOR_SPACING} or more.` }) },
-    { id: 'rain', label: 'Keep the rain gauge clear of tall buildings (Field Lab, domes, towers): none on a plot sharing a side with it', check: (items) => items.some((g) => g.partId === 'rain-gauge'
-      && !items.some((o) => near(o, g) && TALL.has(partById(o.partId)?.look))),
-    focus: (items) => {
-      const gauges = items.filter((it) => it.partId === 'rain-gauge');
-      const blockers = items.filter((o) => isTall(o.partId) && gauges.some((g) => near(o, g)));
-      return { cells: blockers.length ? blockers.map((b) => [b.x, b.z]) : cellsOf(items, 'rain-gauge'), part: 'rain-gauge', why: blockers.length ? 'The highlighted tall building blocks the rain. Move the gauge or the building.' : 'Pick the rain gauge: amber plots are next to a tall building.' };
-    } },
-    { id: 'joined', label: 'Join every part to the landing pad with corridors', check: (items, a) => joined(items, a), progress: (items, a) => (a.disconnected.length ? `${a.disconnected.length} not joined` : null),
-      focus: (items, a) => ({ cells: offCells(a), part: 'corridor', why: 'Highlighted parts are not joined. Lay corridors from the pad to them, each sharing a side.' }) }
-  ]
+/* ---------- Step 1 labs: one per galaxy, each with its own kit and goals ----------
+ * Goals carry `roles`: the Build Bay highlights the goal that matches the learner's crew role. */
+const joinedGoal = { id: 'joined', label: 'Join every part to the landing pad with corridors', roles: ['navigator', 'designer'], check: (items, a) => joined(items, a), progress: (items, a) => (a.disconnected.length ? `${a.disconnected.length} not joined` : null),
+  focus: (items, a) => ({ cells: offCells(a), part: 'corridor', why: 'Highlighted parts are not joined. Lay corridors from the pad to them, each sharing a side.' }) };
+const labGoal = { id: 'lab', label: 'Place the field lab', roles: ['scientist'], check: (items) => count(items, 'field-lab') >= 1, focus: () => ({ cells: [], part: 'field-lab', why: 'Pick the Field Lab and place it on any empty plot.' }) };
+const pairApart = (partId, min) => (items) => { const s = items.filter((it) => it.partId === partId); return s.length >= 2 && cellsApart(s[0], s[1]) >= min; };
+const pairProgress = (partId, min, noun) => (items) => { const s = items.filter((it) => it.partId === partId); return s.length < 2 ? `${s.length} / 2 ${noun}` : `Spacing: ${cellsApart(s[0], s[1])} / ${min} plots`; };
+/** Rows of the 9 × 9 grid count from the north; a probe pair is in contrasting zones when one is north and one south of the pad row. */
+const contrasting = (items) => { const s = items.filter((it) => it.partId === 'soil-probe'); return s.length >= 2 && s.some((p) => p.z < PAD_CELL.z) && s.some((p) => p.z > PAD_CELL.z); };
+const padNeighbour = (items, id) => items.some((it) => it.partId === id && Math.abs(it.x - PAD_CELL.x) + Math.abs(it.z - PAD_CELL.z) === 1);
+export const ANCHOR_SPACING = 4;
+
+export const LAB_BUILDS = {
+  'lab-lyra-weather': {
+    galaxyId: 'lyra-spiral', planetId: 'thalassa',
+    thing: 'field lab',
+    title: 'Set up your field lab',
+    intro: 'Before the storm comes, scientists measure it. Set up a lab, two wind sensors and a rain gauge, and join them to your landing pad.',
+    kit: ['field-lab', 'wind-sensor', 'rain-gauge', 'corridor'],
+    journey: true,
+    goals: [
+      labGoal,
+      { id: 'wind', label: `Place 2 wind sensors at least ${SENSOR_SPACING} plots apart, so you can compare readings`, roles: ['engineer', 'technologist'], check: pairApart('wind-sensor', SENSOR_SPACING),
+        progress: pairProgress('wind-sensor', SENSOR_SPACING, 'wind sensors'),
+        focus: (items) => ({ cells: cellsOf(items, 'wind-sensor'), part: 'wind-sensor', why: `Count the plots between them, diagonal steps too: they need ${SENSOR_SPACING} or more.` }) },
+      { id: 'rain', label: 'Keep the rain gauge clear of tall buildings (Field Lab, domes, towers): none on a plot sharing a side with it', roles: ['medic', 'envoy'], check: (items) => items.some((g) => g.partId === 'rain-gauge'
+        && !items.some((o) => near(o, g) && TALL.has(partById(o.partId)?.look))),
+      focus: (items) => {
+        const gauges = items.filter((it) => it.partId === 'rain-gauge');
+        const blockers = items.filter((o) => isTall(o.partId) && gauges.some((g) => near(o, g)));
+        return { cells: blockers.length ? blockers.map((b) => [b.x, b.z]) : cellsOf(items, 'rain-gauge'), part: 'rain-gauge', why: blockers.length ? 'The highlighted tall building blocks the rain. Move the gauge or the building.' : 'Pick the rain gauge: amber plots are next to a tall building.' };
+      } },
+      joinedGoal
+    ]
+  },
+  'lab-aurora-bio': {
+    galaxyId: 'aurora-elliptical', planetId: 'aurelia',
+    thing: 'bio lab',
+    title: 'Set up your bio lab',
+    intro: 'Aurelia’s soil is not the same everywhere. Set up a lab, test the soil in two different zones, store water and join it all to the pad.',
+    kit: ['field-lab', 'soil-probe', 'irrigation-tank', 'corridor'],
+    journey: true,
+    goals: [
+      labGoal,
+      { id: 'probes', label: 'Place 2 soil probes in contrasting zones: one north of the pad’s row and one south of it', roles: ['scientist', 'technologist'], check: contrasting,
+        progress: (items) => { const s = items.filter((it) => it.partId === 'soil-probe'); return s.length < 2 ? `${s.length} / 2 soil probes` : contrasting(items) ? null : 'Both probes are in the same zone'; },
+        focus: (items) => ({ cells: cellsOf(items, 'soil-probe'), part: 'soil-probe', why: 'A fair comparison needs different soil: put one probe above the pad’s row and one below it.' }) },
+      { id: 'tank', label: 'Place an irrigation tank next to the field lab (sharing a side), so clean water reaches the tests', roles: ['medic', 'engineer', 'envoy'], check: (items) => nextTo(items, 'irrigation-tank', 'field-lab'),
+        focus: (items) => ({ cells: cellsOf(items, 'field-lab'), part: 'irrigation-tank', why: 'Place the tank on a plot sharing a side with the Field Lab.' }) },
+      joinedGoal
+    ]
+  },
+  'lab-cygnus-cryo': {
+    galaxyId: 'cygnus-nebula', planetId: 'nyxara',
+    thing: 'cryo lab',
+    title: 'Set up your cryo lab',
+    intro: 'Nyxara’s ice shifts and cracks. Set up a lab, two seismic anchors far apart to listen for ice quakes, a sled depot by the pad, and an insulated route.',
+    kit: ['field-lab', 'seismic-anchor', 'sled-depot', 'corridor'],
+    journey: true,
+    goals: [
+      labGoal,
+      { id: 'anchors', label: `Place 2 seismic anchors at least ${ANCHOR_SPACING} plots apart, so a quake reaches them at different times`, roles: ['scientist', 'navigator'], check: pairApart('seismic-anchor', ANCHOR_SPACING),
+        progress: pairProgress('seismic-anchor', ANCHOR_SPACING, 'anchors'),
+        focus: (items) => ({ cells: cellsOf(items, 'seismic-anchor'), part: 'seismic-anchor', why: `Count the plots between them, diagonal steps too: they need ${ANCHOR_SPACING} or more.` }) },
+      { id: 'depot', label: 'Place the sled depot right next to the landing pad (sharing a side), so rescuers are out fast', roles: ['medic', 'engineer', 'envoy'], check: (items) => padNeighbour(items, 'sled-depot'),
+        focus: () => ({ cells: [[PAD_CELL.x + 1, PAD_CELL.z], [PAD_CELL.x - 1, PAD_CELL.z], [PAD_CELL.x, PAD_CELL.z + 1], [PAD_CELL.x, PAD_CELL.z - 1]], part: 'sled-depot', why: 'The four plots sharing a side with the pad are highlighted.' }) },
+      { ...joinedGoal, label: 'Join every part to the pad with corridors: an insulated route, so nobody walks on open ice', roles: ['navigator', 'technologist', 'designer'] }
+    ]
+  },
+  'lab-helix-volt': {
+    galaxyId: 'helix-rift', planetId: 'tempestra',
+    thing: 'volt lab',
+    title: 'Set up your volt lab',
+    intro: 'Lightning hits Tempestra every night. Set up a lab, two lightning rods, a grid battery, and ground the clinic or water pump to a rod.',
+    kit: ['field-lab', 'lightning-rod', 'grid-battery', 'clinic', 'water-pump', 'corridor'],
+    journey: true,
+    goals: [
+      labGoal,
+      { id: 'rods', label: 'Place 2 lightning rods', roles: ['engineer'], check: (items) => count(items, 'lightning-rod') >= 2, progress: (items) => `${count(items, 'lightning-rod')} / 2 rods`,
+        focus: (items) => ({ cells: cellsOf(items, 'lightning-rod'), part: 'lightning-rod', why: 'Place two lightning rods anywhere on the base.' }) },
+      { id: 'battery', label: 'Place a grid battery to store power for the night', roles: ['technologist', 'envoy'], check: (items) => count(items, 'grid-battery') >= 1,
+        focus: () => ({ cells: [], part: 'grid-battery', why: 'Pick the Night Battery and place it on any empty plot.' }) },
+      { id: 'grounded', label: 'Ground the clinic or the water pump: place it next to a lightning rod (sharing a side)', roles: ['medic', 'scientist'], check: (items) => nextTo(items, 'clinic', 'lightning-rod') || nextTo(items, 'water-pump', 'lightning-rod'),
+        focus: (items) => ({ cells: cellsOf(items, 'lightning-rod'), part: items.some((it) => it.partId === 'clinic') ? 'water-pump' : 'clinic', why: 'Place the Clinic or the Water Pump on a plot sharing a side with a rod.' }) },
+      joinedGoal
+    ]
+  }
 };
+Object.assign(MISSION_BUILDS, LAB_BUILDS);
+
+/** The original Step 1 lab id. Kept as an alias of the Lyra weather lab so saved progress and links still work. */
+export const LAB_BUILD_ID = 'journey-lab';
+MISSION_BUILDS[LAB_BUILD_ID] = LAB_BUILDS['lab-lyra-weather'];
+
+const LAB_BY_GALAXY = Object.fromEntries(Object.entries(LAB_BUILDS).map(([id, b]) => [b.galaxyId, id]));
+const LAB_BY_PLANET = Object.fromEntries(Object.entries(LAB_BUILDS).map(([id, b]) => [b.planetId, id]));
+/** The Step 1 lab build id for a galaxy or planet id (Lyra’s weather lab when unknown). */
+export const labBuildFor = (id) => LAB_BY_GALAXY[id] || LAB_BY_PLANET[id] || 'lab-lyra-weather';
+export const isLabBuild = (id) => id === LAB_BUILD_ID || Boolean(LAB_BUILDS[id]);
+/** Goal ids of a build that match a crew role (for the Build Bay highlight). */
+export const roleGoalIds = (buildId, roleId) => (roleId ? (buildForMission(buildId)?.goals || []).filter((g) => g.roles?.includes(roleId)).map((g) => g.id) : []);
 
 export const buildForMission = (missionId) => MISSION_BUILDS[missionId] || null;
 
@@ -166,7 +240,7 @@ export function checkMissionBuild(missionId, items, analysis = analyseLayout(ite
   const b = buildForMission(missionId);
   if (!b) return { goals: [], done: false, doneCount: 0 };
   const goals = b.goals.map((g) => ({
-    id: g.id, label: g.label, done: Boolean(g.check(items, analysis, b.marker)),
+    id: g.id, label: g.label, roles: g.roles || [], done: Boolean(g.check(items, analysis, b.marker)),
     progress: g.progress ? g.progress(items, analysis, b.marker) : null,
     focus: g.focus ? g.focus(items, analysis, b.marker) : null
   }));

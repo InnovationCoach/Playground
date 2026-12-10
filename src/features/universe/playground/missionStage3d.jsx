@@ -14,16 +14,16 @@ import { CREW_ROLES } from './crewMissions.js';
  */
 
 export const ROLE_COLORS = {
-  engineer: '#f59e0b', scientist: '#22c55e', technologist: '#22d3ee',
+  engineer: '#f59e0b', scientist: '#22c55e', medic: '#f43f5e', technologist: '#22d3ee',
   designer: '#f472b6', navigator: '#60a5fa', envoy: '#a78bfa'
 };
 
 // The build that assembles in the middle: one piece per role, in role order.
 const STAGE_BUILDS = {
-  'crew-storm-shelter': [['shelter-pod', -3.2, -3.2], ['shelter-pod', 3.2, -3.2], ['storm-alarm', 0, 0], ['shelter-pod', -3.2, 3.2], ['storm-frame', 0, -6.2], ['shelter-pod', 3.2, 3.2]],
-  'crew-greenhouse-colony': [['greenhouse-module', -4.4, 0], ['irrigation-tank', 0, -4.4], ['soil-probe', 0, 0], ['greenhouse-module', 4.4, 0], ['solar-float-array', 0, 4.6], ['greenhouse-module', -4.4, -4.6]],
-  'crew-ice-rescue': [['rescue-ramp', -4.5, 3], ['rescue-ramp', 0, 3], ['sled-depot', -4.5, -2], ['rescue-ramp', 4.5, 3], ['rescue-ramp', 4.5, -1.5], ['rescue-beacon', 4.5, -6]],
-  'crew-storm-grid': [['grid-turbine', -4, -4], ['grid-battery', 4, -4], ['lightning-rod', 0, -5], ['clinic', -4, 3.5], ['grid-turbine', 4, 3.5], ['water-pump', 0, 1]]
+  'crew-storm-shelter': [['shelter-pod', -3.2, -3.2], ['shelter-pod', 3.2, -3.2], ['rain-tank', 0, 3.4], ['storm-alarm', 0, 0], ['shelter-pod', -3.2, 3.2], ['storm-frame', 0, -6.2], ['shelter-pod', 3.2, 3.2]],
+  'crew-greenhouse-colony': [['greenhouse-module', -4.4, 0], ['irrigation-tank', 0, -4.4], ['greenhouse-module', 4.4, -4.6], ['soil-probe', 0, 0], ['greenhouse-module', 4.4, 0], ['solar-float-array', 0, 4.6], ['greenhouse-module', -4.4, -4.6]],
+  'crew-ice-rescue': [['rescue-ramp', -4.5, 3], ['rescue-ramp', 0, 3], ['shelter-pod', 0, -2], ['sled-depot', -4.5, -2], ['rescue-ramp', 4.5, 3], ['rescue-ramp', 4.5, -1.5], ['rescue-beacon', 4.5, -6]],
+  'crew-storm-grid': [['grid-turbine', -4, -4], ['grid-battery', 4, -4], ['clinic', 0, 5.2], ['lightning-rod', 0, -5], ['clinic', -4, 3.5], ['grid-turbine', 4, 3.5], ['water-pump', 0, 1]]
 };
 
 const GROUND = { ocean: '#1d4e5f', basalt: '#3a2a26', ice: '#9fb8cf' };
@@ -65,6 +65,11 @@ function RoleIcon({ roleId, mat }) {
         <mesh {...m} position={[0, -0.22, 0]} rotation={[Math.PI, 0, 0]} scale={[1, 1, 0.35]}><coneGeometry args={[0.12, 0.44, 4]} /></mesh>
       </group>
       <mesh {...m}><sphereGeometry args={[0.08, 12, 10]} /></mesh>
+    </group>;
+    case 'medic': return <group>
+      <mesh {...m}><boxGeometry args={[0.32, 1.0, 0.18]} /></mesh>
+      <mesh {...m}><boxGeometry args={[1.0, 0.32, 0.18]} /></mesh>
+      <mesh {...m} position={[0, 0, -0.06]}><torusGeometry args={[0.66, 0.05, 8, 36]} /></mesh>
     </group>;
     default: return <group position={[0, -0.25, 0]}>{[[-0.42, 0.85], [0, 1], [0.42, 0.85]].map(([x, s]) => <group key={x} position={[x, 0, x === 0 ? 0.08 : 0]} scale={s}>
       <mesh {...m} position={[0, 0.62, 0]}><sphereGeometry args={[0.17, 16, 12]} /></mesh>
@@ -232,7 +237,7 @@ export function MissionStage({ missionId, kind = 'ocean', roleStatus = {}, outco
   const done = CREW_ROLES.filter((r) => roleStatus[r.id] === 'done').length;
   const pieces = outcome === 'success' ? 6 : done;
   return (
-    <div className="cd-stage" role="img" aria-label={label || `Mission stage: ${done} of 6 roles finished`}>
+    <div className="cd-stage" role="img" aria-label={label || `Mission stage: ${done} of ${CREW_ROLES.length} roles finished`}>
       <Canvas shadows dpr={[1, 2]} camera={{ position: [22, 14, 14], fov: 40 }} frameloop={motion ? 'always' : 'demand'} gl={{ antialias: true }}>
         <color attach="background" args={[SKY[kind] || SKY.ocean]} />
         <fog attach="fog" args={[SKY[kind] || SKY.ocean, 30, 70]} />
