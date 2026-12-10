@@ -56,16 +56,22 @@ export const CURATED_NASA_PLANETS = Object.freeze([
   { planetId: 'vulcara', galaxyId: 'helix-rift', plName: 'Kepler-91 b', dataMode: 'extragalactic-analog' }
 ]);
 
+const SOLAR_RADIUS_AU = 0.00465047;
+
 const SELECT_COLUMNS = [
   'pl_name',
   'hostname',
   'sy_dist',
+  'sy_snum',
   'st_teff',
+  'st_rad',
   'st_spectype',
   'pl_rade',
   'pl_bmasse',
+  'pl_dens',
   'pl_orbper',
   'pl_orbsmax',
+  'pl_orbeccen',
   'pl_eqt',
   'pl_insol',
   'discoverymethod',
@@ -91,15 +97,22 @@ export function buildTapQuery(plNames) {
 export function normalizeNasaRow(row, spec) {
   const distPc = roundNum(row.sy_dist, 2);
   const distanceLy = distPc !== null ? Math.round(distPc * PC_TO_LY) : null;
+  const starCount = Number.isInteger(Number(row.sy_snum)) && Number(row.sy_snum) >= 1 ? Number(row.sy_snum) : 1;
+  const starTeffK = roundNum(row.st_teff, 0);
+  const starRadiusSolar = roundNum(row.st_rad, 3);
   const radiusEarth = roundNum(row.pl_rade, 2);
   const massEarth = roundNum(row.pl_bmasse, 2);
+  const densityGcm3 = roundNum(row.pl_dens, 2);
   const orbitalPeriodDays = roundNum(row.pl_orbper, 2);
   const semiMajorAxisAu = roundNum(row.pl_orbsmax, 4);
+  const eccentricity = roundNum(row.pl_orbeccen, 3);
   const eqTempK = roundNum(row.pl_eqt, 0);
   const insolationEarth = roundNum(row.pl_insol, 2);
-  const starTeffK = roundNum(row.st_teff, 0);
   const surfaceGravityG = (massEarth !== null && radiusEarth !== null && radiusEarth > 0)
     ? roundNum(massEarth / (radiusEarth * radiusEarth), 2)
+    : null;
+  const starAngularDeg = (starRadiusSolar !== null && starRadiusSolar > 0 && semiMajorAxisAu !== null && semiMajorAxisAu > 0)
+    ? roundNum((2 * Math.atan((starRadiusSolar * SOLAR_RADIUS_AU) / semiMajorAxisAu) * 180) / Math.PI, 2)
     : null;
   const hostname = String(row.hostname || '').trim();
   const plName = String(row.pl_name || spec.plName).trim();
@@ -112,13 +125,18 @@ export function normalizeNasaRow(row, spec) {
     hostname,
     distancePc: distPc,
     distanceLy,
+    starCount,
     starTeffK,
+    starRadiusSolar,
+    starAngularDeg,
     starSpecType: row.st_spectype ? String(row.st_spectype).trim() : null,
     radiusEarth,
     massEarth,
+    densityGcm3,
     surfaceGravityG,
     orbitalPeriodDays,
     semiMajorAxisAu,
+    eccentricity,
     eqTempK,
     insolationEarth,
     discoveryMethod: row.discoverymethod ? String(row.discoverymethod).trim() : null,
@@ -136,7 +154,7 @@ export async function fetchNasaSnapshot({ fetchImpl = globalThis.fetch } = {}) {
   const url = `${NASA_TAP_ENDPOINT}?query=${encodeURIComponent(query)}&format=json`;
 
   const res = await fetchImpl(url, {
-    headers: { Accept: 'application/json', 'User-Agent': 'WeLearn-SPARK-MyUniverse-Sync/1.0' }
+    headers: { Accept: 'application/json', 'User-Agent': 'WeLearn-SPARK-MyUniverse-Sync/1.1' }
   });
   if (!res.ok) {
     throw new Error(`NASA Exoplanet Archive TAP request failed (${res.status} ${res.statusText})`);
@@ -162,7 +180,7 @@ export async function fetchNasaSnapshot({ fetchImpl = globalThis.fetch } = {}) {
   }
 
   return {
-    snapshotVersion: '1.0.0',
+    snapshotVersion: '1.1.0',
     source: NASA_CITATION,
     tapEndpoint: NASA_TAP_ENDPOINT,
     table: 'pscomppars',

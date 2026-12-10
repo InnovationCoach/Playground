@@ -18,7 +18,7 @@ import {
   sendPlanetaryAid
 } from '../../src/features/universe/playground/playgroundModel.js';
 import { PLANET_GALAXY_MAP, UNIVERSE_GALAXIES, selectBalancedPlanet } from '../lib/universe/planetAllocation.js';
-import { buildAstronomyBulletin } from '../lib/universe/realPhysicsHazards.js';
+import { buildAstronomyBulletin, getCachedDonkiSpaceWeather } from '../lib/universe/realPhysicsHazards.js';
 import { buildLearnerContext } from '../lib/universe/learnerContext.js';
 import { generateUniverseMission } from '../lib/universe/architect.js';
 import {
@@ -895,7 +895,8 @@ async function resolvePeerStewardName(db, peerUid, pgData) {
 export function createUniversePlaygroundRouter({
   getDb = getFirestore,
   getMinWeekGapHours = defaultMinWeekGapHours,
-  now = () => Date.now()
+  now = () => Date.now(),
+  getSpaceWeather = getCachedDonkiSpaceWeather
 } = {}) {
   const router = Router();
 
@@ -1801,7 +1802,8 @@ export function createUniversePlaygroundRouter({
         }
       }
 
-      const bulletin = buildAstronomyBulletin({ planetId, week });
+      const spaceWeather = typeof getSpaceWeather === 'function' ? await getSpaceWeather() : null;
+      const bulletin = buildAstronomyBulletin({ planetId, week, spaceWeather });
       return res.status(200).json({ ok: true, bulletin });
     } catch (err) {
       console.error('[Universe Astronomy Bulletin Error]:', err);

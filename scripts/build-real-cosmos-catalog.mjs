@@ -16,10 +16,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateCatalog } from '../src/features/universe/explore/cosmosCatalog.js';
+import { buildSurfaceProfile } from '../server/lib/universe/nasaSurfaceModel.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
 const SNAPSHOT_PATH = path.join(REPO_ROOT, 'scripts', 'data', 'nasa-exoplanets-snapshot.json');
+const ANALOGS_PATH = path.join(REPO_ROOT, 'scripts', 'data', 'nasa-surface-analogs.json');
 const CATALOG_PATH = path.join(REPO_ROOT, 'public', 'cosmos', 'v2', 'catalog.json');
 
 const NASA_FACT_SOURCE = 'NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table';
@@ -263,16 +265,23 @@ function buildSourcedFacts(nasaRec, galaxyRealName) {
   return facts;
 }
 
-export function buildRealCosmosCatalog(baseCatalog, snapshot) {
+function loadDefaultSurfaceAnalogs() {
+  return fs.existsSync(ANALOGS_PATH)
+    ? JSON.parse(fs.readFileSync(ANALOGS_PATH, 'utf8'))
+    : null;
+}
+
+export function buildRealCosmosCatalog(baseCatalog, snapshot, surfaceAnalogs = loadDefaultSurfaceAnalogs()) {
   const catalog = structuredClone(baseCatalog);
-  catalog.catalogVersion = '2.4.0-real-cosmos-week1';
+  catalog.catalogVersion = '2.5.0-real-cosmos-surfaces';
   catalog.generatedAt = snapshot.fetchedAt;
-  catalog.note = 'My Universe Real Cosmos catalog (Week 1): 4 real galaxies (Milky Way Cygnus–Lyra, Messier 87, Andromeda M31, Centaurus A), 7 star systems, and 17 NASA Exoplanet Archive-backed worlds.';
+  catalog.note = 'My Universe Real Cosmos catalog: 4 real galaxies (Milky Way Cygnus–Lyra, Messier 87, Andromeda M31, Centaurus A), 7 star systems, and 17 NASA Exoplanet Archive-backed worlds with fact-driven 3D landing surface profiles.';
   catalog.astronomySource = {
     source: snapshot.source,
     table: snapshot.table,
     fetchedAt: snapshot.fetchedAt,
-    snapshotVersion: snapshot.snapshotVersion
+    snapshotVersion: snapshot.snapshotVersion,
+    ...(surfaceAnalogs?.source ? { surfaceAnalogsSource: surfaceAnalogs.source } : {})
   };
 
   for (const g of catalog.galaxies) {
@@ -303,6 +312,10 @@ export function buildRealCosmosCatalog(baseCatalog, snapshot) {
     const sys = systemById.get(p.systemId);
     const gal = sys ? galaxyById.get(sys.galaxyId) : null;
     const galaxyRealName = gal?.astronomy?.realName || gal?.name || 'distant galaxies';
+    const surfaceProfile = buildSurfaceProfile(nasaRec);
+    const surfaceAnalog = surfaceProfile && surfaceAnalogs?.analogs?.[surfaceProfile.terrainType]
+      ? surfaceAnalogs.analogs[surfaceProfile.terrainType]
+      : null;
 
     p.name = formatDualPlanetName(p.id, nasaRec);
     p.astronomy = {
@@ -313,20 +326,27 @@ export function buildRealCosmosCatalog(baseCatalog, snapshot) {
       dataMode: nasaRec.dataMode,
       distanceLy: nasaRec.distanceLy,
       distancePc: nasaRec.distancePc,
+      starCount: nasaRec.starCount ?? 1,
+      starTeffK: nasaRec.starTeffK,
+      starRadiusSolar: nasaRec.starRadiusSolar ?? null,
+      starAngularDeg: nasaRec.starAngularDeg ?? null,
+      starSpecType: nasaRec.starSpecType,
       radiusEarth: nasaRec.radiusEarth,
       massEarth: nasaRec.massEarth,
+      densityGcm3: nasaRec.densityGcm3 ?? null,
       surfaceGravityG: nasaRec.surfaceGravityG,
       orbitalPeriodDays: nasaRec.orbitalPeriodDays,
       semiMajorAxisAu: nasaRec.semiMajorAxisAu,
+      eccentricity: nasaRec.eccentricity ?? null,
       eqTempK: nasaRec.eqTempK,
       insolationEarth: nasaRec.insolationEarth,
-      starTeffK: nasaRec.starTeffK,
-      starSpecType: nasaRec.starSpecType,
       discoveryFacility: nasaRec.discoveryFacility,
       discoveryMethod: nasaRec.discoveryMethod,
       discoveryYear: nasaRec.discoveryYear,
       nasaArchiveUrl: nasaRec.nasaArchiveUrl,
       physicsTraits: derivePhysicsTraits(nasaRec),
+      surfaceProfile,
+      ...(surfaceAnalog ? { surfaceAnalog } : {}),
       ...(nasaRec.dataMode === 'extragalactic-analog'
         ? { analogNote: `Physical analog modeled on confirmed Milky Way exoplanet ${nasaRec.plName} (${nasaRec.distanceLy.toLocaleString('en-US')} ly from Earth) to represent worlds in ${galaxyRealName}.` }
         : {})
@@ -349,8 +369,11 @@ export function buildRealCosmosCatalog(baseCatalog, snapshot) {
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
   const snapshot = JSON.parse(fs.readFileSync(SNAPSHOT_PATH, 'utf8'));
+  const surfaceAnalogs = fs.existsSync(ANALOGS_PATH)
+    ? JSON.parse(fs.readFileSync(ANALOGS_PATH, 'utf8'))
+    : null;
   const baseCatalog = JSON.parse(fs.readFileSync(CATALOG_PATH, 'utf8'));
-  const updated = buildRealCosmosCatalog(baseCatalog, snapshot);
+  const updated = buildRealCosmosCatalog(baseCatalog, snapshot, surfaceAnalogs);
   fs.writeFileSync(CATALOG_PATH, `${JSON.stringify(updated, null, 2)}\n`, 'utf8');
   console.log(`[build-real-cosmos-catalog] Updated ${path.relative(REPO_ROOT, CATALOG_PATH)} (${updated.catalogVersion}) — ${updated.galaxies.length} galaxies, ${updated.systems.length} systems, ${updated.planets.length} planets validated OK.`);
 }
