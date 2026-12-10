@@ -5,6 +5,8 @@ import { createLocalGalleryStore } from '../../src/features/universe/playground/
 
 // The real published catalog file (public/cosmos/v1/catalog.json), served by this preview's Vite.
 import catalogUrl from '../../public/cosmos/v1/catalog.json?url';
+// The learner catalog (v2): carries the Real Cosmos NASA astronomy blocks once they are published.
+import catalogV2Url from '../../public/cosmos/v2/catalog.json?url';
 
 // Class gallery on this device only, with synthetic sample classmates.
 const previewGallery = createLocalGalleryStore({ samples: true });
@@ -18,13 +20,14 @@ const SCENARIOS = [
   ['?fail=1', 'Landing fails (retry and text-view recovery)'],
   ['?text=1', 'No WebGL 2 (text view only)'],
   ['?catalog=missing', 'Catalog cannot load (error and Retry)'],
+  ['?catalog=v2', 'Learner catalog (v2) with real NASA data, galaxy shapes and star colours'],
   ['?metrics=0', 'Metrics hidden'],
   ['?playground=1', 'Learner playground on (Build, Storm test on the surface, class gallery with sample classmates)']
 ];
 
 function Harness() {
   const [open, setOpen] = useState(true);
-  if (open) return <MyUniverseExplorer preview catalogUrl={flags.get('catalog') === 'missing' ? '/cosmos/v1/missing.json' : catalogUrl} calm={on('calm')} failLanding={on('fail')} forceTextView={on('text')} enablePlayground={on('playground')} galleryStore={previewGallery}
+  if (open) return <MyUniverseExplorer preview catalogUrl={flags.get('catalog') === 'missing' ? '/cosmos/v1/missing.json' : flags.get('catalog') === 'v2' ? catalogV2Url : catalogUrl} calm={on('calm')} failLanding={on('fail')} forceTextView={on('text')} enablePlayground={on('playground')} galleryStore={previewGallery}
     showMetrics={flags.get('metrics') !== '0'} onClose={() => setOpen(false)}
     onOpenActivity={(id, opts) => { if (id === 'hexgrid' && opts?.scenario === 'thalassa-station') location.href = './hexgrid-thalassa.html'; }} />;
   return <main className="spike-home">

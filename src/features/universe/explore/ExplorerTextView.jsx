@@ -1,3 +1,4 @@
+import { NasaTelemetryStrip } from './NasaTelemetryStrip.jsx';
 import { AlertTriangle, ArrowLeft, Box, ChevronRight, Hammer, Lock, Star, DoorOpen } from 'lucide-react';
 import { FEATURE_CATALOG } from '../playground/playgroundModel.js';
 import { planetAccess, canLand, STATUS_LABEL } from './explorerModel.js';
@@ -59,6 +60,7 @@ export function ExplorerTextView({ cosmos, opts, canUse3d, notice, onShow3d, hea
           return <details key={pid} className="mx-text-planet">
             <summary><strong>{p.name}</strong> <StatusChip access={access} /> <PlaygroundBadges record={playgroundPlanets?.[pid]} /></summary>
             <p>{p.summary}</p>
+            <NasaTelemetryStrip astronomy={p.astronomy} headingLevel={5} compact />
             <FactList facts={p.facts} />
             {access.status === 'locked' && <p className="mx-req"><Lock size={14} aria-hidden="true" />{access.requirementText}</p>}
             {access.status === 'not-connected' && <p className="mx-muted">Access will come from your learning record once that service is connected.</p>}

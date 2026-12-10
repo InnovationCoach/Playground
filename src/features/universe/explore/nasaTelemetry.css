@@ -1,0 +1,32 @@
+/* Real NASA Data strip (Real Cosmos week 3). Dark panels: explorer details dock and Crew Deck. */
+.nasa-strip { margin: 10px 0 14px; padding: 10px 12px 12px; border-radius: 10px; border: 1px solid #1f3d61; background: rgba(9, 25, 48, 0.9); color: #eaf2ff; }
+.nasa-strip.is-confirmed { border-color: rgba(150, 215, 0, 0.55); }
+.nasa-strip.is-analog { border-color: rgba(155, 210, 255, 0.55); }
+.nasa-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.nasa-title { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #9bd2ff; }
+.nasa-pill { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; line-height: 1.5; }
+.nasa-pill[data-mode='confirmed-milky-way'] { background: #96d700; color: #10240a; }
+.nasa-pill[data-mode='extragalactic-analog'] { background: #9bd2ff; color: #062038; }
+.nasa-name { flex-basis: 100%; font-size: 13px; color: #c9d8ee; }
+.nasa-name strong { color: #fff; }
+.nasa-read { margin-left: auto; }
+.nasa-why { margin: 8px 0 0; font-size: 12.5px; color: #c9d8ee; }
+.nasa-why summary { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; color: #9bd2ff; font-weight: 600; min-height: 28px; }
+.nasa-why p { margin: 4px 0 0; line-height: 1.45; }
+.nasa-chips { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
+.nasa-chip { display: flex; flex-direction: column; gap: 1px; padding: 6px 8px; border-radius: 8px; background: rgba(31, 61, 97, 0.55); min-width: 0; }
+.nasa-chip-label { font-size: 10.5px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: #a9bad3; }
+.nasa-chip-value { font-size: 14px; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.nasa-chip-detail { font-size: 11.5px; color: #c9d8ee; }
+.nasa-cite { display: inline-block; margin-top: 10px; font-size: 12.5px; font-weight: 600; color: #9bd2ff; text-decoration: underline; text-underline-offset: 2px; }
+.nasa-cite:hover { color: #fff; }
+.nasa-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.nasa-strip.is-compact .nasa-chips { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+.nasa-strip.is-compact .nasa-chip-value { font-size: 13px; }
+.mx-galaxy-real { margin: 0 0 8px; font-size: 12.5px; color: #c9d8ee; }
+.mx-galaxy-real .nasa-pill { margin-right: 6px; }
+/* Readable type (Comfort & Focus): larger values and labels, no uppercase tracking. */
+.is-readable .nasa-chip-label, .is-readable .nasa-title { text-transform: none; letter-spacing: 0; font-size: 13px; }
+.is-readable .nasa-chip-value { font-size: 16px; }
+.is-readable .nasa-chip-detail, .is-readable .nasa-why, .is-readable .nasa-name, .is-readable .nasa-cite { font-size: 14px; }
+.is-readable .nasa-chips { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }

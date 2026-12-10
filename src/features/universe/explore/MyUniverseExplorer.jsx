@@ -15,6 +15,8 @@ import {
   pathTo, transitionBetween, framedSelection, LEVEL_LABEL
 } from './explorerModel.js';
 import { ExplorerTextView, SurfaceTextView, StatusChip, FactList } from './ExplorerTextView.jsx';
+import { NasaTelemetryStrip } from './NasaTelemetryStrip.jsx';
+import { dataBadge, galaxyLine } from './realAstronomy.js';
 import { ArrivalCard, usePlanetArrival, resolveExpedition, arrivalChoices } from './PlanetArrival.jsx';
 import { getPlanetArrivalDesign } from '../../../../shared/universe/planetArrival.js';
 import { ARRIVAL_VIDEOS, videoFor } from './arrivalVideos.js';
@@ -58,6 +60,13 @@ import './explorer.css';
 // The Build Bay and Crew Deck are loaded only when a learner opens them.
 const BuildBayModal = lazy(() => import('../playground/BuildBayModal.jsx').then((m) => ({ default: m.BuildBayModal })));
 const CrewDeckModal = lazy(() => import('../playground/CrewDeckModal.jsx').then((m) => ({ default: m.CrewDeckModal })));
+
+/** The real galaxy behind a charted one (Real Cosmos), with its data badge. Nothing without astronomy data. */
+function RealGalaxyLine({ galaxy }) {
+  const line = galaxyLine(galaxy?.astronomy), badge = dataBadge(galaxy?.astronomy);
+  if (!line) return null;
+  return <p className="mx-galaxy-real">{badge && <span className="nasa-pill" data-mode={badge.mode}>{badge.short}</span>}Real galaxy: {line}</p>;
+}
 
 function RankLine({ galaxyId }) {
   const g = galaxyInfo(galaxyId);
@@ -1135,6 +1144,7 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
       {enablePlayground && crewDeck && <Suspense fallback={<div className="mx-build-loading" role="status">Opening the Crew Deck…</div>}>
         <CrewDeckModal key={crewDeck?.start?.galaxyId || 'home'} state={playgroundState} onChange={updatePlayground} peers={classmatePeers} link={crewLink} notify={notify}
           galaxyNames={Object.fromEntries(cosmos.galaxies.map((g) => [g.id, g.name]))}
+          astronomyFor={(gid) => cosmos.planetById(journeyPlanet(gid))?.astronomy || null}
           onClose={() => setCrewDeck(false)}
           motion={motion}
           journey={{
@@ -1197,11 +1207,12 @@ function Panel({ cosmos, nav, opts, go, select, env, onRetry, onTextView, onOpen
   if (here.level === 'universe') return <>
     <p>Deep space, not to scale. Choose a galaxy to explore. Charted places are listed here and lit in the view.</p>
     <Destinations cosmos={cosmos} nav={nav} opts={opts} select={select} />
-    {chosen && <div className="mx-detail"><h3>{chosen.name}</h3><RankLine galaxyId={chosen.id} /><p>{chosen.summary}</p>
+    {chosen && <div className="mx-detail"><h3>{chosen.name}</h3><RankLine galaxyId={chosen.id} /><RealGalaxyLine galaxy={chosen} /><p>{chosen.summary}</p>
       <button type="button" className="mx-primary" onClick={() => go({ type: 'open', id: chosen.id })}>Explore {chosen.name}<ChevronRight size={16} aria-hidden="true" /></button></div>}
   </>;
   if (here.level === 'galaxy') return <>
     <RankLine galaxyId={item.id} />
+    <RealGalaxyLine galaxy={item} />
     <p>{item.summary}</p>
     <Destinations cosmos={cosmos} nav={nav} opts={opts} select={select} />
     {!kids.length && <p className="mx-muted">No star systems are charted here yet.</p>}
@@ -1221,6 +1232,7 @@ function Panel({ cosmos, nav, opts, go, select, env, onRetry, onTextView, onOpen
     return <>
       <StatusChip access={access} />
       <p>{item.summary}</p>
+      <NasaTelemetryStrip astronomy={item.astronomy} />
       <h3>What it’s like</h3>
       <FactList facts={item.facts} />
       {access.status === 'locked' && <p className="mx-req"><Lock size={14} aria-hidden="true" />{access.requirementText}</p>}
