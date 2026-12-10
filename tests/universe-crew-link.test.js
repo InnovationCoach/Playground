@@ -29,7 +29,7 @@ describe('crew link', () => {
     expect(s.members.map((m) => m.roleId)).toEqual(['engineer', 'navigator']);
     const crew = assembleCrew('engineer', remoteCrewEntries(s));
     expect(crew.find((m) => m.roleId === 'navigator')).toMatchObject({ kind: 'remote', name: 'Ravi', userId: ravi.id });
-    expect(crew.filter((m) => m.kind === 'ai')).toHaveLength(4);
+    expect(crew.filter((m) => m.kind === 'ai')).toHaveLength(5);
   });
 
   it('handles decline, expiry, someone else replying, and a role filled meanwhile', () => {

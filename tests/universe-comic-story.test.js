@@ -67,10 +67,10 @@ describe('comic stories', () => {
     const s = storm();
     expect(findLeaks(s, m)).toEqual([]);
     s.scenes.s6.panels[0].narrator = 'Each settler gets 2 bottles of water.';
-    s.scenes.s7.panels[0].narrator = 'We chose a braced triangle frame.';
+    s.scenes.s7.panels[0].narrator = 'Our rule: IF wind >= 60 THEN ring alarm.';
     const leaks = findLeaks(s, m).join(' ');
     expect(leaks).toMatch(/"2" is a task answer/);
-    expect(leaks).toMatch(/braced triangle frame/);
+    expect(leaks).toMatch(/if wind >= 60 then ring alarm/);
   });
 
   it('walks the story: decision, pause for tasks, then branch on the real result', () => {

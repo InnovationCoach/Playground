@@ -226,3 +226,6 @@
 .bb-switch input { width: 16px; height: 16px; accent-color: #22d3ee; }
 .bb-switch input:disabled + span { opacity: 0.55; }
 .bb-blueprint-tag { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.04em; padding: 1px 5px; border-radius: 6px; color: #a5f3fc; border: 1px dashed rgba(103, 232, 249, 0.7); background: rgba(8, 47, 73, 0.55); }
+/* Step B: the lab goal that matches the learner's crew role */
+.bb-checklist li.is-mine { border-left: 3px solid #96d700; padding-left: 6px; background: rgba(150, 215, 0, 0.08); }
+.bb-goal-mine { display: inline-block; font-size: 0.7rem; font-weight: 700; color: #d9f99d; border: 1px solid #96d700; border-radius: 999px; padding: 0 6px; margin-right: 4px; }

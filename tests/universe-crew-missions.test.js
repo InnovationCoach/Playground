@@ -23,9 +23,9 @@ describe('crew missions', () => {
   });
 
   it('gives every role two tasks in every mission, linked to STEAM or social studies', () => {
-    const subjects = new Set(['Mathematics', 'Science', 'Technology', 'Computing', 'Engineering', 'Arts', 'Geography', 'Social Studies']);
-    expect(CREW_ROLES).toHaveLength(6);
-    expect(CREW_ROLES.find((r) => r.id === 'engineer').subjects).toEqual(['Mathematics', 'Engineering']);
+    const subjects = new Set(['Mathematics', 'Science', 'Technology', 'Computing', 'Engineering', 'Physics', 'Arts', 'Geography', 'Social Studies', 'Human Health', 'Biology']);
+    expect(CREW_ROLES).toHaveLength(7);
+    expect(CREW_ROLES.find((r) => r.id === 'engineer').subjects).toEqual(['Mathematics', 'Engineering', 'Physics']);
     for (const m of CREW_MISSIONS) {
       for (const r of CREW_ROLES) {
         const tasks = m.tasks[r.id];
@@ -45,10 +45,10 @@ describe('crew missions', () => {
   it('fills open roles with AI crew and keeps classmates to first names', () => {
     expect(cleanCrewName('Ana Lopez ana@x.com')).toBe('Ana');
     const crew = assembleCrew('engineer', [{ name: 'Ana Lopez', roleId: 'navigator' }, { name: 'Bo', roleId: 'engineer' }]);
-    expect(crew).toHaveLength(6);
+    expect(crew).toHaveLength(7);
     expect(crew.find((m) => m.roleId === 'engineer').kind).toBe('learner');
     expect(crew.find((m) => m.roleId === 'navigator')).toMatchObject({ kind: 'classmate', name: 'Ana' });
-    expect(crew.filter((m) => m.kind === 'ai')).toHaveLength(4);
+    expect(crew.filter((m) => m.kind === 'ai')).toHaveLength(5);
   });
 
   it('succeeds only when every role is right', () => {

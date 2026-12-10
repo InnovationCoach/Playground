@@ -1,12 +1,19 @@
 import { Fragment, useState } from 'react';
 import { Check, ChevronDown, ChevronUp, CloudLightning, Compass, FlaskConical, Hammer, LayoutGrid, Lock, Rocket, Sigma, Users } from 'lucide-react';
-import { STORM_PASS_SCORE, bestStorm, galaxyProgress, getCharacter, journeyPlanet } from './journey.js';
-import { galaxyInfo, missionById } from './crewMissions.js';
+import { STORM_PASS_SCORE, bestStorm, electiveProgress, galaxyProgress, getCharacter, journeyPlanet, roleForGalaxy } from './journey.js';
+import { MISSION_DOMAINS } from './planetMissions.js';
+import { galaxyInfo, missionById, roleById } from './crewMissions.js';
 import { JourneyCharacter } from './JourneyCharacter.jsx';
 import { missionMathsById } from './journeyMaths.js';
 import './journey.css';
 
 const STEP_ICON = { lab: FlaskConical, storm: CloudLightning, crew: Users };
+
+/** A small coloured badge for a mission's subject domain. */
+export function DomainBadge({ domain }) {
+  if (!MISSION_DOMAINS[domain]) return null;
+  return <span className={`jy-domain is-${domain}`}>{MISSION_DOMAINS[domain]}</span>;
+}
 
 /**
  * The mission card on the planet: the steps of the galaxy being played, in order, with one clear
@@ -27,6 +34,9 @@ export function JourneyTracker({ state, galaxyId, galaxyName, planetName, onPlan
   const planetSteps = progress.steps.filter((s) => s.kind === 'planet');
   const firstPlanet = planetSteps[0]?.id;
   const heading = next?.kind === 'planet' ? next.title : crewMission?.title;
+  const roleId = roleForGalaxy(state, galaxyId);
+  const role = roleById(roleId);
+  const electives = electiveProgress(state, galaxyId, roleId);
 
   const action = (step) => {
     if (step.kind === 'planet') {
@@ -83,6 +93,7 @@ export function JourneyTracker({ state, galaxyId, galaxyName, planetName, onPlan
                     <span className="jy-num" aria-hidden="true">{step.done ? <Check size={13} /> : step.open ? i + 1 : <Lock size={12} />}</span>
                     <div>
                       <strong><Icon size={14} aria-hidden="true" /> {step.title}</strong>
+                      {step.kind === 'planet' && (step.domain || (role && step.recommendedRoles?.includes(roleId))) && <span className="jy-tags"><DomainBadge domain={step.domain} />{role && step.recommendedRoles?.includes(roleId) && <span className="jy-rec">Recommended for your role</span>}</span>}
                       <span className="jy-hint">
                         {hintFor(step)}
                         {step.id === 'storm' && best !== null && ` Best score: ${best} (pass: ${STORM_PASS_SCORE}).`}
@@ -100,6 +111,22 @@ export function JourneyTracker({ state, galaxyId, galaxyName, planetName, onPlan
               );
             })}
           </ol>
+          {electives.length > 0 && (
+            <section className="jy-electives" aria-labelledby="jy-el-h">
+              <h4 id="jy-el-h">Extra tracks{role ? ` · ${role.name} picks first` : ''}</h4>
+              <p className="jy-hint">Optional. They never hold up the journey.</p>
+              <ul>
+                {electives.map((e) => (
+                  <li key={e.id} className={`${e.done ? 'is-done' : ''}${e.recommended ? ' is-rec' : ''}`}>
+                    <span className="jy-tags"><DomainBadge domain={e.domain} />{e.recommended && <span className="jy-rec">Recommended for your role</span>}</span>
+                    <strong>{e.title}</strong>
+                    <span className="jy-hint">{e.grade} · {e.done ? 'Done' : `${e.solvedSteps} of ${e.totalSteps} steps`}</span>
+                    {!e.done && <button type="button" className="jy-go is-small" onClick={() => onMission?.(e.id)}><Sigma size={13} aria-hidden="true" /> {e.solvedSteps ? 'Go on' : 'Start'}</button>}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {progress.complete && <p className="jy-done" role="status">Every mission on {planetName} is done! The next galaxy is open.</p>}
           <button type="button" className="jy-link" onClick={onDashboard}><LayoutGrid size={14} aria-hidden="true" /> All galaxies</button>
         </>

@@ -247,7 +247,9 @@ const KNOWN_UNITS = [
   'mm/day', 'km/h', 'km/hr', 'm/s', 'kg/m³', 'kg/m3', 'per hour', 'm per hour', 'credits', 'credit', 'litres', 'liters', 'litre', 'liter',
   'kcal', 'kWh', 'kw', 'kW', 'MW', 'kN', 'cm²', 'cm2', 'm²', 'm2', 'm³', 'm3', 'km', 'cm', 'mm', 'kg', 'Cr', 'min', 'minutes', 'minute',
   'hours', 'hour', 'hrs', 'hr', 'days', 'day', 'tonnes', 'tonne', 'pods', 'pod', 'big pods', 'modules', 'module', 'turbines', 'turbine',
-  'batteries', 'battery', 'settlers', 'seeds', 'tiles', 'readings', 'bottles', 'meals', 'degrees', '°C', '°', '%', 'L', 'l', 'm', 'h', 't', 'g', 's', 'W'
+  'batteries', 'battery', 'settlers', 'seeds', 'tiles', 'readings', 'bottles', 'meals', 'degrees', '°C', '°', '%', 'L', 'l', 'm', 'h', 't', 'g', 's', 'W',
+  // Step B health and physics units
+  'W/m²', 'W/m2', 'ppm/h', 'ppm', 'mSv', 'µg', 'ug', 'mg', 'mL', 'kJ', 'Pa', 'AU', 'Ω', 'ohms', 'ohm', 'N', 'times', 'weeks', 'week', 'values', 'bars', 'bar', 'passes'
 ].sort((a, b) => b.length - a.length);
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 const UNIT_TAIL = new RegExp(`\\s*(?:${KNOWN_UNITS.map(escapeRe).join('|')})\\.?\\s*$`, 'i');

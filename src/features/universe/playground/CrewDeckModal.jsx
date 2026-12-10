@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, Bot, Check, ChevronRight, Compass, Cpu, FlaskConical, Hammer, Lightbulb, Lock, Palette, Radio, RotateCcw, Rocket, Send, UserPlus, Users, Wifi, Wrench, X, XCircle, Zap } from 'lucide-react';
+import { BookOpen, Bot, Check, ChevronRight, Compass, Cpu, FlaskConical, Hammer, HeartPulse, Lightbulb, Lock, Palette, Radio, RotateCcw, Rocket, Send, UserPlus, Users, Wifi, Wrench, X, XCircle, Zap } from 'lucide-react';
 import {
   AI_CREW, CREW_CREDITS, CREW_GALAXIES, CREW_ROLES, aiReports, assembleCrew, checkCrewTask, cleanCrewName,
   WRONG_FLAG_TEXT, crewTaskHints, evaluateCrewMission, galaxyInfo, missionForGalaxy, recordCrewResult, roleById, taskId
@@ -31,7 +31,7 @@ import { useDialogFocus } from '../pilot/dialogFocus.js';
 import './buildBay.css';
 import './crewDeck.css';
 
-const ROLE_ICON = { engineer: Wrench, scientist: FlaskConical, technologist: Cpu, designer: Palette, navigator: Compass, envoy: Users };
+const ROLE_ICON = { engineer: Wrench, scientist: FlaskConical, medic: HeartPulse, technologist: Cpu, designer: Palette, navigator: Compass, envoy: Users };
 const STEPS = ['Galaxy', 'Role', 'Crew', 'Tasks', 'Crew check', 'Launch'];
 // Before landing: pick a character and a crew, then land. The crew mission itself comes after the lab and storm.
 // 'Story' only where the galaxy has a comic story.
@@ -353,7 +353,7 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
       {mission && !storyAt && !charOpen && (
         <Suspense fallback={<div className="cd-stage cd-stage-loading" aria-hidden="true" />}>
           <MissionStage missionId={mission.id} kind={PLANET_KIND[mission.id]} roleStatus={roleStatus} outcome={result ? (result.success ? 'success' : 'fail') : null} motion={motion}
-            label={`${mission.title}: ${Object.values(roleStatus).filter((x) => x === 'done').length} of 6 roles finished`} />
+            label={`${mission.title}: ${Object.values(roleStatus).filter((x) => x === 'done').length} of ${CREW_ROLES.length} roles finished`} />
         </Suspense>
       )}
 

@@ -199,14 +199,35 @@ export function coverageLens(items) {
 
 /** One valid starter arrangement per Step 1 lab build. Never for crew missions or stretch challenges. */
 export const STARTER_BLUEPRINTS = {
-  [LAB_BUILD_ID]: [
+  'lab-lyra-weather': [
     { partId: 'rain-gauge', x: 1, z: 4, rot: 0 },
     { partId: 'corridor', x: 2, z: 4, rot: 0 },
     { partId: 'wind-sensor', x: 3, z: 4, rot: 0 },
     { partId: 'field-lab', x: 5, z: 4, rot: 0 },
     { partId: 'wind-sensor', x: 6, z: 4, rot: 0 }
+  ],
+  'lab-aurora-bio': [
+    { partId: 'field-lab', x: 5, z: 4, rot: 0 },
+    { partId: 'irrigation-tank', x: 6, z: 4, rot: 0 },
+    { partId: 'soil-probe', x: 4, z: 3, rot: 0 },
+    { partId: 'soil-probe', x: 4, z: 5, rot: 0 }
+  ],
+  'lab-cygnus-cryo': [
+    { partId: 'sled-depot', x: 5, z: 4, rot: 0 },
+    { partId: 'field-lab', x: 3, z: 4, rot: 0 },
+    { partId: 'seismic-anchor', x: 2, z: 4, rot: 0 },
+    { partId: 'corridor', x: 6, z: 4, rot: 0 },
+    { partId: 'seismic-anchor', x: 7, z: 4, rot: 0 }
+  ],
+  'lab-helix-volt': [
+    { partId: 'field-lab', x: 3, z: 4, rot: 0 },
+    { partId: 'clinic', x: 5, z: 4, rot: 0 },
+    { partId: 'lightning-rod', x: 6, z: 4, rot: 0 },
+    { partId: 'lightning-rod', x: 4, z: 3, rot: 0 },
+    { partId: 'grid-battery', x: 4, z: 5, rot: 0 }
   ]
 };
+STARTER_BLUEPRINTS[LAB_BUILD_ID] = STARTER_BLUEPRINTS['lab-lyra-weather'];
 
 /** True when a build may offer the blueprint toggle at all. */
 export function blueprintOffered(challengeId) {

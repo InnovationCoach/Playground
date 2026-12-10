@@ -7,8 +7,8 @@
  * and some also ask the crew to build what they worked out in the Build Bay (the crew mission's
  * existing build checklist in missionBuilds.js).
  *
- * Problems are original, written for SPARK. Facts about the planets are fictional; the maths and
- * the science methods are real. Solving gives no credits (the build keeps its existing reward).
+ * Problems are original, written for SPARK. Core missions keep their fictional facts; elective tracks
+ * use the planets' real NASA Exoplanet Archive values (rounded for the grade). Solving gives no credits (the build keeps its existing reward).
  */
 
 export const PLANET_MISSIONS = [
@@ -279,8 +279,129 @@ export const PLANET_MISSIONS = [
   }
 ];
 
+/* ---------------------------------------------------------- Elective tracks (Step B)
+ * Optional missions grounded in the planet's NASA Exoplanet Archive values. They never gate the
+ * journey (journeySteps leaves them out), so learners who already finished a galaxy never lose
+ * progress; they stay open for curious and gifted learners and are listed by domain, with the
+ * ones that match the learner's role first. */
+const T = (id, galaxyId, planetId, grade, domain, recommendedRoles, title, place, brief, facts, steps) =>
+  ({ id, galaxyId, planetId, grade, domain, recommendedRoles, elective: true, title, place, brief, facts, steps });
+const S = (id, title, heuristic, question, answer, unit, tolerance, hints, solution) => ({ id, title, heuristic, question, answer, unit, tolerance, hints, solution });
+
+export const ELECTIVE_MISSIONS = [
+  T('pm-thalassa-gravity', 'lyra-spiral', 'thalassa', 'Grade 6', 'human-health', ['medic', 'engineer'], 'Living at 2.06 g', 'Clinic',
+    'Thalassa is the real planet Kepler-22 b. NASA’s data gives it a surface gravity about 2.06 times Earth’s. Plan how settlers stay strong and safe.',
+    ['On Earth, g = 9.8 N per kg. On Thalassa, g ≈ 20.2 N per kg (2.06 × 9.8, rounded).', 'Weight (N) = mass (kg) × g.', 'A strength plan starts at 12 squats a day in week 1 and adds 3 more each week.', 'Doctors want each settler to reach 30 squats a day.'],
+    [S('pm-thal-grav-weight', 'Mass vs weight', 'W = m × g', 'A settler has a mass of 40 kg. What is their weight on Thalassa, in newtons?', 808, 'N', 0,
+      ['Mass stays 40 kg on every planet. Weight changes with g.', 'W = 40 × 20.2.'], ['W = m × g = 40 × 20.2', '= 808 N (on Earth it would be 392 N)']),
+     S('pm-thal-grav-plan', 'Strength plan', 'Pattern: start + step × (weeks − 1)', 'In which week does the plan first reach 30 squats a day?', 7, 'week', 0,
+      ['Week 1: 12, week 2: 15, week 3: 18 …', '12 + 3 × (w − 1) = 30. Solve for w.'], ['12 + 3 × (w − 1) = 30', '3 × (w − 1) = 18, so w − 1 = 6', 'Week 7'])]),
+  T('pm-thalassa-climate', 'lyra-spiral', 'thalassa', 'Grade 6', 'science', ['scientist', 'navigator'], 'Why Kepler-22 b stays mild', 'Weather mast',
+    'Thalassa gets almost exactly Earth’s starlight. Use NASA’s numbers to see how its air keeps it mild.',
+    ['Earth gets about 1,361 W of sunlight per m² at the top of its air.', 'Kepler-22 b gets 1.01 times as much (NASA: insolation 1.01 S⊕).', 'Without air Kepler-22 b would be 279 K (6 °C).', 'Earth would be 255 K without air, but its real average is 288 K.'],
+    [S('pm-thal-clim-light', 'Starlight per m²', 'Multiply by the ratio', 'How many watts per m² reach the top of Kepler-22 b’s air, to the nearest whole number?', 1375, 'W/m²', 0.5,
+      ['1.01 times Earth’s 1,361 W/m².', '1,361 × 1.01 = 1,361 + 13.61.'], ['1,361 × 1.01 = 1,374.61', '≈ 1,375 W/m²']),
+     S('pm-thal-clim-green', 'Greenhouse warming', 'Same change, new start', 'Earth’s air warms it from 255 K to 288 K. If Kepler-22 b’s air warmed it by the same number of degrees, what would its average be in °C?', 39, '°C', 0,
+      ['Earth’s warming: 288 − 255 = 33 degrees.', '279 + 33 K, then take away 273.'], ['288 − 255 = 33 K of warming', '279 + 33 = 312 K', '312 − 273 = 39 °C'])]),
+
+  T('pm-aurelia-nutrition', 'aurora-elliptical', 'aurelia', 'Grade 7', 'human-health', ['medic', 'envoy'], 'Feed 36 settlers well', 'Greenhouse kitchen',
+    'Enough calories is not enough: the colony also needs protein and vitamins. Plan the menu like a health officer.',
+    ['Each settler needs 50 g of protein a day.', 'Greenhouse beans give 80 g of protein per kg.', 'Each settler needs 15 µg of vitamin D a day. Under Aurelia’s dome, skin makes almost none.', 'A vitamin D tablet has 25 µg. The plan gives one tablet every other day.'],
+    [S('pm-aur-nut-protein', 'Protein from beans', 'Total need ÷ supply per kg', 'How many kg of beans a day give all 36 settlers their protein?', 22.5, 'kg', 0.01,
+      ['Total protein: 36 × 50 g.', 'Each kg gives 80 g.'], ['36 × 50 = 1,800 g of protein', '1,800 ÷ 80 = 22.5 kg of beans']),
+     S('pm-aur-nut-vitd', 'Vitamin D gap', 'Average over two days', 'On average, how many µg of vitamin D a day is each settler short?', 2.5, 'µg', 0.01,
+      ['One 25 µg tablet every 2 days is 25 ÷ 2 a day on average.', 'Need 15 µg. What is missing?'], ['25 ÷ 2 = 12.5 µg a day', '15 − 12.5 = 2.5 µg short: give a tablet every day, or add fortified food'])]),
+  T('pm-aurelia-light', 'aurora-elliptical', 'aurelia', 'Grade 7', 'maths-physics', ['engineer', 'scientist'], 'Light through the roof', 'Greenhouse roof',
+    'Aurelia (Kepler-452 b) gets 1.10 times Earth’s starlight. Its neighbour Kepler-186 f gets only 0.30 times. How much light reaches the plants?',
+    ['Earth gets about 1,361 W/m² of starlight.', 'Aurelia: 1.10 × Earth. Kepler-186 f: 0.30 × Earth.', 'Twin-wall polycarbonate lets 82% of the light through.'],
+    [S('pm-aur-light-roof', 'Through the roof', 'Percent of a total', 'How many W/m² reach Aurelia’s plants under the roof, to the nearest whole number?', 1228, 'W/m²', 0.5,
+      ['Outside: 1,361 × 1.10.', 'Then take 82% of it.'], ['1,361 × 1.10 = 1,497.1 W/m²', '× 0.82 = 1,227.6 ≈ 1,228 W/m²']),
+     S('pm-aur-light-ratio', 'Bright star, dim star', 'Ratio', 'With the same roof, how many times more light do Aurelia’s plants get than plants on Kepler-186 f, to 1 decimal place?', 3.7, 'times', 0.05,
+      ['The roof takes the same 82% on both, so it cancels.', '1.10 ÷ 0.30.'], ['1.10 ÷ 0.30 ≈ 3.67', '≈ 3.7 times: Kepler-186 f needs grow lights'])]),
+
+  T('pm-nyxara-cold-body', 'cygnus-nebula', 'nyxara', 'Grades 8–9', 'human-health', ['medic', 'navigator'], 'Cold and the body', 'Rescue shelter',
+    'Nyxara is modelled on Kepler-16 b, about −67 °C. Plan safe rewarming and oxygen for the rescue team.',
+    ['A rescuer with mild hypothermia has a core temperature of 34 °C.', 'Safe rewarming raises it by about 1.5 °C per hour. The target is 36.5 °C.', 'Hard work in the cold uses 1.2 L of oxygen per minute (0.3 L at rest).', 'A portable oxygen pack holds 600 L.'],
+    [S('pm-nyx-body-rewarm', 'Safe rewarming', 'Time = change ÷ rate', 'How many minutes does safe rewarming take?', 100, 'minutes', 0,
+      ['Change: 36.5 − 34 = 2.5 °C.', '2.5 ÷ 1.5 hours, then × 60.'], ['36.5 − 34 = 2.5 °C', '2.5 ÷ 1.5 = 1.67 h', '1.67 × 60 = 100 minutes']),
+     S('pm-nyx-body-oxygen', 'Oxygen for hard work', 'Capacity ÷ rate, then convert', 'How many hours of hard work does one pack last, to 1 decimal place?', 8.3, 'hours', 0.05,
+      ['600 L ÷ 1.2 L per minute gives minutes.', 'Divide by 60 for hours.'], ['600 ÷ 1.2 = 500 minutes', '500 ÷ 60 ≈ 8.3 hours'])]),
+  T('pm-nyxara-albedo', 'cygnus-nebula', 'nyxara', 'Grades 8–9', 'science', ['scientist', 'designer'], 'Snow, ice and starlight', 'Ice shelf',
+    'NASA gives Kepler-16 b only 0.25 times Earth’s starlight. Fresh snow reflects most of it. How much energy does the ground really keep?',
+    ['Earth gets about 1,361 W/m²; Nyxara gets 0.25 of that.', 'Fresh snow reflects 85% of starlight (albedo 0.85).', 'The dark solar-shed roof absorbs 90%.'],
+    [S('pm-nyx-alb-snow', 'Absorbed by snow', 'Absorbed = 1 − albedo', 'How many W/m² does fresh snow absorb, to the nearest whole number?', 51, 'W/m²', 0.5,
+      ['Starlight: 0.25 × 1,361.', 'Snow keeps only 15% of it.'], ['0.25 × 1,361 = 340.25 W/m²', '× 0.15 = 51.0 ≈ 51 W/m²']),
+     S('pm-nyx-alb-roof', 'Dark roof', 'Ratio of fractions', 'How many times more energy per m² does the dark roof absorb than snow?', 6, 'times', 0.05,
+      ['The starlight is the same on both, so compare 0.90 with 0.15.', '0.90 ÷ 0.15.'], ['0.90 ÷ 0.15 = 6', 'The dark roof absorbs 6 times more: good for melting water'])]),
+  T('pm-nyxara-sled', 'cygnus-nebula', 'nyxara', 'Grades 8–9', 'maths-physics', ['engineer', 'navigator'], 'Will the ice hold?', 'Sled depot',
+    'Thin shelf ice cracks under high pressure. Check the sled runners.',
+    ['The loaded sled pushes down with 3,000 N.', 'It has 2 runners, each 2 m long and 5 cm wide.', 'Pressure P = F ÷ A, in pascals (N/m²).', 'Thin shelf ice is safe below 10,000 Pa.'],
+    [S('pm-nyx-sled-pressure', 'Runner pressure', 'P = F ÷ A', 'What pressure do the runners put on the ice, in Pa?', 15000, 'Pa', 0,
+      ['Area of both runners: 2 × (2 m × 0.05 m).', '3,000 ÷ 0.2.'], ['A = 2 × 2 × 0.05 = 0.2 m²', 'P = 3,000 ÷ 0.2 = 15,000 Pa: too much for thin ice']),
+     S('pm-nyx-sled-width', 'Wider runners', 'Rearrange: A = F ÷ P', 'How wide must each 2 m runner be, in cm, to bring the pressure down to exactly 10,000 Pa?', 7.5, 'cm', 0.01,
+      ['Area needed: 3,000 ÷ 10,000 m².', 'Share it over 2 runners of 2 m length, then change m to cm.'], ['A = 3,000 ÷ 10,000 = 0.3 m²', 'Each runner: 0.15 m² ÷ 2 m = 0.075 m', '= 7.5 cm wide'])]),
+
+  T('pm-tempestra-radiation', 'helix-rift', 'tempestra', 'Grades 10+', 'human-health', ['medic', 'scientist'], 'Flare season', 'Clinic',
+    'Tempestra (K2-18 b) orbits a red-dwarf star (3,457 K) that flares. Keep every settler under the 50 mSv yearly limit.',
+    ['Indoors behind aluminium: 0.02 mSv per hour.', 'Outdoors during a superflare: 0.5 mSv per hour.', 'A 3-day superflare storm: each settler works outdoors 2 hours a day.', 'A year has 250 working days of 8 hours indoors, plus the storm.'],
+    [S('pm-tem-rad-storm', 'Storm dose', 'Rate × time', 'What dose does a settler get outdoors during the storm, in mSv?', 3, 'mSv', 0,
+      ['Outdoor hours: 3 days × 2 hours.', '× 0.5 mSv per hour.'], ['3 × 2 = 6 hours outdoors', '6 × 0.5 = 3 mSv']),
+     S('pm-tem-rad-year', 'Yearly dose', 'Add the parts, compare with a limit', 'What is the total yearly dose, in mSv?', 43, 'mSv', 0,
+      ['Indoors: 250 × 8 hours × 0.02.', 'Add the 3 mSv storm dose.'], ['250 × 8 × 0.02 = 40 mSv indoors', '40 + 3 = 43 mSv: under 50, but only 7 mSv to spare'])]),
+  T('pm-tempestra-orbit', 'helix-rift', 'tempestra', 'Grades 10+', 'science', ['scientist', 'navigator'], 'Starlight and orbits', 'Observatory',
+    'Starlight falls off with the square of the distance. Use it to see why K2-18 b sits so close to its dim star.',
+    ['Starlight received: S ∝ L ÷ a², where a is the orbit size.', 'K2-18 b receives about 1.0 times Earth’s starlight.', 'Its star gives out about 0.025 times the Sun’s light (L).', 'For a planet that gets Earth’s starlight, a = √L astronomical units.'],
+    [S('pm-tem-orb-closer', 'A closer orbit', 'Inverse square', 'If K2-18 b orbited at 0.7 times its distance, how many times Earth’s starlight would it get, to 2 decimal places?', 2.04, 'times', 0.005,
+      ['a becomes 0.7a, so a² becomes 0.49a².', 'S becomes 1 ÷ 0.49 times bigger.'], ['S ∝ 1 ÷ a²', '1 ÷ 0.7² = 1 ÷ 0.49 ≈ 2.04']),
+     S('pm-tem-orb-dist', 'Where Earth-like light is', 'Square root', 'How far from its star (in AU, to 3 decimal places) does a planet get 1.0 times Earth’s starlight?', 0.158, 'AU', 0.0005,
+      ['a = √L with L = 0.025.', '√0.025.'], ['a = √0.025 ≈ 0.158 AU', 'NASA lists K2-18 b at 0.143 AU: close, as the rounded L suggests'])]),
+  T('pm-tempestra-air', 'helix-rift', 'tempestra', 'Grades 10+', 'systems', ['technologist', 'medic'], 'Scrubber rota', 'Habitat',
+    'After the CO₂ alarm, two scrubbers come back online. Plan how long until the air is fresh again.',
+    ['Breathing by 120 settlers adds 450 ppm of CO₂ each hour.', 'Each scrubber removes 300 ppm each hour.', 'After the failure the air is at 3,000 ppm. Fresh air target: 1,200 ppm.'],
+    [S('pm-tem-air-net', 'Net change', 'In − out', 'With both scrubbers on, by how many ppm does CO₂ change each hour? (Use a minus sign for a drop.)', -150, 'ppm/h', 0,
+      ['In: +450. Out: 2 × 300.', '450 − 600.'], ['450 − 2 × 300 = −150 ppm per hour']),
+     S('pm-tem-air-hours', 'Back to fresh air', 'Change ÷ rate', 'How many hours until the air is back at 1,200 ppm?', 12, 'hours', 0,
+      ['Drop needed: 3,000 − 1,200.', 'It falls 150 ppm each hour.'], ['3,000 − 1,200 = 1,800 ppm', '1,800 ÷ 150 = 12 hours'])])
+];
+
+/** Subject domains for planet missions, with their badge labels. */
+export const MISSION_DOMAINS = {
+  'maths-physics': 'Maths & Physics',
+  science: 'Planetary Science',
+  'human-health': 'Human Health',
+  systems: 'Systems'
+};
+
+/** Domain and recommended roles for the core planet missions (their ids and steps stay as they were). */
+const CORE_TAGS = {
+  'pm-thalassa-shelter': ['human-health', ['medic', 'engineer']],
+  'pm-thalassa-wind': ['maths-physics', ['engineer', 'scientist']],
+  'pm-thalassa-tide': ['science', ['scientist', 'navigator']],
+  'pm-thalassa-ignis': ['maths-physics', ['navigator', 'envoy']],
+  'pm-aurelia-greenhouse': ['science', ['scientist', 'designer']],
+  'pm-aurelia-water': ['systems', ['technologist', 'scientist']],
+  'pm-nyxara-rescue': ['maths-physics', ['navigator', 'engineer']],
+  'pm-nyxara-ice': ['science', ['scientist', 'engineer']],
+  'pm-tempestra-grid': ['systems', ['technologist', 'engineer']],
+  'pm-tempestra-lightning': ['maths-physics', ['scientist', 'technologist']]
+};
+for (const m of PLANET_MISSIONS) {
+  const [domain, recommendedRoles] = CORE_TAGS[m.id] || ['maths-physics', []];
+  m.domain = domain;
+  m.recommendedRoles = recommendedRoles;
+}
+PLANET_MISSIONS.push(...ELECTIVE_MISSIONS);
+
+export const isRecommendedFor = (mission, roleId) => Boolean(roleId && mission?.recommendedRoles?.includes(roleId));
+
 export const planetMissionById = (id) => PLANET_MISSIONS.find((m) => m.id === id) || null;
-export const planetMissionsFor = (galaxyId) => PLANET_MISSIONS.filter((m) => m.galaxyId === galaxyId);
+/** The core planet missions of a galaxy, in order. These gate the journey; electives never do. */
+export const planetMissionsFor = (galaxyId) => PLANET_MISSIONS.filter((m) => m.galaxyId === galaxyId && !m.elective);
+/** Elective tracks of a galaxy, with the ones recommended for `roleId` first (otherwise in catalog order). */
+export function electiveMissionsFor(galaxyId, roleId = null) {
+  const list = PLANET_MISSIONS.filter((m) => m.galaxyId === galaxyId && m.elective);
+  return [...list.filter((m) => isRecommendedFor(m, roleId)), ...list.filter((m) => !isRecommendedFor(m, roleId))];
+}
 /** A single maths step of a planet mission, by its id, with its mission's grade. */
 export function planetStepById(stepId) {
   for (const m of PLANET_MISSIONS) {

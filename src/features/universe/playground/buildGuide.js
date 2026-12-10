@@ -27,7 +27,7 @@ const BADGES = {
   corridor: ['COR', 'link'], 'crew-pod': ['POD', 'crew'], 'geodesic-biodome': ['DOM', 'crew'], clinic: ['CLN', 'crew'],
   'greenhouse-module': ['GRN', 'food'], 'hydroponics-bay': ['HYD', 'food'], 'garden-plot': ['GDN', 'food'],
   'irrigation-tank': ['IRR', 'water'], 'soil-probe': ['PRB', 'water'], 'water-tank': ['WTR', 'water'], 'water-pump': ['PMP', 'water'],
-  'rescue-ramp': ['RMP', 'link'], 'sled-depot': ['SLD', 'link'], 'rescue-beacon': ['BCN', 'link'],
+  'rescue-ramp': ['RMP', 'link'], 'sled-depot': ['SLD', 'link'], 'rescue-beacon': ['BCN', 'link'], 'seismic-anchor': ['ANC', 'link'],
   'crew-beacon': ['CBN', 'link'], 'mission-monument': ['MKR', 'link'], 'comms-mast': ['MST', 'link']
 };
 
