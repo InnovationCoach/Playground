@@ -1,13 +1,16 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, Bot, Check, ChevronRight, Compass, Cpu, FlaskConical, Hammer, Lock, Palette, Radio, RotateCcw, Rocket, Send, UserPlus, Users, Wifi, Wrench, X, XCircle } from 'lucide-react';
+import { BookOpen, Bot, Check, ChevronRight, Compass, Cpu, FlaskConical, Hammer, Lightbulb, Lock, Palette, Radio, RotateCcw, Rocket, Send, UserPlus, Users, Wifi, Wrench, X, XCircle, Zap } from 'lucide-react';
 import {
   AI_CREW, CREW_CREDITS, CREW_GALAXIES, CREW_ROLES, aiReports, assembleCrew, checkCrewTask, cleanCrewName,
-  evaluateCrewMission, galaxyInfo, missionForGalaxy, recordCrewResult, roleById, taskId
+  WRONG_FLAG_TEXT, crewTaskHints, evaluateCrewMission, galaxyInfo, missionForGalaxy, recordCrewResult, roleById, taskId
 } from './crewMissions.js';
 import {
   CHARACTERS, GALAXY_COMPLETE_CREDITS, SUIT_COLORS, characterById, characterByRole, coreSteps, currentGalaxy, galaxiesWon, galaxyProgress, galaxyRewards,
-  getCharacter, hasLanded, isGalaxyUnlocked, journeyCrew, saveStoryPrelude, setActiveGalaxy, setCharacter, setJourneyCrew, storyPrelude
+  compactGalaxy, getCharacter, hasLanded, isGalaxyCompacted, isGalaxyUnlocked, journeyCrew, saveStoryPrelude, setActiveGalaxy, setCharacter, setJourneyCrew, storyPrelude
 } from './journey.js';
+import { readinessFor } from './readiness.js';
+import { ReadinessChallenge } from './ReadinessChallenge.jsx';
+import { ComfortButton, ReadAloudButton } from './ComfortKit.jsx';
 import { JourneyCharacter } from './JourneyCharacter.jsx';
 import { remoteCrewEntries, waitingOn } from './crewLink.js';
 import { CrewMemberView } from './CrewMemberView.jsx';
@@ -126,6 +129,10 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
   const [handoff, setHandoff] = useState(false);
   const [answers, setAnswers] = useState({});
   const [reviews, setReviews] = useState({});
+  const [fixes, setFixes] = useState({}); // corrected values for flagged AI answers
+  const [lastWrong, setLastWrong] = useState({}); // my wrong answers from the last flight (for nudges)
+  const [hintsOpen, setHintsOpen] = useState({}); // task id -> hints shown
+  const [testOut, setTestOut] = useState(null); // galaxy id of an open Readiness Challenge
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState(null);
   const [reward, setReward] = useState(null);
@@ -273,7 +280,7 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
 
   const launch = () => {
     const remoteAnswers = Object.assign({}, ...Object.values(link?.memberAnswers || {}));
-    const res = evaluateCrewMission(mission, crew, { ...remoteAnswers, ...answers }, reviews, reports);
+    const res = evaluateCrewMission(mission, crew, { ...remoteAnswers, ...answers }, reviews, reports, fixes);
     if (captain) link.finish({ ...res, roles: res.roles.map((r) => (r.kind === 'learner' ? { ...r, name: link.me?.name || 'Captain' } : r)) });
     const out = recordCrewResult(state, mission.id, res, roleId);
     onChange(out.state);
@@ -284,9 +291,15 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
     if (story && storyResume) setStoryAt(storyResume);
   };
   const retry = () => {
-    // Keep right answers, clear wrong ones, and fly again with a fresh AI crew check.
+    // Keep right answers, clear wrong ones, and fly again with a fresh AI crew check. Reviews of AI
+    // answers that were right and stay right in the next check are kept; the rest are asked again.
+    setLastWrong(Object.fromEntries(Object.entries(answers).filter(([id]) => failedIds.has(id))));
     setAnswers((a) => Object.fromEntries(Object.entries(a).filter(([id]) => !failedIds.has(id))));
-    setReviews({});
+    const next = aiReports(mission, crew, attempt + 1);
+    const keep = (id) => !failedIds.has(id) && !reports[id]?.slipped && !next[id]?.slipped;
+    setReviews((r) => Object.fromEntries(Object.entries(r).filter(([id]) => keep(id))));
+    setFixes({});
+    setHintsOpen({});
     setAttempt((n) => n + 1);
     setTurn(0);
     if (captain) link.startTasks([...failedIds]);
@@ -327,6 +340,7 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
           <h2 id="cd-title">{charOpen ? 'Choose your explorer' : mission ? `${mission.title} on ${mission.planet}` : journey ? 'My Universe' : 'Choose your galaxy'}</h2>
         </div>
         <div className="bb-head-actions">
+          <ComfortButton />
           <button type="button" className="bb-btn bb-icon" ref={closeRef} onClick={close} aria-label="Close Crew Deck"><X size={16} aria-hidden="true" /></button>
         </div>
       </header>
@@ -391,7 +405,7 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
                         <GalaxyIcon galaxyId={g.galaxyId} size={88} spin={motion && open} />
                         {!open && <span className="cd-gx-lock"><Lock size={16} aria-hidden="true" /></span>}
                       </span>
-                      <span className="cd-rank">Rank {g.tier} · {g.rank}{g.galaxyId === hereGalaxy && open && !progress.complete && <span className="cd-badge">You are here</span>}{progress.complete && <span className="cd-badge is-won">Done</span>}</span>
+                      <span className="cd-rank">Rank {g.tier} · {g.rank}{g.galaxyId === hereGalaxy && open && !progress.complete && <span className="cd-badge">You are here</span>}{progress.complete && <span className="cd-badge is-won">Done</span>}{isGalaxyCompacted(state, g.galaxyId) && <span className="cd-badge is-fast"><Zap size={11} aria-hidden="true" /> Fast-Track Explorer</span>}</span>
                       <strong className="cd-gx-name">{gxName(g.galaxyId)}</strong>
                       <span className="cd-gx-mission">{m.title} <span className="cd-gx-planet">on {m.planet}</span></span>
                       {journey && (
@@ -418,6 +432,11 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
                       </span>
                       <span className="cd-gx-cta">{cta}</span>
                     </button>
+                    {!open && journey && readinessFor(g.galaxyId) && (
+                      <button type="button" className="bb-btn cd-testout" onClick={() => setTestOut(g.galaxyId)}>
+                        <Zap size={14} aria-hidden="true" /> Test out (3 challenges)
+                      </button>
+                    )}
                   </li>
                 );
               })}
@@ -473,7 +492,7 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
 
         {step === 1 && mission && !charOpen && (
           <section aria-labelledby="cd-r">
-            <p className="cd-brief">{mission.brief}</p>
+            <p className="cd-brief">{mission.brief} <ReadAloudButton text={mission.brief} label="Read the brief" /></p>
             <h3 id="cd-r" className="cd-h">Choose your role. You get that role’s tasks.</h3>
             {character?.role && roleId === character.role && <p className="cd-muted">{roleById(roleId).name} is picked to match {character.name}. Keep it or switch to any role.</p>}
             <ul className="cd-roles">
@@ -609,7 +628,7 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
           handoff ? (
             <section className="cd-handoff" aria-labelledby="cd-hand">
               <RoleIcon roleId={current.roleId} size={40} />
-              <h3 id="cd-hand" className="cd-h">Pass the device to {current.kind === 'learner' ? 'yourself' : current.name}</h3>
+              <h3 id="cd-hand" className="cd-h">{current.kind === 'learner' ? (humans.length > 1 ? 'Your turn' : 'Your turn again') : `Pass the device to ${current.name}`}</h3>
               <p>{roleById(current.roleId).name} · {roleById(current.roleId).subjects.join(' and ')}</p>
               <button type="button" className="bb-btn bb-btn-primary" onClick={() => setHandoff(false)}>I’m {current.kind === 'learner' ? 'ready' : current.name}. Show my tasks</button>
             </section>
@@ -622,9 +641,12 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
                   <li key={id} className={`cd-card cd-task${!editable(id) ? ' is-locked' : ''}`}>
                     <span className="cd-tag">{task.subject}</span>
                     <p className="cd-prompt">{task.prompt}</p>
+                    <ReadAloudButton text={task.kind === 'choice' ? `${task.prompt} ${task.options.map((o, k) => `Option ${k + 1}: ${o}.`).join(' ')}` : task.prompt} />
                     {editable(id)
                       ? <TaskInput task={task} id={id} value={answers[id]} visual={taskVisual(mission.id, id)} onChange={(v) => setAnswers((a) => ({ ...a, [id]: v }))} />
                       : <p className="cd-ok"><Check size={14} aria-hidden="true" /> Done: {showValue(task, answers[id])}</p>}
+                    {editable(id) && <TaskHelp task={task} hints={crewTaskHints(mission.id, id)} shown={hintsOpen[id] || 0}
+                      onMore={() => setHintsOpen((h) => ({ ...h, [id]: (h[id] || 0) + 1 }))} lastWrong={lastWrong[id]} />}
                     {editable(id) && attempt >= 2 && <details className="cd-help"><summary>Show the worked answer</summary><p>{task.explain}</p></details>}
                   </li>
                 ))}
@@ -657,13 +679,23 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
                       <button type="button" className={`bb-btn${reviews[id] === 'ok' ? ' is-on' : ''}`} aria-pressed={reviews[id] === 'ok'} onClick={() => setReviews((r) => ({ ...r, [id]: 'ok' }))}><Check size={14} aria-hidden="true" /> Looks right</button>
                       <button type="button" className={`bb-btn${reviews[id] === 'flag' ? ' is-flag' : ''}`} aria-pressed={reviews[id] === 'flag'} onClick={() => setReviews((r) => ({ ...r, [id]: 'flag' }))}><XCircle size={14} aria-hidden="true" /> Flag a mistake</button>
                     </div>
+                    {reviews[id] === 'flag' && (
+                      <div className="cd-fix">
+                        <label htmlFor={`cd-fix-${id}`}>Find what went wrong. What should the answer be?</label>
+                        <div className="cd-number">
+                          <input id={`cd-fix-${id}`} className="cd-input" inputMode="decimal" autoComplete="off" placeholder="Corrected answer" value={fixes[id] || ''}
+                            onChange={(e) => setFixes((f) => ({ ...f, [id]: e.target.value }))} />
+                          {task.unit && <span className="cd-unit">{task.unit}</span>}
+                        </div>
+                      </div>
+                    )}
                   </li>
                 );
               })}
             </ol>
             <div className="cd-actions">
               {humans.length > 0 ? <button type="button" className="bb-btn" onClick={() => { setTurn(humans.length - 1); setHandoff(false); setStep(3); }}>Back</button> : <span />}
-              <button type="button" className="bb-btn bb-btn-primary" disabled={checkIds.some((id) => !reviews[id])} onClick={launch}><Rocket size={14} aria-hidden="true" /> Launch the mission</button>
+              <button type="button" className="bb-btn bb-btn-primary" disabled={checkIds.some((id) => !reviews[id] || (reviews[id] === 'flag' && !String(fixes[id] || '').trim()))} onClick={launch}><Rocket size={14} aria-hidden="true" /> Launch the mission</button>
             </div>
           </section>
         )}
@@ -690,13 +722,16 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
                   <span><strong>{r.kind === 'learner' ? 'You' : r.name}</strong> · {roleById(r.roleId).name}</span>
                   <span className="cd-kind">
                     {r.tasks.some((t) => t.missedSlip) ? 'Approved a wrong answer'
+                      : r.tasks.some((t) => t.wrongFlag) ? 'Flagged a right answer'
+                        : r.tasks.some((t) => t.badFix) ? 'Mistake caught, but the fix was not right'
                       : r.tasks.some((t) => t.caught) ? 'Mistake caught and fixed'
                         : r.ok ? 'Right' : `${r.tasks.filter((t) => !t.ok).length} task${r.tasks.filter((t) => !t.ok).length === 1 ? '' : 's'} to fix`}
                   </span>
                 </li>
               ))}
             </ul>
-            {result.roles.some((r) => r.tasks.some((t) => t.wrongFlag)) && <p className="cd-note">You flagged an answer that was right. The AI checked again and kept it. Good habit, but read the working carefully.</p>}
+            {result.roles.some((r) => r.tasks.some((t) => t.wrongFlag)) && <p className="cd-note">{WRONG_FLAG_TEXT}</p>}
+            {result.roles.some((r) => r.tasks.some((t) => t.badFix)) && <p className="cd-note">You spotted the AI’s mistake, but your corrected answer was not right yet. Work it through again on the next flight.</p>}
             {result.success && (
               <details className="cd-card cd-help" open>
                 <summary>How each role solved it</summary>
@@ -725,6 +760,26 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
         )}
         </>}
       </main>
+      {testOut && (
+        <ReadinessChallenge galaxyId={testOut} galaxyName={gxName(testOut)} grades={galaxyInfo(testOut)?.grades}
+          onPass={(gid) => { onChange(compactGalaxy(state, gid)); notify?.(`${gxName(gid)} is open. Fast-Track Explorer!`); }}
+          onClose={() => setTestOut(null)} />
+      )}
+    </div>
+  );
+}
+
+/** Progressive hints for a crew task, and a targeted nudge about last flight's wrong answer. */
+function TaskHelp({ task, hints, shown, onMore, lastWrong }) {
+  const res = lastWrong != null && lastWrong !== '' ? checkCrewTask(task, lastWrong) : null;
+  const nudge = res && !res.correct ? (res.nudge || null) : null;
+  return (
+    <div className="cd-hints">
+      {res && !res.correct && (
+        <p className="cd-nudge" role="status"><Lightbulb size={14} aria-hidden="true" /> Last flight you answered {showValue(task, lastWrong)}. {nudge || 'That was not right. Try a hint below.'}</p>
+      )}
+      {hints.slice(0, shown).map((h, i) => <p key={i} className="cd-hint"><Lightbulb size={14} aria-hidden="true" /> <span><strong>Hint {i + 1}.</strong> {h}</span></p>)}
+      {shown < hints.length && <button type="button" className="bb-btn cd-small" onClick={onMore}><Lightbulb size={13} aria-hidden="true" /> {shown === 0 ? 'Show a hint' : 'Next hint'}</button>}
     </div>
   );
 }

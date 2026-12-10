@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { Bot, Check, Hammer, LogOut, Rocket, Wifi, X, XCircle } from 'lucide-react';
-import { AI_CREW, CREW_ROLES, checkCrewTask, galaxyInfo, missionById, recordCrewResult, roleById, taskId } from './crewMissions.js';
+import { Bot, Check, Hammer, Lightbulb, LogOut, Rocket, Wifi, X, XCircle } from 'lucide-react';
+import { AI_CREW, CREW_ROLES, checkCrewTask, crewTaskHints, galaxyInfo, missionById, recordCrewResult, roleById, taskId } from './crewMissions.js';
+import { ComfortButton, ReadAloudButton } from './ComfortKit.jsx';
 import { memberOf } from './crewLink.js';
 import { TaskVisual } from './TaskVisual.jsx';
 import { taskVisual } from './crewMissions.js';
@@ -23,6 +24,20 @@ function Choice({ task, id, value, onChange }) {
   );
 }
 
+const MEMBER_STEPS = ['Crew ready', 'Your tasks', 'Captain check', 'Result'];
+
+function MemberHelp({ task, hints, shown, onMore, lastWrong }) {
+  const res = lastWrong != null && lastWrong !== '' ? checkCrewTask(task, lastWrong) : null;
+  const shownValue = task.kind === 'choice' ? task.options[Number(lastWrong)] : `${lastWrong}${task.unit ? ` ${task.unit}` : ''}`;
+  return (
+    <div className="cd-hints">
+      {res && !res.correct && <p className="cd-nudge" role="status"><Lightbulb size={14} aria-hidden="true" /> Last flight you answered {shownValue}. {res.nudge || 'That was not right. Try a hint below.'}</p>}
+      {hints.slice(0, shown).map((h, i) => <p key={i} className="cd-hint"><Lightbulb size={14} aria-hidden="true" /> <span><strong>Hint {i + 1}.</strong> {h}</span></p>)}
+      {shown < hints.length && <button type="button" className="bb-btn cd-small" onClick={onMore}><Lightbulb size={13} aria-hidden="true" /> {shown === 0 ? 'Show a hint' : 'Next hint'}</button>}
+    </div>
+  );
+}
+
 /**
  * A learner who accepted an invite: they see the mission, their role, who else is in the
  * crew, and only their own tasks. Their answers go to the captain; the result comes back.
@@ -34,6 +49,8 @@ export function CrewMemberView({ link, state, onChange, notify, galaxyNames = {}
   const info = galaxyInfo(s?.galaxyId);
   const me = s && s.phase !== 'joining' ? memberOf(s, meId) : null;
   const [answers, setAnswers] = useState({});
+  const [lastWrong, setLastWrong] = useState({});
+  const [hints, setHints] = useState({});
   const recorded = useRef(new Set());
 
   // Record the result in my own playground once per attempt.
@@ -49,7 +66,10 @@ export function CrewMemberView({ link, state, onChange, notify, galaxyNames = {}
 
   // A retry clears my answers to tasks that went wrong.
   useEffect(() => {
-    if (s?.phase === 'tasks' && s.failed?.length) setAnswers((a) => Object.fromEntries(Object.entries(a).filter(([id]) => !s.failed.includes(id))));
+    if (s?.phase !== 'tasks' || !s.failed?.length) return;
+    setLastWrong(Object.fromEntries(Object.entries(answers).filter(([id]) => s.failed.includes(id))));
+    setAnswers(Object.fromEntries(Object.entries(answers).filter(([id]) => !s.failed.includes(id))));
+    setHints({});
   }, [s?.phase, s?.attempt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!s || !mission) return null;
@@ -66,6 +86,13 @@ export function CrewMemberView({ link, state, onChange, notify, galaxyNames = {}
     return [r.id, 'active'];
   }));
   const thing = buildForMission(s.missionId)?.thing;
+  // Where the crew is: the progress strip and a live line about what the captain is doing.
+  const crewmates = s.members.filter((m) => !m.captain);
+  const allIn = s.phase === 'tasks' && crewmates.length > 0 && crewmates.every((m) => m.done);
+  const stripAt = s.phase === 'joining' || s.phase === 'forming' ? 0 : s.phase === 'tasks' ? (allIn ? 2 : 1) : 3;
+  const captainStatus = s.phase === 'forming' ? `${s.captainName} is getting the crew ready…`
+    : s.phase === 'tasks' ? (allIn ? `${s.captainName} is reviewing the AI crew reports and will launch…` : 'Everyone is working on their tasks…')
+      : s.phase === 'done' ? 'The mission has flown.' : null;
 
   return (
     <>
@@ -75,6 +102,7 @@ export function CrewMemberView({ link, state, onChange, notify, galaxyNames = {}
           <h2 id="cd-title">{mission.title} on {mission.planet}</h2>
         </div>
         <div className="bb-head-actions">
+          <ComfortButton />
           <button type="button" className="bb-btn" onClick={onClose}><LogOut size={15} aria-hidden="true" /> Leave crew</button>
           <button type="button" className="bb-btn bb-icon" ref={closeRef} onClick={onClose} aria-label="Leave crew and close"><X size={16} aria-hidden="true" /></button>
         </div>
@@ -83,12 +111,16 @@ export function CrewMemberView({ link, state, onChange, notify, galaxyNames = {}
         <MissionStage missionId={s.missionId} kind={PLANET_KIND[s.missionId]} roleStatus={roleStatus} motion={motion}
           outcome={s.phase === 'done' && s.result ? (s.result.success ? 'success' : 'fail') : null} />
       </Suspense>}
+      {s.phase !== 'joining' && <ol className="cd-steps" aria-label="Mission steps">
+        {MEMBER_STEPS.map((label, i) => <li key={label} className={i === stripAt ? 'is-current' : i < stripAt ? 'is-done' : ''} aria-current={i === stripAt ? 'step' : undefined}>{i < stripAt ? <Check size={12} aria-hidden="true" /> : <span>{i + 1}</span>} {label}</li>)}
+      </ol>}
+      {captainStatus && <p className="cd-captain-status" role="status"><span className="cd-dot is-busy" aria-hidden="true" /> {captainStatus}</p>}
       <main className="cd-body">
         {s.phase === 'joining' && <section className="cd-handoff"><Wifi size={40} aria-hidden="true" /><h3 className="cd-h">Joining {s.captainName}’s crew…</h3></section>}
 
         {s.phase !== 'joining' && s.phase !== 'done' && me && (
           <>
-            <p className="cd-brief">{mission.brief}</p>
+            <p className="cd-brief">{mission.brief} <ReadAloudButton text={mission.brief} label="Read the brief" /></p>
             <p className="cd-note">You are the <strong>{roleById(me.roleId).name}</strong> ({roleById(me.roleId).subjects.join(' and ')}). The mission only works if every role gets it right.</p>
             <ul className="cd-crew">
               {s.members.map((m) => (
@@ -121,6 +153,7 @@ export function CrewMemberView({ link, state, onChange, notify, galaxyNames = {}
                 <li key={id} className={`cd-card cd-task${editable(id) ? '' : ' is-locked'}`}>
                   <span className="cd-tag">{task.subject}</span>
                   <p className="cd-prompt">{task.prompt}</p>
+                  <ReadAloudButton text={task.prompt} />
                   {!editable(id) ? <p className="cd-ok"><Check size={14} aria-hidden="true" /> Done</p>
                     : task.kind === 'choice' ? <><TaskVisual visual={taskVisual(s.missionId, id)} task={task} value={answers[id]} onPick={(v) => setAnswers((a) => ({ ...a, [id]: v }))} /><Choice task={task} id={`m-${id}`} value={answers[id]} onChange={(v) => setAnswers((a) => ({ ...a, [id]: v }))} /></>
                       : <><TaskVisual visual={taskVisual(s.missionId, id)} task={task} value={answers[id]} onPick={(v) => setAnswers((a) => ({ ...a, [id]: v }))} /><div className="cd-number">
@@ -128,6 +161,8 @@ export function CrewMemberView({ link, state, onChange, notify, galaxyNames = {}
                         <input id={`cdm-${id}`} className="cd-input" inputMode="decimal" autoComplete="off" placeholder="Your answer" value={answers[id] || ''} onChange={(e) => setAnswers((a) => ({ ...a, [id]: e.target.value }))} />
                         {task.unit && <span className="cd-unit">{task.unit}</span>}
                       </div></>}
+                  {editable(id) && <MemberHelp task={task} hints={crewTaskHints(s.missionId, id)} shown={hints[id] || 0}
+                    onMore={() => setHints((h) => ({ ...h, [id]: (h[id] || 0) + 1 }))} lastWrong={lastWrong[id]} />}
                 </li>
               ))}
             </ol>

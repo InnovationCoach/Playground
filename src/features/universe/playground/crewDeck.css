@@ -365,3 +365,14 @@
 /* Leaving a crew that has classmates linked: ask first */
 .cd-confirm { border-color: #f59e0b; background: rgba(120, 53, 15, 0.35); }
 .cd-confirm p { margin: 4px 0 8px; }
+
+/* Phase 2: hints, nudges, AI-slip fixes, test-out, member status */
+.cd-hints { display: grid; gap: 6px; margin-top: 8px; justify-items: start; }
+.cd-hint, .cd-nudge { display: flex; gap: 6px; align-items: flex-start; margin: 0; padding: 7px 10px; border-radius: 10px; font-size: 0.85rem; line-height: 1.45; }
+.cd-hint { background: rgba(250, 204, 21, 0.08); border: 1px solid rgba(250, 204, 21, 0.3); color: #fef3c7; }
+.cd-nudge { background: rgba(125, 211, 252, 0.08); border: 1px solid rgba(125, 211, 252, 0.35); color: #e0f2fe; }
+.cd-fix { margin-top: 10px; display: grid; gap: 6px; padding: 10px; border-radius: 10px; border: 1px solid rgba(248, 113, 113, 0.45); background: rgba(127, 29, 29, 0.18); }
+.cd-fix label { font-size: 0.85rem; font-weight: 700; color: #fecaca; }
+.cd-testout { margin-top: 8px; width: 100%; justify-content: center; min-height: 40px; border-color: rgba(250, 204, 21, 0.55); color: #fde68a; }
+.cd-badge.is-fast { display: inline-flex; align-items: center; gap: 3px; background: rgba(250, 204, 21, 0.18); color: #fde68a; border-color: rgba(250, 204, 21, 0.5); }
+.cd-captain-status { display: flex; align-items: center; gap: 8px; margin: 6px 16px 0; padding: 7px 12px; border-radius: 10px; background: rgba(30, 41, 59, 0.7); color: #cbd5e1; font-size: 0.86rem; }

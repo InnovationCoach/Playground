@@ -247,7 +247,7 @@ export function PlaygroundPanel({
       return;
     }
     onChange(res.state);
-    notify(`Built ${feature.name} on ${activePlanet.name}! Now place it on your base in the Build Bay.`);
+    notify(`Blueprint unlocked: ${feature.name} is in your kit. Place it on your base in the 3D Build Bay.`);
   };
 
   const announceWeek = (next) => {
@@ -448,7 +448,7 @@ export function PlaygroundPanel({
           <div className="upg-build-banner is-mission" role="region" aria-label="Mission build waiting">
             <Hammer size={16} aria-hidden="true" />
             <p><strong>Your crew won {missionBuild.mission?.title}.</strong> Build the {missionBuild.build.thing} in 3D with your mission kit.</p>
-            <button type="button" className="upg-btn upg-btn-primary" onClick={() => onOpenBuildBay([], { challengeId: missionBuild.missionId })}>Build it</button>
+            <button type="button" className="upg-btn upg-btn-primary" onClick={() => onOpenBuildBay([], { challengeId: missionBuild.missionId })}>Build it in the 3D Build Bay</button>
           </div>
         )}
 
@@ -456,7 +456,7 @@ export function PlaygroundPanel({
           <div className="upg-build-banner" role="region" aria-label="New parts to build">
             <Hammer size={16} aria-hidden="true" />
             <p><strong>Build it in 3D:</strong> you unlocked {newParts.slice(0, 3).map((p) => p.name).join(', ')}{newParts.length > 3 ? ` and ${newParts.length - 3} more` : ''}.</p>
-            <button type="button" className="upg-btn upg-btn-primary" onClick={() => onOpenBuildBay(newParts.map((p) => p.id))}>Build now</button>
+            <button type="button" className="upg-btn upg-btn-primary" onClick={() => onOpenBuildBay(newParts.map((p) => p.id))}>Open the 3D Build Bay</button>
             <button type="button" className="upg-btn" onClick={() => onChange(dismissNewParts(state, newParts.map((p) => p.id)))}>Later</button>
           </div>
         )}
@@ -772,10 +772,10 @@ export function PlaygroundPanel({
                           onClick={() => handleBuild(f)}
                         >
                           {built
-                            ? 'Installed ✓'
+                            ? 'In your kit ✓'
                             : insufficient
                               ? `Need ${f.cost - state.credits} more Cr`
-                              : `Build Feature (${f.cost} Cr)`}
+                              : `Unlock Blueprint (${f.cost} Cr)`}
                         </button>
                       </li>
                     );

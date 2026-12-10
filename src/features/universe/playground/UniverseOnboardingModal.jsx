@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bot, Compass, Dna, Pause, Play, Rocket, Sparkles, Volume2, VolumeX, X, Zap } from 'lucide-react';
+import { Bot, CloudLightning, Compass, Hammer, Pause, Play, Users, Volume2, VolumeX, X, Zap } from 'lucide-react';
 import { useDialogFocus } from '../pilot/dialogFocus.js';
 
 const INTRO_KEY = (uid) => `spark_universe_intro_seen_v1_${uid || 'guest'}`;
@@ -20,30 +20,31 @@ export function markUniverseIntroSeen(uid) {
   }
 }
 
+/** The four-slide Guide: one slide per main zone of the top bar. */
 export const ONBOARDING_SCENES = [
   {
-    id: 'explore',
-    title: '1. Explore 4 Galaxies & 17 Exoplanets',
+    id: 'galaxies',
+    title: '1. Four galaxies and the Fast-Track',
     icon: Compass,
-    caption: 'Drag to orbit in 3D space, scroll to zoom, and click any galaxy, star system, or exoplanet to inspect and land on its surface.'
+    caption: 'Your journey runs through 4 galaxies, from Lyra Spiral outwards. Finish one to open the next. Already confident? On a locked galaxy in the Crew Deck, choose “Test out” and solve 3 challenges to open it early as a Fast-Track Explorer.'
   },
   {
-    id: 'goals',
-    title: '2. Achieve Goals → Earn Universe Credits',
-    icon: Sparkles,
-    caption: 'Complete your SPARK learning goals to earn Credits. Spend Credits in the Feature Forge to build biodomes, solar arrays, and shields.'
+    id: 'build-bay',
+    title: '2. The 3D Build Bay',
+    icon: Hammer,
+    caption: 'Pick a part, place it on your base, turn it, move it, and undo any step. Blueprints you unlock in the Playground arrive in your kit here.'
   },
   {
-    id: 'life-crew',
-    title: '3. Discover Life & Govern Your AI Crew',
-    icon: Dna,
-    caption: 'Scan biomes for living organisms, grow Flora producers before Fauna, and assign your 6 AI crew specialists to research or defense.'
+    id: 'hazard-test',
+    title: '3. The Hazard Test and Fair-Test Gallery',
+    icon: CloudLightning,
+    caption: 'Build on the planet surface, predict, then bring the storm. Score 60 or more to pass. There is no timer unless you choose the 60 s Timed Challenge. Share your base to the gallery and compare fair tests with classmates.'
   },
   {
-    id: 'hazards-lab',
-    title: '4. Survive Weekly Storms & Build Spaceships',
-    icon: Rocket,
-    caption: 'Every week, 3 random planets face storms or lab fires. Resolve crew dilemmas in your Captain’s Log and test spacecraft in the Research Lab!'
+    id: 'crew',
+    title: '4. Crew missions and live classmates',
+    icon: Users,
+    caption: 'In the Crew Deck, pick a mission, solve your tasks, and check the AI crew’s working before you launch. Invite classmates to join your crew live. Tools ▾ holds the Playground, Comfort & Focus settings and this Guide.'
   }
 ];
 
@@ -176,7 +177,7 @@ export function UniverseOnboardingModal({ uid, credits = 100, motion = true, onO
                 onClick={() => setVoiceOn((v) => !v)}
                 aria-pressed={voiceOn}
               >
-                {voiceOn ? <><Volume2 size={14} aria-hidden="true" /> Voice On</> : <><VolumeX size={14} aria-hidden="true" /> Voice Off</>}
+                {voiceOn ? <><Volume2 size={14} aria-hidden="true" /> Read aloud: on</> : <><VolumeX size={14} aria-hidden="true" /> Read aloud: off</>}
               </button>
             </div>
             <div className="upg-badges">
@@ -198,7 +199,7 @@ export function UniverseOnboardingModal({ uid, credits = 100, motion = true, onO
           <div className="upg-item-row" style={{ marginTop: 4, flexWrap: 'wrap' }}>
             <span className="upg-muted">
               <Zap size={13} style={{ verticalAlign: 'middle', marginRight: 4 }} aria-hidden="true" />
-              Tip: Click <strong>Playground · {credits} Cr</strong> in the top bar anytime.
+              Tip: open <strong>Tools ▾ → Playground</strong> any time to spend your {credits} Cr.
             </span>
             <div className="upg-badges">
               <button type="button" className="upg-btn" onClick={() => finish(false)}>

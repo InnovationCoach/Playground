@@ -179,13 +179,44 @@ export function galaxyProgress(state, galaxyId) {
 }
 
 /**
- * The first galaxy is always open. A later galaxy opens only when every step of the one before is
- * done. Locked galaxies are view only: no landing, claiming, building or missions there.
+ * The one-line objective pinned at the top while the Build Bay or a storm test hides the journey
+ * card: { text, met }. `met` turns true the moment the step's activity is done (its maths checkpoint,
+ * if any, waits on the planet).
+ */
+export function activeGoal(state, galaxyId, stepId, planetName = 'your planet') {
+  const step = galaxyProgress(state, galaxyId).steps.find((s) => s.id === stepId);
+  if (!step) return null;
+  const met = activityDone(state, galaxyId, stepId);
+  if (stepId === 'storm') {
+    const best = bestStorm(state, journeyPlanet(galaxyId));
+    return { text: `Goal: Pass the ${planetName} Storm Test ≥ ${STORM_PASS_SCORE} / 100${best != null ? ` · best ${best}` : ''}`, met };
+  }
+  if (stepId === 'lab') return { text: `Goal: Set up the field lab on ${planetName}`, met };
+  if (stepId === 'crew') return { text: `Goal: ${STEP_INFO.crew.title}`, met };
+  return { text: `Goal: ${step.title}${step.build ? ' (build it on your base)' : ''}`, met };
+}
+
+/** True when the learner opened this galaxy early by passing its Readiness Challenge. */
+export const isGalaxyCompacted = (state, galaxyId) => Boolean(journeyOf(state).compacted?.[galaxyId]);
+
+/** Records a passed Readiness Challenge: the galaxy opens now (journey.compacted[galaxyId] = time). */
+export function compactGalaxy(state, galaxyId, now = Date.now()) {
+  const info = galaxyInfo(galaxyId);
+  if (!info || info.tier === 1 || isGalaxyCompacted(state, galaxyId)) return state;
+  const j = journeyOf(state);
+  return { ...state, journey: { ...j, compacted: { ...(j.compacted || {}), [galaxyId]: now } } };
+}
+
+/**
+ * The first galaxy is always open. A later galaxy opens when every step of the one before is
+ * done, or when the learner passed its Readiness Challenge (curriculum compacting). Earlier
+ * galaxies stay playable. Locked galaxies are view only: no landing, claiming, building or missions there.
  */
 export function isGalaxyUnlocked(state, galaxyId) {
   const info = galaxyInfo(galaxyId);
   if (!info) return false;
   if (info.tier === 1) return true;
+  if (isGalaxyCompacted(state, galaxyId)) return true;
   const below = CREW_GALAXIES.find((g) => g.tier === info.tier - 1);
   return below ? galaxyProgress(state, below.galaxyId).complete : false;
 }

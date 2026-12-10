@@ -4,6 +4,7 @@ import { STORY_ROLES, canGoBack, speakerFor, visiblePanels } from './storyModel.
 import { SceneArt } from './SceneArt.jsx';
 import { characterArtFor, panelArtFor, portraitSrcFor } from './storyArt.js';
 import { ROLE_COLORS } from '../missionStage3d.jsx';
+import { ReadAloudButton, ReflectionBox } from '../ComfortKit.jsx';
 import './story.css';
 
 const ICON = { engineer: Wrench, scientist: FlaskConical, technologist: Cpu, designer: Palette, navigator: Compass, envoy: Users };
@@ -135,6 +136,7 @@ export function StoryPlayer({ story, at, crew = [], motion = true, onAdvance, on
   if (!scene) return null;
   const panels = visiblePanels(scene, at.decisions);
   const n = scene.next || {};
+  const readText = [scene.title, ...panels.flatMap((p) => [p.narrator, ...(p.dialogue || []).map((d) => `${speakerFor(d.who, crew, story.cast).name}: ${d.line}`)]), scene.context].filter(Boolean).join(' ');
   const first = at.sceneId === story.start && at.history.length === 0;
   const nextLabel = n.gate === 'roles' ? <>{rolesLabel || 'Start your tasks'} <ChevronRight size={14} aria-hidden="true" /></>
     : n.gate === 'result' ? <><Rocket size={14} aria-hidden="true" /> See what happens</>
@@ -147,6 +149,7 @@ export function StoryPlayer({ story, at, crew = [], motion = true, onAdvance, on
       <header className="sp-head">
         <span className={`sp-stage is-${scene.stage}`}><BookOpen size={13} aria-hidden="true" /> {STAGE_LABEL[scene.stage]}</span>
         <h3 id="sp-title" className="sp-title" tabIndex={-1} ref={headRef}>{scene.title}</h3>
+        <ReadAloudButton key={at.sceneId} text={readText} label="Read this page" />
       </header>
 
       {first && <CrewCastStrip crew={crew} cast={story.cast} />}
@@ -184,6 +187,7 @@ export function StoryPlayer({ story, at, crew = [], motion = true, onAdvance, on
           <ol>{story.reflection.map((r) => <li key={r}>{r}</li>)}</ol>
         </div>
       )}
+      {scene.stage === 'conclusion' && n.end && <ReflectionBox reflectKey={`story-${story.storyId}`} prompt="Your reflection: what would you tell the next crew? (optional)" />}
 
       <div className="cd-actions sp-actions">
         <span className="sp-left">

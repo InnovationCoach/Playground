@@ -12,16 +12,16 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const base = SURFACE_BASES['ocean-station'];
 let host; let root; let run; let state;
-function Harness({ initial }) {
+function Harness({ initial, untimed = true, calm = false }) {
   const [s, setS] = useState(initial);
   state = s;
-  run = useSurfaceStormSession({ active: true, state: s, planetId: 'thalassa', base, onChange: setS });
+  run = useSurfaceStormSession({ active: true, state: s, planetId: 'thalassa', base, onChange: setS, untimed, calm });
   return <SurfaceStormHud planetName="Thalassa" base={base} run={run} onClose={() => {}} />;
 }
 beforeEach(() => { host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host); });
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.useRealTimers(); });
 const btn = (re) => [...host.querySelectorAll('button')].find((b) => re.test(b.textContent));
-const start = async () => { await act(async () => root.render(<Harness initial={{ ...initialPlaygroundState('thalassa'), buildLayouts: { thalassa: { items: [{ partId: 'corridor', x: 5, z: 4, rot: 0 }] } } }} />)); };
+const start = async (props = {}) => { await act(async () => root.render(<Harness {...props} initial={{ ...initialPlaygroundState('thalassa'), buildLayouts: { thalassa: { items: [{ partId: 'corridor', x: 5, z: 4, rot: 0 }] } } }} />)); };
 
 describe('surface storm: select, then act', () => {
   it('selects a part on tap, turns, moves and removes it from the panel, and undoes', async () => {
@@ -49,9 +49,13 @@ describe('surface storm: select, then act', () => {
 });
 
 describe('surface storm: timer', () => {
-  it('pauses and resumes the countdown', async () => {
+  it('pauses and resumes the countdown of the opt-in Timed Challenge', async () => {
     vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
     await start();
+    const timed = btn(/Timed Challenge/);
+    expect(timed.getAttribute('aria-pressed')).toBe('false'); // untimed by default
+    await act(async () => timed.click());
+    expect(run.session.timed).toBe(true);
     await act(async () => run.actions.predict({ band: 'some' }));
     await act(async () => run.actions.startWarning());
     expect(run.session.phase).toBe('warning');
@@ -65,16 +69,31 @@ describe('surface storm: timer', () => {
     expect(run.session.endsAt).toBeTruthy();
   });
 
-  it('has a no-timer option where the learner brings the storm', async () => {
+  it('starts untimed by default, so the learner brings the storm', async () => {
     vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
     await start();
-    const noTimer = [...host.querySelectorAll('input[type="radio"]')].find((r) => r.parentElement.textContent.includes('No timer'));
-    await act(async () => noTimer.click());
+    expect(run.session.timed).toBe(false);
     await act(async () => run.actions.predict({ band: 'strong' }));
     await act(async () => btn(/Start the storm warning \(no timer\)/).click());
     expect(host.textContent).toContain('no timer');
     await act(async () => { vi.advanceTimersByTime(5 * 60_000); });
     expect(run.session.phase).toBe('warning');
     expect(btn(/Bring the storm/)).toBeTruthy();
+  });
+});
+
+describe('surface storm: Comfort & Focus', () => {
+  it('starts timed when the learner turned the untimed default off', async () => {
+    await start({ untimed: false });
+    expect(run.session.timed).toBe(true);
+    expect(btn(/Timed Challenge/).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('passes Calm visuals to the storm replay', async () => {
+    await start({ calm: true });
+    await act(async () => run.actions.predict({ band: 'some' }));
+    await act(async () => run.actions.startWarning());
+    await act(async () => run.actions.stormNow());
+    expect(run.sceneStorm.calm).toBe(true);
   });
 });

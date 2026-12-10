@@ -78,3 +78,48 @@
 .jy-list li.jy-group { display: block; margin: 6px 0 2px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #7dd3fc; list-style: none; }
 .jy-list li.is-compact .jy-hint { display: none; }
 .jy-tracker { max-height: calc(100% - 72px); overflow: auto; }
+
+/* Readiness Challenge */
+.rc-items { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 12px; }
+.rc-item { padding: 12px; border-radius: 12px; border: 1px solid rgba(148, 163, 184, 0.25); background: rgba(30, 41, 59, 0.45); }
+.rc-item.is-ok { border-color: rgba(150, 215, 0, 0.6); }
+.rc-item.is-no { border-color: rgba(248, 113, 113, 0.6); }
+.rc-choices { border: 0; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+.rc-choice { display: flex; gap: 8px; align-items: center; padding: 8px 10px; min-height: 40px; border-radius: 10px; border: 1px solid rgba(148, 163, 184, 0.3); cursor: pointer; }
+.rc-choice.is-picked { border-color: #96d700; background: rgba(150, 215, 0, 0.1); }
+.rc-choice:focus-within { outline: 3px solid #96d700; outline-offset: 2px; }
+.rc-item .jm-row input { flex: 1; }
+
+/* Phase 2: strategy clue, recovery, fresh version, fact focus, diagrams, scratchpad */
+.jm-top-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.jm-clue { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; min-height: 32px; border-radius: 999px; font: inherit; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+  background: transparent; color: #7dd3fc; border: 1px dashed rgba(125, 211, 252, 0.55); }
+.jm-clue:focus-visible, .sk-toggle:focus-visible, .sk-pad button:focus-visible { outline: 3px solid #96d700; outline-offset: 2px; }
+.jm-recover { margin-top: 8px; }
+.jm-fresh-cta { display: grid; gap: 4px; justify-items: start; }
+.jm-fresh { margin-top: 12px; padding: 12px; border-radius: 12px; border: 1px solid rgba(150, 215, 0, 0.5); background: rgba(150, 215, 0, 0.06); }
+.jm-fresh h3 { margin: 0 0 4px; font-size: 0.95rem; display: flex; gap: 6px; align-items: center; color: #d9f99d; }
+.pm-facts li { transition: opacity 0.2s; }
+.pm-facts.has-focus li.is-dim { opacity: 0.45; }
+.pm-facts.has-focus li.is-needed { opacity: 1; color: #fff; background: rgba(150, 215, 0, 0.12); border-left: 3px solid #96d700; padding-left: 8px; border-radius: 4px; }
+.pm-facts-note { font-size: 0.78rem; color: #a3b1c6; margin-top: -4px; }
+.md-figure { margin: 8px 0; padding: 8px; border-radius: 12px; background: rgba(2, 6, 23, 0.6); border: 1px solid rgba(148, 163, 184, 0.2); }
+.md-figure svg { display: block; width: 100%; height: auto; max-height: 190px; font-family: inherit; }
+.md-figure figcaption { font-size: 0.78rem; color: #a3b1c6; margin-top: 4px; }
+.sk-wrap { margin-top: 10px; }
+.sk-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 10px; border-radius: 10px; font: inherit; font-size: 0.82rem; cursor: pointer;
+  background: rgba(30, 41, 59, 0.9); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.35); }
+.sk-pad { margin-top: 8px; padding: 10px; border-radius: 12px; background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(148, 163, 184, 0.25); display: grid; gap: 8px; }
+.sk-calc { display: flex; gap: 6px; }
+.sk-calc input, .sk-pad textarea { flex: 1; min-width: 0; font: inherit; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(148, 163, 184, 0.4); background: #020617; color: #fff; }
+.sk-pad textarea { resize: vertical; }
+.sk-eq, .sk-keys button, .sk-units button { font: inherit; cursor: pointer; border-radius: 9px; border: 1px solid rgba(148, 163, 184, 0.35); background: rgba(30, 41, 59, 0.95); color: #e2e8f0; min-height: 36px; min-width: 40px; }
+.sk-eq { background: #96d700; color: #0b1a05; font-weight: 800; border-color: #96d700; }
+.sk-keys { display: flex; flex-wrap: wrap; gap: 6px; }
+.sk-result { margin: 0; min-height: 1.2em; color: #d9f99d; }
+.sk-notes-label { font-size: 0.78rem; color: #a3b1c6; }
+.sk-units { display: flex; flex-wrap: wrap; gap: 6px; }
+.sk-units button { border-radius: 999px; padding: 4px 10px; font-size: 0.78rem; }
+.sk-units button.is-on { border-color: #96d700; color: #d9f99d; }
+.sk-unit-text { margin: 0; font-size: 0.82rem; color: #e0f2fe; }
+.cd-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

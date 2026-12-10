@@ -147,6 +147,7 @@ describe('MyUniverseExplorer weekly event for a signed-in learner', () => {
       );
     });
     await settle();
+    await act(async () => document.body.querySelector('.mx-tools-btn').click()); // Playground lives in Tools
     await act(async () => document.body.querySelector('.upg-toggle-btn').click());
     await settle();
     await openEventsTab();

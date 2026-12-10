@@ -52,7 +52,7 @@ export function SurfaceBase({ items = [], base, groundAt, motion = false, build 
   const ghostCell = inHand && hover ? hover : null;
 
   return <group position={[ax, ay, az]} scale={base.scale}>
-    {storm ? <StormReplay storm={storm.result} items={items} motion={motion} runId={storm.runId} onDone={storm.onDone} groundY={localY} groundAtLocal={groundAtLocal} /> : <>
+    {storm ? <StormReplay storm={storm.result} items={items} motion={motion} calm={storm.calm} runId={storm.runId} onDone={storm.onDone} groundY={localY} groundAtLocal={groundAtLocal} /> : <>
       <group position={[0, localY(PAD_CELL.x, PAD_CELL.z), 0]}><HomePad /></group>
       {items.map((it) => { const [wx, wz] = cellToWorld(it.x, it.z); return <group key={`${it.x},${it.z}`} position={[wx, localY(it.x, it.z), wz]} rotation={[0, (it.rot || 0) * (Math.PI / 2), 0]}>
         <PartModel partId={it.partId} motion={motion} />

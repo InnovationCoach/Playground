@@ -42,8 +42,11 @@ const SPAN = HALF * 2 + 8;
 const wrap = (v) => ((((v + SPAN / 2) % SPAN) + SPAN) % SPAN) - SPAN / 2;
 
 /** Wind streaks blowing downwind; speed and opacity follow the storm. */
-function WindStreaks({ clock, windFrom, gust }) {
-  const COUNT = 90;
+/** Calm visuals keep a quarter of the particles. */
+const CALM_SHARE = 0.25;
+
+function WindStreaks({ clock, windFrom, gust, calm = false }) {
+  const COUNT = calm ? Math.round(90 * CALM_SHARE) : 90;
   const ref = useRef();
   const matRef = useRef();
   const seeds = useMemo(() => ({ a: seeded(COUNT, 11), b: seeded(COUNT, 29), c: seeded(COUNT, 47) }), []);
@@ -72,8 +75,8 @@ function WindStreaks({ clock, windFrom, gust }) {
 }
 
 /** Slanted rain; heavier at the quarry. */
-function Rain({ clock, windFrom, heavy }) {
-  const COUNT = 260;
+function Rain({ clock, windFrom, heavy, calm = false }) {
+  const COUNT = calm ? Math.round(260 * CALM_SHARE) : 260;
   const ref = useRef();
   const matRef = useRef();
   const seeds = useMemo(() => ({ x: seeded(COUNT, 5), z: seeded(COUNT, 17), y: seeded(COUNT, 31) }), []);
@@ -256,8 +259,8 @@ function RainPuddles({ clock, runoff, groundY, groundAtLocal }) {
  * Spray where waves hit: along the windward edge and higher where a storm frame across
  * the wind stands in their way.
  */
-function SurgeSpray({ clock, depth, items, windFrom, groundY }) {
-  const COUNT = 160;
+function SurgeSpray({ clock, depth, items, windFrom, groundY, calm = false }) {
+  const COUNT = calm ? Math.round(160 * CALM_SHARE) : 160;
   const ref = useRef();
   const [dx, dz] = downwind(windFrom);
   const sources = useMemo(() => {
@@ -312,11 +315,11 @@ function Lightning({ clock, site }) {
 }
 
 /** One part that sways and leans downwind during the replay. */
-function SwayingPart({ item, entry, clock, windFrom, y = 0 }) {
+function SwayingPart({ item, entry, clock, windFrom, y = 0, damp = 1 }) {
   const ref = useRef();
   const [wx, wz] = cellToWorld(item.x, item.z);
   useFrame(() => {
-    const [rx, rz] = leanRotation(entry ? partTilt(entry, clock.current.t) : 0, windFrom);
+    const [rx, rz] = leanRotation(entry ? partTilt(entry, clock.current.t) * damp : 0, windFrom);
     ref.current.rotation.set(rx, 0, rz);
   });
   return <group ref={ref} position={[wx, y, wz]}>
@@ -344,7 +347,8 @@ const FLAT = () => 0;
  * can stand on uneven planet ground; the Build Bay leaves it flat. `showPad` is off on
  * planets that draw their own pad.
  */
-export function StormReplay({ storm, items, motion = true, runId, onDone, groundY = FLAT, groundAtLocal = null, showPad = true }) {
+/** `calm` (Calm visuals or reduced motion): no lightning flash, a quarter of the particles, gentler sway. */
+export function StormReplay({ storm, items, motion = true, calm = false, runId, onDone, groundY = FLAT, groundAtLocal = null, showPad = true }) {
   const clock = useRef({ t: motion ? 0 : REPLAY_SECONDS, done: false });
   const plan = useMemo(() => replayPlan(storm), [storm]);
   const byKey = useMemo(() => new Map(plan.map((e) => [e.key, e])), [plan]);
@@ -365,15 +369,15 @@ export function StormReplay({ storm, items, motion = true, runId, onDone, ground
   const [px, pz] = cellToWorld(PAD_CELL.x, PAD_CELL.z);
   return <group>
     {showPad && <group position={[px, groundY(PAD_CELL.x, PAD_CELL.z), pz]}><HomePad /></group>}
-    {items.map((it) => <SwayingPart key={`${it.x},${it.z}`} item={it} entry={byKey.get(`${it.x},${it.z}`)} clock={clock} windFrom={storm.windFrom} y={groundY(it.x, it.z)} />)}
+    {items.map((it) => <SwayingPart key={`${it.x},${it.z}`} item={it} entry={byKey.get(`${it.x},${it.z}`)} clock={clock} windFrom={storm.windFrom} y={groundY(it.x, it.z)} damp={calm ? 0.4 : 1} />)}
     {plan.map((e) => <TimedRing key={e.key} entry={e} clock={clock} y={groundY(e.x, e.z)} />)}
     <WindArrow windFrom={storm.windFrom} />
-    {motion && <WindStreaks clock={clock} windFrom={storm.windFrom} gust={storm.gust} />}
-    {motion && <Rain clock={clock} windFrom={storm.windFrom} heavy={storm.site !== 'ridge'} />}
+    {motion && <WindStreaks key={calm ? 'wind-calm' : 'wind-full'} clock={clock} windFrom={storm.windFrom} gust={storm.gust} calm={calm} />}
+    {motion && <Rain key={calm ? 'rain-calm' : 'rain-full'} clock={clock} windFrom={storm.windFrom} heavy={storm.site !== 'ridge'} calm={calm} />}
     {storm.surge ? <SeaSurge clock={clock} depth={storm.surge} windFrom={storm.windFrom} groundY={groundY} />
       : storm.runoff ? <RainPuddles clock={clock} runoff={storm.runoff} groundY={groundY} groundAtLocal={groundAtLocal} />
       : storm.floodCells?.length > 0 && <Flood clock={clock} cells={storm.floodCells} groundY={groundY} />}
-    {storm.surge && motion && <SurgeSpray clock={clock} depth={storm.surge} items={items} windFrom={storm.windFrom} groundY={groundY} />}
-    {motion && <Lightning clock={clock} site={storm.site} />}
+    {storm.surge && motion && <SurgeSpray key={calm ? 'surge-calm' : 'surge-full'} clock={clock} depth={storm.surge} items={items} windFrom={storm.windFrom} groundY={groundY} calm={calm} />}
+    {motion && !calm && <Lightning clock={clock} site={storm.site} />}
   </group>;
 }
