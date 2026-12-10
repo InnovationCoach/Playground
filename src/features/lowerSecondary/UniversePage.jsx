@@ -61,6 +61,14 @@ export function UniversePage({ uid, orgId, courses, calm, onOpenActivity }) {
         uid={uid} viewer={uid && orgId ? { uid, orgId } : null} calm={calm} active onClose={() => setExplorer(null)}
         onOpenActivity={onOpenActivity ? (id, options) => { setExplorer(null); onOpenActivity(id, options); } : undefined} />
     </Suspense>}
+    <section className="ls-card ls-universe-hero" aria-labelledby="ls-2060-hero-title" style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
+      <IdeaArt />
+      <div style={{ flex: '1 1 300px' }}>
+        <h2 id="ls-2060-hero-title">Year 2060 · The SPARK Pathfinder Odyssey</h2>
+        <p>Fifteen years after leaving Earth, step onto the SPARK Pathfinder: watch the 2060 origin comic, choose from 7 crew roles, operate the spaceship, and land on real NASA exoplanets across 4 galaxies.</p>
+        <button type="button" className="ls-primary" onClick={() => setExplorer({ arrival: null })}>Start 2060 Story &amp; Enter My Universe<ArrowRight size={18} aria-hidden="true" /></button>
+      </div>
+    </section>
     <ul className="ls-worlds">{WORLDS.map((world) => <WorldCard key={world.id} world={world} onOpen={open} />)}</ul>
     <div className="ls-universe-row"><NewAdventure /><ContinueExploring courses={courses} /></div>
     <p className="ls-universe-all"><button type="button" className="ls-link" onClick={() => setExplorer({ arrival: null })}>Enter the full My Universe map<ArrowRight size={18} aria-hidden="true" /></button></p>
@@ -81,17 +89,17 @@ export function PrimaryUniversePage({ uid, orgId = null, calm = false, onOpenAct
         uid={uid} viewer={uid && orgId ? { uid, orgId } : null} calm={calm} active onClose={() => setExplorer(null)}
         onOpenActivity={onOpenActivity ? (id, options) => { setExplorer(null); onOpenActivity(id, options); } : undefined} />
     </Suspense>}
-    <ul className="ls-worlds"><WorldCard world={thalassaWorld} onOpen={(w) => setExplorer({ arrival: w.arrival || null })} /></ul>
     <section className="ls-card ls-adventure">
       <IdeaArt />
       <div>
-        <h2>Explore 3 galaxies &amp; build your exoplanet</h2>
-        <p>Fly through 15 exoplanets, scan for living species, and try self-directed investigations alongside Junior Explorers.</p>
+        <h2>Year 2060 · Explore 4 real galaxies &amp; 17 NASA exoplanets</h2>
+        <p>Start with the 2060 Earth origin comic, pick your crew role on the SPARK Pathfinder, operate the starship, and land on your first exoplanet alongside Junior Explorers.</p>
         <div className="ls-hero-actions" style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
           <button type="button" className="ls-primary" onClick={() => setExplorer({ arrival: null })}>Enter My Universe<ArrowRight size={18} aria-hidden="true" /></button>
           <ArrowLink href={sectionHref('learning')}>Junior Explorers</ArrowLink>
         </div>
       </div>
     </section>
+    <ul className="ls-worlds"><WorldCard world={thalassaWorld} onOpen={(w) => setExplorer({ arrival: w.arrival || null })} /></ul>
   </div>;
 }

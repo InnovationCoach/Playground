@@ -222,8 +222,7 @@ export function roleGuideById(roleId) {
 }
 
 export function hasSeenOriginComic(state, uid) {
-  if (hasLanded(state, 'lyra-spiral')) return true;
-  if (state?.journey?.reflections?.['origin-2060']?.text) return true;
+  if (state?.journey?.reflections?.['origin-2060-v2']?.text) return true;
   try {
     return typeof localStorage !== 'undefined' && localStorage.getItem(ORIGIN_KEY(uid)) === '1';
   } catch {
@@ -247,5 +246,5 @@ export function saveOriginComicProgress(state, roleId = null) {
     next = setJourneyCrew(next, 'lyra-spiral', roleId, existingCrew?.classmates || []);
   }
   const note = `2060 Odyssey started (15 years from Earth) · First Role: ${guide.name}`;
-  return saveReflection(next, 'origin-2060', note);
+  return saveReflection(next, 'origin-2060-v2', note);
 }
