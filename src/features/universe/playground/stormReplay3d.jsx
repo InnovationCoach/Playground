@@ -372,12 +372,12 @@ export function StormReplay({ storm, items, motion = true, calm = false, runId, 
     {items.map((it) => <SwayingPart key={`${it.x},${it.z}`} item={it} entry={byKey.get(`${it.x},${it.z}`)} clock={clock} windFrom={storm.windFrom} y={groundY(it.x, it.z)} damp={calm ? 0.4 : 1} />)}
     {plan.map((e) => <TimedRing key={e.key} entry={e} clock={clock} y={groundY(e.x, e.z)} />)}
     <WindArrow windFrom={storm.windFrom} />
-    {motion && <WindStreaks key={calm ? 'calm' : 'full'} clock={clock} windFrom={storm.windFrom} gust={storm.gust} calm={calm} />}
-    {motion && <Rain key={calm ? 'calm' : 'full'} clock={clock} windFrom={storm.windFrom} heavy={storm.site !== 'ridge'} calm={calm} />}
+    {motion && <WindStreaks key={calm ? 'wind-calm' : 'wind-full'} clock={clock} windFrom={storm.windFrom} gust={storm.gust} calm={calm} />}
+    {motion && <Rain key={calm ? 'rain-calm' : 'rain-full'} clock={clock} windFrom={storm.windFrom} heavy={storm.site !== 'ridge'} calm={calm} />}
     {storm.surge ? <SeaSurge clock={clock} depth={storm.surge} windFrom={storm.windFrom} groundY={groundY} />
       : storm.runoff ? <RainPuddles clock={clock} runoff={storm.runoff} groundY={groundY} groundAtLocal={groundAtLocal} />
       : storm.floodCells?.length > 0 && <Flood clock={clock} cells={storm.floodCells} groundY={groundY} />}
-    {storm.surge && motion && <SurgeSpray key={calm ? 'calm' : 'full'} clock={clock} depth={storm.surge} items={items} windFrom={storm.windFrom} groundY={groundY} calm={calm} />}
+    {storm.surge && motion && <SurgeSpray key={calm ? 'surge-calm' : 'surge-full'} clock={clock} depth={storm.surge} items={items} windFrom={storm.windFrom} groundY={groundY} calm={calm} />}
     {motion && !calm && <Lightning clock={clock} site={storm.site} />}
   </group>;
 }
