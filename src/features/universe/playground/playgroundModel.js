@@ -719,13 +719,20 @@ export function mergeJourney(local, remote) {
     storms[pid] = { ...cur, ...s, best, runs: Math.max(cur.runs || 0, s?.runs || 0), lastAt: Math.max(cur.lastAt || 0, s?.lastAt || 0) };
   }
   const out = { ...l, ...r, storms };
-  for (const k of ['labs', 'kits', 'maths', 'crewWins', 'galaxiesRewarded', 'landed']) {
+  for (const k of ['labs', 'kits', 'maths', 'crewWins', 'galaxiesRewarded', 'landed', 'compacted', 'stretchWins']) {
     const m = unionMap(l[k], r[k]);
     if (Object.keys(m).length) out[k] = m;
   }
   for (const k of ['crews', 'stories']) {
     if (isObj(l[k]) || isObj(r[k])) out[k] = { ...(isObj(l[k]) ? l[k] : {}), ...(isObj(r[k]) ? r[k] : {}) };
   }
+  // Reflections: the newer copy of each one wins. Comfort settings: the remote copy wins key by key.
+  if (isObj(l.reflections) || isObj(r.reflections)) {
+    const refl = { ...(isObj(l.reflections) ? l.reflections : {}) };
+    for (const [k, v] of Object.entries(isObj(r.reflections) ? r.reflections : {})) if (!refl[k] || (v?.at || 0) >= (refl[k]?.at || 0)) refl[k] = v;
+    out.reflections = refl;
+  }
+  if (isObj(l.accommodations) || isObj(r.accommodations)) out.accommodations = { ...(isObj(l.accommodations) ? l.accommodations : {}), ...(isObj(r.accommodations) ? r.accommodations : {}) };
   if (!r.character && l.character) out.character = l.character;
   if (!r.active && l.active) out.active = l.active;
   return out;

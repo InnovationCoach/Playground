@@ -406,6 +406,7 @@ describe('Classroom Co-Op Privacy Mode (Backend & 3D Visit)', () => {
     });
     await settle();
 
+    await act(async () => document.body.querySelector('.mx-tools-btn').click()); // Playground lives in Tools
     const pgToggle = document.body.querySelector('.upg-toggle-btn');
     await act(async () => pgToggle.click());
     await settle();

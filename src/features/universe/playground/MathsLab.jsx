@@ -1,7 +1,11 @@
 import { useMemo, useState } from 'react';
-import { Check, ChevronRight, Hammer, Lightbulb } from 'lucide-react';
+import { Check, ChevronRight, Hammer, Lightbulb, RotateCcw } from 'lucide-react';
 import { MATHS_BANDS, MATHS_CHALLENGES, MATHS_CREDITS, checkAnswer, setMathsBand, solveChallenge } from './mathsChallenges.js';
 import { partById } from './buildBay.js';
+import { StrategyClue } from './JourneyMaths.jsx';
+import { MathsDiagram } from './MathsDiagram.jsx';
+import { Scratchpad } from './Scratchpad.jsx';
+import { ReadAloudButton } from './ComfortKit.jsx';
 
 /**
  * Maths Lab tab: one challenge at a time (learners told us the playground can feel like
@@ -20,8 +24,9 @@ export function MathsLab({ state, onChange, onBuild, notify }) {
   const [hintsShown, setHintsShown] = useState(0);
   const [tries, setTries] = useState(0);
   const [feedback, setFeedback] = useState(null);
+  const [practice, setPractice] = useState(false); // working an already-solved problem again
 
-  const open = (id) => { setActiveId(id); setAnswer(''); setHintsShown(0); setTries(0); setFeedback(null); };
+  const open = (id) => { setActiveId(id); setAnswer(''); setHintsShown(0); setTries(0); setFeedback(null); setPractice(false); };
 
   if (!band) {
     return (
@@ -60,7 +65,8 @@ export function MathsLab({ state, onChange, onBuild, notify }) {
   };
 
   const isSolved = active && solved.has(active.id);
-  const showSolution = isSolved || feedback?.kind === 'ok' || (tries >= 2 && hintsShown >= (active?.hints.length || 0));
+  const locked = isSolved && !practice;
+  const showSolution = locked || feedback?.kind === 'ok' || (tries >= 2 && hintsShown >= (active?.hints.length || 0));
   const bandLabel = MATHS_BANDS.find((b) => b.id === band)?.label;
 
   return (
@@ -83,7 +89,7 @@ export function MathsLab({ state, onChange, onBuild, notify }) {
         </ol>
         <label className="upg-muted ml-band">
           Level:{' '}
-          <select className="upg-select ml-band-select" value={band} onChange={(e) => { onChange(setMathsBand(state, e.target.value)); setActiveId(null); }}>
+          <select className="upg-select ml-band-select" value={band} onChange={(e) => { onChange(setMathsBand(state, e.target.value)); open(null); }}>
             {MATHS_BANDS.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}
           </select>
         </label>
@@ -91,17 +97,27 @@ export function MathsLab({ state, onChange, onBuild, notify }) {
 
       {active && (
         <section className="upg-card ml-problem" aria-labelledby="ml-q">
-          <span className="upg-tag upg-tag-focus">Strategy: {active.heuristic}</span>
+          <div className="jm-top-tools">
+            <StrategyClue key={active.id} heuristic={active.heuristic} className="upg-tag upg-tag-focus" />
+            <ReadAloudButton text={`${active.story} ${active.question}`} />
+            {isSolved && (
+              <button type="button" className="upg-btn ml-practice" aria-pressed={practice}
+                onClick={() => { setPractice((p) => !p); setAnswer(''); setHintsShown(0); setTries(0); setFeedback(null); }}>
+                <RotateCcw size={13} aria-hidden="true" /> {practice ? 'Stop practising' : 'Try again / Practice'}
+              </button>
+            )}
+          </div>
           <h3 id="ml-q"><span>{active.title}</span></h3>
           <p>{active.story}</p>
+          <MathsDiagram problemId={active.id} />
           <p className="ml-question"><strong>{active.question}</strong></p>
 
           <form className="ml-answer" onSubmit={submit}>
             <label htmlFor="ml-input" className="upg-muted">Your answer{active.unit ? ` (${active.unit})` : ''}</label>
             <div className="ml-answer-row">
               <input id="ml-input" className="upg-select" inputMode="decimal" autoComplete="off" value={answer}
-                onChange={(e) => { setAnswer(e.target.value); setFeedback(null); }} disabled={isSolved} />
-              <button type="submit" className="upg-btn upg-btn-primary" disabled={isSolved || !answer.trim()}>Check</button>
+                onChange={(e) => { setAnswer(e.target.value); setFeedback(null); }} disabled={locked} />
+              <button type="submit" className="upg-btn upg-btn-primary" disabled={locked || !answer.trim()}>Check</button>
             </div>
           </form>
           {feedback && <p className={`ml-feedback is-${feedback.kind}`} role="status">{feedback.text}</p>}
@@ -111,7 +127,8 @@ export function MathsLab({ state, onChange, onBuild, notify }) {
             </button>
           )}
 
-          {!isSolved && (
+          {!locked && <Scratchpad key={active.id} />}
+          {!locked && (
             <div className="ml-hints">
               {active.hints.slice(0, hintsShown).map((h, i) => <p key={i} className="ml-hint"><Lightbulb size={14} aria-hidden="true" /> <span><strong>Step {i + 1}.</strong> {h}</span></p>)}
               {hintsShown < active.hints.length && (

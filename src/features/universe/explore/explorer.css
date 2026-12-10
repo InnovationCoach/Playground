@@ -376,3 +376,26 @@
 }
 .mx-confirm p { margin: 0 0 10px; font-size: 0.9rem; }
 .mx-confirm-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Phase 2: five-zone top bar, Tools menu, goal pill */
+.mx-actions .mx-zone { font-weight: 700; }
+.mx-tools { position: relative; }
+.mx-tools-btn { display: inline-flex; align-items: center; gap: 6px; }
+.mx-tools-panel { position: absolute; top: calc(100% + 6px); right: 0; z-index: 60; min-width: 270px; max-width: min(340px, calc(100vw - 24px));
+  padding: 6px; border-radius: 12px; background: #0b1b33; border: 1px solid var(--mx-border); box-shadow: 0 16px 36px rgba(0, 0, 0, .55); }
+.mx-tools-panel ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.mx-actions .mx-tools-panel .mx-tools-item { width: 100%; justify-content: flex-start; background: transparent; border-color: transparent; text-align: left; }
+.mx-actions .mx-tools-panel .mx-tools-item:hover, .mx-actions .mx-tools-panel .mx-tools-item:focus-visible { border-color: var(--mx-sky); background: #12294a; }
+.mx-tools-comfort { padding: 6px 8px 8px; }
+.mx-goal-pill { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 1300; display: flex; align-items: center; gap: 8px;
+  max-width: min(520px, calc(100vw - 32px)); padding: 7px 14px; border-radius: 999px; font: 700 13px/1.3 'Plus Jakarta Sans', sans-serif;
+  color: #e0f2fe; background: rgba(5, 16, 31, .92); border: 1px solid rgba(125, 211, 252, .6); box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
+.mx-goal-pill.is-met { color: #ecfccb; background: rgba(20, 60, 12, .95); border-color: #96d700; }
+.mx-goal-pill button { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 4px 10px; border-radius: 999px; border: 0; font: inherit; cursor: pointer; background: #96d700; color: #0b1a05; }
+.mx-goal-pill button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+@media (max-width: 900px) { .mx-goal-pill { top: auto; bottom: 12px; } }
+/* The open Tools menu sits above the banner and the details panel, and scrolls on short screens. */
+.mx-root > .mx-top { position: relative; z-index: 70; }
+.mx-tools-panel { max-height: calc(100vh - 72px); max-height: calc(100dvh - 72px); overflow-y: auto; }
+.mx-actions .mx-tools-panel .mx-tools-item { color: #eaf2ff; font-weight: 600; }
+.mx-actions .mx-tools-panel .mx-tools-item[aria-pressed='true'] { border-color: var(--mx-lime); }

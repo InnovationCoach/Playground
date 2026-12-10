@@ -20,6 +20,7 @@ import { Celebration, GoalMarker } from './missionStage3d.jsx';
 import { BAY_SITES, STORM_FRAME_TIP, STORM_SITES, WIND_DIRS, damageBand, runStorm } from './stormModel.js';
 import { DamageRing, StormReplay, WindArrow } from './stormReplay3d.jsx';
 import { StormResults } from './StormResults.jsx';
+import { ComfortButton, useCalmVisuals } from './ComfortKit.jsx';
 import './buildBay.css';
 
 const GROUND = { ocean: '#2f4a3a', basalt: '#2b2523', ice: '#5b7591' };
@@ -51,7 +52,7 @@ function Plot({ x, z, color, hover, selected, onPick, onHover }) {
   </mesh>;
 }
 
-function Scene({ kind, items, armed, armedRot, armedLeft = 1, selectedCell, moving, preview, guide, focusCells, shadow, onPick, motion, marker, celebrate, storm, replay, onReplayDone, windFrom }) {
+function Scene({ kind, items, armed, armedRot, armedLeft = 1, selectedCell, moving, preview, guide, focusCells, shadow, onPick, motion, calm = false, marker, celebrate, storm, replay, onReplayDone, windFrom }) {
   const [hover, setHover] = useState(null);
   const plots = useMemo(() => {
     const out = [];
@@ -87,7 +88,7 @@ function Scene({ kind, items, armed, armedRot, armedLeft = 1, selectedCell, movi
       <CellTint cells={focusCells} color="#facc15" opacity={0.6} lift={0.07} />
       {moving && <PlotOutline cell={moving} ok />}
     </>}
-    {storm && replay ? <StormReplay storm={storm} items={items} motion={motion} runId={replay.runId} onDone={onReplayDone} /> : <>
+    {storm && replay ? <StormReplay storm={storm} items={items} motion={motion} calm={calm} runId={replay.runId} onDone={onReplayDone} /> : <>
       <BaseLayout3D items={items} motion={motion} />
       <JoinLinks links={links} />
       {storm && storm.parts.map((p) => <DamageRing key={`${p.x},${p.z}`} x={p.x} z={p.z} damage={p.damage} />)}
@@ -131,6 +132,7 @@ function PartCard({ part, armed, left, isNew, onArm }) {
  * before it closes the Build Bay with unsaved changes.
  */
 export function BuildBayModal({ state, planet, solarFactor = 1, newPartIds: newIds = [], motion = true, onSave, onClose, onViewOnPlanet, challengeId = null, onChallengeDone = null, controlRef = null }) {
+  const calm = useCalmVisuals();
   const planetId = planet?.id;
   const challenge = challengeId ? buildForMission(challengeId) : null;
   const newPartIds = challenge ? challenge.kit : newIds;
@@ -322,6 +324,7 @@ export function BuildBayModal({ state, planet, solarFactor = 1, newPartIds: newI
         <div className="bb-head-actions">
           <button type="button" className="bb-btn bb-btn-primary" onClick={save} disabled={!dirty && !canFinish}><Save size={15} aria-hidden="true" /> {canFinish ? 'Save and finish' : dirty ? 'Save base' : 'Saved'}</button>
           {onViewOnPlanet && <button type="button" className="bb-btn" onClick={() => { if (dirty) save(); onViewOnPlanet(); }}>See it on {planet?.name}</button>}
+          <ComfortButton />
           <button type="button" className="bb-btn bb-icon" ref={closeRef} onClick={requestClose} aria-label="Close Build Bay"><X size={16} aria-hidden="true" /></button>
         </div>
       </header>
@@ -411,7 +414,7 @@ export function BuildBayModal({ state, planet, solarFactor = 1, newPartIds: newI
           <div className="bb-canvas">
             <Canvas shadows dpr={[1, 2]} camera={{ position: [26, 30, 34], fov: 42 }} frameloop={motion ? 'always' : 'demand'}>
               <Suspense fallback={null}>
-                <Scene kind={planet?.kind} items={items} armed={moving ? null : armed} armedRot={armedRot} armedLeft={armed ? allowance[armed] - used(armed) : 0}
+                <Scene calm={calm} kind={planet?.kind} items={items} armed={moving ? null : armed} armedRot={armedRot} armedLeft={armed ? allowance[armed] - used(armed) : 0}
                   selectedCell={selectedCell} moving={moving} preview={preview} guide={guide} focusCells={focus?.cells} shadow={shadow} windFrom={stormWind}
                   onPick={pick} motion={motion} marker={challenge?.marker} celebrate={celebrate} storm={storm} replay={replay} onReplayDone={replayDone} />
               </Suspense>

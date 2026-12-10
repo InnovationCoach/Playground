@@ -1,7 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Canvas } from '@react-three/fiber';
-import { ArrowLeft, ChevronRight, ChevronDown, ChevronUp, List, Box, RotateCcw, LogOut, Lock, PlayCircle, Sparkles, RefreshCw, Hammer, Users, CloudLightning } from 'lucide-react';
+import { ArrowLeft, ChevronRight, ChevronDown, ChevronUp, List, Box, RotateCcw, LogOut, Lock, PlayCircle, Sparkles, RefreshCw, Hammer, Users, CloudLightning, Gauge, Settings2 } from 'lucide-react';
 import { SpaceLevel, Starfield, MilkyWay, Nebulae, CameraRig, SpikeMetrics, shotFor } from './ExplorerScene.jsx';
 import { CATALOG_URL, loadCosmos } from './cosmosCatalog.js';
 import * as firebase from '../../../firebase.js';
@@ -31,7 +31,11 @@ import { SurfaceStormHud, useSurfaceStormSession } from '../playground/SurfaceSt
 import { createRemoteGalleryStore } from '../playground/stormGallery.js';
 import { CREW_GALAXIES, galaxyInfo, missionById } from '../playground/crewMissions.js';
 import { BUILD_CREDITS, LAB_BUILD_ID, markMissionBuilt } from '../playground/missionBuilds.js';
-import { activeGalaxy, awardGalaxyBonuses, galaxyLockMessage, isGalaxyUnlocked, journeyPlanet, labStatus, markLabDone, recordStormResult, solveMissionMaths, storyPrelude } from '../playground/journey.js';
+import { accommodationsOf, saveReflection as saveReflectionTo, setAccommodation } from '../playground/comfort.js';
+import { ComfortProvider } from '../playground/ComfortKit.jsx';
+import { ToolsMenu } from '../playground/ToolsMenu.jsx';
+import { GoalPill } from '../playground/GoalPill.jsx';
+import { activeGalaxy, activeGoal, awardGalaxyBonuses, galaxyLockMessage, galaxyProgress, isGalaxyUnlocked, journeyPlanet, labStatus, markLabDone, recordStormResult, solveMissionMaths, storyPrelude } from '../playground/journey.js';
 import { JourneyMaths, PlanetMissionSheet } from '../playground/JourneyMaths.jsx';
 import { planetMissionById } from '../playground/planetMissions.js';
 import { missionMathsById } from '../playground/journeyMaths.js';
@@ -259,6 +263,17 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
     savePlaygroundState(storageUid, next);
     if (viewer?.uid) saveRemotePlaygroundState({ auth: firebase.auth, baseUrl: API_BASE, state: next });
   }, [storageUid, viewer?.uid]);
+
+  // Comfort & Focus (2e) settings and reflections live in journey, so they follow the learner.
+  const comfortAcc = useMemo(() => accommodationsOf(playgroundState), [playgroundState]);
+  const comfortRef = useRef(playgroundState);
+  comfortRef.current = playgroundState;
+  const comfortValue = useMemo(() => ({
+    acc: comfortAcc,
+    setAcc: enablePlayground ? (key, value) => updatePlayground(setAccommodation(comfortRef.current, key, value)) : null,
+    reflections: playgroundState.journey?.reflections || {},
+    saveReflection: enablePlayground ? (key, text) => updatePlayground(saveReflectionTo(comfortRef.current, key, text)) : null
+  }), [comfortAcc, enablePlayground, updatePlayground, playgroundState.journey?.reflections]);
 
   // Signed-in learners advance the week on the server (it owns the week and the hazards).
   // Save the device copy first so progress made since the last save is not replaced.
@@ -811,7 +826,8 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
   useEffect(() => { setStormOpen(false); }, [environment?.id]);
   const stormActive = canStormTest && stormOpen;
   const closeStormTest = () => { setStormOpen(false); setStormTravelKey(shotKey); };
-  const stormRun = useSurfaceStormSession({ active: stormActive, state: playgroundState, planetId: environment?.planetId, base: stormBase || SURFACE_BASES['ocean-station'], onChange: updatePlayground });
+  const stormRun = useSurfaceStormSession({ active: stormActive, state: playgroundState, planetId: environment?.planetId, base: stormBase || SURFACE_BASES['ocean-station'], onChange: updatePlayground,
+    untimed: comfortAcc.untimed, calm: comfortAcc.calmVisuals || reduced });
   const stormCam = useMemo(() => (stormBase ? stormShot(stormBase) : null), [stormBase]);
   const openStormTest = () => {
     setPlaygroundOpen(false);
@@ -846,6 +862,12 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
   const journeyGalaxy = enablePlayground ? activeGalaxy(playgroundState) : null;
   const journeyPlanetId = journeyGalaxy ? journeyPlanet(journeyGalaxy) : null;
   const journeyPlanetObj = journeyPlanetId ? cosmos.planetById(journeyPlanetId) : null;
+  // While the Build Bay or a storm test covers the journey card, pin that step's goal at the top.
+  const goalStepId = !journeyGalaxy || !(buildBay || stormActive) ? null
+    : stormActive ? 'storm'
+      : buildBay.challengeId === LAB_BUILD_ID ? 'lab'
+        : (() => { const pr = galaxyProgress(playgroundState, journeyGalaxy); return pr.steps.find((st) => st.build && st.build === buildBay.challengeId)?.id || pr.next?.id || null; })();
+  const goalPill = goalStepId ? activeGoal(playgroundState, journeyGalaxy, goalStepId, journeyPlanetObj?.name) : null;
   const flyToPlanet = (planet) => {
     if (!planet) return;
     setVisitingPeer(null); setPlaygroundOpen(false);
@@ -930,7 +952,7 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
   const crumbs = breadcrumbs(nav, cosmos);
   const newerNotice = newer && <div className="mx-newer" role="status"><p>A newer version of this universe is available.</p>
     <button type="button" className="mx-primary" onClick={() => onAdopt(newer)}><RefreshCw size={16} aria-hidden="true" />Load it</button></div>;
-  const ui = <div className={`mx-root${motion ? '' : ' is-still'}`} ref={root} onKeyDown={onKeyDown} role="region" aria-label="My Universe explorer">
+  const ui = <ComfortProvider value={comfortValue}><div className={`mx-root${motion ? '' : ' is-still'}${comfortAcc.readableType ? ' is-readable' : ''}`} ref={root} onKeyDown={onKeyDown} role="region" aria-label="My Universe explorer">
     <header className="mx-top">
       <div className="mx-brand"><Sparkles size={16} aria-hidden="true" /><span>WeLearn <b>SPARK</b></span></div>
       <nav aria-label="Where you are" className="mx-crumbs"><ol>
@@ -946,29 +968,37 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
             {restoring3d ? 'Restoring 3D…' : 'Try 3D again'}
           </button>
         )}
-        {webgl && !contextLost && <button type="button" onClick={() => setView(in3d ? 'text' : '3d')} aria-pressed={!in3d}>{in3d ? <><List size={16} aria-hidden="true" />Text view</> : <><Box size={16} aria-hidden="true" />3D view</>}</button>}
-        {in3d && <button type="button" onClick={() => api.current?.reset()}><RotateCcw size={16} aria-hidden="true" />Reset view</button>}
-        {in3d && <button type="button" onClick={() => setQuality((q) => QUALITY_NEXT[q])} title="Rendering detail: Standard for tablets, High for laptops, Ultra for strong graphics chips">Detail: {QUALITY_LABEL[quality]}</button>}
-        {enablePlayground && (
+        {enablePlayground ? (
           <>
-            <button type="button" onClick={() => setIntroOpen(true)} title="Watch My Universe explainer">
-              <PlayCircle size={15} aria-hidden="true" />Guide
+            <button type="button" className="mx-zone" onClick={() => setCrewDeck({})} title="Galaxy hub and team missions: pick a galaxy, your explorer and your crew">
+              <Users size={15} aria-hidden="true" />Crew Deck
             </button>
-            <button type="button" onClick={() => setCrewDeck({})} title="Your galaxies and missions: pick a galaxy, your explorer and your crew">
-              <Users size={15} aria-hidden="true" />Missions
+            <button type="button" className={`mx-zone mx-build-btn${pendingParts.length ? ' has-new' : ''}`} onClick={() => openBuildBay()} title="Place your parts on your base in 3D">
+              <Hammer size={15} aria-hidden="true" />3D Build Bay{pendingParts.length ? <span className="mx-build-count" aria-label={`${pendingParts.length} new parts`}>{pendingParts.length}</span> : null}
             </button>
-            {canStormTest && <button type="button" aria-pressed={stormActive} onClick={() => (stormActive ? closeStormTest() : openStormTest())} title="Build a storm shelter on the ground and face a forecast storm">
-              <CloudLightning size={15} aria-hidden="true" />Storm test
-            </button>}
-            <button type="button" className={`mx-build-btn${pendingParts.length ? ' has-new' : ''}`} onClick={() => openBuildBay()} title="Place your unlocked parts on your base in 3D">
-              <Hammer size={15} aria-hidden="true" />Build{pendingParts.length ? <span className="mx-build-count" aria-label={`${pendingParts.length} new parts`}>{pendingParts.length}</span> : null}
+            <button type="button" className="mx-zone" aria-pressed={stormActive} title="Build on the ground and face a forecast storm"
+              onClick={() => (stormActive ? closeStormTest() : canStormTest ? openStormTest()
+                : notify(`Hazard tests run on a planet surface with a storm site. Land on ${journeyPlanetObj?.name || 'Thalassa'} in 3D first.`))}>
+              <CloudLightning size={15} aria-hidden="true" />Hazard Test
             </button>
-            <button ref={playgroundBtnRef} type="button" className="upg-toggle-btn" aria-pressed={playgroundOpen} onClick={togglePlayground}>
-              <Sparkles size={15} aria-hidden="true" />Playground · {playgroundState.credits} Cr
-            </button>
+            <ToolsMenu items={[
+              { id: 'playground', label: `Playground (Forge & Maths Lab) · ${playgroundState.credits} Cr`, icon: Sparkles, className: 'upg-toggle-btn', pressed: playgroundOpen, onSelect: togglePlayground },
+              { id: 'comfort', label: '2e Comfort & Focus', icon: Settings2 },
+              { id: 'guide', label: 'Guide', icon: PlayCircle, onSelect: () => setIntroOpen(true) },
+              ...(webgl && !contextLost ? [{ id: 'view', label: in3d ? 'Text view' : '3D view', icon: in3d ? List : Box, pressed: !in3d, onSelect: () => setView(in3d ? 'text' : '3d') }] : []),
+              ...(in3d ? [{ id: 'reset', label: 'Reset view', icon: RotateCcw, onSelect: () => api.current?.reset() }] : []),
+              ...(in3d ? [{ id: 'detail', label: `Detail: ${QUALITY_LABEL[quality]} (tap to change)`, icon: Gauge, onSelect: () => setQuality((q) => QUALITY_NEXT[q]) }] : []),
+              { id: 'leave', label: 'Leave universe', icon: LogOut, className: 'mx-leave', onSelect: leave }
+            ]} />
+          </>
+        ) : (
+          <>
+            {webgl && !contextLost && <button type="button" onClick={() => setView(in3d ? 'text' : '3d')} aria-pressed={!in3d}>{in3d ? <><List size={16} aria-hidden="true" />Text view</> : <><Box size={16} aria-hidden="true" />3D view</>}</button>}
+            {in3d && <button type="button" onClick={() => api.current?.reset()}><RotateCcw size={16} aria-hidden="true" />Reset view</button>}
+            {in3d && <button type="button" onClick={() => setQuality((q) => QUALITY_NEXT[q])} title="Rendering detail: Standard for tablets, High for laptops, Ultra for strong graphics chips">Detail: {QUALITY_LABEL[quality]}</button>}
+            <button type="button" className="mx-leave" onClick={leave}><LogOut size={16} aria-hidden="true" />Leave universe</button>
           </>
         )}
-        <button type="button" className="mx-leave" onClick={leave}><LogOut size={16} aria-hidden="true" />Leave universe</button>
       </div>
     </header>
     <Banner preview={preview} missions={missionRegistry.length > 0} playground={enablePlayground} />
@@ -1018,6 +1048,10 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
       {!in3d && !environment && <ExplorerTextView cosmos={cosmos} opts={opts} header={newerNotice} onOpenMission={openMission} onOpenActivity={onOpenActivity ? handleOpenActivity : undefined} canUse3d={webgl && !contextLost}
         notice={noticeElement} onLand={land} playgroundPlanets={activePlanetsMap}
         onShow3d={(level, id) => { const path = pathTo(level, id, cosmos); if (path) { go({ type: 'jump', path }); setView('3d'); } }} />}
+      {goalPill && <GoalPill goal={goalPill} onBack={() => {
+        if (stormActive) closeStormTest();
+        if (buildBay) { setBuildBay(null); if (journeyPlanetObj) flyToPlanet(journeyPlanetObj); }
+      }} />}
       {in3d && !stormActive && arrivalCard(false)}
       {stormActive && <SurfaceStormHud planetName={cosmos.planetById(environment.planetId)?.name || 'your planet'} base={stormBase} run={stormRun} gallery={stormGallery} meId={crewMe?.id || (galleryStore ? 'preview-me' : null)}
         onClose={closeStormTest} />}
@@ -1136,7 +1170,7 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
     {toast && <div className="mx-toast" role="status" key={toast.id}><span>{toast.msg}</span>
       <button type="button" onClick={() => setToast(null)} aria-label="Dismiss notification">×</button></div>}
     <p className="mx-sr" aria-live="polite" ref={live} />
-  </div>;
+  </div></ComfortProvider>;
 
   return typeof document === 'undefined' ? ui : createPortal(ui, document.body);
 }

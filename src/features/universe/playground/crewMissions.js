@@ -269,20 +269,30 @@ export function checkCrewTask(task, raw) {
   return { answered: true, correct: res.correct, value: res.value, ...(res.nudge ? { nudge: res.nudge } : {}) };
 }
 
+/** Feedback when the crew flags an AI answer that was right. */
+export const WRONG_FLAG_TEXT = 'That AI calculation was actually right. Check their working before flagging.';
+
 /**
- * Judges the whole crew. Human tasks must be right. AI tasks pass unless an AI slipped and
- * the crew approved it; a flagged slip is fixed by the AI. Flagging a correct AI answer costs
- * nothing but is reported so the learner can see why it stood.
+ * Judges the whole crew. Human tasks must be right. AI tasks pass unless an AI slipped and the
+ * crew approved it. Catching a slip means flagging it AND giving the corrected value (`fixes[id]`),
+ * so the crew has to find what went wrong, not just click. Flagging a right AI answer fails that
+ * task too (otherwise flagging every card would always pass). Pass `fixes = null` to skip the
+ * corrected-value check.
  */
-export function evaluateCrewMission(mission, crew, answers = {}, reviews = {}, reports = {}) {
+export function evaluateCrewMission(mission, crew, answers = {}, reviews = {}, reports = {}, fixes = null) {
   const roles = crew.map((member) => {
     const tasks = mission.tasks[member.roleId].map((task, i) => {
       const id = taskId(member.roleId, i);
       if (member.kind === 'ai') {
         const rep = reports[id];
         const review = reviews[id] || null;
-        if (rep?.slipped) return { id, ok: review === 'flag', caught: review === 'flag', missedSlip: review !== 'flag' };
-        return { id, ok: true, wrongFlag: review === 'flag' };
+        if (rep?.slipped) {
+          const caught = review === 'flag';
+          const fixed = caught && (fixes === null || checkCrewTask(task, fixes[id]).correct);
+          return { id, ok: fixed, caught, fixed, missedSlip: !caught, ...(caught && !fixed ? { badFix: true } : {}) };
+        }
+        const wrongFlag = review === 'flag';
+        return { id, ok: !wrongFlag, wrongFlag, ...(wrongFlag ? { feedback: WRONG_FLAG_TEXT } : {}) };
       }
       const res = checkCrewTask(task, answers[id]);
       return { id, ok: res.correct, answered: res.answered };
@@ -323,6 +333,69 @@ export function recordCrewResult(state, missionId, result, learnerRoleId, now = 
 export function crewWins(state) {
   return Object.values(state?.crewMissions || {}).filter((r) => r?.status === 'success').length;
 }
+
+/* ---------- progressive hints (one or two steps per task) ---------- */
+
+export const CREW_HINTS = {
+  'crew-storm-shelter': {
+    'engineer-1': ['How many groups of 6 make 24?', 'Count up in 6s: 6, 12, 18, 24.'],
+    'engineer-2': ['Push on the corner of a square frame. What happens to its shape?', 'A triangle can only change shape if one of its sides changes length.'],
+    'scientist-1': ['Add the three readings.', '12 + 18 = 30. Now add Wednesday.'],
+    'scientist-2': ['What could get into water during a storm?', 'Which container can be closed tight?'],
+    'technologist-1': ['The alarm is for strong wind. Is strong wind more or less than 60 km/h?', '“>” means “greater than”.'],
+    'technologist-2': ['How many minutes are in 2 hours?', 'How many 15-minute steps fit in 120 minutes? The first reading is at 15 minutes.'],
+    'designer-1': ['A line of symmetry splits a shape into two mirror halves.', 'Imagine folding each letter down the middle.'],
+    'designer-2': ['Each 1 cm on the plan is 2 m in real life.', 'So 7 cm is 7 lots of 2 m.'],
+    'navigator-1': ['Draw it: the shelter is above (north of) the pad.', 'Going back means going the opposite way.'],
+    'navigator-2': ['Each km takes 20 minutes.', 'There are 3 km, so 3 lots of 20 minutes.'],
+    'envoy-1': ['A fair plan gives everyone a place.', 'Which plan keeps families together and leaves no one out?'],
+    'envoy-2': ['Share 48 equally between 24 people.', '24 + 24 = 48. How many 24s?']
+  },
+  'crew-greenhouse-colony': {
+    'engineer-1': ['Area of a rectangle = length × width.', '12 × 7.5 = 12 × 7 + 12 × 0.5.'],
+    'engineer-2': ['The roof must let light through AND survive hail.', 'Steel blocks the light. Thin glass breaks in hail.'],
+    'scientist-1': ['Each of the 360 plants needs 0.25 L.', '0.25 L is a quarter of a litre, so find a quarter of 360.'],
+    'scientist-2': ['In a fair test you change only one thing.', 'Which option changes only the light?'],
+    'technologist-1': ['How many hours are in one full day?', '4 readings each hour for 24 hours: 24 × 4.'],
+    'technologist-2': ['Is 25 less than 30?', 'When the condition is true, the code inside it runs.'],
+    'designer-1': ['3 : 5 means 3 green for every 5 white, so 8 tiles in each group.', 'How many groups of 8 make 64? Then take 3 from each group.'],
+    'designer-2': ['Change 6 m into centimetres first.', 'Then divide by 50.'],
+    'navigator-1': ['The way back is the opposite direction.', 'Opposite bearings differ by 180°.'],
+    'navigator-2': ['Each 1 cm on the map is 2 km.', '4.5 lots of 2 km.'],
+    'envoy-1': ['Democratic means everyone has an equal say.', 'Which option gives every settler the facts and one vote?'],
+    'envoy-2': ['25% is one quarter.', 'Find a quarter of 36.']
+  },
+  'crew-ice-rescue': {
+    'engineer-1': ['The rise, the run and the ramp make a right-angled triangle.', 'Ramp² = 5² + 12².'],
+    'engineer-2': ['Energy = power × time.', '2.4 × 3.5 = 2.4 × 3 + 2.4 × 0.5.'],
+    'scientist-1': ['Melting changes ice to water, but not its mass.', 'Mass = volume × the density of the ice.'],
+    'scientist-2': ['Shiny surfaces reflect.', 'What should the blanket reflect back towards the body?'],
+    'technologist-1': ['From the right, binary place values are 1, 2, 4, 8, 16, 32.', 'Add the place values that have a 1.'],
+    'technologist-2': ['Compare +85 with the other readings.', 'One odd reading on an ice moon is most likely a sensor fault.'],
+    'designer-1': ['When lengths grow 3 times, area grows 3 × 3 times.', '8 × 9.'],
+    'designer-2': ['Contrast means very different brightness.', 'Which pair would you see from far away on snow?'],
+    'navigator-1': ['North and east make a right angle.', 'Distance² = 6² + 8².'],
+    'navigator-2': ['Time = distance ÷ speed, in hours.', '10 ÷ 12 of an hour. One hour is 60 minutes.'],
+    'envoy-1': ['Who is in the most urgent danger?', 'Can both camps be saved if you go to one of them first?'],
+    'envoy-2': ['Meals = people × days × meals a day.', '5 × 4 × 3.']
+  },
+  'crew-storm-grid': {
+    'engineer-1': ['Work out v³ first: 10 × 10 × 10.', 'Multiply everything to get watts, then divide by 1000 for kW.'],
+    'engineer-2': ['Safe load = failure load ÷ safety factor.', '36 ÷ 2.5.'],
+    'scientist-1': ['Losing 4% each day means keeping 96%: multiply by 0.96.', 'Do it 5 times: 100 × 0.96⁵.'],
+    'scientist-2': ['Electric current takes the easiest path.', 'Where should the lightning go so that it harms nothing?'],
+    'technologist-1': ['“All three fail” means the first fails AND the second AND the third.', 'For independent events, multiply: 0.1 × 0.1 × 0.1.'],
+    'technologist-2': ['Does the condition ever become false?', 'A loop whose condition never changes never ends.'],
+    'designer-1': ['θ = tan⁻¹(0.75), with the calculator in degrees.', '0.75 = 3/4: think of a 3-4-5 triangle.'],
+    'designer-2': ['What should catch the eye first?', 'If colour only means danger, warnings stand out.'],
+    'navigator-1': ['Distance travelled = 30 × 2 km.', 'East part = distance × sin 60°.'],
+    'navigator-2': ['The gusts go up by 6 each time.', '10th gust = 40 + 9 × 6.'],
+    'envoy-1': ['Fair means sharing the burden.', 'Which services must never go off?'],
+    'envoy-2': ['Grid and housing take 45% + 30%. What percent is left?', 'Find that percent of 120 000.']
+  }
+};
+
+export const crewTaskHints = (missionId, id) => CREW_HINTS[missionId]?.[id] || [];
 
 /* ---------- interactive visuals (TaskVisual.jsx) ---------- */
 

@@ -289,3 +289,22 @@ export function planetStepById(stepId) {
   }
   return null;
 }
+
+/**
+ * The mission facts each step needs (indexes into mission.facts). The sheet highlights these for
+ * the open step and dims the others, so there is less to read at once. A step with none listed
+ * uses the answer of the step before, so nothing is dimmed.
+ */
+export const STEP_FACTS = {
+  'pm-thal-shelter-pods': [0, 1], 'pm-thal-shelter-water': [2, 3],
+  'pm-thal-wind-hours': [0, 1, 2, 3, 4], 'pm-thal-wind-factor': [], 'pm-thal-wind-turbines': [5],
+  'pm-thal-tide-rate': [0, 1], 'pm-thal-tide-time': [0], 'pm-thal-tide-surge': [1, 2],
+  'pm-thal-ignis-time': [0, 1], 'pm-thal-ignis-fuel': [2], 'pm-thal-ignis-food': [3],
+  'pm-aur-gh-modules': [0, 1], 'pm-aur-gh-growth': [1, 2],
+  'pm-aur-water-mm': [0, 1, 2], 'pm-aur-water-week': [3, 4, 5], 'pm-aur-water-reserve': [4, 5],
+  'pm-nyx-rescue-ramp': [0], 'pm-nyx-rescue-speed': [1, 2],
+  'pm-nyx-ice-days': [0, 1], 'pm-nyx-ice-area': [2],
+  'pm-tem-grid-energy': [0, 1], 'pm-tem-grid-battery': [2, 3],
+  'pm-tem-light-distance': [0, 1], 'pm-tem-light-chance': [2]
+};
+export const stepFacts = (stepId) => STEP_FACTS[stepId] || [];

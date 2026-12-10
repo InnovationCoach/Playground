@@ -1,0 +1,50 @@
+/* Comfort & Focus (2e) controls, read aloud, reflections, and the Easier reading mode. */
+.cf-read, .cf-icon, .cf-chip, .cf-save {
+  display: inline-flex; align-items: center; gap: 6px; font: inherit; cursor: pointer; color: #e2e8f0;
+  background: rgba(30, 41, 59, 0.9); border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 10px;
+}
+.cf-read { padding: 6px 10px; font-size: 0.8rem; min-height: 36px; }
+.cf-read[aria-pressed="true"] { border-color: #96d700; color: #d9f99d; }
+.cf-icon { padding: 8px; min-width: 36px; min-height: 36px; justify-content: center; }
+.cf-read:focus-visible, .cf-icon:focus-visible, .cf-chip:focus-visible, .cf-save:focus-visible, .cf-row:focus-within { outline: 3px solid #96d700; outline-offset: 2px; }
+.cf-read:hover, .cf-icon:hover, .cf-chip:hover { border-color: #96d700; }
+
+.cf-pop-wrap { position: relative; display: inline-flex; }
+.cf-pop {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 40; width: min(320px, 86vw); padding: 12px;
+  background: #0b1427; border: 1px solid rgba(150, 215, 0, 0.45); border-radius: 12px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55); text-align: left;
+}
+.cf-pop-title { display: block; margin-bottom: 6px; color: #fff; font-size: 0.9rem; }
+.cf-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.cf-row { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; padding: 8px; border-radius: 10px; cursor: pointer; color: #e2e8f0; }
+.cf-row input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.cf-row:hover { background: rgba(148, 163, 184, 0.1); }
+.cf-switch {
+  width: 34px; height: 20px; border-radius: 999px; background: #334155; position: relative; margin-top: 2px; display: inline-flex; align-items: center; color: transparent;
+  transition: background 0.15s;
+}
+.cf-switch::after { content: ''; position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: #e2e8f0; transition: left 0.15s; }
+.cf-row input:checked + .cf-switch { background: #96d700; }
+.cf-row input:checked + .cf-switch::after { left: 16px; }
+.cf-row strong { display: block; font-size: 0.86rem; }
+.cf-row small { display: block; color: #94a3b8; font-size: 0.76rem; line-height: 1.4; }
+.cf-muted { color: #94a3b8; font-size: 0.76rem; padding: 4px 8px; }
+
+.cf-reflect { margin-top: 14px; padding: 12px; border-radius: 12px; border: 1px dashed rgba(150, 215, 0, 0.45); background: rgba(15, 23, 42, 0.6); display: grid; gap: 8px; color: #e2e8f0; }
+.cf-reflect label { font-size: 0.88rem; }
+.cf-starters { display: flex; flex-wrap: wrap; gap: 6px; }
+.cf-chip { padding: 5px 10px; font-size: 0.78rem; border-radius: 999px; min-height: 32px; }
+.cf-reflect textarea { font: inherit; width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(148, 163, 184, 0.4); background: #0f172a; color: #e2e8f0; resize: vertical; }
+.cf-reflect textarea:focus-visible { outline: 3px solid #96d700; outline-offset: 1px; }
+.cf-reflect-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.cf-reflect-row small { color: #94a3b8; }
+.cf-save { padding: 7px 12px; font-weight: 700; background: #96d700; color: #0b1a05; border-color: #96d700; }
+.cf-save:disabled { opacity: 0.45; cursor: default; }
+
+/* Easier reading: applied to the explorer root and everything opened inside it. */
+.is-readable { --cf-line: 1.7; }
+.is-readable :is(p, li, label, small, .cd-prompt, .jm-question, .sp-speech-text, .sp-caption, .su-story p, .bb-note) {
+  line-height: 1.7; letter-spacing: 0.02em; word-spacing: 0.06em;
+}
+.is-readable :is(.jm-card, .cd-card, .bb-card, .su-hud, .upg-card, .sp-bubble, .rc-card) { border-width: 2px; border-color: rgba(226, 232, 240, 0.55); }
+.is-readable :is(.jm-hint, .ml-hint, .cd-help) { background: rgba(15, 23, 42, 0.85); }
