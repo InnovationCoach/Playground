@@ -418,7 +418,7 @@ describe('Classroom Co-Op Privacy Mode (Backend & 3D Visit)', () => {
     expect(document.body.textContent).toContain('Classroom Co-Op · Privacy Mode');
     expect(document.body.textContent).toContain('Ava M. · Ignis');
 
-    const visitBtn = [...document.body.querySelectorAll('button')].find((b) => b.textContent.includes('Visit Ignis in 3D'));
+    const visitBtn = [...document.body.querySelectorAll('button')].find((b) => b.textContent.includes('Visit Ignis (Kepler-10 b) in 3D'));
     await act(async () => visitBtn.click());
     await settle();
 

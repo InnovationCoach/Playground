@@ -1,11 +1,11 @@
 {
-  "catalogVersion": "2.3.0-crew-galaxies",
-  "generatedAt": "2026-11-27T12:00:00Z",
-  "note": "My Universe catalog: 4 galaxies, 7 star systems, 17 exoplanets with Thalassa & Ignis workstations and Co-Op surfaces.",
+  "catalogVersion": "2.4.0-real-cosmos-week1",
+  "generatedAt": "2026-12-10T03:28:51.846Z",
+  "note": "My Universe Real Cosmos catalog (Week 1): 4 real galaxies (Milky Way Cygnus–Lyra, Messier 87, Andromeda M31, Centaurus A), 7 star systems, and 17 NASA Exoplanet Archive-backed worlds.",
   "galaxies": [
     {
       "id": "lyra-spiral",
-      "name": "Lyra Spiral",
+      "name": "Milky Way · Lyra Spiral",
       "type": "spiral",
       "position": [
         -16,
@@ -18,16 +18,26 @@
         "arm": "#b98ee0",
         "dust": "#e0589c"
       },
-      "summary": "A barred spiral with bright violet arms, two charted star systems, and five diverse exoplanets.",
+      "summary": "Deep inside our Milky Way’s Cygnus–Lyra arm (600–1,140 ly from Earth), where NASA’s Kepler telescope confirmed thousands of real exoplanets.",
       "systems": [
         "lyra-prime",
         "lyra-beacon"
       ],
-      "uncharted": 2
+      "uncharted": 2,
+      "astronomy": {
+        "realName": "Milky Way (Deep Cygnus–Lyra Arm)",
+        "catalogDesignation": "Milky Way · Kepler Field",
+        "morphology": "Barred spiral (SBbc)",
+        "distanceLy": 635,
+        "distanceDisplay": "600–1,140 ly from Earth (~26,500 ly from Galactic Center)",
+        "dataMode": "confirmed-milky-way",
+        "highlight": "Confirmed NASA Exoplanet Archive worlds far from Earth (outside our Solar System).",
+        "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table"
+      }
     },
     {
       "id": "aurora-elliptical",
-      "name": "Aurora Elliptical",
+      "name": "Messier 87 · Aurora Elliptical",
       "type": "elliptical",
       "position": [
         15,
@@ -40,16 +50,26 @@
         "arm": "#e8c37a",
         "dust": "#ffd9a0"
       },
-      "summary": "An ancient golden elliptical galaxy rich in mineral worlds and deep-core thermal vents.",
+      "summary": "A supergiant golden elliptical galaxy 53.5 million light-years away in the Virgo Cluster, home to the EHT black hole M87* and ancient star halos.",
       "systems": [
         "aurora-core",
         "aurora-halo"
       ],
-      "uncharted": 2
+      "uncharted": 2,
+      "astronomy": {
+        "realName": "Messier 87 (Virgo A)",
+        "catalogDesignation": "M87 / NGC 4486",
+        "morphology": "Supergiant elliptical (E0p)",
+        "distanceLy": 53500000,
+        "distanceDisplay": "~53.5 million ly (Virgo Cluster)",
+        "dataMode": "extragalactic-analog",
+        "highlight": "Famous for supermassive black hole M87* and its relativistic plasma jet; worlds here are NASA Exoplanet Archive physical analogs.",
+        "source": "NASA/ESA Hubble, Spitzer & Event Horizon Telescope (EHT) observations"
+      }
     },
     {
       "id": "cygnus-nebula",
-      "name": "Cygnus Vortex",
+      "name": "Andromeda (M31) · Cygnus Vortex",
       "type": "spiral",
       "position": [
         0,
@@ -62,16 +82,26 @@
         "arm": "#5cc8d7",
         "dust": "#96d700"
       },
-      "summary": "A bioluminescent cyan spiral galaxy teeming with young stars, ice moons, and frontier exoplanets.",
+      "summary": "Our giant spiral neighbor 2.5 million light-years away — a trillion stars, bright star-forming dust rings, and extragalactic microlensing candidate PA-99-N2.",
       "systems": [
         "cygnus-alpha",
         "cygnus-beta"
       ],
-      "uncharted": 3
+      "uncharted": 3,
+      "astronomy": {
+        "realName": "Andromeda Galaxy",
+        "catalogDesignation": "M31 / NGC 224",
+        "morphology": "Grand spiral (SAB(s)b)",
+        "distanceLy": 2500000,
+        "distanceDisplay": "~2.5 million ly (Local Group)",
+        "dataMode": "extragalactic-analog",
+        "highlight": "Hosts unconfirmed microlensing candidate PA-99-N2; explorable worlds here are NASA Exoplanet Archive physical analogs.",
+        "source": "NASA/ESA Hubble, Spitzer & Event Horizon Telescope (EHT) observations"
+      }
     },
     {
       "id": "helix-rift",
-      "name": "Helix Rift",
+      "name": "Centaurus A · Helix Rift",
       "type": "elliptical",
       "position": [
         -4,
@@ -84,107 +114,180 @@
         "arm": "#ff6f91",
         "dust": "#7a5cff"
       },
-      "summary": "A distant, crimson-violet galaxy at the edge of the charts. Only expert crews fly here.",
+      "summary": "The closest active radio galaxy (~12 million light-years away), forged by a galaxy collision with a dark equatorial dust lane and relativistic jets.",
       "systems": [
         "helix-forge"
       ],
-      "uncharted": 4
+      "uncharted": 4,
+      "astronomy": {
+        "realName": "Centaurus A",
+        "catalogDesignation": "NGC 5128 / Cen A",
+        "morphology": "Peculiar elliptical merger (E/S0 pec)",
+        "distanceLy": 12000000,
+        "distanceDisplay": "~12 million ly (Centaurus Group)",
+        "dataMode": "extragalactic-analog",
+        "highlight": "Active galactic nucleus with dramatic dust lane and jets; extreme frontier worlds here are NASA Exoplanet Archive physical analogs.",
+        "source": "NASA/ESA Hubble, Spitzer & Event Horizon Telescope (EHT) observations"
+      }
     }
   ],
   "systems": [
     {
       "id": "lyra-prime",
       "galaxyId": "lyra-spiral",
-      "name": "Lyra Prime",
-      "starClass": "Yellow dwarf (G-type)",
+      "name": "Lyra Prime (Kepler G-Star Sector)",
+      "starClass": "Sun-like G/K dwarfs (5,300–5,710 K)",
       "starColor": "#ffe9a8",
-      "summary": "A warm yellow star hosting three temperate, volcanic, and ringed worlds.",
+      "summary": "Three real Kepler systems in the Cygnus–Lyra field (Kepler-22, Kepler-10, and Kepler-421) spanning ocean, lava, and cold outer worlds.",
       "planets": [
         "thalassa",
         "ignis",
         "boreas"
-      ]
+      ],
+      "astronomy": {
+        "realName": "Kepler Deep Field · G-Star Sector",
+        "hosts": [
+          "Kepler-22",
+          "Kepler-10",
+          "Kepler-421"
+        ],
+        "dataMode": "confirmed-milky-way",
+        "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table"
+      }
     },
     {
       "id": "lyra-beacon",
       "galaxyId": "lyra-spiral",
-      "name": "Lyra Beacon",
-      "starClass": "Orange dwarf (K-type)",
+      "name": "Lyra Beacon (Kepler-62 System)",
+      "starClass": "Orange dwarf (K2 V, 4,925 K)",
       "starColor": "#ffb974",
-      "summary": "A steady orange dwarf with two tide-locked frontier exoplanets.",
+      "summary": "The real Kepler-62 multi-planet system 981 light-years away in Lyra, hosting scorching inner rocky worlds and habitable-zone super-Earths.",
       "planets": [
         "pelagos",
         "cinder"
-      ]
+      ],
+      "astronomy": {
+        "realName": "Kepler-62",
+        "hosts": [
+          "Kepler-62"
+        ],
+        "dataMode": "confirmed-milky-way",
+        "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table"
+      }
     },
     {
       "id": "aurora-core",
       "galaxyId": "aurora-elliptical",
-      "name": "Aurora Core",
-      "starClass": "Blue-white star (A-type)",
+      "name": "Aurora Core (M87 Inner Cluster)",
+      "starClass": "Luminous G/A-analog cluster stars",
       "starColor": "#cfe6ff",
-      "summary": "A luminous blue-white star with three high-energy planetary orbits.",
+      "summary": "Dense inner-cluster orbits modeled on real NASA Exoplanet Archive super-Earths (Kepler-452 b, OGLE-2005-BLG-390L b, and CoRoT-7 b).",
       "planets": [
         "aurelia",
         "glaciera",
         "pyros"
-      ]
+      ],
+      "astronomy": {
+        "realName": "M87 Inner Cluster (NASA Analogs)",
+        "hosts": [
+          "Kepler-452",
+          "OGLE-2005-BLG-390L",
+          "CoRoT-7"
+        ],
+        "dataMode": "extragalactic-analog",
+        "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table"
+      }
     },
     {
       "id": "aurora-halo",
       "galaxyId": "aurora-elliptical",
-      "name": "Aurora Halo",
-      "starClass": "Red dwarf (M-type)",
+      "name": "Aurora Halo (M87 Red-Dwarf Halo)",
+      "starClass": "Red dwarf (M1 V, ~3,760 K)",
       "starColor": "#ff7d66",
-      "summary": "A quiet red dwarf on the galaxy rim, ideal for extremophile research.",
+      "summary": "An ancient M-dwarf halo system modeled on the real Kepler-186 five-planet architecture, home to the first Earth-sized habitable-zone exoplanet.",
       "planets": [
         "umbrion",
         "veridia"
-      ]
+      ],
+      "astronomy": {
+        "realName": "M87 Red-Dwarf Halo (Kepler-186 Analog)",
+        "hosts": [
+          "Kepler-186"
+        ],
+        "dataMode": "extragalactic-analog",
+        "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table"
+      }
     },
     {
       "id": "cygnus-alpha",
       "galaxyId": "cygnus-nebula",
-      "name": "Cygnus Alpha",
-      "starClass": "White main-sequence (F-type)",
+      "name": "Cygnus Alpha (M31 Outer Disc)",
+      "starClass": "K-type outer disc stars (~4,400–4,925 K)",
       "starColor": "#f3f7ff",
-      "summary": "A crisp white star surrounded by three ocean and cryo-volcanic worlds.",
+      "summary": "Cool K-star orbits in Andromeda’s outer disc modeled on Kepler-16 b, Kepler-442 b, and Kepler-62 f.",
       "planets": [
         "nyxara",
         "koralis",
         "frostholm"
-      ]
+      ],
+      "astronomy": {
+        "realName": "M31 Outer Disc (NASA Analogs)",
+        "hosts": [
+          "Kepler-16",
+          "Kepler-442",
+          "Kepler-62"
+        ],
+        "dataMode": "extragalactic-analog",
+        "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table"
+      }
     },
     {
       "id": "cygnus-beta",
       "galaxyId": "cygnus-nebula",
-      "name": "Cygnus Beta",
-      "starClass": "Binary pair (G/K-type)",
+      "name": "Cygnus Beta (M31 Circumbinary Arm)",
+      "starClass": "Twin-sun G+M binary (5,636 K primary)",
       "starColor": "#ffd89e",
-      "summary": "A twin-star system with turbulent winds and obsidian plateaus.",
+      "summary": "A real-physics circumbinary system modeled on Kepler-47, where planets orbit a close pair of twin suns.",
       "planets": [
         "zephyria",
         "obsidian-reach"
-      ]
+      ],
+      "astronomy": {
+        "realName": "M31 Circumbinary Arm (Kepler-47 Analog)",
+        "hosts": [
+          "Kepler-47"
+        ],
+        "dataMode": "extragalactic-analog",
+        "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table"
+      }
     },
     {
       "id": "helix-forge",
       "galaxyId": "helix-rift",
-      "name": "Helix Forge",
-      "starClass": "Red giant (M-type)",
+      "name": "Helix Forge (Centaurus A Dust Lane)",
+      "starClass": "M-dwarf & K3 Red Giant analogs",
       "starColor": "#ff8a6b",
-      "summary": "A swollen red giant with two hard-won worlds: a storm ocean and a cracked lava shelf.",
+      "summary": "Extreme merger-lane worlds modeled on JWST-studied Hycean candidate K2-18 b and red-giant-skimming giant Kepler-91 b.",
       "planets": [
         "tempestra",
         "vulcara"
-      ]
+      ],
+      "astronomy": {
+        "realName": "Centaurus A Dust-Lane Frontier (NASA Analogs)",
+        "hosts": [
+          "K2-18",
+          "Kepler-91"
+        ],
+        "dataMode": "extragalactic-analog",
+        "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table"
+      }
     }
   ],
   "planets": [
     {
       "id": "thalassa",
       "systemId": "lyra-prime",
-      "name": "Thalassa",
+      "name": "Thalassa (Kepler-22 b)",
       "kind": "ocean",
       "orbit": 7,
       "angle": 0.6,
@@ -198,6 +301,18 @@
       },
       "summary": "A warm ocean world with volcanic headlands and long, steady swells.",
       "facts": [
+        {
+          "text": "Kepler-22 b is a real confirmed Milky Way exoplanet 635 light-years from Earth, orbiting Kepler-22 every 289.86 Earth days at 0.812 AU.",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-orbit"
+        },
+        {
+          "text": "NASA PSCompPars telemetry for Kepler-22 b: radius 2.1× Earth, mass ~9.1× Earth, equilibrium temperature ~279 K (6 °C), stellar flux 1.01× Earth. Discovered in 2011 via Transit (Kepler).",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-telemetry"
+        },
         {
           "text": "Deep basalt trenches warm coastal waters, creating ideal conditions for bioluminescent kelp.",
           "tag": "fictional-world",
@@ -215,12 +330,37 @@
         }
       ],
       "access": "public",
-      "environmentId": "thalassa-station"
+      "environmentId": "thalassa-station",
+      "astronomy": {
+        "realName": "Kepler-22 b",
+        "catalogDesignation": "Kepler-22 b",
+        "nasaHost": "Kepler-22",
+        "nasaPlanet": "Kepler-22 b",
+        "dataMode": "confirmed-milky-way",
+        "distanceLy": 635,
+        "distancePc": 194.64,
+        "radiusEarth": 2.1,
+        "massEarth": 9.1,
+        "surfaceGravityG": 2.06,
+        "orbitalPeriodDays": 289.86,
+        "semiMajorAxisAu": 0.812,
+        "eqTempK": 279,
+        "insolationEarth": 1.01,
+        "starTeffK": 5596,
+        "starSpecType": "G5 V",
+        "discoveryFacility": "Kepler",
+        "discoveryMethod": "Transit",
+        "discoveryYear": 2011,
+        "nasaArchiveUrl": "https://exoplanetarchive.ipac.caltech.edu/overview/Kepler-22",
+        "physicsTraits": [
+          "high-gravity"
+        ]
+      }
     },
     {
       "id": "ignis",
       "systemId": "lyra-prime",
-      "name": "Ignis",
+      "name": "Ignis (Kepler-10 b)",
       "kind": "basalt",
       "orbit": 11.2,
       "angle": 2.4,
@@ -234,6 +374,18 @@
       },
       "summary": "A dark basalt world crossed by glowing geothermal fissures. One fissure field is charted for landing.",
       "facts": [
+        {
+          "text": "Kepler-10 b is a real confirmed Milky Way exoplanet 605 light-years from Earth, orbiting Kepler-10 every 0.84 Earth days at 0.0169 AU.",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-orbit"
+        },
+        {
+          "text": "NASA PSCompPars telemetry for Kepler-10 b: radius 1.47× Earth, mass ~3.24× Earth, equilibrium temperature ~2188 K (1915 °C), stellar flux 3741.78× Earth. Discovered in 2011 via Transit (Kepler).",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-telemetry"
+        },
         {
           "text": "Tectonic heat powers colony generators while thermophile mats line the cooler rift walls.",
           "tag": "fictional-world",
@@ -251,12 +403,38 @@
         }
       ],
       "access": "public",
-      "environmentId": "ignis-fissure-field"
+      "environmentId": "ignis-fissure-field",
+      "astronomy": {
+        "realName": "Kepler-10 b",
+        "catalogDesignation": "Kepler-10 b",
+        "nasaHost": "Kepler-10",
+        "nasaPlanet": "Kepler-10 b",
+        "dataMode": "confirmed-milky-way",
+        "distanceLy": 605,
+        "distancePc": 185.51,
+        "radiusEarth": 1.47,
+        "massEarth": 3.24,
+        "surfaceGravityG": 1.5,
+        "orbitalPeriodDays": 0.84,
+        "semiMajorAxisAu": 0.0169,
+        "eqTempK": 2188,
+        "insolationEarth": 3741.78,
+        "starTeffK": 5708,
+        "starSpecType": null,
+        "discoveryFacility": "Kepler",
+        "discoveryMethod": "Transit",
+        "discoveryYear": 2011,
+        "nasaArchiveUrl": "https://exoplanetarchive.ipac.caltech.edu/overview/Kepler-10",
+        "physicsTraits": [
+          "tidal-locking",
+          "extreme-flux"
+        ]
+      }
     },
     {
       "id": "boreas",
       "systemId": "lyra-prime",
-      "name": "Boreas",
+      "name": "Boreas (Kepler-421 b)",
       "kind": "ice",
       "orbit": 15.4,
       "angle": 4.2,
@@ -272,6 +450,18 @@
       "summary": "A ringed ice world with sub-glacial brine oceans and aurora bands.",
       "facts": [
         {
+          "text": "Kepler-421 b is a real confirmed Milky Way exoplanet 1,137 light-years from Earth, orbiting Kepler-421 every 704.2 Earth days at 1.219 AU.",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-orbit"
+        },
+        {
+          "text": "NASA PSCompPars telemetry for Kepler-421 b: radius 4.16× Earth, mass ~16.1× Earth, equilibrium temperature ~185 K (-88 °C), stellar flux 0.2× Earth. Discovered in 2014 via Transit (Kepler).",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-telemetry"
+        },
+        {
           "text": "Ice-crystal rings scatter pale blue starlight over salty liquid pockets beneath the crust.",
           "tag": "fictional-world",
           "annotation": "Boreas planetary survey"
@@ -283,12 +473,37 @@
         }
       ],
       "access": "public",
-      "environmentId": "boreas-surface"
+      "environmentId": "boreas-surface",
+      "astronomy": {
+        "realName": "Kepler-421 b",
+        "catalogDesignation": "Kepler-421 b",
+        "nasaHost": "Kepler-421",
+        "nasaPlanet": "Kepler-421 b",
+        "dataMode": "confirmed-milky-way",
+        "distanceLy": 1137,
+        "distancePc": 348.56,
+        "radiusEarth": 4.16,
+        "massEarth": 16.1,
+        "surfaceGravityG": 0.93,
+        "orbitalPeriodDays": 704.2,
+        "semiMajorAxisAu": 1.219,
+        "eqTempK": 185,
+        "insolationEarth": 0.2,
+        "starTeffK": 5308,
+        "starSpecType": "G9/K0",
+        "discoveryFacility": "Kepler",
+        "discoveryMethod": "Transit",
+        "discoveryYear": 2014,
+        "nasaArchiveUrl": "https://exoplanetarchive.ipac.caltech.edu/overview/Kepler-421",
+        "physicsTraits": [
+          "low-insolation-cryo"
+        ]
+      }
     },
     {
       "id": "pelagos",
       "systemId": "lyra-beacon",
-      "name": "Pelagos",
+      "name": "Pelagos (Kepler-62 e)",
       "kind": "ocean",
       "orbit": 6.4,
       "angle": 1.1,
@@ -303,6 +518,18 @@
       "summary": "A turquoise archipelago world rich in mineral reefs and tidal currents.",
       "facts": [
         {
+          "text": "Kepler-62 e is a real confirmed Milky Way exoplanet 981 light-years from Earth, orbiting Kepler-62 every 122.39 Earth days at 0.427 AU.",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-orbit"
+        },
+        {
+          "text": "NASA PSCompPars telemetry for Kepler-62 e: radius 1.61× Earth, mass ~36× Earth, equilibrium temperature ~270 K (-3 °C), stellar flux 1.35× Earth. Discovered in 2013 via Transit (Kepler).",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-telemetry"
+        },
+        {
           "text": "High-salinity lagoons precipitate crystalline reefs that shelter filter-feeding jellies.",
           "tag": "fictional-world",
           "annotation": "Pelagos planetary survey"
@@ -314,12 +541,37 @@
         }
       ],
       "access": "public",
-      "environmentId": "pelagos-surface"
+      "environmentId": "pelagos-surface",
+      "astronomy": {
+        "realName": "Kepler-62 e",
+        "catalogDesignation": "Kepler-62 e",
+        "nasaHost": "Kepler-62",
+        "nasaPlanet": "Kepler-62 e",
+        "dataMode": "confirmed-milky-way",
+        "distanceLy": 981,
+        "distancePc": 300.87,
+        "radiusEarth": 1.61,
+        "massEarth": 36,
+        "surfaceGravityG": 13.89,
+        "orbitalPeriodDays": 122.39,
+        "semiMajorAxisAu": 0.427,
+        "eqTempK": 270,
+        "insolationEarth": 1.35,
+        "starTeffK": 4925,
+        "starSpecType": "K2 V",
+        "discoveryFacility": "Kepler",
+        "discoveryMethod": "Transit",
+        "discoveryYear": 2013,
+        "nasaArchiveUrl": "https://exoplanetarchive.ipac.caltech.edu/overview/Kepler-62",
+        "physicsTraits": [
+          "high-gravity"
+        ]
+      }
     },
     {
       "id": "cinder",
       "systemId": "lyra-beacon",
-      "name": "Cinder",
+      "name": "Cinder (Kepler-62 b)",
       "kind": "basalt",
       "orbit": 10.6,
       "angle": 3.8,
@@ -334,6 +586,18 @@
       "summary": "A young volcanic exoplanet with obsidian ridges and active vents.",
       "facts": [
         {
+          "text": "Kepler-62 b is a real confirmed Milky Way exoplanet 981 light-years from Earth, orbiting Kepler-62 every 5.71 Earth days at 0.0553 AU.",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-orbit"
+        },
+        {
+          "text": "NASA PSCompPars telemetry for Kepler-62 b: radius 1.31× Earth, mass ~9× Earth, equilibrium temperature ~750 K (477 °C), stellar flux 80.33× Earth. Discovered in 2013 via Transit (Kepler).",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-telemetry"
+        },
+        {
           "text": "One hemisphere faces Lyra Beacon permanently, driving fierce thermal winds across the terminator.",
           "tag": "fictional-world",
           "annotation": "Cinder planetary survey"
@@ -345,12 +609,39 @@
         }
       ],
       "access": "public",
-      "environmentId": "cinder-surface"
+      "environmentId": "cinder-surface",
+      "astronomy": {
+        "realName": "Kepler-62 b",
+        "catalogDesignation": "Kepler-62 b",
+        "nasaHost": "Kepler-62",
+        "nasaPlanet": "Kepler-62 b",
+        "dataMode": "confirmed-milky-way",
+        "distanceLy": 981,
+        "distancePc": 300.87,
+        "radiusEarth": 1.31,
+        "massEarth": 9,
+        "surfaceGravityG": 5.24,
+        "orbitalPeriodDays": 5.71,
+        "semiMajorAxisAu": 0.0553,
+        "eqTempK": 750,
+        "insolationEarth": 80.33,
+        "starTeffK": 4925,
+        "starSpecType": "K2 V",
+        "discoveryFacility": "Kepler",
+        "discoveryMethod": "Transit",
+        "discoveryYear": 2013,
+        "nasaArchiveUrl": "https://exoplanetarchive.ipac.caltech.edu/overview/Kepler-62",
+        "physicsTraits": [
+          "tidal-locking",
+          "extreme-flux",
+          "high-gravity"
+        ]
+      }
     },
     {
       "id": "aurelia",
       "systemId": "aurora-core",
-      "name": "Aurelia",
+      "name": "Aurelia (Kepler-452 b analog)",
       "kind": "ocean",
       "orbit": 8.1,
       "angle": 0.4,
@@ -367,6 +658,24 @@
       "summary": "A ringed golden-lit ocean planet with floating kelp-like colonies.",
       "facts": [
         {
+          "text": "Modeled on real Milky Way exoplanet Kepler-452 b (1,800 ly from Earth), orbiting Kepler-452 every 384.84 Earth days at 1.046 AU.",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-orbit"
+        },
+        {
+          "text": "NASA PSCompPars telemetry for Kepler-452 b: radius 1.63× Earth, mass ~3.29× Earth, equilibrium temperature ~265 K (-8 °C), stellar flux 1.1× Earth. Discovered in 2015 via Transit (Kepler).",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-telemetry"
+        },
+        {
+          "text": "Honest astronomy note: all ~5,800+ confirmed exoplanets live inside the Milky Way; astronomers use worlds like Kepler-452 b as physical analogs to model planets in Messier 87 (Virgo A).",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-analog-note"
+        },
+        {
           "text": "Intense A-type starlight supercharges solar arrays and drives rapid surface photosynthesis.",
           "tag": "fictional-world",
           "annotation": "Aurelia planetary survey"
@@ -378,12 +687,36 @@
         }
       ],
       "access": "public",
-      "environmentId": "aurelia-surface"
+      "environmentId": "aurelia-surface",
+      "astronomy": {
+        "realName": "Kepler-452 b",
+        "catalogDesignation": "Kepler-452 b",
+        "nasaHost": "Kepler-452",
+        "nasaPlanet": "Kepler-452 b",
+        "dataMode": "extragalactic-analog",
+        "distanceLy": 1800,
+        "distancePc": 551.73,
+        "radiusEarth": 1.63,
+        "massEarth": 3.29,
+        "surfaceGravityG": 1.24,
+        "orbitalPeriodDays": 384.84,
+        "semiMajorAxisAu": 1.046,
+        "eqTempK": 265,
+        "insolationEarth": 1.1,
+        "starTeffK": 5757,
+        "starSpecType": "G2",
+        "discoveryFacility": "Kepler",
+        "discoveryMethod": "Transit",
+        "discoveryYear": 2015,
+        "nasaArchiveUrl": "https://exoplanetarchive.ipac.caltech.edu/overview/Kepler-452",
+        "physicsTraits": [],
+        "analogNote": "Physical analog modeled on confirmed Milky Way exoplanet Kepler-452 b (1,800 ly from Earth) to represent worlds in Messier 87 (Virgo A)."
+      }
     },
     {
       "id": "glaciera",
       "systemId": "aurora-core",
-      "name": "Glaciera",
+      "name": "Glaciera (OGLE-2005-BLG-390L b analog)",
       "kind": "ice",
       "orbit": 12.3,
       "angle": 2.7,
@@ -397,6 +730,24 @@
       "summary": "A crystalline ice world where thermal geysers carve blue canyons.",
       "facts": [
         {
+          "text": "Modeled on real Milky Way exoplanet OGLE-2005-BLG-390L b (21,526 ly from Earth), orbiting OGLE-2005-BLG-390L every 3285 Earth days at 2.6 AU.",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-orbit"
+        },
+        {
+          "text": "NASA PSCompPars telemetry for OGLE-2005-BLG-390L b: radius 2.21× Earth, mass ~5.5× Earth, equilibrium temperature ~50 K (-223 °C). Discovered in 2005 via Microlensing (OGLE).",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-telemetry"
+        },
+        {
+          "text": "Honest astronomy note: all ~5,800+ confirmed exoplanets live inside the Milky Way; astronomers use worlds like OGLE-2005-BLG-390L b as physical analogs to model planets in Messier 87 (Virgo A).",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-analog-note"
+        },
+        {
           "text": "Subsurface water plumes erupt every 14 hours, seeding the thin air with water vapor.",
           "tag": "fictional-world",
           "annotation": "Glaciera planetary survey"
@@ -408,12 +759,36 @@
         }
       ],
       "access": "public",
-      "environmentId": "glaciera-surface"
+      "environmentId": "glaciera-surface",
+      "astronomy": {
+        "realName": "OGLE-2005-BLG-390L b",
+        "catalogDesignation": "OGLE-2005-BLG-390L b",
+        "nasaHost": "OGLE-2005-BLG-390L",
+        "nasaPlanet": "OGLE-2005-BLG-390L b",
+        "dataMode": "extragalactic-analog",
+        "distanceLy": 21526,
+        "distancePc": 6600,
+        "radiusEarth": 2.21,
+        "massEarth": 5.5,
+        "surfaceGravityG": 1.13,
+        "orbitalPeriodDays": 3285,
+        "semiMajorAxisAu": 2.6,
+        "eqTempK": 50,
+        "insolationEarth": null,
+        "starTeffK": null,
+        "starSpecType": null,
+        "discoveryFacility": "OGLE",
+        "discoveryMethod": "Microlensing",
+        "discoveryYear": 2005,
+        "nasaArchiveUrl": "https://exoplanetarchive.ipac.caltech.edu/overview/OGLE-2005-BLG-390L",
+        "physicsTraits": [],
+        "analogNote": "Physical analog modeled on confirmed Milky Way exoplanet OGLE-2005-BLG-390L b (21,526 ly from Earth) to represent worlds in Messier 87 (Virgo A)."
+      }
     },
     {
       "id": "pyros",
       "systemId": "aurora-core",
-      "name": "Pyros",
+      "name": "Pyros (CoRoT-7 b analog)",
       "kind": "basalt",
       "orbit": 16.2,
       "angle": 4.9,
@@ -428,6 +803,24 @@
       "summary": "A dense silicate planet heated by tidal flexing and magma tubes.",
       "facts": [
         {
+          "text": "Modeled on real Milky Way exoplanet CoRoT-7 b (522 ly from Earth), orbiting CoRoT-7 every 0.85 Earth days at 0.017 AU.",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-orbit"
+        },
+        {
+          "text": "NASA PSCompPars telemetry for CoRoT-7 b: radius 1.68× Earth, mass ~4.08× Earth, equilibrium temperature ~1756 K (1483 °C), stellar flux 1773.8× Earth. Discovered in 2009 via Transit (CoRoT).",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-telemetry"
+        },
+        {
+          "text": "Honest astronomy note: all ~5,800+ confirmed exoplanets live inside the Milky Way; astronomers use worlds like CoRoT-7 b as physical analogs to model planets in Messier 87 (Virgo A).",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-analog-note"
+        },
+        {
           "text": "Iron-rich basalt spires act as natural lightning rods during Aurora Core solar storms.",
           "tag": "fictional-world",
           "annotation": "Pyros planetary survey"
@@ -439,12 +832,39 @@
         }
       ],
       "access": "public",
-      "environmentId": "pyros-surface"
+      "environmentId": "pyros-surface",
+      "astronomy": {
+        "realName": "CoRoT-7 b",
+        "catalogDesignation": "CoRoT-7 b",
+        "nasaHost": "CoRoT-7",
+        "nasaPlanet": "CoRoT-7 b",
+        "dataMode": "extragalactic-analog",
+        "distanceLy": 522,
+        "distancePc": 159.91,
+        "radiusEarth": 1.68,
+        "massEarth": 4.08,
+        "surfaceGravityG": 1.45,
+        "orbitalPeriodDays": 0.85,
+        "semiMajorAxisAu": 0.017,
+        "eqTempK": 1756,
+        "insolationEarth": 1773.8,
+        "starTeffK": 5275,
+        "starSpecType": "G9 V",
+        "discoveryFacility": "CoRoT",
+        "discoveryMethod": "Transit",
+        "discoveryYear": 2009,
+        "nasaArchiveUrl": "https://exoplanetarchive.ipac.caltech.edu/overview/CoRoT-7",
+        "physicsTraits": [
+          "tidal-locking",
+          "extreme-flux"
+        ],
+        "analogNote": "Physical analog modeled on confirmed Milky Way exoplanet CoRoT-7 b (522 ly from Earth) to represent worlds in Messier 87 (Virgo A)."
+      }
     },
     {
       "id": "umbrion",
       "systemId": "aurora-halo",
-      "name": "Umbrion",
+      "name": "Umbrion (Kepler-186 b analog)",
       "kind": "basalt",
       "orbit": 5.9,
       "angle": 1.9,
@@ -459,6 +879,24 @@
       "summary": "A twilight world bathed in soft red starlight and bioluminescent vents.",
       "facts": [
         {
+          "text": "Modeled on real Milky Way exoplanet Kepler-186 b (579 ly from Earth), orbiting Kepler-186 every 3.89 Earth days at 0.0343 AU.",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-orbit"
+        },
+        {
+          "text": "NASA PSCompPars telemetry for Kepler-186 b: radius 1.07× Earth, mass ~1.24× Earth, equilibrium temperature ~571 K (298 °C), stellar flux 37.37× Earth. Discovered in 2014 via Transit (Kepler).",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-telemetry"
+        },
+        {
+          "text": "Honest astronomy note: all ~5,800+ confirmed exoplanets live inside the Milky Way; astronomers use worlds like Kepler-186 b as physical analogs to model planets in Messier 87 (Virgo A).",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-analog-note"
+        },
+        {
           "text": "Low stellar UV lets delicate violet-glowing microbes flourish on exposed rock faces.",
           "tag": "fictional-world",
           "annotation": "Umbrion planetary survey"
@@ -470,12 +908,39 @@
         }
       ],
       "access": "public",
-      "environmentId": "umbrion-surface"
+      "environmentId": "umbrion-surface",
+      "astronomy": {
+        "realName": "Kepler-186 b",
+        "catalogDesignation": "Kepler-186 b",
+        "nasaHost": "Kepler-186",
+        "nasaPlanet": "Kepler-186 b",
+        "dataMode": "extragalactic-analog",
+        "distanceLy": 579,
+        "distancePc": 177.59,
+        "radiusEarth": 1.07,
+        "massEarth": 1.24,
+        "surfaceGravityG": 1.08,
+        "orbitalPeriodDays": 3.89,
+        "semiMajorAxisAu": 0.0343,
+        "eqTempK": 571,
+        "insolationEarth": 37.37,
+        "starTeffK": 3788,
+        "starSpecType": "M1",
+        "discoveryFacility": "Kepler",
+        "discoveryMethod": "Transit",
+        "discoveryYear": 2014,
+        "nasaArchiveUrl": "https://exoplanetarchive.ipac.caltech.edu/overview/Kepler-186",
+        "physicsTraits": [
+          "tidal-locking",
+          "m-dwarf-flares"
+        ],
+        "analogNote": "Physical analog modeled on confirmed Milky Way exoplanet Kepler-186 b (579 ly from Earth) to represent worlds in Messier 87 (Virgo A)."
+      }
     },
     {
       "id": "veridia",
       "systemId": "aurora-halo",
-      "name": "Veridia",
+      "name": "Veridia (Kepler-186 f analog)",
       "kind": "ocean",
       "orbit": 9.8,
       "angle": 4.5,
@@ -490,6 +955,24 @@
       "summary": "A lush emerald-sea exoplanet with dense oxygenating spore clouds.",
       "facts": [
         {
+          "text": "Modeled on real Milky Way exoplanet Kepler-186 f (579 ly from Earth), orbiting Kepler-186 every 129.94 Earth days at 0.432 AU.",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-orbit"
+        },
+        {
+          "text": "NASA PSCompPars telemetry for Kepler-186 f: radius 1.17× Earth, mass ~1.71× Earth, equilibrium temperature ~177 K (-96 °C), stellar flux 0.3× Earth. Discovered in 2014 via Transit (Kepler).",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-telemetry"
+        },
+        {
+          "text": "Honest astronomy note: all ~5,800+ confirmed exoplanets live inside the Milky Way; astronomers use worlds like Kepler-186 f as physical analogs to model planets in Messier 87 (Virgo A).",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-analog-note"
+        },
+        {
           "text": "Floating aerial spores tint the upper cloud deck emerald and rapidly enrich atmospheric oxygen.",
           "tag": "fictional-world",
           "annotation": "Veridia planetary survey"
@@ -501,12 +984,39 @@
         }
       ],
       "access": "public",
-      "environmentId": "veridia-surface"
+      "environmentId": "veridia-surface",
+      "astronomy": {
+        "realName": "Kepler-186 f",
+        "catalogDesignation": "Kepler-186 f",
+        "nasaHost": "Kepler-186",
+        "nasaPlanet": "Kepler-186 f",
+        "dataMode": "extragalactic-analog",
+        "distanceLy": 579,
+        "distancePc": 177.59,
+        "radiusEarth": 1.17,
+        "massEarth": 1.71,
+        "surfaceGravityG": 1.25,
+        "orbitalPeriodDays": 129.94,
+        "semiMajorAxisAu": 0.432,
+        "eqTempK": 177,
+        "insolationEarth": 0.3,
+        "starTeffK": 3755,
+        "starSpecType": "M1",
+        "discoveryFacility": "Kepler",
+        "discoveryMethod": "Transit",
+        "discoveryYear": 2014,
+        "nasaArchiveUrl": "https://exoplanetarchive.ipac.caltech.edu/overview/Kepler-186",
+        "physicsTraits": [
+          "m-dwarf-flares",
+          "low-insolation-cryo"
+        ],
+        "analogNote": "Physical analog modeled on confirmed Milky Way exoplanet Kepler-186 f (579 ly from Earth) to represent worlds in Messier 87 (Virgo A)."
+      }
     },
     {
       "id": "nyxara",
       "systemId": "cygnus-alpha",
-      "name": "Nyxara",
+      "name": "Nyxara (Kepler-16 b analog)",
       "kind": "ice",
       "orbit": 7.6,
       "angle": 0.9,
@@ -522,6 +1032,24 @@
       "summary": "A deep-indigo ice world with magnetic rings and cryo-plumes.",
       "facts": [
         {
+          "text": "Modeled on real Milky Way exoplanet Kepler-16 b (245 ly from Earth), orbiting Kepler-16 every 228.78 Earth days at 0.7048 AU.",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-orbit"
+        },
+        {
+          "text": "NASA PSCompPars telemetry for Kepler-16 b: radius 8.45× Earth, mass ~105.83× Earth, equilibrium temperature ~206 K (-67 °C), stellar flux 0.25× Earth. Discovered in 2011 via Transit (Kepler).",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-telemetry"
+        },
+        {
+          "text": "Honest astronomy note: all ~5,800+ confirmed exoplanets live inside the Milky Way; astronomers use worlds like Kepler-16 b as physical analogs to model planets in Andromeda Galaxy.",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-analog-note"
+        },
+        {
           "text": "Strong planetary magnetism deflects cosmic ion storms better than most rocky worlds.",
           "tag": "fictional-world",
           "annotation": "Nyxara planetary survey"
@@ -533,12 +1061,38 @@
         }
       ],
       "access": "public",
-      "environmentId": "nyxara-surface"
+      "environmentId": "nyxara-surface",
+      "astronomy": {
+        "realName": "Kepler-16 b",
+        "catalogDesignation": "Kepler-16 b",
+        "nasaHost": "Kepler-16",
+        "nasaPlanet": "Kepler-16 b",
+        "dataMode": "extragalactic-analog",
+        "distanceLy": 245,
+        "distancePc": 75.09,
+        "radiusEarth": 8.45,
+        "massEarth": 105.83,
+        "surfaceGravityG": 1.48,
+        "orbitalPeriodDays": 228.78,
+        "semiMajorAxisAu": 0.7048,
+        "eqTempK": 206,
+        "insolationEarth": 0.25,
+        "starTeffK": 4450,
+        "starSpecType": null,
+        "discoveryFacility": "Kepler",
+        "discoveryMethod": "Transit",
+        "discoveryYear": 2011,
+        "nasaArchiveUrl": "https://exoplanetarchive.ipac.caltech.edu/overview/Kepler-16",
+        "physicsTraits": [
+          "low-insolation-cryo"
+        ],
+        "analogNote": "Physical analog modeled on confirmed Milky Way exoplanet Kepler-16 b (245 ly from Earth) to represent worlds in Andromeda Galaxy."
+      }
     },
     {
       "id": "koralis",
       "systemId": "cygnus-alpha",
-      "name": "Koralis",
+      "name": "Koralis (Kepler-442 b analog)",
       "kind": "ocean",
       "orbit": 11.7,
       "angle": 3.1,
@@ -553,6 +1107,24 @@
       "summary": "A coral-shelf ocean world ideal for marine bio-engineering.",
       "facts": [
         {
+          "text": "Modeled on real Milky Way exoplanet Kepler-442 b (1,194 ly from Earth), orbiting Kepler-442 every 112.31 Earth days at 0.409 AU.",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-orbit"
+        },
+        {
+          "text": "NASA PSCompPars telemetry for Kepler-442 b: radius 1.34× Earth, mass ~2.36× Earth, equilibrium temperature ~241 K (-32 °C), stellar flux 0.66× Earth. Discovered in 2015 via Transit (Kepler).",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-telemetry"
+        },
+        {
+          "text": "Honest astronomy note: all ~5,800+ confirmed exoplanets live inside the Milky Way; astronomers use worlds like Kepler-442 b as physical analogs to model planets in Andromeda Galaxy.",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-analog-note"
+        },
+        {
           "text": "Warm shallow shelves host layered microbial reefs that naturally scrub excess carbon dioxide.",
           "tag": "fictional-world",
           "annotation": "Koralis planetary survey"
@@ -564,12 +1136,36 @@
         }
       ],
       "access": "public",
-      "environmentId": "koralis-surface"
+      "environmentId": "koralis-surface",
+      "astronomy": {
+        "realName": "Kepler-442 b",
+        "catalogDesignation": "Kepler-442 b",
+        "nasaHost": "Kepler-442",
+        "nasaPlanet": "Kepler-442 b",
+        "dataMode": "extragalactic-analog",
+        "distanceLy": 1194,
+        "distancePc": 365.97,
+        "radiusEarth": 1.34,
+        "massEarth": 2.36,
+        "surfaceGravityG": 1.31,
+        "orbitalPeriodDays": 112.31,
+        "semiMajorAxisAu": 0.409,
+        "eqTempK": 241,
+        "insolationEarth": 0.66,
+        "starTeffK": 4402,
+        "starSpecType": null,
+        "discoveryFacility": "Kepler",
+        "discoveryMethod": "Transit",
+        "discoveryYear": 2015,
+        "nasaArchiveUrl": "https://exoplanetarchive.ipac.caltech.edu/overview/Kepler-442",
+        "physicsTraits": [],
+        "analogNote": "Physical analog modeled on confirmed Milky Way exoplanet Kepler-442 b (1,194 ly from Earth) to represent worlds in Andromeda Galaxy."
+      }
     },
     {
       "id": "frostholm",
       "systemId": "cygnus-alpha",
-      "name": "Frostholm",
+      "name": "Frostholm (Kepler-62 f analog)",
       "kind": "ice",
       "orbit": 15.8,
       "angle": 5.2,
@@ -583,6 +1179,24 @@
       "summary": "A frozen frontier moon-planet with subsurface geothermal pockets.",
       "facts": [
         {
+          "text": "Modeled on real Milky Way exoplanet Kepler-62 f (981 ly from Earth), orbiting Kepler-62 every 267.29 Earth days at 0.718 AU.",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-orbit"
+        },
+        {
+          "text": "NASA PSCompPars telemetry for Kepler-62 f: radius 1.41× Earth, mass ~35× Earth, equilibrium temperature ~208 K (-65 °C), stellar flux 0.5× Earth. Discovered in 2013 via Transit (Kepler).",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-telemetry"
+        },
+        {
+          "text": "Honest astronomy note: all ~5,800+ confirmed exoplanets live inside the Milky Way; astronomers use worlds like Kepler-62 f as physical analogs to model planets in Andromeda Galaxy.",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-analog-note"
+        },
+        {
           "text": "Cryo-tardigrades hibernate inside fractured ice-basalt caverns until thermal vents thaw them.",
           "tag": "fictional-world",
           "annotation": "Frostholm planetary survey"
@@ -594,12 +1208,38 @@
         }
       ],
       "access": "public",
-      "environmentId": "frostholm-surface"
+      "environmentId": "frostholm-surface",
+      "astronomy": {
+        "realName": "Kepler-62 f",
+        "catalogDesignation": "Kepler-62 f",
+        "nasaHost": "Kepler-62",
+        "nasaPlanet": "Kepler-62 f",
+        "dataMode": "extragalactic-analog",
+        "distanceLy": 981,
+        "distancePc": 300.87,
+        "radiusEarth": 1.41,
+        "massEarth": 35,
+        "surfaceGravityG": 17.6,
+        "orbitalPeriodDays": 267.29,
+        "semiMajorAxisAu": 0.718,
+        "eqTempK": 208,
+        "insolationEarth": 0.5,
+        "starTeffK": 4925,
+        "starSpecType": "K2 V",
+        "discoveryFacility": "Kepler",
+        "discoveryMethod": "Transit",
+        "discoveryYear": 2013,
+        "nasaArchiveUrl": "https://exoplanetarchive.ipac.caltech.edu/overview/Kepler-62",
+        "physicsTraits": [
+          "high-gravity"
+        ],
+        "analogNote": "Physical analog modeled on confirmed Milky Way exoplanet Kepler-62 f (981 ly from Earth) to represent worlds in Andromeda Galaxy."
+      }
     },
     {
       "id": "zephyria",
       "systemId": "cygnus-beta",
-      "name": "Zephyria",
+      "name": "Zephyria (Kepler-47 c analog)",
       "kind": "ocean",
       "orbit": 8.6,
       "angle": 2,
@@ -614,6 +1254,24 @@
       "summary": "A high-wind ocean world where twin suns drive dramatic jetstreams.",
       "facts": [
         {
+          "text": "Modeled on real Milky Way exoplanet Kepler-47 c (3,343 ly from Earth), orbiting Kepler-47 every 303.23 Earth days at 0.9638 AU.",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-orbit"
+        },
+        {
+          "text": "NASA PSCompPars telemetry for Kepler-47 c: radius 4.65× Earth, mass ~3.17× Earth, equilibrium temperature ~268 K (-5 °C), stellar flux 0.9× Earth. Discovered in 2012 via Transit (Kepler).",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-telemetry"
+        },
+        {
+          "text": "Honest astronomy note: all ~5,800+ confirmed exoplanets live inside the Milky Way; astronomers use worlds like Kepler-47 c as physical analogs to model planets in Andromeda Galaxy.",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-analog-note"
+        },
+        {
           "text": "Dual-star heating generates perpetual trade swells ideal for kinetic wave turbines.",
           "tag": "fictional-world",
           "annotation": "Zephyria planetary survey"
@@ -625,12 +1283,36 @@
         }
       ],
       "access": "public",
-      "environmentId": "zephyria-surface"
+      "environmentId": "zephyria-surface",
+      "astronomy": {
+        "realName": "Kepler-47 c",
+        "catalogDesignation": "Kepler-47 c",
+        "nasaHost": "Kepler-47",
+        "nasaPlanet": "Kepler-47 c",
+        "dataMode": "extragalactic-analog",
+        "distanceLy": 3343,
+        "distancePc": 1025.02,
+        "radiusEarth": 4.65,
+        "massEarth": 3.17,
+        "surfaceGravityG": 0.15,
+        "orbitalPeriodDays": 303.23,
+        "semiMajorAxisAu": 0.9638,
+        "eqTempK": 268,
+        "insolationEarth": 0.9,
+        "starTeffK": 5636,
+        "starSpecType": null,
+        "discoveryFacility": "Kepler",
+        "discoveryMethod": "Transit",
+        "discoveryYear": 2012,
+        "nasaArchiveUrl": "https://exoplanetarchive.ipac.caltech.edu/overview/Kepler-47",
+        "physicsTraits": [],
+        "analogNote": "Physical analog modeled on confirmed Milky Way exoplanet Kepler-47 c (3,343 ly from Earth) to represent worlds in Andromeda Galaxy."
+      }
     },
     {
       "id": "obsidian-reach",
       "systemId": "cygnus-beta",
-      "name": "Obsidian Reach",
+      "name": "Obsidian Reach (Kepler-47 b analog)",
       "kind": "basalt",
       "orbit": 13.4,
       "angle": 4.4,
@@ -645,6 +1327,24 @@
       "summary": "A mineral-rich basalt world with emerald plasma fissures.",
       "facts": [
         {
+          "text": "Modeled on real Milky Way exoplanet Kepler-47 b (3,343 ly from Earth), orbiting Kepler-47 every 49.46 Earth days at 0.2877 AU.",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-orbit"
+        },
+        {
+          "text": "NASA PSCompPars telemetry for Kepler-47 b: radius 3.05× Earth, mass ~2.07× Earth, equilibrium temperature ~490 K (217 °C), stellar flux 10.14× Earth. Discovered in 2012 via Transit (Kepler).",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-telemetry"
+        },
+        {
+          "text": "Honest astronomy note: all ~5,800+ confirmed exoplanets live inside the Milky Way; astronomers use worlds like Kepler-47 b as physical analogs to model planets in Andromeda Galaxy.",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-analog-note"
+        },
+        {
           "text": "Copper-rich magma vents glow bright emerald and yield rare conductive silicates.",
           "tag": "fictional-world",
           "annotation": "Obsidian Reach planetary survey"
@@ -656,12 +1356,36 @@
         }
       ],
       "access": "public",
-      "environmentId": "obsidian-reach-surface"
+      "environmentId": "obsidian-reach-surface",
+      "astronomy": {
+        "realName": "Kepler-47 b",
+        "catalogDesignation": "Kepler-47 b",
+        "nasaHost": "Kepler-47",
+        "nasaPlanet": "Kepler-47 b",
+        "dataMode": "extragalactic-analog",
+        "distanceLy": 3343,
+        "distancePc": 1025.02,
+        "radiusEarth": 3.05,
+        "massEarth": 2.07,
+        "surfaceGravityG": 0.22,
+        "orbitalPeriodDays": 49.46,
+        "semiMajorAxisAu": 0.2877,
+        "eqTempK": 490,
+        "insolationEarth": 10.14,
+        "starTeffK": 5636,
+        "starSpecType": null,
+        "discoveryFacility": "Kepler",
+        "discoveryMethod": "Transit",
+        "discoveryYear": 2012,
+        "nasaArchiveUrl": "https://exoplanetarchive.ipac.caltech.edu/overview/Kepler-47",
+        "physicsTraits": [],
+        "analogNote": "Physical analog modeled on confirmed Milky Way exoplanet Kepler-47 b (3,343 ly from Earth) to represent worlds in Andromeda Galaxy."
+      }
     },
     {
       "id": "tempestra",
       "systemId": "helix-forge",
-      "name": "Tempestra",
+      "name": "Tempestra (K2-18 b analog)",
       "kind": "ocean",
       "orbit": 9.6,
       "angle": 1.2,
@@ -676,6 +1400,24 @@
       "summary": "A storm-wrapped ocean world under a red sun, with towering waves and lightning seas.",
       "facts": [
         {
+          "text": "Modeled on real Milky Way exoplanet K2-18 b (124 ly from Earth), orbiting K2-18 every 32.94 Earth days at 0.1429 AU.",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-orbit"
+        },
+        {
+          "text": "NASA PSCompPars telemetry for K2-18 b: radius 2.37× Earth, mass ~8.92× Earth, equilibrium temperature ~284 K (11 °C), stellar flux 1× Earth. Discovered in 2015 via Transit (K2).",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-telemetry"
+        },
+        {
+          "text": "Honest astronomy note: all ~5,800+ confirmed exoplanets live inside the Milky Way; astronomers use worlds like K2-18 b as physical analogs to model planets in Centaurus A.",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-analog-note"
+        },
+        {
           "text": "Hurricane belts circle Tempestra's equator all year round.",
           "tag": "fictional-world",
           "annotation": "Tempestra weather survey"
@@ -687,12 +1429,38 @@
         }
       ],
       "access": "public",
-      "environmentId": "tempestra-surface"
+      "environmentId": "tempestra-surface",
+      "astronomy": {
+        "realName": "K2-18 b",
+        "catalogDesignation": "K2-18 b",
+        "nasaHost": "K2-18",
+        "nasaPlanet": "K2-18 b",
+        "dataMode": "extragalactic-analog",
+        "distanceLy": 124,
+        "distancePc": 38.03,
+        "radiusEarth": 2.37,
+        "massEarth": 8.92,
+        "surfaceGravityG": 1.59,
+        "orbitalPeriodDays": 32.94,
+        "semiMajorAxisAu": 0.1429,
+        "eqTempK": 284,
+        "insolationEarth": 1,
+        "starTeffK": 3457,
+        "starSpecType": "M2.5 V",
+        "discoveryFacility": "K2",
+        "discoveryMethod": "Transit",
+        "discoveryYear": 2015,
+        "nasaArchiveUrl": "https://exoplanetarchive.ipac.caltech.edu/overview/K2-18",
+        "physicsTraits": [
+          "m-dwarf-flares"
+        ],
+        "analogNote": "Physical analog modeled on confirmed Milky Way exoplanet K2-18 b (124 ly from Earth) to represent worlds in Centaurus A."
+      }
     },
     {
       "id": "vulcara",
       "systemId": "helix-forge",
-      "name": "Vulcara",
+      "name": "Vulcara (Kepler-91 b analog)",
       "kind": "basalt",
       "orbit": 14.2,
       "angle": 3.6,
@@ -707,6 +1475,24 @@
       "summary": "A cracked lava shelf where molten rivers cool into glassy plains.",
       "facts": [
         {
+          "text": "Modeled on real Milky Way exoplanet Kepler-91 b (4,223 ly from Earth), orbiting Kepler-91 every 6.25 Earth days at 0.0731 AU.",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-orbit"
+        },
+        {
+          "text": "NASA PSCompPars telemetry for Kepler-91 b: radius 15.32× Earth, mass ~257.44× Earth, equilibrium temperature ~2040 K (1767 °C), stellar flux 3273.32× Earth. Discovered in 2013 via Transit (Kepler).",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-telemetry"
+        },
+        {
+          "text": "Honest astronomy note: all ~5,800+ confirmed exoplanets live inside the Milky Way; astronomers use worlds like Kepler-91 b as physical analogs to model planets in Centaurus A.",
+          "tag": "real-science",
+          "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
+          "annotation": "nasa-archive-analog-note"
+        },
+        {
           "text": "Vulcara's lava rivers shift course every few days.",
           "tag": "fictional-world",
           "annotation": "Vulcara survey"
@@ -718,7 +1504,34 @@
         }
       ],
       "access": "public",
-      "environmentId": "vulcara-surface"
+      "environmentId": "vulcara-surface",
+      "astronomy": {
+        "realName": "Kepler-91 b",
+        "catalogDesignation": "Kepler-91 b",
+        "nasaHost": "Kepler-91",
+        "nasaPlanet": "Kepler-91 b",
+        "dataMode": "extragalactic-analog",
+        "distanceLy": 4223,
+        "distancePc": 1294.69,
+        "radiusEarth": 15.32,
+        "massEarth": 257.44,
+        "surfaceGravityG": 1.1,
+        "orbitalPeriodDays": 6.25,
+        "semiMajorAxisAu": 0.0731,
+        "eqTempK": 2040,
+        "insolationEarth": 3273.32,
+        "starTeffK": 4550,
+        "starSpecType": "K3",
+        "discoveryFacility": "Kepler",
+        "discoveryMethod": "Transit",
+        "discoveryYear": 2013,
+        "nasaArchiveUrl": "https://exoplanetarchive.ipac.caltech.edu/overview/Kepler-91",
+        "physicsTraits": [
+          "tidal-locking",
+          "extreme-flux"
+        ],
+        "analogNote": "Physical analog modeled on confirmed Milky Way exoplanet Kepler-91 b (4,223 ly from Earth) to represent worlds in Centaurus A."
+      }
     }
   ],
   "environments": [
@@ -2135,5 +2948,11 @@
         }
       ]
     }
-  ]
+  ],
+  "astronomySource": {
+    "source": "NASA Exoplanet Archive (Caltech/IPAC), Planetary Systems Composite Parameters (PSCompPars) table",
+    "table": "pscomppars",
+    "fetchedAt": "2026-12-10T03:28:51.846Z",
+    "snapshotVersion": "1.0.0"
+  }
 }

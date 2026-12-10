@@ -87,7 +87,7 @@ describe('Stage 5: Galaxy Collaboration & Admin/Coach Management', () => {
     const gal = await invokeRouter(app, 'GET', '/api/universe/playground/galaxies');
     expect(gal.status).toBe(200);
     expect(gal.json.galaxies).toHaveLength(4);
-    expect(gal.json.galaxies.some((g) => g.id === 'helix-rift' && g.name === 'Helix Rift' && g.planetCount === 2)).toBe(true);
+    expect(gal.json.galaxies.some((g) => g.id === 'helix-rift' && g.name === 'Centaurus A · Helix Rift' && g.planetCount === 2)).toBe(true);
     const totalStewards = gal.json.galaxies.reduce((sum, g) => sum + g.stewardCount, 0);
     expect(totalStewards).toBe(1);
 

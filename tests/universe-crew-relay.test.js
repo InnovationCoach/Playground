@@ -591,12 +591,13 @@ describe('My Universe Crew Relay Backend (Firestore Emulator)', () => {
     expect(res.status).toBe(200);
     expect(res.body.ok).toBe(true);
     expect(res.body.galaxies).toHaveLength(4);
-    expect(res.body.galaxies).toContainEqual({
+    expect(res.body.galaxies).toContainEqual(expect.objectContaining({
       id: 'helix-rift',
-      name: 'Helix Rift',
+      name: 'Centaurus A · Helix Rift',
+      realName: 'Centaurus A',
       planetCount: 2,
       stewardCount: 0
-    });
+    }));
   });
 
   it('14. story-ready and story-vote from B to captain A are seen only by A, drop extras, and reject multi-recipient (400) or non-classmate (403)', async () => {
