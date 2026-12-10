@@ -17,6 +17,7 @@ export const CREW_MISSION_ID_SET = new Set(CREW_MISSION_IDS);
 export const CREW_ROLE_IDS = Object.freeze([
   'engineer',
   'scientist',
+  'medic',
   'technologist',
   'designer',
   'navigator',
