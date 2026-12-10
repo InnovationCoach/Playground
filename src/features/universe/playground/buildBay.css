@@ -196,3 +196,33 @@
   .bb-map-wrap { max-width: 520px; }
   .bb-cell { min-width: 40px; min-height: 40px; }
 }
+
+/* Phase 2.5: 3D part thumbnails, engineering lenses, selection chip, starter blueprint */
+.bb-thumb { flex: none; width: 48px; height: 48px; border-radius: 10px; background: radial-gradient(circle at 50% 35%, rgba(148, 163, 184, 0.28), rgba(15, 23, 42, 0.9) 70%); object-fit: contain; }
+.bb-thumb.is-svg { background: none; }
+.bb-part.is-armed .bb-thumb { box-shadow: 0 0 0 2px #96d700; }
+.bb-lens { display: flex; gap: 4px; padding: 6px 10px; background: rgba(15, 23, 42, 0.85); border-bottom: 1px solid rgba(148, 163, 184, 0.18); flex-wrap: wrap; }
+.bb-lens-btn {
+  display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 999px; font: inherit; font-size: 0.8rem; cursor: pointer;
+  background: rgba(30, 41, 59, 0.9); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.3);
+}
+.bb-lens-btn:hover { border-color: #7dd3fc; }
+.bb-lens-btn.is-on { background: #0e7490; color: #ecfeff; border-color: #22d3ee; font-weight: 700; }
+.bb-lens-btn:focus-visible { outline: 3px solid #96d700; outline-offset: 2px; }
+.bb-lens-key { list-style: none; margin: 0; padding: 4px 12px; display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.74rem; color: #cbd5e1; background: rgba(15, 23, 42, 0.7); }
+.bb-lens-key li { display: inline-flex; align-items: center; gap: 6px; }
+.bb-lens-key .bb-sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.bb-chip {
+  display: flex; align-items: center; gap: 4px; padding: 4px 6px; border-radius: 12px; white-space: nowrap; user-select: none;
+  background: rgba(7, 19, 34, 0.92); border: 1px solid rgba(163, 230, 53, 0.6); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4); font-size: 0.78rem; color: #e2e8f0;
+}
+.bb-chip-name { font-weight: 700; padding: 0 6px 0 2px; color: #d9f99d; }
+.bb-chip button { font: inherit; font-size: 0.8rem; min-width: 30px; min-height: 30px; padding: 3px 8px; border-radius: 8px; cursor: pointer; background: rgba(30, 41, 59, 0.95); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.35); }
+.bb-chip button:hover { border-color: #96d700; }
+.bb-chip button:focus-visible { outline: 3px solid #96d700; outline-offset: 1px; }
+.bb-chip button.is-danger:hover { border-color: #f87171; color: #fecaca; }
+.bb-blueprint { margin-top: 8px; display: grid; gap: 2px; }
+.bb-switch { display: inline-flex; align-items: center; gap: 8px; font-size: 0.82rem; color: #a5f3fc; cursor: pointer; }
+.bb-switch input { width: 16px; height: 16px; accent-color: #22d3ee; }
+.bb-switch input:disabled + span { opacity: 0.55; }
+.bb-blueprint-tag { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.04em; padding: 1px 5px; border-radius: 6px; color: #a5f3fc; border: 1px dashed rgba(103, 232, 249, 0.7); background: rgba(8, 47, 73, 0.55); }

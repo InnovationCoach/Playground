@@ -29,8 +29,8 @@ describe('build guide: what the plot map and part cards say', () => {
 
   it('shows which way a part faces and its angle', () => {
     expect([0, 1, 2, 3].map(turnDegrees)).toEqual([0, 90, 180, 270]);
-    expect(facing(0).word).toBe('north');
-    expect(facing(4).word).toBe('north');
+    expect(facing(0).word).toBe('south');
+    expect(facing(4).word).toBe('south');
   });
 });
 

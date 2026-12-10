@@ -156,8 +156,9 @@ export function removeAt(items, x, z) {
   return items.filter((it) => !(it.x === x && it.z === z));
 }
 
-export function rotateAt(items, x, z) {
-  return items.map((it) => (it.x === x && it.z === z ? { ...it, rot: (it.rot + 1) % 4 } : it));
+/** Turns the part on (x, z) by `step` quarter turns (1 = anticlockwise seen from above, 3 = clockwise). */
+export function rotateAt(items, x, z, step = 1) {
+  return items.map((it) => (it.x === x && it.z === z ? { ...it, rot: ((((it.rot || 0) + step) % 4) + 4) % 4 } : it));
 }
 
 /**

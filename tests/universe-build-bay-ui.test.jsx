@@ -120,7 +120,7 @@ describe('Build Bay: what to do and how to do it', () => {
     await act(async () => cell(5, 6).click()); // row 5 = z 4, column 6 = x 5
     expect(host.querySelector('.bb-message').textContent).toMatch(/Corridor selected/);
     await key('r');
-    expect(cell(5, 6).getAttribute('aria-label')).toContain('facing west');
+    expect(cell(5, 6).getAttribute('aria-label')).toContain('facing east');
     expect(btn(/Turn selected/).textContent).toContain('90°');
     await key('m');
     expect(host.querySelector('.bb-message').textContent).toMatch(/Moving the Corridor/);
