@@ -70,11 +70,12 @@ export function hydrateBangkok(stored) {
         listenBonus: Number(m.listenBonus) || 0,
         agreed: Boolean(m.agreed)
       },
-      messages: (() => {
-        const ok = Array.isArray(c.messages) ? c.messages.filter((x) => x && (x.from === 'me' || x.from === 'somchai') && typeof x.text === 'string').slice(-40) : [];
-        return ok.length ? ok : base.chat.messages;
-      })()
+      // Chat text is never restored (it is no longer saved; see toStoredBangkok).
+      messages: base.chat.messages
     },
+    // An earlier version saved the chat: flag it so the activity re-saves
+    // straight away and the stored copy is overwritten with an empty list.
+    hadSavedChat: Array.isArray(c.messages) && c.messages.some((x) => x && x.from === 'me'),
     shelter: { choice: SHELTERS.some((s) => s.id === sh.choice) ? sh.choice : null, confirmed: Boolean(sh.confirmed) },
     physics: {
       values: p.values && typeof p.values === 'object' ? p.values : {},
@@ -87,6 +88,18 @@ export function hydrateBangkok(stored) {
     submitted: Boolean(stored.submitted),
     updatedAt: stored.updatedAt || null
   };
+}
+
+/**
+ * What is saved, locally and to Firestore. The learner's chat with Somchai is
+ * left out (privacy: activityProgress is readable more widely on live than we
+ * want). Saving `messages: []` also overwrites any chat stored by an earlier
+ * version, because a merge write replaces arrays. Trust and the worries
+ * checklist are kept, so Somchai still "remembers" what was covered.
+ */
+export function toStoredBangkok(state) {
+  const { hadSavedChat, ...rest } = state; // eslint-disable-line no-unused-vars
+  return { ...rest, chat: { memory: state.chat.memory, messages: [] } };
 }
 
 const stageDone = (s) => ({
@@ -236,6 +249,7 @@ function SomchaiStage({ state, update, onNext }) {
             <span className="bkk-small">Trust {memory.trust}/100{last && delta !== 0 ? <b className={delta > 0 ? 'up' : 'down'}> {delta > 0 ? `+${delta}` : delta}</b> : null}</span>
           </div>
         </div>
+        <p className="bkk-muted bkk-small bkk-privacy">🔒 This chat is not saved. {memory.turn > 0 && messages.length <= 1 ? 'Your earlier messages are gone, but Somchai remembers what you covered.' : 'If you leave, Somchai still remembers what you covered.'}</p>
         <div className="bkk-log" ref={logRef} aria-live="polite">
           {messages.map((m, k) => (
             <div key={k} className={`bkk-msg ${m.from}`}>
@@ -595,7 +609,7 @@ function Debrief({ uid, state, update, score, seconds }) {
 
 // ---------------------------------------------------------------------------
 export function BangkokCoastal({ uid }) {
-  const { state, update, syncState } = useActivityProgress(uid, { docId: DOC_ID, emptyState: emptyBangkok, hydrate: hydrateBangkok, label: 'Bangkok' });
+  const { state, update, syncState } = useActivityProgress(uid, { docId: DOC_ID, emptyState: emptyBangkok, hydrate: hydrateBangkok, toStored: toStoredBangkok, label: 'Bangkok' });
   const [now, setNow] = useState(() => Date.now());
   const done = stageDone(state);
   const idx = STAGES.findIndex((s) => s.id === state.stage);
@@ -616,6 +630,11 @@ export function BangkokCoastal({ uid }) {
     physicsDone: state.physics.solved,
     seconds: state.finishedAt ? seconds : null
   }), [state, seconds]);
+
+  // Clear a chat saved by an earlier version (privacy), on the first visit.
+  useEffect(() => {
+    if (state.hadSavedChat) update((s) => ({ ...s, hadSavedChat: false }));
+  }, [state.hadSavedChat]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Keep the score and completion on the saved record so coaches can see them.
   useEffect(() => {
