@@ -900,19 +900,21 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
   };
   const openJourneyLab = () => { if (journeyPlanetId) openBuildBay([], { challengeId: labBuildFor(journeyGalaxy), planetId: journeyPlanetId }); };
 
-  // Guided 2060 Origin Comic: opens automatically the first time a learner enters Milky Way · Lyra Spiral,
-  // then hands off directly into their First Mission on Thalassa (Kepler-22 b).
+  // Guided 2060 Origin Story & Role Guide: opens automatically at the very start of My Universe
+  // for first-time learners so they understand the 2060 backstory, each crew role's job,
+  // and their first goal (operate the Pathfinder & land on Thalassa in the Milky Way).
   const originSeen = enablePlayground ? hasSeenOriginComic(playgroundState, storageUid) : true;
   const enterMilkyWay = () => {
     const path = pathTo('galaxy', 'lyra-spiral', cosmos);
     if (path) go({ type: 'jump', path });
   };
-  const finishOriginComic = (pledgeId, launchFirstMission) => {
+  const finishOriginComic = (roleId, launchFirstMission) => {
     markOriginComicSeen(storageUid);
-    const next = saveOriginComicProgress(playgroundState, pledgeId);
+    const next = saveOriginComicProgress(playgroundState, roleId);
     updatePlayground(next);
     setOriginComicOpen(false);
     if (launchFirstMission) {
+      enterMilkyWay();
       if (hasLanded(next, 'lyra-spiral')) {
         flyToPlanet(cosmos.planetById(journeyPlanet('lyra-spiral')));
       } else {
@@ -922,7 +924,7 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
   };
   useEffect(() => {
     if (!enablePlayground || directMissionArrival || !remoteHydrated || originSeen || originAutoTriggered.current) return;
-    if (here.level === 'galaxy' && here.id === 'lyra-spiral' && !crewDeck && !buildBay && !playgroundOpen) {
+    if ((here.level === 'universe' || (here.level === 'galaxy' && here.id === 'lyra-spiral')) && !crewDeck && !buildBay && !playgroundOpen) {
       originAutoTriggered.current = true;
       setOriginComicOpen(true);
     }
@@ -1124,8 +1126,9 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
       {enablePlayground && originComicOpen && (
         <OriginComicModal
           motion={motion}
-          onLaunchMission={(pledgeId) => finishOriginComic(pledgeId, true)}
-          onSkip={(pledgeId) => finishOriginComic(pledgeId, false)}
+          initialRoleId={roleForGalaxy(playgroundState, 'lyra-spiral') || playgroundState.crewRole || null}
+          onLaunchMission={(roleId) => finishOriginComic(roleId, true)}
+          onSkip={(roleId) => finishOriginComic(roleId, false)}
         />
       )}
       {enablePlayground && introOpen && (
@@ -1270,7 +1273,13 @@ function Panel({ cosmos, nav, opts, originSeen = true, onReplayOrigin = null, go
   const kids = childrenOf(here, cosmos);
   const chosen = kids.find((k) => k.id === nav.selected)?.item;
   if (here.level === 'universe') return <>
-    <p>Deep space, not to scale. Start in the Milky Way to watch the 2060 origin story and begin your first mission, or explore any charted galaxy.</p>
+    <p>Deep space, not to scale. Start in the Milky Way to fly the SPARK Pathfinder, pick your crew role, and land on your first exoplanet.</p>
+    {onReplayOrigin && (
+      <button type="button" className="mx-origin-replay" onClick={onReplayOrigin}>
+        <PlayCircle size={15} aria-hidden="true" />
+        2060 Story &amp; Role Guide
+      </button>
+    )}
     <Destinations cosmos={cosmos} nav={nav} opts={opts} select={select} highlightStart={!originSeen} />
     {chosen && <div className="mx-detail"><h3>{chosen.name}</h3><RankLine galaxyId={chosen.id} /><RealGalaxyLine galaxy={chosen} /><p>{chosen.summary}</p>
       <button type="button" className="mx-primary" onClick={() => go({ type: 'open', id: chosen.id })}>Explore {chosen.name}<ChevronRight size={16} aria-hidden="true" /></button></div>}
@@ -1282,7 +1291,7 @@ function Panel({ cosmos, nav, opts, originSeen = true, onReplayOrigin = null, go
     {item.id === 'lyra-spiral' && onReplayOrigin && (
       <button type="button" className="mx-origin-replay" onClick={onReplayOrigin}>
         <PlayCircle size={15} aria-hidden="true" />
-        Watch 2060 Origin Comic
+        2060 Story &amp; Role Guide
       </button>
     )}
     <Destinations cosmos={cosmos} nav={nav} opts={opts} select={select} />
