@@ -1,0 +1,68 @@
+{
+  "snapshotVersion": "1.0.0",
+  "source": "NASA Image & Video Library (images-api.nasa.gov) & NASA DONKI Space Weather",
+  "fetchedAt": "2026-12-10T04:58:21.114Z",
+  "analogs": {
+    "magma": {
+      "terrainType": "magma",
+      "analogWorld": "Kilauea Basalt Field (Earth) / Io Volcanic Crust",
+      "analogReason": "High-temperature silicate lava worlds (>1,400 K) such as Kepler-10 b and CoRoT-7 b are modeled on terrestrial basaltic lava flows and tidally heated volcanic worlds.",
+      "nasaId": "PIA09968",
+      "title": "Lava Flow at Kilauea, Hawaii",
+      "center": "JPL",
+      "dateCreated": "2007-08-31",
+      "credit": "NASA/GSFC/METI/ERSDAC/JAROS, and U.S./Japan ASTER Science Team",
+      "thumbUrl": "https://images-assets.nasa.gov/image/PIA09968/PIA09968~thumb.jpg",
+      "nasaPageUrl": "https://images.nasa.gov/details/PIA09968"
+    },
+    "twilight-basalt": {
+      "terrainType": "twilight-basalt",
+      "analogWorld": "Jezero Crater Basalt Ridge (Mars · Perseverance)",
+      "analogReason": "Scorching, dry rocky exoplanets in short orbits (450–1,400 K) are modeled on dark volcanic basalt terrain photographed by NASA Mars rovers.",
+      "nasaId": "PIA23239",
+      "title": "Jezero Crater, Mars 2020's Landing Site",
+      "center": "JPL",
+      "dateCreated": "2019-05-15",
+      "credit": "NASA/JPL-Caltech/MSSS/JHU-APL",
+      "thumbUrl": "https://images-assets.nasa.gov/image/PIA23239/PIA23239~medium.jpg",
+      "nasaPageUrl": "https://images.nasa.gov/details/PIA23239"
+    },
+    "ocean": {
+      "terrainType": "ocean",
+      "analogWorld": "Global Ocean & Storm Deck (Earth · ISS / EPIC)",
+      "analogReason": "Temperate ocean super-Earths (Kepler-22 b, Kepler-62 e, Kepler-452 b) are modeled on Earth ocean-atmosphere dynamics scaled for higher surface gravity.",
+      "nasaId": "PIA17897",
+      "title": "ISS-RapidScat",
+      "center": "JPL",
+      "dateCreated": "2014-01-22",
+      "credit": "NASA/JPL-Caltech/JSC",
+      "thumbUrl": "https://images-assets.nasa.gov/image/PIA17897/PIA17897~medium.jpg",
+      "nasaPageUrl": "https://images.nasa.gov/details/PIA17897"
+    },
+    "hycean-storm": {
+      "terrainType": "hycean-storm",
+      "analogWorld": "Hycean Exoplanet Atmosphere (NASA/ESA/CSA JWST & Hubble)",
+      "analogReason": "JWST detected methane and carbon dioxide in K2-18 b’s hydrogen-rich atmosphere, making it NASA’s benchmark Hycean ocean-storm candidate.",
+      "nasaId": "GSFC_20171208_Archive_e000704",
+      "title": "Hubble Sees a “Behemoth” Bleeding Atmosphere Around a Warm Exoplanet",
+      "center": "GSFC",
+      "dateCreated": "2017-12-08",
+      "credit": "NASA (GSFC)",
+      "thumbUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e000704/GSFC_20171208_Archive_e000704~medium.jpg",
+      "nasaPageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000704"
+    },
+    "cryo-ice": {
+      "terrainType": "cryo-ice",
+      "analogWorld": "Europa Fractured Ice Shell (Jupiter · Galileo / Clipper)",
+      "analogReason": "Sub-zero worlds below 225 K (Kepler-421 b, Kepler-16 b, Kepler-62 f) are modeled on outer-Solar-System fractured water-ice shells and Antarctic ice shelves.",
+      "nasaId": "PIA01406",
+      "title": "Topography within Europa Mannannan Crater",
+      "center": "JPL",
+      "dateCreated": "1998-05-21",
+      "credit": "NASA/JPL/Brown University",
+      "thumbUrl": "https://images-assets.nasa.gov/image/PIA01406/PIA01406~thumb.jpg",
+      "nasaPageUrl": "https://images.nasa.gov/details/PIA01406"
+    }
+  },
+  "recentSolarFlare": null
+}
