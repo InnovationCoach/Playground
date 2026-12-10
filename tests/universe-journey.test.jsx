@@ -151,7 +151,7 @@ describe('journey model', () => {
     expect(getCharacter(setCharacter(s, 'kai', 'red')).suit).toBe('#f59e0b');
     const mates = Array.from({ length: 8 }, (_, i) => ({ name: `Mate ${i}`, roleId: 'engineer' }));
     s = setJourneyCrew(s, 'lyra-spiral', 'scientist', [...mates, { name: '', roleId: 'x' }, null]);
-    expect(journeyCrew(s, 'lyra-spiral').classmates).toHaveLength(5);
+    expect(journeyCrew(s, 'lyra-spiral').classmates).toHaveLength(6);
     expect(s.crewRole).toBe('scientist');
     expect(hasLanded(s, 'lyra-spiral')).toBe(false);
     s = setActiveGalaxy(s, 'lyra-spiral');
@@ -192,7 +192,7 @@ describe('JourneyTracker', () => {
     await render(<JourneyTracker {...props(markLabDone(base(), 'lyra-spiral'), { onMaths })} />);
     expect(host.textContent).toContain('The faulty reading');
     await act(async () => byText('button', 'Solve the mission maths').click());
-    expect(onMaths).toHaveBeenCalledWith('mm-lyra-lab', 'Set up the field lab');
+    expect(onMaths).toHaveBeenCalledWith('mm-lyra-lab', 'Set up your field lab');
   });
 
   it('asks to land first, then starts the storm on the planet', async () => {

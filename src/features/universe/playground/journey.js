@@ -21,9 +21,9 @@
 
 import { CREW_GALAXIES, galaxyInfo, missionById } from './crewMissions.js';
 import { getLayout } from './buildBay.js';
-import { LAB_BUILD_ID, checkMissionBuild } from './missionBuilds.js';
+import { LAB_BUILDS, LAB_BUILD_ID, checkMissionBuild, labBuildFor } from './missionBuilds.js';
 import { missionMaths, missionMathsById } from './journeyMaths.js';
-import { planetMissionById, planetMissionsFor, planetStepById } from './planetMissions.js';
+import { electiveMissionsFor, planetMissionById, planetMissionsFor, planetStepById } from './planetMissions.js';
 
 export const STORM_PASS_SCORE = 60;
 
@@ -54,7 +54,9 @@ export const CHARACTERS = [
   { id: 'juno', name: 'Juno', role: 'designer', roleTitle: 'Designer', tagline: 'Turns scale plans into shelter', suit: '#f472b6', accent: '#fbcfe8', portraitSrc: '/cosmos/story/characters/designer.webp', hair: 'twin', hairColor: '#ec4899', skin: '#f3d1bf' },
   { id: 'orin', name: 'Orin', role: 'navigator', roleTitle: 'Navigator', tagline: 'Charts the safest route home', suit: '#60a5fa', accent: '#bfdbfe', portraitSrc: '/cosmos/story/characters/navigator.webp', hair: 'curly', hairColor: '#7c2d12', skin: '#f1c7a6' },
   { id: 'byte', name: 'Byte', role: 'technologist', roleTitle: 'Systems Technologist', tagline: 'Keeps every sensor online', suit: '#22d3ee', accent: '#cffafe', portraitSrc: '/cosmos/story/characters/technologist.webp', hair: 'pony', hairColor: '#1f2937', skin: '#7c4e32' },
-  { id: 'sela', name: 'Sela', role: 'envoy', roleTitle: 'Community Envoy', tagline: 'Leaves no settler behind', suit: '#a78bfa', accent: '#ddd6fe', portraitSrc: '/cosmos/story/characters/envoy.webp', hair: 'swept', hairColor: '#1e1b4b', skin: '#9c6848' }
+  { id: 'sela', name: 'Sela', role: 'envoy', roleTitle: 'Community Envoy', tagline: 'Leaves no settler behind', suit: '#a78bfa', accent: '#ddd6fe', portraitSrc: '/cosmos/story/characters/envoy.webp', hair: 'swept', hairColor: '#1e1b4b', skin: '#9c6848' },
+  // Nira has no approved comic portrait yet: portraitSrc is null, so JourneyCharacter draws the SVG avatar with a medical badge.
+  { id: 'nira', name: 'Nira', role: 'medic', roleTitle: 'Health Officer', tagline: 'Keeps every crewmate breathing easy', suit: '#f43f5e', accent: '#fecdd3', portraitSrc: null, hair: 'pony', hairColor: '#3b0764', skin: '#c68a63' }
 ];
 const LEGACY_CHARACTER_IDS = {
   nova: 'mira',
@@ -102,8 +104,11 @@ export function journeySteps(galaxyId) {
 
 const solvedItem = (state, id) => Boolean(journeyOf(state).maths?.[id]);
 
+/** The planet's own Step 1 lab. A layout that already met the original (weather) lab still counts, so nobody loses a finished step. */
 export function labStatus(state, planetId) {
-  return checkMissionBuild(LAB_BUILD_ID, getLayout(state, planetId));
+  const items = getLayout(state, planetId);
+  const own = checkMissionBuild(labBuildFor(planetId), items);
+  return own.done ? own : (checkMissionBuild(LAB_BUILD_ID, items).done ? { ...own, done: true, legacy: true } : own);
 }
 
 export function bestStorm(state, planetId) {
@@ -112,6 +117,12 @@ export function bestStorm(state, planetId) {
 }
 
 /** The activity part of a step: the lab built, the storm passed or the crew mission won. */
+/** Title and hint for a galaxy's own Step 1 lab. */
+export function labInfo(galaxyId) {
+  const lab = LAB_BUILDS[labBuildFor(galaxyId)];
+  return { title: lab.title, short: lab.thing.replace(/^./, (c) => c.toUpperCase()), hint: lab.intro, labBuild: labBuildFor(galaxyId) };
+}
+
 export function activityDone(state, galaxyId, step) {
   const pm = planetMissionById(step);
   if (pm) return !pm.build || state?.crewMissions?.[pm.build]?.built === true;
@@ -168,8 +179,8 @@ export function galaxyProgress(state, galaxyId) {
     const done = activity && maths;
     const pm = planetMissionById(id);
     const info = pm
-      ? { kind: 'planet', title: pm.title, short: pm.title, hint: pm.brief, build: pm.build || null, solvedSteps: missionStepsSolved(state, id), totalSteps: pm.steps.length }
-      : { kind: 'core', ...STEP_INFO[id] };
+      ? { kind: 'planet', title: pm.title, short: pm.title, hint: pm.brief, build: pm.build || null, solvedSteps: missionStepsSolved(state, id), totalSteps: pm.steps.length, domain: pm.domain || null, recommendedRoles: pm.recommendedRoles || [] }
+      : { kind: 'core', ...STEP_INFO[id], ...(id === 'lab' ? labInfo(galaxyId) : {}) };
     const out = { id, done, activity, maths, mathsId: pm ? null : missionMaths(galaxyId, id)?.id || null, open: open || done, ...info };
     if (!done) open = false;
     return out;
@@ -191,7 +202,7 @@ export function activeGoal(state, galaxyId, stepId, planetName = 'your planet') 
     const best = bestStorm(state, journeyPlanet(galaxyId));
     return { text: `Goal: Pass the ${planetName} Storm Test ≥ ${STORM_PASS_SCORE} / 100${best != null ? ` · best ${best}` : ''}`, met };
   }
-  if (stepId === 'lab') return { text: `Goal: Set up the field lab on ${planetName}`, met };
+  if (stepId === 'lab') return { text: `Goal: ${labInfo(galaxyId).title} on ${planetName}`, met };
   if (stepId === 'crew') return { text: `Goal: ${STEP_INFO.crew.title}`, met };
   return { text: `Goal: ${step.title}${step.build ? ' (build it on your base)' : ''}`, met };
 }
@@ -250,7 +261,7 @@ export function journeyCrew(state, galaxyId) {
 
 export function setJourneyCrew(state, galaxyId, roleId, classmates = []) {
   const j = journeyOf(state);
-  const clean = classmates.filter((m) => m && m.name && m.roleId).map((m) => ({ name: String(m.name).slice(0, 20), roleId: m.roleId })).slice(0, 5);
+  const clean = classmates.filter((m) => m && m.name && m.roleId).map((m) => ({ name: String(m.name).slice(0, 20), roleId: m.roleId })).slice(0, 6); // 1 learner + 6 classmates = 7 roles
   return { ...state, crewRole: roleId || state.crewRole, journey: { ...j, crews: { ...(j.crews || {}), [galaxyId]: { roleId, classmates: clean } } } };
 }
 
@@ -285,7 +296,9 @@ export function recordStormResult(state, planetId, result, now = Date.now()) {
   const j = journeyOf(state);
   const prev = j.storms?.[planetId] || {};
   const best = Math.max(Number.isFinite(prev.best) ? prev.best : -1, score);
-  return { ...state, journey: { ...j, storms: { ...(j.storms || {}), [planetId]: { best, runs: (prev.runs || 0) + 1, lastAt: now } } } };
+  // hazardMode (Step C): which hazard this planet's best score is for ('storm', 'frost', 'blizzard' or 'supercell').
+  const hazardMode = ['storm', 'frost', 'blizzard', 'supercell'].includes(result?.hazardMode) ? result.hazardMode : (prev.hazardMode || 'storm');
+  return { ...state, journey: { ...j, storms: { ...(j.storms || {}), [planetId]: { ...prev, best, runs: (prev.runs || 0) + 1, lastAt: now, hazardMode } } } };
 }
 
 /** True once the galaxy-complete bonus has been paid for this galaxy (on this device or the server). */
@@ -321,4 +334,18 @@ export function galaxySummary(state, galaxyId) {
   const info = galaxyInfo(galaxyId);
   const mission = missionById(info?.missionId);
   return { info, mission, planetId: journeyPlanet(galaxyId), unlocked: isGalaxyUnlocked(state, galaxyId), progress: galaxyProgress(state, galaxyId) };
+}
+
+/** The learner's role for a galaxy: the crew they picked there, else their last crew role. */
+export const roleForGalaxy = (state, galaxyId) => journeyCrew(state, galaxyId)?.roleId || state?.crewRole || null;
+
+/**
+ * Elective tracks for a galaxy with progress, recommended-for-your-role first. They are always
+ * playable and never count towards galaxyProgress, so nobody's finished galaxy can re-lock.
+ */
+export function electiveProgress(state, galaxyId, roleId = roleForGalaxy(state, galaxyId)) {
+  return electiveMissionsFor(galaxyId, roleId).map((m) => {
+    const solved = missionStepsSolved(state, m.id);
+    return { id: m.id, title: m.title, domain: m.domain, grade: m.grade, recommended: Boolean(roleId && m.recommendedRoles.includes(roleId)), solvedSteps: solved, totalSteps: m.steps.length, done: solved === m.steps.length };
+  });
 }

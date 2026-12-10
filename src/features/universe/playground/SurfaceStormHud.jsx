@@ -4,6 +4,7 @@ import { BUILD_PARTS, GRID_SIZE, PAD_CELL, getLayout, partAllowance, partById } 
 import { HISTORY_LIMIT, facing, partBadge, turnDegrees } from './buildGuide.js';
 import { STORM_PASS_SCORE } from './journey.js';
 import { STORM_SITES, WIND_DIRS, damageBand } from './stormModel.js';
+import { HAZARD_MODES, hazardWord } from './hazardModel.js';
 import { StormResults } from './StormResults.jsx';
 import { ShareToGallery, StormGallery } from './StormGallery.jsx';
 import { PREDICT_BANDS, compareLayouts, predictChoices, predictionReady, stormStory } from './stormLessons.js';
@@ -13,7 +14,8 @@ import {
 import { ComfortButton, ReadAloudButton, ReflectionBox } from './ComfortKit.jsx';
 import './surfaceStorm.css';
 
-const KIT_FIRST = (p) => (p.source.type === 'crewkit' && p.source.id === 'crew-storm-shelter' ? 0 : p.source.type === 'starter' ? 2 : 1);
+const HAZARD_KIT = { frost: 'crew-greenhouse-colony', blizzard: 'crew-ice-rescue', supercell: 'crew-storm-grid' };
+const kitFirst = (hazard) => (p) => (p.source.type === 'crewkit' && p.source.id === (HAZARD_KIT[hazard] || 'crew-storm-shelter') ? 0 : p.source.type === 'starter' ? 2 : 1);
 
 /**
  * State for a storm test on the planet surface. Phases:
@@ -35,6 +37,7 @@ const FRESH = {
  * countdown; the learner can pick the 60 s Timed Challenge. `calm` tones the storm replay down.
  */
 export function useSurfaceStormSession({ active = true, state, planetId, base, onChange, untimed = true, calm = false }) {
+  const W = hazardWord(base);
   const fresh = useMemo(() => ({ ...FRESH, timed: !untimed }), [untimed]);
   const [session, setSession] = useState(fresh);
   useEffect(() => { if (!active) setSession(fresh); }, [active, fresh]);
@@ -76,11 +79,11 @@ export function useSurfaceStormSession({ active = true, state, planetId, base, o
       return {
         ...s, phase: 'storm', endsAt: null, runId: s.runId + 1, story: 0, stormItems: now,
         result: surfaceStorm(now, base, windFrom, heights),
-        compare: s.layoutA ? { ...compareLayouts(s.layoutA.items, now, { site: base.site, windFrom, heights }), from: s.layoutA.from || null } : null,
-        message: `The storm is here, from the ${WIND_DIRS[windFrom].word}!`
+        compare: s.layoutA ? { ...compareLayouts(s.layoutA.items, now, { site: base.site, windFrom, heights, hazard: base.hazard || null }), from: s.layoutA.from || null } : null,
+        message: `The ${W} is here, from the ${WIND_DIRS[windFrom].word}!`
       };
     });
-  }, [base]);
+  }, [base, W]);
 
   // The countdown only runs while it is timed and not paused (endsAt is set).
   useEffect(() => {
@@ -106,18 +109,18 @@ export function useSurfaceStormSession({ active = true, state, planetId, base, o
       onChange(saveSurfaceLayout(state, planetId, s.history[s.history.length - 1]));
       set((cur) => ({ history: cur.history.slice(0, -1), selected: null, moving: null, message: 'Undone.' }));
     },
-    setTimed: (timed) => set({ timed, message: timed ? `${WARNING_SECONDS} s Timed Challenge: the storm comes ${WARNING_SECONDS} seconds after the warning. You can pause it.` : 'No timer: build as long as you need, then bring the storm yourself.' }),
+    setTimed: (timed) => set({ timed, message: timed ? `${WARNING_SECONDS} s Timed Challenge: the ${W} comes ${WARNING_SECONDS} seconds after the warning. You can pause it.` : `No timer: build as long as you need, then bring the ${W} yourself.` }),
     startWarning: () => {
-      if (!live.current.items.length) { set({ message: 'Place some parts before the storm comes.' }); return; }
+      if (!live.current.items.length) { set({ message: `Place some parts before the ${W} comes.` }); return; }
       if (!predictionReady(sessionRef.current.prediction)) { set({ message: 'Make your prediction first: how well will the base hold up?' }); return; }
       setNow(Date.now());
-      if (!sessionRef.current.timed) { set({ phase: 'warning', endsAt: null, pausedLeft: null, message: 'Storm warning, no timer. Keep building, then press “Bring the storm”.' }); return; }
+      if (!sessionRef.current.timed) { set({ phase: 'warning', endsAt: null, pausedLeft: null, message: `${W[0].toUpperCase()}${W.slice(1)} warning, no timer. Keep building, then press “Bring the ${W}”.` }); return; }
       set({ phase: 'warning', endsAt: Date.now() + WARNING_SECONDS * 1000, pausedLeft: null, message: 'Storm warning! Keep building until it arrives. You can pause the countdown.' });
     },
     pause: () => set((s) => (s.endsAt ? { pausedLeft: secondsLeft(s.endsAt, Date.now()), endsAt: null, message: 'Countdown paused. Take your time.' } : {})),
     resume: () => { setNow(Date.now()); set((s) => (s.pausedLeft != null ? { endsAt: Date.now() + s.pausedLeft * 1000, pausedLeft: null, message: 'Countdown running again.' } : {})); },
     stormNow: hitNow,
-    rebuild: () => set({ phase: 'build', result: null, compare: null, prediction: null, pausedLeft: null, message: 'Fix your shelter, predict again, then face the next storm.' }),
+    rebuild: () => set({ phase: 'build', result: null, compare: null, prediction: null, pausedLeft: null, message: `Fix your base, predict again, then face the next ${W}.` }),
     predict: (patch) => set((s) => ({ prediction: { ...(s.prediction || {}), ...patch } })),
     story: (i) => set({ story: i }),
     keepA: () => set((s) => (s.stormItems ? { layoutA: { items: s.stormItems, score: s.result?.score ?? null, windWord: s.result?.windWord }, message: 'Saved as Layout A. Change the layout and the next storm compares the two.' } : {})),
@@ -132,7 +135,7 @@ export function useSurfaceStormSession({ active = true, state, planetId, base, o
       onChange(saveSurfaceLayout(state, planetId, a.items));
       set({ message: 'Layout A is back on the ground.' });
     },
-    replayDone: () => set((s) => (s.phase === 'storm' ? { phase: 'done', stormsRun: s.stormsRun + 1, message: 'The storm has passed.' } : {}))
+    replayDone: () => set((s) => (s.phase === 'storm' ? { phase: 'done', stormsRun: s.stormsRun + 1, message: `The ${W} has passed.` } : {}))
   };
 
   const building = active && (session.phase === 'build' || session.phase === 'warning');
@@ -147,13 +150,18 @@ export function useSurfaceStormSession({ active = true, state, planetId, base, o
 }
 
 /** Panel over the planet view for building and storm testing on the surface. */
-export function SurfaceStormHud({ planetName, base, run, gallery = null, meId = null, onClose }) {
+export function SurfaceStormHud({ planetName, base, run, gallery: galleryStore = null, meId = null, onClose }) {
+  // The shared layout gallery replays sea and plain storms only, so hazard tests leave it out.
+  const gallery = base.hazard ? null : galleryStore;
   const { session, planetId, items, allowance, forecast, heights, secondsLeft: left, actions, sceneBuild } = run;
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
-  const site = STORM_SITES[base.site];
+  const hz = base.hazard ? HAZARD_MODES[base.hazard] : null;
+  const W = hazardWord(base);
+  // A hazard reads like a storm site to the rest of the panel: its name, blurb and wind.
+  const site = hz ? { name: hz.name, blurb: hz.intro, gust: hz.gust } : STORM_SITES[base.site];
   const wind = WIND_DIRS[forecast];
-  const parts = BUILD_PARTS.filter((p) => allowance[p.id] > 0).sort((a, b) => KIT_FIRST(a) - KIT_FIRST(b));
+  const parts = BUILD_PARTS.filter((p) => allowance[p.id] > 0).sort((a, b) => kitFirst(base.hazard)(a) - kitFirst(base.hazard)(b));
   const used = (id) => items.filter((it) => it.partId === id).length;
   const building = session.phase === 'build' || session.phase === 'warning';
   const result = session.phase === 'done' ? session.result : null;
@@ -164,12 +172,13 @@ export function SurfaceStormHud({ planetName, base, run, gallery = null, meId = 
 
   return <section className="su-hud" aria-labelledby="su-title">
     <header className="su-head">
-      <h2 id="su-title"><CloudLightning size={16} aria-hidden="true" /> Storm test on {planetName}</h2>
+      <h2 id="su-title"><CloudLightning size={16} aria-hidden="true" /> {hz ? `${hz.short}` : 'Storm test'} on {planetName}</h2>
       <ComfortButton />
-      <button type="button" className="su-icon" onClick={onClose} aria-label="Close storm test"><X size={16} aria-hidden="true" /></button>
+      <button type="button" className="su-icon" onClick={onClose} aria-label={hz ? `Close ${hz.short.toLowerCase()}` : 'Close storm test'}><X size={16} aria-hidden="true" /></button>
     </header>
     <p className="su-site"><strong>{site.name}.</strong> {site.blurb}</p>
-    {base.note && <p className="su-site su-note">{base.note}</p>}
+    {base.note && !hz && <p className="su-site su-note">{base.note}</p>}
+    {hz && building && <ul className="su-rules" aria-label="How this hazard is scored">{hz.rules.map((r) => <li key={r}>{r}</li>)}</ul>}
 
     {session.phase === 'warning' && <div className="su-warning" role="timer" aria-live="off">
       <Timer size={18} aria-hidden="true" />
@@ -180,10 +189,10 @@ export function SurfaceStormHud({ planetName, base, run, gallery = null, meId = 
         {session.timed && (session.pausedLeft != null
           ? <button type="button" className="su-btn" onClick={actions.resume}><Play size={14} aria-hidden="true" /> Resume</button>
           : <button type="button" className="su-btn" onClick={actions.pause}><Pause size={14} aria-hidden="true" /> Pause</button>)}
-        <button type="button" className="su-btn" onClick={actions.stormNow}><Zap size={14} aria-hidden="true" /> {session.timed ? 'Bring it now' : 'Bring the storm'}</button>
+        <button type="button" className="su-btn" onClick={actions.stormNow}><Zap size={14} aria-hidden="true" /> {session.timed ? 'Bring it now' : `Bring the ${W}`}</button>
       </div>
     </div>}
-    {session.phase === 'build' && <p className="su-forecast">Forecast: storm from the <strong>{wind.word}</strong> (see the blue arrow), gusts of {site.gust} km/h.</p>}
+    {session.phase === 'build' && <p className="su-forecast">Forecast: {hz ? hz.name.toLowerCase() : 'storm'} from the <strong>{wind.word}</strong> (see the blue arrow), gusts of {site.gust} km/h.</p>}
     {building && <p className="su-pass">Pass mark: <strong>{STORM_PASS_SCORE} / 100</strong></p>}
 
     {building && <>
@@ -225,17 +234,17 @@ export function SurfaceStormHud({ planetName, base, run, gallery = null, meId = 
         <button type="button" className={`su-btn${session.timed ? ' is-on' : ''}`} aria-pressed={session.timed} onClick={() => actions.setTimed(!session.timed)}>
           <Timer size={14} aria-hidden="true" /> {WARNING_SECONDS} s Timed Challenge
         </button>
-        <small>{session.timed ? 'On: the storm comes after a countdown. You can pause it.' : 'Off: plan with no timer, then bring the storm when you are ready.'}</small>
+        <small>{session.timed ? `On: the ${W} comes after a countdown. You can pause it.` : `Off: plan with no timer, then bring the ${W} when you are ready.`}</small>
       </div>}
-      {session.phase === 'build' && <button type="button" className="su-btn su-primary" onClick={actions.startWarning} aria-disabled={!ready}><CloudLightning size={15} aria-hidden="true" /> {ready ? (session.timed ? `Start the storm warning (${WARNING_SECONDS} s)` : 'Start the storm warning (no timer)') : 'Predict first, then start the storm'}</button>}
+      {session.phase === 'build' && <button type="button" className="su-btn su-primary" onClick={actions.startWarning} aria-disabled={!ready}><CloudLightning size={15} aria-hidden="true" /> {ready ? (session.timed ? `Start the ${W} warning (${WARNING_SECONDS} s)` : `Start the ${W} warning (no timer)`) : `Predict first, then start the ${W}`}</button>}
     </>}
 
     <p className="su-message" role="status">{session.message}</p>
 
     {session.phase === 'storm' && <p className="su-running">Watch which parts shake the most…</p>}
     {result && <div className="su-results">
-      <h3>{result.scoreLabel}: <span className={`is-${damageBand(100 - (result.score ?? 0))}`}>{result.score}</span> <small>· storm from the {result.windWord}</small></h3>
-      {result.score != null && <p className={`su-pass ${result.score >= STORM_PASS_SCORE ? 'is-pass' : 'is-fail'}`}>{result.score >= STORM_PASS_SCORE ? `Passed: ${result.score} is at least the ${STORM_PASS_SCORE} pass mark.` : `Not yet: ${result.score} is below the ${STORM_PASS_SCORE} pass mark. Build again and face the next storm.`}</p>}
+      <h3>{result.scoreLabel}: <span className={`is-${damageBand(100 - (result.score ?? 0))}`}>{result.score}</span> <small>· {W} from the {result.windWord}</small></h3>
+      {result.score != null && <p className={`su-pass ${result.score >= STORM_PASS_SCORE ? 'is-pass' : 'is-fail'}`}>{result.score >= STORM_PASS_SCORE ? `Passed: ${result.score} is at least the ${STORM_PASS_SCORE} pass mark.` : `Not yet: ${result.score} is below the ${STORM_PASS_SCORE} pass mark. Build again and face the next ${W}.`}</p>}
       <StoryPanels panels={story} index={Math.min(session.story, story.length - 1)} onIndex={actions.story} />
       {session.compare && <CompareTable compare={session.compare} />}
       <div className="su-tools">
@@ -243,7 +252,7 @@ export function SurfaceStormHud({ planetName, base, run, gallery = null, meId = 
         <button type="button" className="su-btn" onClick={actions.keepA}>{session.layoutA ? 'Make this Layout A' : 'Keep as Layout A'}</button>
       </div>
       {gallery && <ShareToGallery key={session.runId} store={gallery} planetId={planetId} site={base.site} items={session.stormItems} storm={result} />}
-      <ReflectionBox key={`storm-${planetId}-${session.runId}`} reflectKey={`storm-${planetId}`} prompt="Your reflection: what did this storm teach you about your base? (optional)" />
+      <ReflectionBox key={`storm-${planetId}-${session.runId}`} reflectKey={`storm-${planetId}`} prompt={`Your reflection: what did this ${W} teach you about your base? (optional)`} />
       <details className="su-every">
         <summary>Every part, with reasons</summary>
         <StormResults storm={result} note="Build again to face the next forecast." />

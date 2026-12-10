@@ -33,12 +33,12 @@ import { NasaSurfaceCard } from '../playground/NasaSurfaceCard.jsx';
 import { SurfaceStormHud, useSurfaceStormSession } from '../playground/SurfaceStormHud.jsx';
 import { createRemoteGalleryStore } from '../playground/stormGallery.js';
 import { CREW_GALAXIES, galaxyInfo, missionById } from '../playground/crewMissions.js';
-import { BUILD_CREDITS, LAB_BUILD_ID, markMissionBuilt } from '../playground/missionBuilds.js';
+import { BUILD_CREDITS, isLabBuild, labBuildFor, markMissionBuilt } from '../playground/missionBuilds.js';
 import { accommodationsOf, saveReflection as saveReflectionTo, setAccommodation } from '../playground/comfort.js';
 import { ComfortProvider } from '../playground/ComfortKit.jsx';
 import { ToolsMenu } from '../playground/ToolsMenu.jsx';
 import { GoalPill } from '../playground/GoalPill.jsx';
-import { activeGalaxy, activeGoal, awardGalaxyBonuses, galaxyLockMessage, galaxyProgress, isGalaxyUnlocked, journeyPlanet, labStatus, markLabDone, recordStormResult, solveMissionMaths, storyPrelude } from '../playground/journey.js';
+import { activeGalaxy, activeGoal, awardGalaxyBonuses, galaxyLockMessage, galaxyProgress, isGalaxyUnlocked, journeyPlanet, labInfo, labStatus, markLabDone, roleForGalaxy, recordStormResult, solveMissionMaths, storyPrelude } from '../playground/journey.js';
 import { JourneyMaths, PlanetMissionSheet } from '../playground/JourneyMaths.jsx';
 import { planetMissionById } from '../playground/planetMissions.js';
 import { missionMathsById } from '../playground/journeyMaths.js';
@@ -837,7 +837,7 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
   // Thalassa: the storm tests the site the crew chose in the comic story (ridge or quarry).
   const storySite = environment?.planetId === 'thalassa' ? storyPrelude(playgroundState, 'lyra-spiral')?.decisions?.site || null : null;
   const stormBase = useMemo(() => {
-    const b = environment ? surfaceBaseFor(environment.sceneKind, storySite) : null;
+    const b = environment ? surfaceBaseFor(environment.sceneKind, storySite, environment.planetId) : null;
     return b && environment.planetId === 'thalassa' && !b.note ? { ...b, note: PIER_NOTE } : b;
   }, [environment, storySite]);
   const canStormTest = enablePlayground && !isVisitingSurface && Boolean(stormBase) && in3d;
@@ -865,9 +865,9 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
   const finishBuild = (next) => {
     const id = buildBay?.challengeId;
     const target = buildPlanet || ownPlanet;
-    if (id === LAB_BUILD_ID) {
+    if (isLabBuild(id)) {
       updatePlayground(journeyGalaxy ? markLabDone(next, journeyGalaxy) : next);
-      notify('Field lab set up! Your mission kit is ready for the next step.');
+      notify(`${journeyGalaxy ? labInfo(journeyGalaxy).title.replace(/^Set up your /, '').replace(/^./, (c) => c.toUpperCase()) : 'Field lab'} set up! Your mission kit is ready for the next step.`);
     } else {
       const res = markMissionBuilt(next, id);
       updatePlayground(res.state);
@@ -882,9 +882,10 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
   const journeyPlanetId = journeyGalaxy ? journeyPlanet(journeyGalaxy) : null;
   const journeyPlanetObj = journeyPlanetId ? cosmos.planetById(journeyPlanetId) : null;
   // While the Build Bay or a storm test covers the journey card, pin that step's goal at the top.
-  const goalStepId = !journeyGalaxy || !(buildBay || stormActive) ? null
+  // A storm or hazard test on another planet is not this journey's storm step, so nothing is pinned then.
+  const goalStepId = !journeyGalaxy || !(buildBay || stormActive) || (stormActive && environment?.planetId !== journeyPlanetId) ? null
     : stormActive ? 'storm'
-      : buildBay.challengeId === LAB_BUILD_ID ? 'lab'
+      : isLabBuild(buildBay.challengeId) ? 'lab'
         : (() => { const pr = galaxyProgress(playgroundState, journeyGalaxy); return pr.steps.find((st) => st.build && st.build === buildBay.challengeId)?.id || pr.next?.id || null; })();
   const goalPill = goalStepId ? activeGoal(playgroundState, journeyGalaxy, goalStepId, journeyPlanetObj?.name) : null;
   const flyToPlanet = (planet) => {
@@ -893,7 +894,7 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
     const path = canLand(planet, opts) ? pathTo('environment', planet.environmentId, cosmos) : pathTo('planet', planet.id, cosmos);
     if (path) { go({ type: 'jump', path }); if (webgl && !contextLost) setView('3d'); }
   };
-  const openJourneyLab = () => { if (journeyPlanetId) openBuildBay([], { challengeId: LAB_BUILD_ID, planetId: journeyPlanetId }); };
+  const openJourneyLab = () => { if (journeyPlanetId) openBuildBay([], { challengeId: labBuildFor(journeyGalaxy), planetId: journeyPlanetId }); };
 
   // Galaxy complete: pay the galaxy bonus once (journey.galaxiesRewarded) and say so.
   useEffect(() => {
@@ -1145,7 +1146,7 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
       {!in3d && !environment && <h2 className="mx-sr" ref={heading} tabIndex={-1}>My Universe text view</h2>}
       {mission && <MissionSheet mission={mission} onClose={() => setMissionId(null)} />}
       {enablePlayground && buildBay && (buildPlanet || ownPlanet) && <Suspense fallback={<div className="mx-build-loading" role="status">Opening the Build Bay…</div>}>
-        <BuildBayModal state={playgroundState} planet={buildPlanet || ownPlanet} newPartIds={buildBay.partIds} motion={motion}
+        <BuildBayModal roleId={journeyGalaxy ? roleForGalaxy(playgroundState, journeyGalaxy) : null} state={playgroundState} planet={buildPlanet || ownPlanet} newPartIds={buildBay.partIds} motion={motion}
           challengeId={buildBay.challengeId}
           onChallengeDone={finishBuild}
           solarFactor={starModifiersForClass(cosmos.systemById((buildPlanet || ownPlanet).systemId)?.starClass).solarBonus}
