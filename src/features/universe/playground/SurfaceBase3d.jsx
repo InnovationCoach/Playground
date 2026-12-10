@@ -4,6 +4,7 @@ import { BaseLayout3D, HomePad, PartModel } from './buildParts3d.jsx';
 import { GhostPart, PlotOutline } from './buildGuides3d.jsx';
 import { StormReplay, WindArrow } from './stormReplay3d.jsx';
 import { cellHeights } from './surfaceStorm.js';
+import { layoutStatus } from './buildVisuals.js';
 
 /** A clickable plot on the real ground. */
 function GroundPlot({ x, z, y, filled, hover, onPick, onHover }) {
@@ -28,6 +29,7 @@ function GroundPlot({ x, z, y, filled, hover, onPick, onHover }) {
 export function SurfaceBase({ items = [], base, groundAt, motion = false, build = null, storm = null, onHeights }) {
   const [hover, setHover] = useState(null);
   const [ax, ay, az] = base.anchor;
+  const layout = useMemo(() => layoutStatus(items), [items]);
   const heights = useMemo(() => cellHeights(base, groundAt), [base, groundAt]);
   useEffect(() => { onHeights?.(heights); }, [heights, onHeights]);
   const localY = useCallback((x, z) => (heights[z][x] - ay) / base.scale, [heights, ay, base.scale]);
@@ -53,9 +55,9 @@ export function SurfaceBase({ items = [], base, groundAt, motion = false, build 
 
   return <group position={[ax, ay, az]} scale={base.scale}>
     {storm ? <StormReplay storm={storm.result} items={items} motion={motion} calm={storm.calm} runId={storm.runId} onDone={storm.onDone} groundY={localY} groundAtLocal={groundAtLocal} /> : <>
-      <group position={[0, localY(PAD_CELL.x, PAD_CELL.z), 0]}><HomePad /></group>
+      <group position={[0, localY(PAD_CELL.x, PAD_CELL.z), 0]}><HomePad motion={motion} /></group>
       {items.map((it) => { const [wx, wz] = cellToWorld(it.x, it.z); return <group key={`${it.x},${it.z}`} position={[wx, localY(it.x, it.z), wz]} rotation={[0, (it.rot || 0) * (Math.PI / 2), 0]}>
-        <PartModel partId={it.partId} motion={motion} />
+        <PartModel partId={it.partId} motion={motion} status={layout.statusAt(it)} rot={it.rot || 0} windFrom={build?.windFrom || null} />
       </group>; })}
       {build?.windFrom && <WindArrow windFrom={build.windFrom} />}
     </>}

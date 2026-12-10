@@ -9,6 +9,7 @@ import { CrewInviteToast } from '../../src/features/universe/playground/CrewInvi
 import { createLocalCrewTransport, crewDisplayName, newId } from '../../src/features/universe/playground/crewLink.js';
 import { useCrewLink } from '../../src/features/universe/playground/useCrewLink.js';
 import { markMissionBuilt } from '../../src/features/universe/playground/missionBuilds.js';
+import { MATHS_CHALLENGES } from '../../src/features/universe/playground/mathsChallenges.js';
 import { setArtReviewMode } from '../../src/features/universe/playground/story/storyArt.js';
 import { ExplorerTextView } from '../../src/features/universe/explore/ExplorerTextView.jsx';
 import { buildFeature, completeGoal, getPlanetRecord, initialPlaygroundState } from '../../src/features/universe/playground/playgroundModel.js';
@@ -27,12 +28,34 @@ const crewMe = { id: newId('learner'), name: crewDisplayName(flags.get('name') |
 const crewTransport = createLocalCrewTransport();
 const galaxyNames = Object.fromEntries(cosmos.galaxies.map((g) => [g.id, g.name]));
 
+// ?planet=aurelia|nyxara|tempestra starts on another world (default Thalassa).
+const PLANET = flags.get('planet') || 'thalassa';
+// ?demo=1 seeds a synthetic base with every mission kit, to review the 3D parts in the Build Bay.
+const at = (partId, x, z, rot = 0) => ({ partId, x, z, rot });
+const DEMO = [
+  at('corridor', 4, 3), at('corridor', 4, 2), at('corridor', 3, 2), at('corridor', 5, 4), at('corridor', 4, 5), at('corridor', 4, 6), at('corridor', 3, 4),
+  at('field-lab', 4, 1), at('crew-pod', 2, 2), at('solar-float-array', 3, 1), at('battery-bank', 6, 4), at('wind-turbine', 5, 1),
+  at('greenhouse-module', 5, 5), at('geodesic-biodome', 3, 6), at('clinic', 5, 6), at('rover-garage', 4, 7, 2), at('storm-frame', 6, 3),
+  at('lightning-rod', 6, 1), at('soil-probe', 6, 5), at('rain-gauge', 1, 6), at('wind-sensor', 2, 4), at('wind-sensor', 7, 7), at('storm-alarm', 2, 3),
+  at('corridor', 0, 0), at('crew-pod', 8, 1)
+];
+
 function seed() {
-  let s = completeGoal(initialPlaygroundState('thalassa'), 'goal-hazard-drill');
-  s = buildFeature(s, 'thalassa', 'geodesic-biodome', {}).state;
+  let s = completeGoal(initialPlaygroundState(PLANET), 'goal-hazard-drill');
+  s = buildFeature(s, PLANET, 'geodesic-biodome', {}).state;
   if (flags.get('hazard') !== '0') {
-    const rec = getPlanetRecord(s, 'thalassa');
-    s = { ...s, planets: { ...s.planets, thalassa: { ...rec, activeHazard: { id: 'flare', name: 'Solar Flare', summary: 'A synthetic flare for this preview.', damage: 12 } } } };
+    const rec = getPlanetRecord(s, PLANET);
+    s = { ...s, planets: { ...s.planets, [PLANET]: { ...rec, activeHazard: { id: 'flare', name: 'Solar Flare', summary: 'A synthetic flare for this preview.', damage: 12 } } } };
+  }
+  if (flags.get('demo') === '1') {
+    const won = { status: 'success' };
+    s = {
+      ...s,
+      mathsSolved: ['wind-turbine', 'rover-garage'].map((r) => MATHS_CHALLENGES.find((c) => c.reward === r)?.id).filter(Boolean),
+      crewMissions: { 'crew-storm-shelter': won, 'crew-greenhouse-colony': won, 'crew-ice-rescue': won, 'crew-storm-grid': won },
+      planets: { ...s.planets, [PLANET]: { ...getPlanetRecord(s, PLANET), features: ['geodesic-biodome', 'solar-float-array', 'hydroponics-bay'] } },
+      buildLayouts: { ...(s.buildLayouts || {}), [PLANET]: { items: DEMO } }
+    };
   }
   return s;
 }
