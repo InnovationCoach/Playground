@@ -1,6 +1,7 @@
 import { GRID_SIZE, PAD_CELL, cellToWorld, partAllowance, partById, placePart, removeAt, rotateAt, saveLayout } from './buildBay.js';
 import { moveItem } from './buildGuide.js';
 import { runStorm } from './stormModel.js';
+import { HAZARD_MODES, hazardModeFor, runHazard } from './hazardModel.js';
 
 /**
  * Storm test on the planet surface: the learner builds on the real ground around
@@ -22,8 +23,11 @@ export const SURFACE_BASES = {
  * shelter is tested: the ridge (dry, gusts of 120 km/h) or the quarry (sheltered, but rain pools).
  * With no choice the storm hits the sea platform (the pier by the station).
  */
-export function surfaceBaseFor(sceneKind, storySite = null) {
+export function surfaceBaseFor(sceneKind, storySite = null, planetId = null) {
   const base = SURFACE_BASES[sceneKind] || null;
+  // Aurelia, Nyxara and Tempestra face their own hazard (Step C) instead of the sea storm.
+  const hazard = hazardModeFor(planetId);
+  if (base && hazard !== 'storm') return { ...base, hazard, note: HAZARD_MODES[hazard].intro };
   if (!base || sceneKind !== 'ocean-station' || !STORY_SITE_NOTES[storySite]) return base;
   return { ...base, site: storySite, note: STORY_SITE_NOTES[storySite] };
 }
@@ -75,6 +79,7 @@ export function stormShot(base) {
 
 /** Runs the storm for the surface: the site and ground come from where the base stands. */
 export function surfaceStorm(items, base, windFrom, heights) {
+  if (base.hazard) return runHazard(items, base.hazard, { windFrom });
   return runStorm(items, { site: base.site, windFrom, heights });
 }
 

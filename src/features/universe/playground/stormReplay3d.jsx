@@ -76,7 +76,7 @@ function WindStreaks({ clock, windFrom, gust, calm = false }) {
 }
 
 /** Slanted rain; heavier at the quarry. */
-function Rain({ clock, windFrom, heavy, calm = false }) {
+function Rain({ clock, windFrom, heavy, calm = false, kind = 'rain' }) {
   const COUNT = calm ? Math.round(260 * CALM_SHARE) : 260;
   const ref = useRef();
   const matRef = useRef();
@@ -89,21 +89,21 @@ function Rain({ clock, windFrom, heavy, calm = false }) {
     ref.current.count = shown;
     const slant = 0.35 * k;
     for (let i = 0; i < shown; i += 1) {
-      const fall = (seeds.y[i] * 18 - t * 26) % 18;
+      const fall = (seeds.y[i] * 18 - t * (kind === 'snow' ? 7 : kind === 'hail' ? 30 : 26)) % 18;
       const y = fall < 0 ? fall + 18 : fall;
       const drift = (18 - y) * slant;
       tmp.position.set(wrap((seeds.x[i] - 0.5) * SPAN + dx * drift), y, wrap((seeds.z[i] - 0.5) * SPAN + dz * drift));
       tmp.rotation.set(slant * dz, 0, -slant * dx);
-      tmp.scale.set(1, 1, 1);
+      if (kind === 'rain') tmp.scale.set(1, 1, 1); else tmp.scale.set(kind === 'hail' ? 2.4 : 2, kind === 'hail' ? 0.22 : 0.12, kind === 'hail' ? 2.4 : 2);
       tmp.updateMatrix();
       ref.current.setMatrixAt(i, tmp.matrix);
     }
     ref.current.instanceMatrix.needsUpdate = true;
-    matRef.current.opacity = 0.6 * Math.min(1, k * 1.5);
+    matRef.current.opacity = (kind === 'rain' ? 0.6 : 0.85) * Math.min(1, k * 1.5);
   });
   return <instancedMesh ref={ref} args={[null, null, COUNT]} frustumCulled={false}>
     <boxGeometry args={[0.05, 0.9, 0.05]} />
-    <meshBasicMaterial ref={matRef} color="#bae6fd" transparent opacity={0} depthWrite={false} toneMapped={false} />
+    <meshBasicMaterial ref={matRef} color={kind === 'rain' ? '#bae6fd' : '#f8fafc'} transparent opacity={0} depthWrite={false} toneMapped={false} />
   </instancedMesh>;
 }
 
@@ -348,6 +348,9 @@ const FLAT = () => 0;
  * can stand on uneven planet ground; the Build Bay leaves it flat. `showPad` is off on
  * planets that draw their own pad.
  */
+/** Step C hazards: falling snow in a blizzard, hail in a frost night, rain otherwise. */
+const PRECIP = { blizzard: 'snow', frost: 'hail', supercell: 'rain' };
+
 /** `calm` (Calm visuals or reduced motion): no lightning flash, a quarter of the particles, gentler sway. */
 export function StormReplay({ storm, items, motion = true, calm = false, runId, onDone, groundY = FLAT, groundAtLocal = null, showPad = true }) {
   const clock = useRef({ t: motion ? 0 : REPLAY_SECONDS, done: false });
@@ -375,11 +378,11 @@ export function StormReplay({ storm, items, motion = true, calm = false, runId, 
     {plan.map((e) => <TimedRing key={e.key} entry={e} clock={clock} y={groundY(e.x, e.z)} />)}
     <WindArrow windFrom={storm.windFrom} />
     {motion && <WindStreaks key={calm ? 'wind-calm' : 'wind-full'} clock={clock} windFrom={storm.windFrom} gust={storm.gust} calm={calm} />}
-    {motion && <Rain key={calm ? 'rain-calm' : 'rain-full'} clock={clock} windFrom={storm.windFrom} heavy={storm.site !== 'ridge'} calm={calm} />}
+    {motion && <Rain key={`${PRECIP[storm.hazardMode] || 'rain'}-${calm ? 'calm' : 'full'}`} clock={clock} windFrom={storm.windFrom} heavy={storm.site !== 'ridge'} calm={calm} kind={PRECIP[storm.hazardMode] || 'rain'} />}
     {storm.surge ? <SeaSurge clock={clock} depth={storm.surge} windFrom={storm.windFrom} groundY={groundY} />
       : storm.runoff ? <RainPuddles clock={clock} runoff={storm.runoff} groundY={groundY} groundAtLocal={groundAtLocal} />
       : storm.floodCells?.length > 0 && <Flood clock={clock} cells={storm.floodCells} groundY={groundY} />}
     {storm.surge && motion && <SurgeSpray key={calm ? 'surge-calm' : 'surge-full'} clock={clock} depth={storm.surge} items={items} windFrom={storm.windFrom} groundY={groundY} calm={calm} />}
-    {motion && !calm && <Lightning clock={clock} site={storm.site} />}
+    {motion && !calm && (!storm.hazardMode || storm.hazardMode === 'supercell') && <Lightning clock={clock} site={storm.site} />}
   </group>;
 }

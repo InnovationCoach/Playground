@@ -8,7 +8,9 @@ import './buildBay.css';
 export function StormResults({ storm, note = 'Turn or move parts and the test updates.' }) {
   if (!storm) return null;
   return <>
-    {storm.scoreLabel === 'Shelter score' ? <ul className="bb-storm-sum" role="status">
+    {storm.checks ? <ul className="bb-storm-sum" role="status">
+      {storm.checks.map((c) => <li key={c.id} className={c.ok ? 'is-ok' : 'is-warn'}><strong>{c.label}{c.ok ? ' ✓' : ''}</strong> {c.detail}</li>)}
+    </ul> : storm.scoreLabel === 'Shelter score' ? <ul className="bb-storm-sum" role="status">
       <li className={storm.people.warned ? 'is-ok' : 'is-warn'}>{storm.people.warned ? 'The alarm warned everyone in time.' : 'No alarm: settlers may be caught outside.'}</li>
       <li className={storm.people.allFit ? 'is-ok' : 'is-warn'}>Safe shelter seats: {storm.people.seats} of {storm.people.settlers}</li>
       <li className={storm.water.clean ? 'is-ok' : 'is-warn'}>{storm.water.clean ? 'Drinking water stays clean in the sealed tank.' : 'No sealed tank: drinking water is at risk.'}</li>
@@ -20,6 +22,7 @@ export function StormResults({ storm, note = 'Turn or move parts and the test up
         <p className="bb-storm-why">{p.reasons.map((r) => r.replace(/\.$/, '')).join('. ')}.</p>
       </li>)}
     </ol>
-    <p className="bb-note">Wind push grows with speed squared: a {storm.gust} km/h gust pushes {Math.round((storm.gust / 60) ** 2 * 10) / 10}× as hard as a 60 km/h one. Storm damage is to buildings only. {note}</p>
+    {storm.checks ? <p className="bb-note">Score: {storm.scoreParts.checks} points from the rules above (out of 75) + {storm.scoreParts.parts} for how well the parts came through (out of 25). {note}</p>
+    : <p className="bb-note">Wind push grows with speed squared: a {storm.gust} km/h gust pushes {Math.round((storm.gust / 60) ** 2 * 10) / 10}× as hard as a 60 km/h one. Storm damage is to buildings only. {note}</p>}
   </>;
 }

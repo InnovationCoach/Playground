@@ -827,7 +827,7 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
   // Thalassa: the storm tests the site the crew chose in the comic story (ridge or quarry).
   const storySite = environment?.planetId === 'thalassa' ? storyPrelude(playgroundState, 'lyra-spiral')?.decisions?.site || null : null;
   const stormBase = useMemo(() => {
-    const b = environment ? surfaceBaseFor(environment.sceneKind, storySite) : null;
+    const b = environment ? surfaceBaseFor(environment.sceneKind, storySite, environment.planetId) : null;
     return b && environment.planetId === 'thalassa' && !b.note ? { ...b, note: PIER_NOTE } : b;
   }, [environment, storySite]);
   const canStormTest = enablePlayground && !isVisitingSurface && Boolean(stormBase) && in3d;
@@ -872,7 +872,8 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
   const journeyPlanetId = journeyGalaxy ? journeyPlanet(journeyGalaxy) : null;
   const journeyPlanetObj = journeyPlanetId ? cosmos.planetById(journeyPlanetId) : null;
   // While the Build Bay or a storm test covers the journey card, pin that step's goal at the top.
-  const goalStepId = !journeyGalaxy || !(buildBay || stormActive) ? null
+  // A storm or hazard test on another planet is not this journey's storm step, so nothing is pinned then.
+  const goalStepId = !journeyGalaxy || !(buildBay || stormActive) || (stormActive && environment?.planetId !== journeyPlanetId) ? null
     : stormActive ? 'storm'
       : isLabBuild(buildBay.challengeId) ? 'lab'
         : (() => { const pr = galaxyProgress(playgroundState, journeyGalaxy); return pr.steps.find((st) => st.build && st.build === buildBay.challengeId)?.id || pr.next?.id || null; })();
