@@ -12,18 +12,50 @@
 }
 
 .oc-card {
-  width: min(760px, 100%);
-  max-height: calc(100dvh - 32px);
+  width: min(820px, 100%);
+  max-height: calc(100dvh - 28px);
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 18px 20px;
+  gap: 11px;
+  padding: 16px 20px;
   border-radius: 20px;
   background: linear-gradient(165deg, #0b142c 0%, #101d3b 100%);
   border: 2px solid rgba(163, 230, 53, 0.42);
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(56, 189, 248, 0.18) inset;
   color: #f8fafc;
+}
+
+.oc-stage-rail {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.oc-stage-step {
+  padding: 5px 8px;
+  border-radius: 8px;
+  text-align: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #94a3b8;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+}
+
+.oc-stage-step.is-current {
+  color: #041126;
+  background: linear-gradient(135deg, #a3e635 0%, #38bdf8 100%);
+  border-color: transparent;
+}
+
+.oc-stage-step.is-done {
+  color: #d9f99d;
+  border-color: rgba(163, 230, 53, 0.45);
+  background: rgba(163, 230, 53, 0.12);
 }
 
 .oc-head {
@@ -85,7 +117,7 @@
 
 .oc-title {
   margin: 0;
-  font-size: clamp(1.25rem, 2.3vw, 1.65rem);
+  font-size: clamp(1.18rem, 2.1vw, 1.52rem);
   font-weight: 800;
   letter-spacing: -0.015em;
   color: #ffffff;
@@ -105,19 +137,23 @@
 .oc-svg {
   display: block;
   width: 100%;
-  height: clamp(170px, 28vh, 240px);
+  height: clamp(148px, 24vh, 215px);
+}
+
+.oc-panel.is-compact .oc-svg {
+  height: clamp(104px, 16vh, 140px);
 }
 
 .oc-sfx {
   position: absolute;
-  top: 12px;
-  right: 14px;
+  top: 10px;
+  right: 12px;
   padding: 4px 10px;
   border-radius: 6px;
   background: #fde047;
   color: #0f172a;
   font-weight: 900;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   letter-spacing: 0.06em;
   border: 2px solid #0f172a;
   box-shadow: 3px 3px 0 #0f172a;
@@ -126,24 +162,310 @@
 
 .oc-narrator {
   margin: 0;
-  padding: 11px 14px;
+  padding: 10px 13px;
   background: linear-gradient(90deg, #fef9c3 0%, #fef08a 100%);
   color: #0f172a;
-  font-size: 0.94rem;
+  font-size: 0.91rem;
   font-weight: 600;
-  line-height: 1.45;
+  line-height: 1.42;
   border-top: 2px solid #0f172a;
+}
+
+.oc-purpose-box {
+  padding: 10px 13px;
+  border-radius: 12px;
+  background: rgba(56, 189, 248, 0.13);
+  border: 1.5px solid rgba(56, 189, 248, 0.45);
+  color: #e0f2fe;
+  font-size: 0.87rem;
+  line-height: 1.42;
+}
+
+.oc-purpose-box strong {
+  color: #7dd3fc;
+}
+
+.oc-goal-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 8px;
+}
+
+.oc-goal-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: rgba(15, 23, 42, 0.82);
+  border: 1px solid rgba(163, 230, 53, 0.35);
+  font-size: 0.84rem;
+  line-height: 1.35;
+  color: #f1f5f9;
+}
+
+.oc-goal-num {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 999px;
+  background: #a3e635;
+  color: #041126;
+  font-weight: 900;
+  font-size: 0.76rem;
+}
+
+/* Interactive 7-role job guide */
+.oc-role-explorer {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+
+.oc-role-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.oc-role-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 11px;
+  border: 1.5px solid rgba(148, 163, 184, 0.28);
+  background: rgba(15, 23, 42, 0.85);
+  color: #f8fafc;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.oc-role-btn:hover {
+  border-color: var(--role-c, #38bdf8);
+}
+
+.oc-role-btn.is-selected {
+  border-color: var(--role-c, #a3e635);
+  background: color-mix(in srgb, var(--role-c, #a3e635) 20%, #0f172a);
+  box-shadow: 0 0 0 1px var(--role-c, #a3e635);
+}
+
+.oc-role-icon {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--role-c, #38bdf8) 22%, #020617);
+  color: var(--role-c, #38bdf8);
+}
+
+.oc-role-btn-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.oc-role-btn-copy strong {
+  font-size: 0.82rem;
+  line-height: 1.2;
+}
+
+.oc-role-btn-copy span {
+  font-size: 0.7rem;
+  color: #cbd5e1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.oc-role-brief {
+  padding: 11px 13px;
+  border-radius: 13px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1.5px solid color-mix(in srgb, var(--role-c, #38bdf8) 65%, transparent);
+  border-top: 4px solid var(--role-c, #38bdf8);
+}
+
+.oc-role-brief-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.oc-role-brief-head strong {
+  font-size: 0.98rem;
+  color: #ffffff;
+}
+
+.oc-role-subj {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  background: color-mix(in srgb, var(--role-c, #38bdf8) 22%, #020617);
+  color: #f8fafc;
+}
+
+.oc-role-tagline {
+  margin: 4px 0 8px;
+  font-size: 0.82rem;
+  color: #d9f99d;
+  font-weight: 600;
+}
+
+.oc-role-jobs {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.oc-role-jobs dt {
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #94a3b8;
+}
+
+.oc-role-jobs dd {
+  margin: 2px 0 0;
+  font-size: 0.81rem;
+  line-height: 1.36;
+  color: #f1f5f9;
+}
+
+/* Interactive Pathfinder Pre-Flight Ship Console */
+.oc-ship-console {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px 13px;
+  border-radius: 13px;
+  background: rgba(6, 18, 41, 0.9);
+  border: 1.5px solid rgba(56, 189, 248, 0.42);
+}
+
+.oc-ship-meter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: #e2e8f0;
+}
+
+.oc-ship-meter em {
+  font-style: normal;
+  color: #d9f99d;
+  font-weight: 700;
+}
+
+.oc-ship-pct {
+  font-weight: 800;
+  color: #a3e635;
+}
+
+.oc-ship-bar {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.22);
+  overflow: hidden;
+}
+
+.oc-ship-bar span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #38bdf8 0%, #a3e635 100%);
+  transition: width 0.2s ease;
+}
+
+.oc-ship-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.oc-ship-switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(148, 163, 184, 0.28);
+  background: rgba(15, 23, 42, 0.88);
+  color: #f8fafc;
+  text-align: left;
+  cursor: pointer;
+}
+
+.oc-ship-switch.is-armed {
+  border-color: rgba(163, 230, 53, 0.65);
+  background: rgba(163, 230, 53, 0.12);
+}
+
+.oc-ship-switch-ico {
+  color: #94a3b8;
+  display: inline-flex;
+}
+
+.oc-ship-switch.is-armed .oc-ship-switch-ico {
+  color: #a3e635;
+}
+
+.oc-ship-switch-copy {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.oc-ship-switch-copy strong {
+  font-size: 0.83rem;
+}
+
+.oc-ship-switch-copy span {
+  font-size: 0.74rem;
+  color: #cbd5e1;
+}
+
+.oc-ship-badge {
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  background: rgba(148, 163, 184, 0.22);
+  color: #cbd5e1;
+}
+
+.oc-ship-switch.is-armed .oc-ship-badge {
+  background: #a3e635;
+  color: #041126;
 }
 
 .oc-bubbles {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 10px;
+  gap: 9px;
 }
 
 .oc-bubble {
-  padding: 10px 13px;
-  border-radius: 14px;
+  padding: 9px 12px;
+  border-radius: 13px;
   background: rgba(15, 23, 42, 0.85);
   border: 1.5px solid color-mix(in srgb, var(--role-c, #38bdf8) 55%, transparent);
   border-left: 4px solid var(--role-c, #38bdf8);
@@ -151,9 +473,9 @@
 
 .oc-speaker {
   display: block;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   color: #cbd5e1;
-  margin-bottom: 3px;
+  margin-bottom: 2px;
 }
 
 .oc-speaker strong {
@@ -163,9 +485,18 @@
 
 .oc-bubble p {
   margin: 0;
-  font-size: 0.9rem;
-  line-height: 1.4;
+  font-size: 0.88rem;
+  line-height: 1.38;
   color: #f1f5f9;
+}
+
+@media (max-width: 720px) {
+  .oc-role-explorer {
+    grid-template-columns: 1fr;
+  }
+  .oc-stage-rail {
+    grid-template-columns: 1fr;
+  }
 }
 
 .oc-pledge-group {
