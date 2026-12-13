@@ -43,6 +43,7 @@ describe('Lower-secondary trusted layout-selection contract (unit + API + rules)
 
     it('classifies SCHOOL_COHORTS against 11..14 rollout bounds', () => {
       const byId = Object.fromEntries(SCHOOL_COHORTS.map((c) => [c.cohortId, c]));
+      expect(evaluateCohortRange(byId['cohort-wpr']).status).toBe('ambiguous');
       expect(evaluateCohortRange(byId['cohort-lower-primary']).classification).toBe('outside-rollout');
       expect(evaluateCohortRange(byId['cohort-higher-primary']).classification).toBe('outside-rollout');
       expect(evaluateCohortRange(byId['cohort-wls'])).toEqual({
