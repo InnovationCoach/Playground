@@ -17,6 +17,7 @@ import {
   assertSucceeds
 } from '@firebase/rules-unit-testing';
 import fs from 'fs';
+import { buildSignUpProfile } from '../src/signUpProfile.js';
 import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, addDoc, getDocs, query, where, writeBatch, serverTimestamp } from 'firebase/firestore';
 
 const rulesHost = process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8088';
@@ -115,6 +116,31 @@ describe('privilege boundary: role', () => {
     // address, with no teacher claim this user is a student.
     const db = testEnv.authenticatedContext('student_a').firestore();
     await assertFails(getDoc(doc(db, 'users', 'student_b')));
+  });
+});
+
+describe('self sign-up profile (src/signUpProfile.js)', () => {
+  const signUp = (uid, ageBand) => buildSignUpProfile({
+    uid, email: `${uid}@school.edu`, displayName: '', groupName: '', ageBand, timestamp: serverTimestamp()
+  });
+
+  it('accepts the exact profile signUpUser writes, for both secondary age bands', async () => {
+    for (const [uid, band] of [['signup_1315', '13-15'], ['signup_1618', '16-18']]) {
+      const db = testEnv.authenticatedContext(uid).firestore();
+      await assertSucceeds(setDoc(doc(db, 'users', uid), signUp(uid, band)));
+    }
+  });
+
+  it('keeps the age band the learner chose', () => {
+    expect(signUp('x', '16-18').ageBand).toBe('16-18');
+    expect(signUp('x', 'primary').ageBand).toBe('13-15');
+  });
+
+  it('would reject the old payload that also wrote orgId and status', async () => {
+    const db = testEnv.authenticatedContext('signup_old').firestore();
+    await assertFails(setDoc(doc(db, 'users', 'signup_old'), {
+      ...signUp('signup_old', '16-18'), orgId: 'org-welearn', status: 'active'
+    }));
   });
 });
 

@@ -16,6 +16,7 @@ import {
   serverTimestamp,
   getMicrosoftOAuthProvider
 } from "./firebase.js";
+import { buildSignUpProfile, SELF_SIGNUP_AGE_BANDS, SELF_SIGNUP_DEFAULT_AGE_BAND } from "./signUpProfile.js";
 
 /**
  * Age bands a learner may choose when they sign themselves up: secondary only.
@@ -26,9 +27,9 @@ import {
  * never self-selected: the school creates those accounts after verified parental
  * consent, so it is accepted when READING a profile but not offered at sign-up.
  */
-export const AGE_BANDS = ["13-15", "16-18"];
+export const AGE_BANDS = SELF_SIGNUP_AGE_BANDS;
 export const PRIMARY_AGE_BAND = "primary";
-export const DEFAULT_AGE_BAND = "13-15";
+export const DEFAULT_AGE_BAND = SELF_SIGNUP_DEFAULT_AGE_BAND;
 const READABLE_AGE_BANDS = [...AGE_BANDS, PRIMARY_AGE_BAND];
 
 export const isPrimaryProfile = (profile) => profile?.ageBand === PRIMARY_AGE_BAND;
@@ -47,23 +48,15 @@ export async function signUpUser(email, password, displayName = "", _role = "stu
     const user = userCredential.user;
 
     const userDocRef = doc(db, "users", user.uid);
-    await setDoc(userDocRef, {
+    // No orgId/status here: rules reject them on create (see src/signUpProfile.js).
+    await setDoc(userDocRef, buildSignUpProfile({
       uid: user.uid,
       email: user.email,
-      displayName: displayName || email.split("@")[0],
-      role: "student",
-      groupName: groupName || "Climate Champions",
-      // Drives the reading level and vocabulary the AI tutor uses. A platform
-      // spanning ages 6-18 cannot address every child in the same register.
-      ageBand: AGE_BANDS.includes(ageBand) ? ageBand : DEFAULT_AGE_BAND,
-      classIds: [],
-      isFirstTimeUser: true,
-      orgId: "org-welearn",
-      status: "active",
-      isTest: false,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp()
-    });
+      displayName,
+      groupName,
+      ageBand,
+      timestamp: serverTimestamp()
+    }));
 
     return { success: true, user, role: "student" };
   } catch (error) {
