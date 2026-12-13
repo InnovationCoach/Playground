@@ -14,7 +14,7 @@
  */
 
 export const STORY_STAGES = ['briefing', 'discovery', 'investigation', 'roles', 'collaboration', 'decision', 'consequence', 'conclusion'];
-export const STORY_ROLES = ['engineer', 'scientist', 'technologist', 'designer', 'navigator', 'envoy'];
+export const STORY_ROLES = ['engineer', 'scientist', 'medic', 'technologist', 'designer', 'navigator', 'envoy'];
 export const LIMITS = { title: 40, narrator: 140, line: 90, sfx: 16, alt: 160, option: 60, why: 90 };
 export const MOODS = ['radio', 'storm', 'map', 'base', 'dawn'];
 

@@ -13,6 +13,7 @@
 export const APPROVED_ART = new Set([
   '/cosmos/story/characters/engineer.webp',
   '/cosmos/story/characters/scientist.webp',
+  '/cosmos/story/characters/medic.webp',
   '/cosmos/story/characters/technologist.webp',
   '/cosmos/story/characters/designer.webp',
   '/cosmos/story/characters/navigator.webp',
@@ -78,6 +79,15 @@ export const CHARACTER_ART = {
     accent: '#bbf7d0',
     tagline: 'Reads the storm before it hits',
     src: '/cosmos/story/characters/scientist.webp'
+  },
+  medic: {
+    id: 'medic',
+    heroName: 'Nira',
+    roleTitle: 'Health Officer',
+    color: '#f43f5e',
+    accent: '#fecdd3',
+    tagline: 'Keeps every crewmate breathing easy',
+    src: '/cosmos/story/characters/medic.webp'
   },
   technologist: {
     id: 'technologist',

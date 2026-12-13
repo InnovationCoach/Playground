@@ -55,8 +55,7 @@ export const CHARACTERS = [
   { id: 'orin', name: 'Orin', role: 'navigator', roleTitle: 'Navigator', tagline: 'Charts the safest route home', suit: '#60a5fa', accent: '#bfdbfe', portraitSrc: '/cosmos/story/characters/navigator.webp', hair: 'curly', hairColor: '#7c2d12', skin: '#f1c7a6' },
   { id: 'byte', name: 'Byte', role: 'technologist', roleTitle: 'Systems Technologist', tagline: 'Keeps every sensor online', suit: '#22d3ee', accent: '#cffafe', portraitSrc: '/cosmos/story/characters/technologist.webp', hair: 'pony', hairColor: '#1f2937', skin: '#7c4e32' },
   { id: 'sela', name: 'Sela', role: 'envoy', roleTitle: 'Community Envoy', tagline: 'Leaves no settler behind', suit: '#a78bfa', accent: '#ddd6fe', portraitSrc: '/cosmos/story/characters/envoy.webp', hair: 'swept', hairColor: '#1e1b4b', skin: '#9c6848' },
-  // Nira has no approved comic portrait yet: portraitSrc is null, so JourneyCharacter draws the SVG avatar with a medical badge.
-  { id: 'nira', name: 'Nira', role: 'medic', roleTitle: 'Health Officer', tagline: 'Keeps every crewmate breathing easy', suit: '#f43f5e', accent: '#fecdd3', portraitSrc: null, hair: 'pony', hairColor: '#3b0764', skin: '#c68a63' }
+  { id: 'nira', name: 'Nira', role: 'medic', roleTitle: 'Health Officer', tagline: 'Keeps every crewmate breathing easy', suit: '#f43f5e', accent: '#fecdd3', portraitSrc: '/cosmos/story/characters/medic.webp', hair: 'curly', hairColor: '#b45309', skin: '#c68a63' }
 ];
 const LEGACY_CHARACTER_IDS = {
   nova: 'mira',

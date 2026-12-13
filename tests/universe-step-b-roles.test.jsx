@@ -19,6 +19,7 @@ import { CHARACTERS, characterByRole, electiveProgress, galaxyProgress, journeyC
 import { MISSION_DOMAINS, PLANET_MISSIONS, electiveMissionsFor, planetMissionsFor } from '../src/features/universe/playground/planetMissions.js';
 import { LAB_BUILDS, LAB_BUILD_ID, MISSION_BUILDS, checkMissionBuild, isLabBuild, labBuildFor, roleGoalIds } from '../src/features/universe/playground/missionBuilds.js';
 import { STARTER_BLUEPRINTS } from '../src/features/universe/playground/buildVisuals.js';
+import { servableArt } from '../src/features/universe/playground/story/storyArt.js';
 import { LAB_KITS_BY_PLANET, analyseLayout, partAllowance } from '../src/features/universe/playground/buildBay.js';
 import { BuildBayModal } from '../src/features/universe/playground/BuildBayModal.jsx';
 import { JourneyTracker } from '../src/features/universe/playground/JourneyTracker.jsx';
@@ -59,10 +60,11 @@ describe('B1: the Health Officer joins the crew', () => {
     expect(journeyCrew(s, 'lyra-spiral').classmates).toHaveLength(6);
   });
 
-  it('lets the learner play Nira, drawn as an SVG avatar until approved comic art exists', () => {
+  it('lets the learner play Nira, with her approved comic portrait', () => {
     const nira = characterByRole('medic');
     expect(nira).toMatchObject({ id: 'nira', name: 'Nira', role: 'medic' });
-    expect(nira.portraitSrc).toBeNull();
+    expect(nira.portraitSrc).toBe('/cosmos/story/characters/medic.webp');
+    expect(servableArt(nira.portraitSrc)).toBe(nira.portraitSrc);
     expect(new Set(CHARACTERS.map((c) => c.id)).size).toBe(CHARACTERS.length);
   });
 });
