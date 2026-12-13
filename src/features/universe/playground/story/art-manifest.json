@@ -87,6 +87,20 @@
       "notes": "Phase 2 character sheet (1 try). Generated at 16:9 (tool schema rejects 2:1) and padded horizontally with matching off-white studio background to 2048x1024 WebP. Ready for Mani's approval."
     },
     {
+      "id": "sheet-medic",
+      "kind": "sheet",
+      "character": "medic",
+      "file": "tools/story-art/sheets/medic.webp",
+      "model": "gemini-3.1-flash-image",
+      "prompt": "Original all-ages science-fiction comic-book illustration. Bold clean ink outlines, cel shading with soft gradients, subtle halftone dots, glowing neon accents, expressive friendly faces with large eyes, dynamic but calm poses. Deep navy night palette with one bright role colour per character. No text, no letters, no logos, no emblems from existing franchises. Clean flatter cartoon style character turnaround reference sheet drawn directly on one continuous, uniform, plain very light off-white studio background with NO dark boxes, NO framed rectangles, and NO background shapes behind the figures or faces. Wide 2:1 layout. Left half: three full-body standing turnaround views (front view, side profile view, back view) of Nira, a friendly AI crewmate appearing about 15 years old, practical space health work gear: short curly copper-red hair in a high puff, medium-tan skin with light freckles, rose-and-white padded work suit with a soft collar, a glowing rose wrist band that projects a simple heartbeat line of light (no letters or numbers), a clear water flask clipped at the hip. Gentle, alert, caring posture. Role colour #f43f5e rose with #fecdd3 glow accents. Strictly NO cross emblem of any colour anywhere on the suit or accessories, NO red cross, NO white cross, NO plus sign, NO needles, NO blood, NO wounds, NO hospital gear. Right half: 2x2 grid of four floating head-and-shoulders expression portraits of the exact same character directly on the plain off-white background with no boxes behind them (happy smile, focused checking a reading, surprised wide eyes, encouraging thumbs-up smile). Strictly zero text, zero labels, zero letters, zero numbers, zero watermarks anywhere.",
+      "generatedBy": "gemini",
+      "generatedAt": "2026-12-13",
+      "reviewStatus": "approved",
+      "approvedBy": "Mani",
+      "approvedAt": "2026-12-13",
+      "notes": "Nira (AI Health Officer) character sheet (1 try). Generated at 16:9 and padded horizontally with matching off-white studio background to 2048x1024 WebP. No cross emblems, no needles/blood, no text. Approved by Mani."
+    },
+    {
       "id": "sheet-control",
       "kind": "sheet",
       "character": "control",
@@ -183,6 +197,18 @@
       "approvedBy": "Mani",
       "approvedAt": "2026-12-05",
       "notes": "Regenerated in Step 3 (1 try) from Mani-approved sheet-envoy (tools/story-art/sheets/envoy.webp) as reference image, resized to 384x384 WebP. Pending Mani review."
+    },
+    {
+      "id": "portrait-medic",
+      "kind": "portrait",
+      "character": "medic",
+      "file": "/cosmos/story/characters/medic.webp",
+      "model": "gemini-3.1-flash-image",
+      "prompt": "Original all-ages science-fiction comic-book illustration. Bold clean ink outlines, cel shading with soft gradients, subtle halftone dots, glowing neon accents, expressive friendly faces with large eyes, dynamic but calm poses. Deep navy night palette with one bright role colour per character. No text, no letters, no logos, no emblems from existing franchises. Head-and-shoulders character portrait of Nira, an AI Health Officer (about 15 years old), matching the exact face, hairstyle, outfit, colours, and flatter cartoon linework of the attached approved character sheet: short curly copper-red hair in a high puff, medium-tan skin with light freckles, rose-and-white padded work suit with a soft collar, a glowing rose wrist band that projects a simple heartbeat line of light (no letters or numbers), a clear water flask clipped at the hip. Gentle, alert, warm friendly smile, centered head and shoulders with her face in the top half and breathing room above her hair puff so nothing is cropped, dark navy comic-book halftone background with soft rose (#f43f5e) and pale rose (#fecdd3) glow accents. Strictly NO cross emblem of any colour, NO needles, NO blood, NO wounds, NO hospital gear. Clean borderless square portrait, no frames, no boxes, no text, no letters, no numbers, no logos.",
+      "generatedBy": "gemini",
+      "generatedAt": "2026-12-13",
+      "reviewStatus": "pending",
+      "notes": "Generated (1 try) from Mani-approved sheet-medic (tools/story-art/sheets/medic.webp) as reference image, resized to 384x384 WebP. No cross emblems, no needles/blood, no text. Pending Mani approval on /story-art.html."
     },
     {
       "id": "portrait-control",
