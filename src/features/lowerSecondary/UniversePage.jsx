@@ -65,7 +65,7 @@ export function UniversePage({ uid, orgId, courses, calm, onOpenActivity }) {
       <IdeaArt />
       <div style={{ flex: '1 1 300px' }}>
         <h2 id="ls-2060-hero-title">Year 2060 · The SPARK Pathfinder Odyssey</h2>
-        <p>Fifteen years after leaving Earth, step onto the SPARK Pathfinder: watch the 2060 origin comic, choose from 7 crew roles, operate the spaceship, and land on real NASA exoplanets across 4 galaxies.</p>
+        <p>Fifteen years after leaving Earth, step onto the SPARK Pathfinder: watch the 2060 origin comic, choose from 7 crew roles, operate the spaceship, and land on 17 worlds built from NASA exoplanet data across 4 galaxies.</p>
         <button type="button" className="ls-primary" onClick={() => setExplorer({ arrival: null })}>Start 2060 Story &amp; Enter My Universe<ArrowRight size={18} aria-hidden="true" /></button>
       </div>
     </section>
@@ -92,7 +92,7 @@ export function PrimaryUniversePage({ uid, orgId = null, calm = false, onOpenAct
     <section className="ls-card ls-adventure">
       <IdeaArt />
       <div>
-        <h2>Year 2060 · Explore 4 real galaxies &amp; 17 NASA exoplanets</h2>
+        <h2>Year 2060 · Explore 4 galaxies &amp; 17 worlds built from NASA data</h2>
         <p>Start with the 2060 Earth origin comic, pick your crew role on the SPARK Pathfinder, operate the starship, and land on your first exoplanet alongside Junior Explorers.</p>
         <div className="ls-hero-actions" style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
           <button type="button" className="ls-primary" onClick={() => setExplorer({ arrival: null })}>Enter My Universe<ArrowRight size={18} aria-hidden="true" /></button>

@@ -64,7 +64,7 @@ export function SparkUniverse({ prefs, plan, uid, orgId, onPersonalise, active =
       </svg>
       <div>
         <h3 id="uv-enter-title">Explore My Universe · Year 2060</h3>
-        <p className="sd-caption">15 years after leaving Earth, step onto the SPARK Pathfinder starship: watch the 2060 origin comic, choose from 7 crew roles, and land on real NASA exoplanets across 4 galaxies.</p>
+        <p className="sd-caption">15 years after leaving Earth, step onto the SPARK Pathfinder starship: watch the 2060 origin comic, choose from 7 crew roles, and land on 17 worlds built from NASA exoplanet data across 4 galaxies.</p>
       </div>
       <button type="button" className="sd-primary" onClick={() => open(null)}>Enter My Universe <ArrowRight size={17} aria-hidden="true" /></button>
     </section>
