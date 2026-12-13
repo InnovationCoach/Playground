@@ -6,6 +6,7 @@
 
 import { PLANET_PROFILES } from '../../../src/features/universe/playground/playgroundModel.js';
 import nasaSnapshot from '../../../scripts/data/nasa-exoplanets-snapshot.json' with { type: 'json' };
+import nasaGalaxies from '../../../scripts/data/nasa-galaxies-snapshot.json' with { type: 'json' };
 
 export const DEFAULT_ALLOCATION_CONFIG = {
   maxPlanets: 100,
@@ -13,47 +14,65 @@ export const DEFAULT_ALLOCATION_CONFIG = {
   disabledPlanetIds: []
 };
 
+const GALAXY_PLANET_COUNTS = Object.freeze({
+  'lyra-spiral': 5,
+  'aurora-elliptical': 5,
+  'cygnus-nebula': 5,
+  'helix-rift': 2
+});
+
+function buildGalaxyEntry(id, fallback) {
+  const rec = nasaGalaxies?.galaxies?.[id];
+  return {
+    id,
+    name: rec?.displayName || fallback.name,
+    realName: rec?.realName || fallback.realName,
+    catalogDesignation: rec?.catalogDesignation || fallback.catalogDesignation,
+    morphology: rec?.morphology || fallback.morphology,
+    distanceLy: rec?.distanceLy ?? fallback.distanceLy,
+    raDeg: rec?.raDeg ?? null,
+    decDeg: rec?.decDeg ?? null,
+    redshift: rec?.redshift ?? null,
+    medianDistanceMpc: rec?.medianDistanceMpc ?? null,
+    nedUrl: rec?.nedUrl ?? null,
+    dataMode: rec?.dataMode || fallback.dataMode,
+    planetCount: GALAXY_PLANET_COUNTS[id] || 0
+  };
+}
+
 export const UNIVERSE_GALAXIES = Object.freeze([
-  {
-    id: 'lyra-spiral',
-    name: 'Milky Way · Lyra Spiral',
-    realName: 'Milky Way (Deep Cygnus–Lyra Arm)',
+  buildGalaxyEntry('lyra-spiral', {
+    name: 'Milky Way',
+    realName: 'Milky Way (Cygnus–Lyra Arm)',
     catalogDesignation: 'Milky Way · Kepler Field',
     morphology: 'Barred spiral (SBbc)',
     distanceLy: 635,
-    dataMode: 'confirmed-milky-way',
-    planetCount: 5
-  },
-  {
-    id: 'aurora-elliptical',
-    name: 'Messier 87 · Aurora Elliptical',
+    dataMode: 'confirmed-milky-way'
+  }),
+  buildGalaxyEntry('aurora-elliptical', {
+    name: 'Messier 87 (NGC 4486)',
     realName: 'Messier 87 (Virgo A)',
     catalogDesignation: 'M87 / NGC 4486',
     morphology: 'Supergiant elliptical (E0p)',
     distanceLy: 53500000,
-    dataMode: 'extragalactic-analog',
-    planetCount: 5
-  },
-  {
-    id: 'cygnus-nebula',
-    name: 'Andromeda (M31) · Cygnus Vortex',
-    realName: 'Andromeda Galaxy',
+    dataMode: 'extragalactic-analog'
+  }),
+  buildGalaxyEntry('cygnus-nebula', {
+    name: 'Andromeda Galaxy (M31)',
+    realName: 'Andromeda Galaxy (M31 / NGC 224)',
     catalogDesignation: 'M31 / NGC 224',
-    morphology: 'Grand spiral (SAB(s)b)',
+    morphology: 'Grand spiral (SA(s)b)',
     distanceLy: 2500000,
-    dataMode: 'extragalactic-analog',
-    planetCount: 5
-  },
-  {
-    id: 'helix-rift',
-    name: 'Centaurus A · Helix Rift',
-    realName: 'Centaurus A',
+    dataMode: 'extragalactic-analog'
+  }),
+  buildGalaxyEntry('helix-rift', {
+    name: 'Centaurus A (NGC 5128)',
+    realName: 'Centaurus A (NGC 5128)',
     catalogDesignation: 'NGC 5128 / Cen A',
-    morphology: 'Peculiar elliptical merger (E/S0 pec)',
+    morphology: 'Peculiar elliptical merger (S0 pec)',
     distanceLy: 12000000,
-    dataMode: 'extragalactic-analog',
-    planetCount: 2
-  }
+    dataMode: 'extragalactic-analog'
+  })
 ]);
 
 const GALAXY_BY_ID = new Map(UNIVERSE_GALAXIES.map((g) => [g.id, g]));

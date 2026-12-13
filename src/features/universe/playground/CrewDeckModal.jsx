@@ -378,7 +378,7 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
         {step === 0 && !charOpen && (
           <section aria-labelledby="cd-g">
             <div className="cd-gx-intro">
-              <h3 id="cd-g" className="cd-h">{journey ? 'Start in Lyra Spiral. Finish every step to open the next galaxy.' : 'Four galaxies, four ranks.'}</h3>
+              <h3 id="cd-g" className="cd-h">{journey ? 'Start in the Milky Way. Finish every step to open the next galaxy.' : 'Four galaxies, four ranks.'}</h3>
               <p className="cd-gx-progress">{galaxiesWon(state)} of {CREW_GALAXIES.length} galaxies done</p>
             </div>
             {journey && character && (

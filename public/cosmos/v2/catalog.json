@@ -1,11 +1,11 @@
 {
-  "catalogVersion": "2.5.0-real-cosmos-surfaces",
-  "generatedAt": "2026-12-10T04:53:57.447Z",
-  "note": "My Universe Real Cosmos catalog: 4 real galaxies (Milky Way Cygnus–Lyra, Messier 87, Andromeda M31, Centaurus A), 7 star systems, and 17 NASA Exoplanet Archive-backed worlds with fact-driven 3D landing surface profiles.",
+  "catalogVersion": "2.6.0-real-cosmos-nasa-ned",
+  "generatedAt": "2026-12-13T06:28:02.914Z",
+  "note": "My Universe Real Cosmos catalog: 4 real NASA/IPAC NED galaxies (Milky Way, Messier 87, Andromeda M31, Centaurus A), 7 star systems, and 17 NASA Exoplanet Archive-backed worlds with fact-driven 3D landing surface profiles.",
   "galaxies": [
     {
       "id": "lyra-spiral",
-      "name": "Milky Way · Lyra Spiral",
+      "name": "Milky Way",
       "type": "spiral",
       "position": [
         -16,
@@ -18,26 +18,46 @@
         "arm": "#b98ee0",
         "dust": "#e0589c"
       },
-      "summary": "Deep inside our Milky Way’s Cygnus–Lyra arm (600–1,140 ly from Earth), where NASA’s Kepler telescope confirmed thousands of real exoplanets.",
+      "summary": "Our home barred-spiral galaxy — exploring the Cygnus–Lyra arm (600–1,140 ly from Earth), where NASA’s Kepler telescope confirmed real exoplanets.",
       "systems": [
         "lyra-prime",
         "lyra-beacon"
       ],
       "uncharted": 2,
       "astronomy": {
-        "realName": "Milky Way (Deep Cygnus–Lyra Arm)",
+        "realName": "Milky Way (Cygnus–Lyra Arm)",
         "catalogDesignation": "Milky Way · Kepler Field",
         "morphology": "Barred spiral (SBbc)",
         "distanceLy": 635,
-        "distanceDisplay": "600–1,140 ly from Earth (~26,500 ly from Galactic Center)",
+        "distanceDisplay": "600–1,140 ly from Earth (~26,670 ly to Galactic Center)",
         "dataMode": "confirmed-milky-way",
-        "highlight": "Confirmed NASA Exoplanet Archive worlds far from Earth (outside our Solar System).",
-        "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table"
+        "highlight": "Confirmed NASA Exoplanet Archive worlds in the Milky Way (600–1,140 ly from Earth).",
+        "source": "NASA Exoplanet Archive (Caltech/IPAC) & NASA Image Library",
+        "nedPreferredName": "Milky Way (Cygnus–Lyra Arm)",
+        "objType": "G",
+        "raDeg": 266.4168,
+        "decDeg": -29.0078,
+        "redshift": null,
+        "redshiftUncertainty": null,
+        "medianDistanceMpc": null,
+        "meanDistanceMpc": null,
+        "medianDistanceModulus": null,
+        "positionRefCode": null,
+        "redshiftRefCode": null,
+        "nasaImage": {
+          "nasaId": "PIA13932",
+          "title": "Stars Gather in Downtown Milky Way",
+          "center": "JPL",
+          "dateCreated": "2011-03-18",
+          "credit": "NASA/JPL-Caltech",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA13932/PIA13932~medium.jpg",
+          "nasaPageUrl": "https://images.nasa.gov/details/PIA13932"
+        }
       }
     },
     {
       "id": "aurora-elliptical",
-      "name": "Messier 87 · Aurora Elliptical",
+      "name": "Messier 87 (NGC 4486)",
       "type": "elliptical",
       "position": [
         15,
@@ -50,7 +70,7 @@
         "arm": "#e8c37a",
         "dust": "#ffd9a0"
       },
-      "summary": "A supergiant golden elliptical galaxy 53.5 million light-years away in the Virgo Cluster, home to the EHT black hole M87* and ancient star halos.",
+      "summary": "A supergiant elliptical galaxy in the Virgo Cluster, home to supermassive black hole M87* and a relativistic plasma jet.",
       "systems": [
         "aurora-core",
         "aurora-halo"
@@ -60,16 +80,37 @@
         "realName": "Messier 87 (Virgo A)",
         "catalogDesignation": "M87 / NGC 4486",
         "morphology": "Supergiant elliptical (E0p)",
-        "distanceLy": 53500000,
-        "distanceDisplay": "~53.5 million ly (Virgo Cluster)",
+        "distanceLy": 53489584,
+        "distanceDisplay": "~53.5 million ly, 16.4 Mpc · Virgo Cluster",
         "dataMode": "extragalactic-analog",
         "highlight": "Famous for supermassive black hole M87* and its relativistic plasma jet; worlds here are NASA Exoplanet Archive physical analogs.",
-        "source": "NASA/ESA Hubble, Spitzer & Event Horizon Telescope (EHT) observations"
+        "source": "NASA/IPAC Extragalactic Database (NED, Caltech/JPL) & NASA Image Library",
+        "nedPreferredName": "Messier 087",
+        "objType": "G",
+        "raDeg": 187.7059,
+        "decDeg": 12.3911,
+        "redshift": 0.004283,
+        "redshiftUncertainty": 0.000017,
+        "medianDistanceMpc": 16.4,
+        "meanDistanceMpc": 16.757,
+        "medianDistanceModulus": 31.09,
+        "positionRefCode": "2017ApJS..233....3T",
+        "redshiftRefCode": "2026ApJ..1000..281G",
+        "nedUrl": "https://ned.ipac.caltech.edu/byname?objname=M87",
+        "nasaImage": {
+          "nasaId": "PIA23122",
+          "title": "Spitzer Captures Messier 87",
+          "center": "JPL",
+          "dateCreated": "2019-04-25",
+          "credit": "NASA/JPL-Caltech/IPAC/Event Horizon Telescope Collaboration",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA23122/PIA23122~medium.jpg",
+          "nasaPageUrl": "https://images.nasa.gov/details/PIA23122"
+        }
       }
     },
     {
       "id": "cygnus-nebula",
-      "name": "Andromeda (M31) · Cygnus Vortex",
+      "name": "Andromeda Galaxy (M31)",
       "type": "spiral",
       "position": [
         0,
@@ -82,26 +123,47 @@
         "arm": "#5cc8d7",
         "dust": "#96d700"
       },
-      "summary": "Our giant spiral neighbor 2.5 million light-years away — a trillion stars, bright star-forming dust rings, and extragalactic microlensing candidate PA-99-N2.",
+      "summary": "Our nearest major spiral neighbor in the Local Group — home to a trillion stars, bright star-forming dust rings, and extragalactic microlensing candidate PA-99-N2.",
       "systems": [
         "cygnus-alpha",
         "cygnus-beta"
       ],
       "uncharted": 3,
       "astronomy": {
-        "realName": "Andromeda Galaxy",
+        "realName": "Andromeda Galaxy (M31 / NGC 224)",
         "catalogDesignation": "M31 / NGC 224",
-        "morphology": "Grand spiral (SAB(s)b)",
-        "distanceLy": 2500000,
-        "distanceDisplay": "~2.5 million ly (Local Group)",
+        "morphology": "Grand spiral (SA(s)b)",
+        "distanceLy": 2540755,
+        "distanceDisplay": "~2.5 million ly, 0.779 Mpc · Local Group",
         "dataMode": "extragalactic-analog",
-        "highlight": "Hosts unconfirmed microlensing candidate PA-99-N2; explorable worlds here are NASA Exoplanet Archive physical analogs.",
-        "source": "NASA/ESA Hubble, Spitzer & Event Horizon Telescope (EHT) observations"
+        "highlight": "Nearest grand spiral neighbor (blueshifted toward the Milky Way); worlds here are NASA Exoplanet Archive physical analogs.",
+        "source": "NASA/IPAC Extragalactic Database (NED, Caltech/JPL) & NASA Image Library",
+        "nedPreferredName": "Messier 031",
+        "objType": "G",
+        "raDeg": 10.6848,
+        "decDeg": 41.2691,
+        "redshift": -0.000991,
+        "redshiftUncertainty": 0.000003,
+        "medianDistanceMpc": 0.779,
+        "meanDistanceMpc": 0.784,
+        "medianDistanceModulus": 24.45,
+        "positionRefCode": "2010ApJS..189...37E",
+        "redshiftRefCode": "2000UZC...C......0F",
+        "nedUrl": "https://ned.ipac.caltech.edu/byname?objname=M31",
+        "nasaImage": {
+          "nasaId": "PIA08787",
+          "title": "Amazing Andromeda Galaxy",
+          "center": "JPL",
+          "dateCreated": "2006-09-28",
+          "credit": "NASA/JPL-Caltech",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA08787/PIA08787~medium.jpg",
+          "nasaPageUrl": "https://images.nasa.gov/details/PIA08787"
+        }
       }
     },
     {
       "id": "helix-rift",
-      "name": "Centaurus A · Helix Rift",
+      "name": "Centaurus A (NGC 5128)",
       "type": "elliptical",
       "position": [
         -4,
@@ -114,20 +176,41 @@
         "arm": "#ff6f91",
         "dust": "#7a5cff"
       },
-      "summary": "The closest active radio galaxy (~12 million light-years away), forged by a galaxy collision with a dark equatorial dust lane and relativistic jets.",
+      "summary": "The closest active radio galaxy to Earth, forged by a galaxy merger with a dark equatorial dust lane and powerful relativistic jets.",
       "systems": [
         "helix-forge"
       ],
       "uncharted": 4,
       "astronomy": {
-        "realName": "Centaurus A",
+        "realName": "Centaurus A (NGC 5128)",
         "catalogDesignation": "NGC 5128 / Cen A",
-        "morphology": "Peculiar elliptical merger (E/S0 pec)",
-        "distanceLy": 12000000,
-        "distanceDisplay": "~12 million ly (Centaurus Group)",
+        "morphology": "Peculiar elliptical merger (S0 pec)",
+        "distanceLy": 11937310,
+        "distanceDisplay": "~11.9 million ly, 3.66 Mpc · Centaurus Group",
         "dataMode": "extragalactic-analog",
-        "highlight": "Active galactic nucleus with dramatic dust lane and jets; extreme frontier worlds here are NASA Exoplanet Archive physical analogs.",
-        "source": "NASA/ESA Hubble, Spitzer & Event Horizon Telescope (EHT) observations"
+        "highlight": "Active galactic nucleus with dramatic equatorial dust lane and relativistic jets; worlds here are NASA Exoplanet Archive physical analogs.",
+        "source": "NASA/IPAC Extragalactic Database (NED, Caltech/JPL) & NASA Image Library",
+        "nedPreferredName": "NGC 5128",
+        "objType": "G",
+        "raDeg": 201.3651,
+        "decDeg": -43.0191,
+        "redshift": 0.001825,
+        "redshiftUncertainty": 0.000017,
+        "medianDistanceMpc": 3.66,
+        "meanDistanceMpc": 3.812,
+        "medianDistanceModulus": 27.82,
+        "positionRefCode": "2021AJ....162..121H",
+        "redshiftRefCode": "2026ApJ..1000..281G",
+        "nedUrl": "https://ned.ipac.caltech.edu/byname?objname=NGC%205128",
+        "nasaImage": {
+          "nasaId": "PIA07912",
+          "title": "NGC 5128 Centaurus-A",
+          "center": "JPL",
+          "dateCreated": "2005-05-05",
+          "credit": "NASA/JPL-Caltech/SSC",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA07912/PIA07912~small.jpg",
+          "nasaPageUrl": "https://images.nasa.gov/details/PIA07912"
+        }
       }
     }
   ],
@@ -135,7 +218,7 @@
     {
       "id": "lyra-prime",
       "galaxyId": "lyra-spiral",
-      "name": "Lyra Prime (Kepler G-Star Sector)",
+      "name": "Kepler Cygnus–Lyra G-Star Field",
       "starClass": "Sun-like G/K dwarfs (5,300–5,710 K)",
       "starColor": "#ffe9a8",
       "summary": "Three real Kepler systems in the Cygnus–Lyra field (Kepler-22, Kepler-10, and Kepler-421) spanning ocean, lava, and cold outer worlds.",
@@ -158,7 +241,7 @@
     {
       "id": "lyra-beacon",
       "galaxyId": "lyra-spiral",
-      "name": "Lyra Beacon (Kepler-62 System)",
+      "name": "Kepler-62 System",
       "starClass": "Orange dwarf (K2 V, 4,925 K)",
       "starColor": "#ffb974",
       "summary": "The real Kepler-62 multi-planet system 981 light-years away in Lyra, hosting scorching inner rocky worlds and habitable-zone super-Earths.",
@@ -178,7 +261,7 @@
     {
       "id": "aurora-core",
       "galaxyId": "aurora-elliptical",
-      "name": "Aurora Core (M87 Inner Cluster)",
+      "name": "M87 Inner Cluster (NASA Analogs)",
       "starClass": "Luminous G/A-analog cluster stars",
       "starColor": "#cfe6ff",
       "summary": "Dense inner-cluster orbits modeled on real NASA Exoplanet Archive super-Earths (Kepler-452 b, OGLE-2005-BLG-390L b, and CoRoT-7 b).",
@@ -201,7 +284,7 @@
     {
       "id": "aurora-halo",
       "galaxyId": "aurora-elliptical",
-      "name": "Aurora Halo (M87 Red-Dwarf Halo)",
+      "name": "M87 Red-Dwarf Halo (Kepler-186 Analog)",
       "starClass": "Red dwarf (M1 V, ~3,760 K)",
       "starColor": "#ff7d66",
       "summary": "An ancient M-dwarf halo system modeled on the real Kepler-186 five-planet architecture, home to the first Earth-sized habitable-zone exoplanet.",
@@ -221,7 +304,7 @@
     {
       "id": "cygnus-alpha",
       "galaxyId": "cygnus-nebula",
-      "name": "Cygnus Alpha (M31 Outer Disc)",
+      "name": "M31 Outer Disc (NASA Analogs)",
       "starClass": "K-type outer disc stars (~4,400–4,925 K)",
       "starColor": "#f3f7ff",
       "summary": "Cool K-star orbits in Andromeda’s outer disc modeled on Kepler-16 b, Kepler-442 b, and Kepler-62 f.",
@@ -244,7 +327,7 @@
     {
       "id": "cygnus-beta",
       "galaxyId": "cygnus-nebula",
-      "name": "Cygnus Beta (M31 Circumbinary Arm)",
+      "name": "M31 Binary Arm (Kepler-47 Analog)",
       "starClass": "Twin-sun G+M binary (5,636 K primary)",
       "starColor": "#ffd89e",
       "summary": "A real-physics circumbinary system modeled on Kepler-47, where planets orbit a close pair of twin suns.",
@@ -264,7 +347,7 @@
     {
       "id": "helix-forge",
       "galaxyId": "helix-rift",
-      "name": "Helix Forge (Centaurus A Dust Lane)",
+      "name": "Centaurus A Dust Lane (NASA Analogs)",
       "starClass": "M-dwarf & K3 Red Giant analogs",
       "starColor": "#ff8a6b",
       "summary": "Extreme merger-lane worlds modeled on JWST-studied Hycean candidate K2-18 b and red-giant-skimming giant Kepler-91 b.",
@@ -287,7 +370,7 @@
     {
       "id": "thalassa",
       "systemId": "lyra-prime",
-      "name": "Thalassa (Kepler-22 b)",
+      "name": "Kepler-22 b",
       "kind": "ocean",
       "orbit": 7,
       "angle": 0.6,
@@ -423,7 +506,7 @@
     {
       "id": "ignis",
       "systemId": "lyra-prime",
-      "name": "Ignis (Kepler-10 b)",
+      "name": "Kepler-10 b",
       "kind": "basalt",
       "orbit": 11.2,
       "angle": 2.4,
@@ -560,7 +643,7 @@
     {
       "id": "boreas",
       "systemId": "lyra-prime",
-      "name": "Boreas (Kepler-421 b)",
+      "name": "Kepler-421 b",
       "kind": "ice",
       "orbit": 15.4,
       "angle": 4.2,
@@ -692,7 +775,7 @@
     {
       "id": "pelagos",
       "systemId": "lyra-beacon",
-      "name": "Pelagos (Kepler-62 e)",
+      "name": "Kepler-62 e",
       "kind": "ocean",
       "orbit": 6.4,
       "angle": 1.1,
@@ -823,7 +906,7 @@
     {
       "id": "cinder",
       "systemId": "lyra-beacon",
-      "name": "Cinder (Kepler-62 b)",
+      "name": "Kepler-62 b",
       "kind": "basalt",
       "orbit": 10.6,
       "angle": 3.8,
@@ -956,7 +1039,7 @@
     {
       "id": "aurelia",
       "systemId": "aurora-core",
-      "name": "Aurelia (Kepler-452 b analog)",
+      "name": "Kepler-452 b (Analog)",
       "kind": "ocean",
       "orbit": 8.1,
       "angle": 0.4,
@@ -1094,7 +1177,7 @@
     {
       "id": "glaciera",
       "systemId": "aurora-core",
-      "name": "Glaciera (OGLE-2005-BLG-390L b analog)",
+      "name": "OGLE-2005-BLG-390L b (Analog)",
       "kind": "ice",
       "orbit": 12.3,
       "angle": 2.7,
@@ -1229,7 +1312,7 @@
     {
       "id": "pyros",
       "systemId": "aurora-core",
-      "name": "Pyros (CoRoT-7 b analog)",
+      "name": "CoRoT-7 b (Analog)",
       "kind": "basalt",
       "orbit": 16.2,
       "angle": 4.9,
@@ -1368,7 +1451,7 @@
     {
       "id": "umbrion",
       "systemId": "aurora-halo",
-      "name": "Umbrion (Kepler-186 b analog)",
+      "name": "Kepler-186 b (Analog)",
       "kind": "basalt",
       "orbit": 5.9,
       "angle": 1.9,
@@ -1507,7 +1590,7 @@
     {
       "id": "veridia",
       "systemId": "aurora-halo",
-      "name": "Veridia (Kepler-186 f analog)",
+      "name": "Kepler-186 f (Analog)",
       "kind": "ocean",
       "orbit": 9.8,
       "angle": 4.5,
@@ -1646,7 +1729,7 @@
     {
       "id": "nyxara",
       "systemId": "cygnus-alpha",
-      "name": "Nyxara (Kepler-16 b analog)",
+      "name": "Kepler-16 b (Analog)",
       "kind": "ice",
       "orbit": 7.6,
       "angle": 0.9,
@@ -1674,7 +1757,7 @@
           "annotation": "nasa-archive-telemetry"
         },
         {
-          "text": "Honest astronomy note: all ~5,800+ confirmed exoplanets live inside the Milky Way; astronomers use worlds like Kepler-16 b as physical analogs to model planets in Andromeda Galaxy.",
+          "text": "Honest astronomy note: all ~5,800+ confirmed exoplanets live inside the Milky Way; astronomers use worlds like Kepler-16 b as physical analogs to model planets in Andromeda Galaxy (M31 / NGC 224).",
           "tag": "real-science",
           "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
           "annotation": "nasa-archive-analog-note"
@@ -1779,13 +1862,13 @@
           "thumbUrl": "https://images-assets.nasa.gov/image/PIA01406/PIA01406~thumb.jpg",
           "nasaPageUrl": "https://images.nasa.gov/details/PIA01406"
         },
-        "analogNote": "Physical analog modeled on confirmed Milky Way exoplanet Kepler-16 b (245 ly from Earth) to represent worlds in Andromeda Galaxy."
+        "analogNote": "Physical analog modeled on confirmed Milky Way exoplanet Kepler-16 b (245 ly from Earth) to represent worlds in Andromeda Galaxy (M31 / NGC 224)."
       }
     },
     {
       "id": "koralis",
       "systemId": "cygnus-alpha",
-      "name": "Koralis (Kepler-442 b analog)",
+      "name": "Kepler-442 b (Analog)",
       "kind": "ocean",
       "orbit": 11.7,
       "angle": 3.1,
@@ -1812,7 +1895,7 @@
           "annotation": "nasa-archive-telemetry"
         },
         {
-          "text": "Honest astronomy note: all ~5,800+ confirmed exoplanets live inside the Milky Way; astronomers use worlds like Kepler-442 b as physical analogs to model planets in Andromeda Galaxy.",
+          "text": "Honest astronomy note: all ~5,800+ confirmed exoplanets live inside the Milky Way; astronomers use worlds like Kepler-442 b as physical analogs to model planets in Andromeda Galaxy (M31 / NGC 224).",
           "tag": "real-science",
           "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
           "annotation": "nasa-archive-analog-note"
@@ -1915,13 +1998,13 @@
           "thumbUrl": "https://images-assets.nasa.gov/image/PIA17897/PIA17897~medium.jpg",
           "nasaPageUrl": "https://images.nasa.gov/details/PIA17897"
         },
-        "analogNote": "Physical analog modeled on confirmed Milky Way exoplanet Kepler-442 b (1,194 ly from Earth) to represent worlds in Andromeda Galaxy."
+        "analogNote": "Physical analog modeled on confirmed Milky Way exoplanet Kepler-442 b (1,194 ly from Earth) to represent worlds in Andromeda Galaxy (M31 / NGC 224)."
       }
     },
     {
       "id": "frostholm",
       "systemId": "cygnus-alpha",
-      "name": "Frostholm (Kepler-62 f analog)",
+      "name": "Kepler-62 f (Analog)",
       "kind": "ice",
       "orbit": 15.8,
       "angle": 5.2,
@@ -1947,7 +2030,7 @@
           "annotation": "nasa-archive-telemetry"
         },
         {
-          "text": "Honest astronomy note: all ~5,800+ confirmed exoplanets live inside the Milky Way; astronomers use worlds like Kepler-62 f as physical analogs to model planets in Andromeda Galaxy.",
+          "text": "Honest astronomy note: all ~5,800+ confirmed exoplanets live inside the Milky Way; astronomers use worlds like Kepler-62 f as physical analogs to model planets in Andromeda Galaxy (M31 / NGC 224).",
           "tag": "real-science",
           "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
           "annotation": "nasa-archive-analog-note"
@@ -2052,13 +2135,13 @@
           "thumbUrl": "https://images-assets.nasa.gov/image/PIA01406/PIA01406~thumb.jpg",
           "nasaPageUrl": "https://images.nasa.gov/details/PIA01406"
         },
-        "analogNote": "Physical analog modeled on confirmed Milky Way exoplanet Kepler-62 f (981 ly from Earth) to represent worlds in Andromeda Galaxy."
+        "analogNote": "Physical analog modeled on confirmed Milky Way exoplanet Kepler-62 f (981 ly from Earth) to represent worlds in Andromeda Galaxy (M31 / NGC 224)."
       }
     },
     {
       "id": "zephyria",
       "systemId": "cygnus-beta",
-      "name": "Zephyria (Kepler-47 c analog)",
+      "name": "Kepler-47 c (Analog)",
       "kind": "ocean",
       "orbit": 8.6,
       "angle": 2,
@@ -2085,7 +2168,7 @@
           "annotation": "nasa-archive-telemetry"
         },
         {
-          "text": "Honest astronomy note: all ~5,800+ confirmed exoplanets live inside the Milky Way; astronomers use worlds like Kepler-47 c as physical analogs to model planets in Andromeda Galaxy.",
+          "text": "Honest astronomy note: all ~5,800+ confirmed exoplanets live inside the Milky Way; astronomers use worlds like Kepler-47 c as physical analogs to model planets in Andromeda Galaxy (M31 / NGC 224).",
           "tag": "real-science",
           "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
           "annotation": "nasa-archive-analog-note"
@@ -2188,13 +2271,13 @@
           "thumbUrl": "https://images-assets.nasa.gov/image/PIA17897/PIA17897~medium.jpg",
           "nasaPageUrl": "https://images.nasa.gov/details/PIA17897"
         },
-        "analogNote": "Physical analog modeled on confirmed Milky Way exoplanet Kepler-47 c (3,343 ly from Earth) to represent worlds in Andromeda Galaxy."
+        "analogNote": "Physical analog modeled on confirmed Milky Way exoplanet Kepler-47 c (3,343 ly from Earth) to represent worlds in Andromeda Galaxy (M31 / NGC 224)."
       }
     },
     {
       "id": "obsidian-reach",
       "systemId": "cygnus-beta",
-      "name": "Obsidian Reach (Kepler-47 b analog)",
+      "name": "Kepler-47 b (Analog)",
       "kind": "basalt",
       "orbit": 13.4,
       "angle": 4.4,
@@ -2221,7 +2304,7 @@
           "annotation": "nasa-archive-telemetry"
         },
         {
-          "text": "Honest astronomy note: all ~5,800+ confirmed exoplanets live inside the Milky Way; astronomers use worlds like Kepler-47 b as physical analogs to model planets in Andromeda Galaxy.",
+          "text": "Honest astronomy note: all ~5,800+ confirmed exoplanets live inside the Milky Way; astronomers use worlds like Kepler-47 b as physical analogs to model planets in Andromeda Galaxy (M31 / NGC 224).",
           "tag": "real-science",
           "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
           "annotation": "nasa-archive-analog-note"
@@ -2324,13 +2407,13 @@
           "thumbUrl": "https://images-assets.nasa.gov/image/PIA23239/PIA23239~medium.jpg",
           "nasaPageUrl": "https://images.nasa.gov/details/PIA23239"
         },
-        "analogNote": "Physical analog modeled on confirmed Milky Way exoplanet Kepler-47 b (3,343 ly from Earth) to represent worlds in Andromeda Galaxy."
+        "analogNote": "Physical analog modeled on confirmed Milky Way exoplanet Kepler-47 b (3,343 ly from Earth) to represent worlds in Andromeda Galaxy (M31 / NGC 224)."
       }
     },
     {
       "id": "tempestra",
       "systemId": "helix-forge",
-      "name": "Tempestra (K2-18 b analog)",
+      "name": "K2-18 b (Analog)",
       "kind": "ocean",
       "orbit": 9.6,
       "angle": 1.2,
@@ -2357,7 +2440,7 @@
           "annotation": "nasa-archive-telemetry"
         },
         {
-          "text": "Honest astronomy note: all ~5,800+ confirmed exoplanets live inside the Milky Way; astronomers use worlds like K2-18 b as physical analogs to model planets in Centaurus A.",
+          "text": "Honest astronomy note: all ~5,800+ confirmed exoplanets live inside the Milky Way; astronomers use worlds like K2-18 b as physical analogs to model planets in Centaurus A (NGC 5128).",
           "tag": "real-science",
           "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
           "annotation": "nasa-archive-analog-note"
@@ -2462,13 +2545,13 @@
           "thumbUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e000704/GSFC_20171208_Archive_e000704~medium.jpg",
           "nasaPageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000704"
         },
-        "analogNote": "Physical analog modeled on confirmed Milky Way exoplanet K2-18 b (124 ly from Earth) to represent worlds in Centaurus A."
+        "analogNote": "Physical analog modeled on confirmed Milky Way exoplanet K2-18 b (124 ly from Earth) to represent worlds in Centaurus A (NGC 5128)."
       }
     },
     {
       "id": "vulcara",
       "systemId": "helix-forge",
-      "name": "Vulcara (Kepler-91 b analog)",
+      "name": "Kepler-91 b (Analog)",
       "kind": "basalt",
       "orbit": 14.2,
       "angle": 3.6,
@@ -2495,7 +2578,7 @@
           "annotation": "nasa-archive-telemetry"
         },
         {
-          "text": "Honest astronomy note: all ~5,800+ confirmed exoplanets live inside the Milky Way; astronomers use worlds like Kepler-91 b as physical analogs to model planets in Centaurus A.",
+          "text": "Honest astronomy note: all ~5,800+ confirmed exoplanets live inside the Milky Way; astronomers use worlds like Kepler-91 b as physical analogs to model planets in Centaurus A (NGC 5128).",
           "tag": "real-science",
           "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
           "annotation": "nasa-archive-analog-note"
@@ -2601,7 +2684,7 @@
           "thumbUrl": "https://images-assets.nasa.gov/image/PIA09968/PIA09968~thumb.jpg",
           "nasaPageUrl": "https://images.nasa.gov/details/PIA09968"
         },
-        "analogNote": "Physical analog modeled on confirmed Milky Way exoplanet Kepler-91 b (4,223 ly from Earth) to represent worlds in Centaurus A."
+        "analogNote": "Physical analog modeled on confirmed Milky Way exoplanet Kepler-91 b (4,223 ly from Earth) to represent worlds in Centaurus A (NGC 5128)."
       }
     }
   ],
@@ -4023,8 +4106,10 @@
   "astronomySource": {
     "source": "NASA Exoplanet Archive (Caltech/IPAC), Planetary Systems Composite Parameters (PSCompPars) table",
     "table": "pscomppars",
-    "fetchedAt": "2026-12-10T04:53:57.447Z",
+    "fetchedAt": "2026-12-13T06:28:02.914Z",
     "snapshotVersion": "1.1.0",
+    "galaxiesSource": "NASA/IPAC Extragalactic Database (NED, Caltech/JPL) & NASA Image Library",
+    "galaxiesFetchedAt": "2026-12-13T06:33:47.032Z",
     "surfaceAnalogsSource": "NASA Image & Video Library (images-api.nasa.gov) & NASA DONKI Space Weather"
   }
 }

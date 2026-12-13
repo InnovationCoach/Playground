@@ -17,13 +17,14 @@ const REPO_ROOT = path.resolve(import.meta.dirname, '..');
 const CATALOG_PATH = path.join(REPO_ROOT, 'public', 'cosmos', 'v2', 'catalog.json');
 const SNAPSHOT_PATH = path.join(REPO_ROOT, 'scripts', 'data', 'nasa-exoplanets-snapshot.json');
 const ANALOGS_PATH = path.join(REPO_ROOT, 'scripts', 'data', 'nasa-surface-analogs.json');
+const GALAXIES_PATH = path.join(REPO_ROOT, 'scripts', 'data', 'nasa-galaxies-snapshot.json');
 
 const VALID_TERRAINS = new Set(['magma', 'twilight-basalt', 'ocean', 'hycean-storm', 'cryo-ice']);
 
 describe('NASA Fact-Driven 3D Exoplanet Landing Surfaces & DONKI Cache', () => {
   it('populates valid surfaceProfile and NASA Image Library surfaceAnalog on all 17 catalog planets', () => {
     const catalog = JSON.parse(fs.readFileSync(CATALOG_PATH, 'utf8'));
-    expect(catalog.catalogVersion).toBe('2.5.0-real-cosmos-surfaces');
+    expect(catalog.catalogVersion).toBe('2.6.0-real-cosmos-nasa-ned');
     expect(catalog.planets).toHaveLength(17);
 
     for (const p of catalog.planets) {
@@ -135,7 +136,7 @@ describe('NASA Fact-Driven 3D Exoplanet Landing Surfaces & DONKI Cache', () => {
   });
 
   it('stores zero api_key parameters or secrets in generated JSON files', () => {
-    for (const filePath of [CATALOG_PATH, SNAPSHOT_PATH, ANALOGS_PATH]) {
+    for (const filePath of [CATALOG_PATH, SNAPSHOT_PATH, ANALOGS_PATH, GALAXIES_PATH]) {
       const raw = fs.readFileSync(filePath, 'utf8');
       expect(raw).not.toMatch(/api_key=/i);
       expect(raw).not.toContain('NASA_API_KEY');

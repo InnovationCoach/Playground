@@ -22,29 +22,30 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
 const SNAPSHOT_PATH = path.join(REPO_ROOT, 'scripts', 'data', 'nasa-exoplanets-snapshot.json');
 const ANALOGS_PATH = path.join(REPO_ROOT, 'scripts', 'data', 'nasa-surface-analogs.json');
+const GALAXIES_PATH = path.join(REPO_ROOT, 'scripts', 'data', 'nasa-galaxies-snapshot.json');
 const CATALOG_PATH = path.join(REPO_ROOT, 'public', 'cosmos', 'v2', 'catalog.json');
 
 const NASA_FACT_SOURCE = 'NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table';
-const GALAXY_SOURCE = 'NASA/ESA Hubble, Spitzer & Event Horizon Telescope (EHT) observations';
+const GALAXY_SOURCE = 'NASA/IPAC Extragalactic Database (NED, Caltech/JPL) & NASA Image Library';
 
 export const REAL_GALAXIES = Object.freeze({
   'lyra-spiral': {
-    name: 'Milky Way · Lyra Spiral',
-    summary: 'Deep inside our Milky Way’s Cygnus–Lyra arm (600–1,140 ly from Earth), where NASA’s Kepler telescope confirmed thousands of real exoplanets.',
+    name: 'Milky Way',
+    summary: 'Our home barred-spiral galaxy — exploring the Cygnus–Lyra arm (600–1,140 ly from Earth), where NASA’s Kepler telescope confirmed real exoplanets.',
     astronomy: {
-      realName: 'Milky Way (Deep Cygnus–Lyra Arm)',
+      realName: 'Milky Way (Cygnus–Lyra Arm)',
       catalogDesignation: 'Milky Way · Kepler Field',
       morphology: 'Barred spiral (SBbc)',
       distanceLy: 635,
-      distanceDisplay: '600–1,140 ly from Earth (~26,500 ly from Galactic Center)',
+      distanceDisplay: '600–1,140 ly from Earth (~26,670 ly to Galactic Center)',
       dataMode: 'confirmed-milky-way',
-      highlight: 'Confirmed NASA Exoplanet Archive worlds far from Earth (outside our Solar System).',
+      highlight: 'Confirmed NASA Exoplanet Archive worlds in the Milky Way (600–1,140 ly from Earth).',
       source: NASA_FACT_SOURCE
     }
   },
   'aurora-elliptical': {
-    name: 'Messier 87 · Aurora Elliptical',
-    summary: 'A supergiant golden elliptical galaxy 53.5 million light-years away in the Virgo Cluster, home to the EHT black hole M87* and ancient star halos.',
+    name: 'Messier 87 (NGC 4486)',
+    summary: 'A supergiant elliptical galaxy in the Virgo Cluster, home to supermassive black hole M87* and a relativistic plasma jet.',
     astronomy: {
       realName: 'Messier 87 (Virgo A)',
       catalogDesignation: 'M87 / NGC 4486',
@@ -57,30 +58,30 @@ export const REAL_GALAXIES = Object.freeze({
     }
   },
   'cygnus-nebula': {
-    name: 'Andromeda (M31) · Cygnus Vortex',
-    summary: 'Our giant spiral neighbor 2.5 million light-years away — a trillion stars, bright star-forming dust rings, and extragalactic microlensing candidate PA-99-N2.',
+    name: 'Andromeda Galaxy (M31)',
+    summary: 'Our nearest major spiral neighbor in the Local Group — home to a trillion stars, bright star-forming dust rings, and extragalactic microlensing candidate PA-99-N2.',
     astronomy: {
-      realName: 'Andromeda Galaxy',
+      realName: 'Andromeda Galaxy (M31 / NGC 224)',
       catalogDesignation: 'M31 / NGC 224',
-      morphology: 'Grand spiral (SAB(s)b)',
+      morphology: 'Grand spiral (SA(s)b)',
       distanceLy: 2500000,
       distanceDisplay: '~2.5 million ly (Local Group)',
       dataMode: 'extragalactic-analog',
-      highlight: 'Hosts unconfirmed microlensing candidate PA-99-N2; explorable worlds here are NASA Exoplanet Archive physical analogs.',
+      highlight: 'Nearest grand spiral neighbor (blueshifted toward the Milky Way); worlds here are NASA Exoplanet Archive physical analogs.',
       source: GALAXY_SOURCE
     }
   },
   'helix-rift': {
-    name: 'Centaurus A · Helix Rift',
-    summary: 'The closest active radio galaxy (~12 million light-years away), forged by a galaxy collision with a dark equatorial dust lane and relativistic jets.',
+    name: 'Centaurus A (NGC 5128)',
+    summary: 'The closest active radio galaxy to Earth, forged by a galaxy merger with a dark equatorial dust lane and powerful relativistic jets.',
     astronomy: {
-      realName: 'Centaurus A',
+      realName: 'Centaurus A (NGC 5128)',
       catalogDesignation: 'NGC 5128 / Cen A',
-      morphology: 'Peculiar elliptical merger (E/S0 pec)',
+      morphology: 'Peculiar elliptical merger (S0 pec)',
       distanceLy: 12000000,
-      distanceDisplay: '~12 million ly (Centaurus Group)',
+      distanceDisplay: '~12.0 million ly (Centaurus Group)',
       dataMode: 'extragalactic-analog',
-      highlight: 'Active galactic nucleus with dramatic dust lane and jets; extreme frontier worlds here are NASA Exoplanet Archive physical analogs.',
+      highlight: 'Active galactic nucleus with dramatic equatorial dust lane and relativistic jets; worlds here are NASA Exoplanet Archive physical analogs.',
       source: GALAXY_SOURCE
     }
   }
@@ -88,7 +89,7 @@ export const REAL_GALAXIES = Object.freeze({
 
 export const REAL_SYSTEMS = Object.freeze({
   'lyra-prime': {
-    name: 'Lyra Prime (Kepler G-Star Sector)',
+    name: 'Kepler Cygnus–Lyra G-Star Field',
     starClass: 'Sun-like G/K dwarfs (5,300–5,710 K)',
     summary: 'Three real Kepler systems in the Cygnus–Lyra field (Kepler-22, Kepler-10, and Kepler-421) spanning ocean, lava, and cold outer worlds.',
     astronomy: {
@@ -99,7 +100,7 @@ export const REAL_SYSTEMS = Object.freeze({
     }
   },
   'lyra-beacon': {
-    name: 'Lyra Beacon (Kepler-62 System)',
+    name: 'Kepler-62 System',
     starClass: 'Orange dwarf (K2 V, 4,925 K)',
     summary: 'The real Kepler-62 multi-planet system 981 light-years away in Lyra, hosting scorching inner rocky worlds and habitable-zone super-Earths.',
     astronomy: {
@@ -110,7 +111,7 @@ export const REAL_SYSTEMS = Object.freeze({
     }
   },
   'aurora-core': {
-    name: 'Aurora Core (M87 Inner Cluster)',
+    name: 'M87 Inner Cluster (NASA Analogs)',
     starClass: 'Luminous G/A-analog cluster stars',
     summary: 'Dense inner-cluster orbits modeled on real NASA Exoplanet Archive super-Earths (Kepler-452 b, OGLE-2005-BLG-390L b, and CoRoT-7 b).',
     astronomy: {
@@ -121,7 +122,7 @@ export const REAL_SYSTEMS = Object.freeze({
     }
   },
   'aurora-halo': {
-    name: 'Aurora Halo (M87 Red-Dwarf Halo)',
+    name: 'M87 Red-Dwarf Halo (Kepler-186 Analog)',
     starClass: 'Red dwarf (M1 V, ~3,760 K)',
     summary: 'An ancient M-dwarf halo system modeled on the real Kepler-186 five-planet architecture, home to the first Earth-sized habitable-zone exoplanet.',
     astronomy: {
@@ -132,7 +133,7 @@ export const REAL_SYSTEMS = Object.freeze({
     }
   },
   'cygnus-alpha': {
-    name: 'Cygnus Alpha (M31 Outer Disc)',
+    name: 'M31 Outer Disc (NASA Analogs)',
     starClass: 'K-type outer disc stars (~4,400–4,925 K)',
     summary: 'Cool K-star orbits in Andromeda’s outer disc modeled on Kepler-16 b, Kepler-442 b, and Kepler-62 f.',
     astronomy: {
@@ -143,7 +144,7 @@ export const REAL_SYSTEMS = Object.freeze({
     }
   },
   'cygnus-beta': {
-    name: 'Cygnus Beta (M31 Circumbinary Arm)',
+    name: 'M31 Binary Arm (Kepler-47 Analog)',
     starClass: 'Twin-sun G+M binary (5,636 K primary)',
     summary: 'A real-physics circumbinary system modeled on Kepler-47, where planets orbit a close pair of twin suns.',
     astronomy: {
@@ -154,7 +155,7 @@ export const REAL_SYSTEMS = Object.freeze({
     }
   },
   'helix-forge': {
-    name: 'Helix Forge (Centaurus A Dust Lane)',
+    name: 'Centaurus A Dust Lane (NASA Analogs)',
     starClass: 'M-dwarf & K3 Red Giant analogs',
     summary: 'Extreme merger-lane worlds modeled on JWST-studied Hycean candidate K2-18 b and red-giant-skimming giant Kepler-91 b.',
     astronomy: {
@@ -166,33 +167,12 @@ export const REAL_SYSTEMS = Object.freeze({
   }
 });
 
-const STORY_PLANET_NAMES = Object.freeze({
-  thalassa: 'Thalassa',
-  ignis: 'Ignis',
-  boreas: 'Boreas',
-  pelagos: 'Pelagos',
-  cinder: 'Cinder',
-  aurelia: 'Aurelia',
-  glaciera: 'Glaciera',
-  pyros: 'Pyros',
-  umbrion: 'Umbrion',
-  veridia: 'Veridia',
-  nyxara: 'Nyxara',
-  koralis: 'Koralis',
-  frostholm: 'Frostholm',
-  zephyria: 'Zephyria',
-  'obsidian-reach': 'Obsidian Reach',
-  tempestra: 'Tempestra',
-  vulcara: 'Vulcara'
-});
-
-function formatDualPlanetName(planetId, nasaRec) {
-  const storyName = STORY_PLANET_NAMES[planetId] || planetId;
+function formatRealPlanetName(nasaRec) {
   if (nasaRec.dataMode === 'confirmed-milky-way') {
-    return `${storyName} (${nasaRec.plName})`;
+    return nasaRec.plName;
   }
-  const withAnalog = `${storyName} (${nasaRec.plName} analog)`;
-  return withAnalog.length <= 60 ? withAnalog : `${storyName} (${nasaRec.plName})`;
+  const withAnalog = `${nasaRec.plName} (Analog)`;
+  return withAnalog.length <= 60 ? withAnalog : nasaRec.plName;
 }
 
 function derivePhysicsTraits(nasaRec) {
@@ -271,25 +251,65 @@ function loadDefaultSurfaceAnalogs() {
     : null;
 }
 
-export function buildRealCosmosCatalog(baseCatalog, snapshot, surfaceAnalogs = loadDefaultSurfaceAnalogs()) {
+function loadDefaultGalaxiesSnapshot() {
+  return fs.existsSync(GALAXIES_PATH)
+    ? JSON.parse(fs.readFileSync(GALAXIES_PATH, 'utf8'))
+    : null;
+}
+
+export function buildRealCosmosCatalog(
+  baseCatalog,
+  snapshot,
+  surfaceAnalogs = loadDefaultSurfaceAnalogs(),
+  galaxiesSnapshot = loadDefaultGalaxiesSnapshot()
+) {
   const catalog = structuredClone(baseCatalog);
-  catalog.catalogVersion = '2.5.0-real-cosmos-surfaces';
+  catalog.catalogVersion = '2.6.0-real-cosmos-nasa-ned';
   catalog.generatedAt = snapshot.fetchedAt;
-  catalog.note = 'My Universe Real Cosmos catalog: 4 real galaxies (Milky Way Cygnus–Lyra, Messier 87, Andromeda M31, Centaurus A), 7 star systems, and 17 NASA Exoplanet Archive-backed worlds with fact-driven 3D landing surface profiles.';
+  catalog.note = 'My Universe Real Cosmos catalog: 4 real NASA/IPAC NED galaxies (Milky Way, Messier 87, Andromeda M31, Centaurus A), 7 star systems, and 17 NASA Exoplanet Archive-backed worlds with fact-driven 3D landing surface profiles.';
   catalog.astronomySource = {
     source: snapshot.source,
     table: snapshot.table,
     fetchedAt: snapshot.fetchedAt,
     snapshotVersion: snapshot.snapshotVersion,
+    ...(galaxiesSnapshot?.source ? { galaxiesSource: galaxiesSnapshot.source, galaxiesFetchedAt: galaxiesSnapshot.fetchedAt } : {}),
     ...(surfaceAnalogs?.source ? { surfaceAnalogsSource: surfaceAnalogs.source } : {})
   };
 
   for (const g of catalog.galaxies) {
     const real = REAL_GALAXIES[g.id];
-    if (!real) continue;
-    g.name = real.name;
-    g.summary = real.summary;
-    g.astronomy = { ...real.astronomy };
+    const nedRec = galaxiesSnapshot?.galaxies?.[g.id] || null;
+    if (!real && !nedRec) continue;
+    g.name = nedRec?.displayName || real.name;
+    g.summary = nedRec?.summary || real.summary;
+    g.astronomy = {
+      ...(real?.astronomy || {}),
+      ...(nedRec
+        ? {
+            realName: nedRec.realName,
+            nedPreferredName: nedRec.nedPreferredName,
+            catalogDesignation: nedRec.catalogDesignation,
+            morphology: nedRec.morphology,
+            objType: nedRec.objType,
+            raDeg: nedRec.raDeg,
+            decDeg: nedRec.decDeg,
+            redshift: nedRec.redshift,
+            redshiftUncertainty: nedRec.redshiftUncertainty,
+            medianDistanceMpc: nedRec.medianDistanceMpc,
+            meanDistanceMpc: nedRec.meanDistanceMpc,
+            medianDistanceModulus: nedRec.medianDistanceModulus,
+            distanceLy: nedRec.distanceLy,
+            distanceDisplay: nedRec.distanceDisplay,
+            dataMode: nedRec.dataMode,
+            highlight: nedRec.highlight,
+            positionRefCode: nedRec.positionRefCode,
+            redshiftRefCode: nedRec.redshiftRefCode,
+            ...(nedRec.nedUrl ? { nedUrl: nedRec.nedUrl } : {}),
+            ...(nedRec.nasaImage ? { nasaImage: nedRec.nasaImage } : {}),
+            source: nedRec.source
+          }
+        : {})
+    };
   }
 
   for (const s of catalog.systems) {
@@ -317,7 +337,7 @@ export function buildRealCosmosCatalog(baseCatalog, snapshot, surfaceAnalogs = l
       ? surfaceAnalogs.analogs[surfaceProfile.terrainType]
       : null;
 
-    p.name = formatDualPlanetName(p.id, nasaRec);
+    p.name = formatRealPlanetName(nasaRec);
     p.astronomy = {
       realName: nasaRec.plName,
       catalogDesignation: nasaRec.plName,
@@ -352,7 +372,7 @@ export function buildRealCosmosCatalog(baseCatalog, snapshot, surfaceAnalogs = l
         : {})
     };
 
-    // Preserve non-generated facts (e.g. fictional-world setting facts), replace prior generated NASA facts idempotently
+    // Preserve non-generated facts (e.g. mission setting facts), replace prior generated NASA facts idempotently
     const preservedFacts = (Array.isArray(p.facts) ? p.facts : []).filter(
       (f) => !(typeof f === 'object' && f !== null && typeof f.annotation === 'string' && f.annotation.startsWith('nasa-archive-'))
     );
@@ -372,8 +392,11 @@ if (isMain) {
   const surfaceAnalogs = fs.existsSync(ANALOGS_PATH)
     ? JSON.parse(fs.readFileSync(ANALOGS_PATH, 'utf8'))
     : null;
+  const galaxiesSnapshot = fs.existsSync(GALAXIES_PATH)
+    ? JSON.parse(fs.readFileSync(GALAXIES_PATH, 'utf8'))
+    : null;
   const baseCatalog = JSON.parse(fs.readFileSync(CATALOG_PATH, 'utf8'));
-  const updated = buildRealCosmosCatalog(baseCatalog, snapshot, surfaceAnalogs);
+  const updated = buildRealCosmosCatalog(baseCatalog, snapshot, surfaceAnalogs, galaxiesSnapshot);
   fs.writeFileSync(CATALOG_PATH, `${JSON.stringify(updated, null, 2)}\n`, 'utf8');
   console.log(`[build-real-cosmos-catalog] Updated ${path.relative(REPO_ROOT, CATALOG_PATH)} (${updated.catalogVersion}) — ${updated.galaxies.length} galaxies, ${updated.systems.length} systems, ${updated.planets.length} planets validated OK.`);
 }

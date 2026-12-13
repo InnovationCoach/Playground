@@ -4,7 +4,7 @@
   "tapEndpoint": "https://exoplanetarchive.ipac.caltech.edu/TAP/sync",
   "table": "pscomppars",
   "query": "select pl_name,hostname,sy_dist,sy_snum,st_teff,st_rad,st_spectype,pl_rade,pl_bmasse,pl_dens,pl_orbper,pl_orbsmax,pl_orbeccen,pl_eqt,pl_insol,discoverymethod,disc_year,disc_facility,ra,dec from pscomppars where pl_name in ('Kepler-22 b','Kepler-10 b','Kepler-421 b','Kepler-62 e','Kepler-62 b','Kepler-452 b','OGLE-2005-BLG-390L b','CoRoT-7 b','Kepler-186 b','Kepler-186 f','Kepler-16 b','Kepler-442 b','Kepler-62 f','Kepler-47 c','Kepler-47 b','K2-18 b','Kepler-91 b')",
-  "fetchedAt": "2026-12-10T04:53:57.447Z",
+  "fetchedAt": "2026-12-13T06:28:02.914Z",
   "pcToLyFactor": 3.26156,
   "planetCount": 17,
   "planets": {

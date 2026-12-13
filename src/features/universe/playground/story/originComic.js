@@ -91,7 +91,7 @@ export const ORIGIN_SHIP_CHECKS = Object.freeze([
   {
     id: 'nav-lock',
     label: 'Navigation Lock',
-    detail: 'Course set: Milky Way · Cygnus–Lyra Arm → Thalassa (Kepler-22 b)'
+    detail: 'Course set: Milky Way · Cygnus–Lyra Arm → Kepler-22 b'
   },
   {
     id: 'station-ready',
@@ -101,7 +101,7 @@ export const ORIGIN_SHIP_CHECKS = Object.freeze([
   {
     id: 'thrusters',
     label: 'Entry Thrusters & 2.06 g Shield',
-    detail: 'Landing thrusters calibrated for Thalassa’s high-gravity ocean platform'
+    detail: 'Landing thrusters calibrated for Kepler-22 b’s high-gravity ocean platform'
   }
 ]);
 
@@ -148,7 +148,7 @@ export const ORIGIN_COMIC_SCENES = Object.freeze([
         who: 'Orin',
         role: 'Navigator',
         color: '#60a5fa',
-        line: 'Fifteen years from Earth — and look at that lock: Kepler-22 b (Thalassa), 635 light-years out!'
+        line: 'Fifteen years from Earth — and look at that lock: Kepler-22 b, 635 light-years out in the Milky Way!'
       },
       {
         who: 'Mira',
@@ -162,16 +162,16 @@ export const ORIGIN_COMIC_SCENES = Object.freeze([
     id: 'first-goal-ship',
     stage: 1,
     era: 'CHAPTER 3 · YOUR FIRST GOAL',
-    title: 'Operate the Starship & Land on Thalassa',
+    title: 'Operate the Starship & Land on Kepler-22 b',
     art: 'flight-deck',
     sfx: 'FLIGHT DECK',
-    alt: 'Inside the SPARK Pathfinder cockpit looking through the forward viewport at the glowing turquoise ocean exoplanet Thalassa with three glowing mission steps.',
+    alt: 'Inside the SPARK Pathfinder cockpit looking through the forward viewport at the glowing turquoise ocean exoplanet Kepler-22 b with three glowing mission steps.',
     narrator:
-      'Your first goal is clear: choose your crew role, operate the SPARK Pathfinder spaceship with your crew, and land safely on nearby exoplanet Thalassa before the storm hits 24 settlers.',
+      'Your first goal is clear: choose your crew role, operate the SPARK Pathfinder spaceship with your crew, and land safely on real NASA exoplanet Kepler-22 b before the storm hits 24 settlers.',
     roadmapSteps: [
       'Pick your crew role & learn your exact job',
       'Run the Pathfinder pre-flight console & meet your crew',
-      'Land on Thalassa (Kepler-22 b) & build a storm-proof base'
+      'Land on Kepler-22 b & build a storm-proof base'
     ],
     dialogue: [
       {
@@ -202,9 +202,9 @@ export const ORIGIN_COMIC_SCENES = Object.freeze([
     title: 'Pre-Flight Check: Fly Into the Milky Way & Land',
     art: 'thalassa-approach',
     sfx: 'READY TO LAUNCH',
-    alt: 'The SPARK Pathfinder descending toward Thalassa (Kepler-22 b), a turquoise ocean world with storm clouds gathering over a glowing coastal landing pad.',
+    alt: 'The SPARK Pathfinder descending toward Kepler-22 b, a turquoise ocean exoplanet with storm clouds gathering over a glowing coastal landing pad.',
     narrator:
-      'Tap the 3 Pathfinder flight systems below to arm your ship (or press Launch right away) — then fly into Milky Way · Lyra Spiral to assemble your crew and land on Thalassa!',
+      'Tap the 3 Pathfinder flight systems below to arm your ship (or press Launch right away) — then fly into the Milky Way to assemble your crew and land on Kepler-22 b!',
     interactiveShipConsole: true,
     dialogue: [
       {
