@@ -3,7 +3,8 @@
  * Mounted at /api/universe/crew behind universeTransportGuard + requireUniverseAuth.
  *
  * Stores and forwards small validated events between verified classmates in the same org.
- * Performs no game logic. Feature-flagged off by default (UNIVERSE_CREW_RELAY=on).
+ * Performs no game logic. Feature-flagged off by default (UNIVERSE_CREW_RELAY=on, or
+ * per-class allow-list UNIVERSE_CREW_RELAY_CLASSES=<classId,...>).
  */
 
 import { randomBytes } from 'node:crypto';
@@ -67,9 +68,27 @@ function isSafeShortId(value) {
   return isSafeId(value) && value.length <= MAX_SHORT_ID_LENGTH;
 }
 
-function defaultIsCrewRelayEnabled() {
-  const raw = String(process.env.UNIVERSE_CREW_RELAY || '').trim().toLowerCase();
-  return raw === 'on' || raw === 'true' || raw === '1';
+export function isGlobalCrewRelayEnabled(raw = process.env.UNIVERSE_CREW_RELAY) {
+  const norm = String(raw || '').trim().toLowerCase();
+  return norm === 'on' || norm === 'true' || norm === '1';
+}
+
+export function parseCrewRelayAllowedClasses(raw = process.env.UNIVERSE_CREW_RELAY_CLASSES) {
+  const allowed = new Set();
+  if (typeof raw !== 'string' || !raw.trim()) return allowed;
+  for (const part of raw.split(',')) {
+    const cid = part.trim();
+    if (isSafeId(cid)) allowed.add(cid);
+  }
+  return allowed;
+}
+
+export function defaultIsCrewRelayEnabled(_req, caller) {
+  if (isGlobalCrewRelayEnabled()) return true;
+  const allowedClasses = parseCrewRelayAllowedClasses();
+  if (allowedClasses.size === 0) return false;
+  const verifiedClassIds = extractCallerClassIds(caller);
+  return verifiedClassIds.some((cid) => allowedClasses.has(cid));
 }
 
 function crewEventsCol(db, orgId) {
@@ -117,6 +136,29 @@ function extractCallerClassIds(caller) {
     return Array.from(caller.classDocsById.keys()).filter(isSafeId);
   }
   return [];
+}
+
+function resolveRelayClassIdsForCaller(caller, usingDefaultFlag) {
+  const callerClassIds = extractCallerClassIds(caller);
+  if (usingDefaultFlag && !isGlobalCrewRelayEnabled()) {
+    const allowedClasses = parseCrewRelayAllowedClasses();
+    if (allowedClasses.size > 0) {
+      return callerClassIds.filter((cid) => allowedClasses.has(cid));
+    }
+  }
+  return callerClassIds;
+}
+
+function resolveVerifiedClassmatesForClasses(caller, classIds) {
+  if (!(caller?.classDocsById instanceof Map)) return [];
+  const peers = new Set();
+  for (const classId of classIds) {
+    for (const lid of resolveVerifiedClassmatesForClass(caller, classId)) {
+      peers.add(lid);
+      if (peers.size >= 40) return Array.from(peers);
+    }
+  }
+  return Array.from(peers);
 }
 
 function validateAndSanitizePayload(event, nowMs) {
@@ -496,8 +538,18 @@ export function createUniverseCrewRouter({
           field: 'event.to'
         });
       }
+    }
 
-      const verifiedClassmates = new Set(resolveVerifiedClassmateUids(caller));
+    const usingDefaultFlag = isEnabled === defaultIsCrewRelayEnabled;
+    const allCallerClassIds = extractCallerClassIds(caller);
+    const activeClassIds = resolveRelayClassIdsForCaller(caller, usingDefaultFlag);
+
+    if (event.type !== 'presence') {
+      const verifiedClassmates = new Set(
+        activeClassIds.length === allCallerClassIds.length
+          ? resolveVerifiedClassmateUids(caller)
+          : resolveVerifiedClassmatesForClasses(caller, activeClassIds)
+      );
       if (toUids.some((uid) => !verifiedClassmates.has(uid))) {
         return sendUniverseError(req, res, 403, 'FORBIDDEN', 'Crew events may only be sent to verified classmates in your class.', {
           field: 'event.to'
@@ -520,14 +572,13 @@ export function createUniverseCrewRouter({
     try {
       const db = getDb();
       const col = crewEventsCol(db, caller.orgId);
-      const callerClassIds = extractCallerClassIds(caller);
 
       if (event.type === 'presence') {
-        if (callerClassIds.length === 0) {
+        if (activeClassIds.length === 0) {
           setUniverseHeaders(req, res);
           return res.status(200).json({ ok: true, id: `presence_${caller.uid}` });
         }
-        const writes = callerClassIds.map((classId) => {
+        const writes = activeClassIds.map((classId) => {
           const docId = `presence_${caller.uid}_${classId}`;
           const classRecipients = resolveVerifiedClassmatesForClass(caller, classId);
           return col.doc(docId).set({
@@ -550,7 +601,7 @@ export function createUniverseCrewRouter({
         type: event.type,
         from,
         toUids,
-        classIds: callerClassIds,
+        classIds: activeClassIds,
         payload: validated.payload,
         at,
         expireAt

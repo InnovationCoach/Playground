@@ -36,12 +36,15 @@ if (process.env.GOOGLE_APPLICATION_CREDENTIALS) {
 const ORG_ID = 'org-crew-relay-test';
 const CLASS_1 = 'class_crew_1';
 const CLASS_2 = 'class_crew_2';
+const CLASS_3 = 'class_crew_3';
 
 const SYNTHETIC_LEARNERS = {
   learner_a: { uid: 'learner_a', displayName: 'Ana Lopez', classIds: [CLASS_1] },
   learner_b: { uid: 'learner_b', displayName: 'Ben Patel', classIds: [CLASS_1] },
   learner_c: { uid: 'learner_c', displayName: 'Chloe Kim', classIds: [CLASS_1] },
-  learner_d: { uid: 'learner_d', displayName: 'Devon Cruz', classIds: [CLASS_2] }
+  learner_d: { uid: 'learner_d', displayName: 'Devon Cruz', classIds: [CLASS_2] },
+  learner_e: { uid: 'learner_e', displayName: 'Eli Sato', classIds: [CLASS_2, CLASS_3] },
+  learner_f: { uid: 'learner_f', displayName: 'Farah Noor', classIds: [CLASS_3] }
 };
 
 describe('My Universe Crew Relay Backend (Firestore Emulator)', () => {
@@ -52,6 +55,7 @@ describe('My Universe Crew Relay Backend (Firestore Emulator)', () => {
   let rateLimiter;
   let clockMs;
   const origFlag = process.env.UNIVERSE_CREW_RELAY;
+  const origClassesFlag = process.env.UNIVERSE_CREW_RELAY_CLASSES;
 
   async function clearOrgCollections() {
     const colNames = ['universeCrewEvents', 'universePlayground', 'universeWorlds'];
@@ -65,7 +69,7 @@ describe('My Universe Crew Relay Backend (Firestore Emulator)', () => {
     }
   }
 
-  async function api(method, path, { learner = null, body, rawBody, query } = {}) {
+  async function api(method, path, { learner = null, body, rawBody, query, extraHeaders } = {}) {
     let url = `${baseUrl}${path}`;
     if (query) {
       const params = new URLSearchParams();
@@ -78,7 +82,8 @@ describe('My Universe Crew Relay Backend (Firestore Emulator)', () => {
 
     const headers = {
       'Content-Type': 'application/json',
-      'X-Universe-Contract-Version': API_CONTRACT_VERSION
+      'X-Universe-Contract-Version': API_CONTRACT_VERSION,
+      ...(extraHeaders || {})
     };
     if (learner) {
       headers.Authorization = `Bearer synthetic:${learner}`;
@@ -139,7 +144,14 @@ describe('My Universe Crew Relay Backend (Firestore Emulator)', () => {
         orgId: ORG_ID,
         name: 'Crew Class 2',
         coachIds: ['coach_2'],
-        learnerIds: ['learner_d']
+        learnerIds: ['learner_d', 'learner_e']
+      }),
+      db.collection('classes').doc(CLASS_3).set({
+        classId: CLASS_3,
+        orgId: ORG_ID,
+        name: 'Crew Class 3',
+        coachIds: ['coach_3'],
+        learnerIds: ['learner_e', 'learner_f']
       })
     ]);
 
@@ -197,6 +209,8 @@ describe('My Universe Crew Relay Backend (Firestore Emulator)', () => {
   afterAll(async () => {
     if (origFlag === undefined) delete process.env.UNIVERSE_CREW_RELAY;
     else process.env.UNIVERSE_CREW_RELAY = origFlag;
+    if (origClassesFlag === undefined) delete process.env.UNIVERSE_CREW_RELAY_CLASSES;
+    else process.env.UNIVERSE_CREW_RELAY_CLASSES = origClassesFlag;
 
     await clearOrgCollections();
     if (server) {
@@ -209,6 +223,7 @@ describe('My Universe Crew Relay Backend (Firestore Emulator)', () => {
 
   beforeEach(async () => {
     process.env.UNIVERSE_CREW_RELAY = 'on';
+    delete process.env.UNIVERSE_CREW_RELAY_CLASSES;
     rateLimiter.clear();
     clockMs = Date.now();
     await clearOrgCollections();
@@ -792,5 +807,95 @@ describe('My Universe Crew Relay Backend (Firestore Emulator)', () => {
     expect(replayPut.status).toBe(200);
     expect(replayPut.body.state.credits).toBe(200);
   });
+
+  it('17. UNIVERSE_CREW_RELAY_CLASSES enables only verified members of listed classes and ignores client-supplied classId', async () => {
+    delete process.env.UNIVERSE_CREW_RELAY;
+
+    // Empty / whitespace / malformed allow-list stays off
+    process.env.UNIVERSE_CREW_RELAY_CLASSES = '  , ../invalid ,  ';
+    expect((await getEvents('learner_a')).status).toBe(404);
+    expect((await postEvent('learner_a', { type: 'presence', status: 'available' })).status).toBe(404);
+
+    // Single pilot class enabled
+    process.env.UNIVERSE_CREW_RELAY_CLASSES = CLASS_1;
+    const postA = await postEvent('learner_a', { type: 'presence', status: 'available' });
+    expect(postA.status).toBe(200);
+    const pollB = await getEvents('learner_b');
+    expect(pollB.status).toBe(200);
+    expect(pollB.body.events).toHaveLength(1);
+
+    // Learner in CLASS_2 is rejected even when trying to spoof CLASS_1 via query, header, or body
+    const spoofGet = await api('GET', '/api/universe/crew/events', {
+      learner: 'learner_d',
+      query: { classId: CLASS_1 },
+      extraHeaders: { 'X-Class-Id': CLASS_1 }
+    });
+    expect(spoofGet.status).toBe(404);
+    expect(spoofGet.body).toMatchObject({ ok: false, code: 'NOT_ENABLED' });
+
+    const spoofPost = await api('POST', '/api/universe/crew/events', {
+      learner: 'learner_d',
+      query: { classId: CLASS_1 },
+      extraHeaders: { 'X-Class-Id': CLASS_1 },
+      body: {
+        contractVersion: API_CONTRACT_VERSION,
+        classId: CLASS_1,
+        event: { type: 'presence', status: 'available', classId: CLASS_1 }
+      }
+    });
+    expect(spoofPost.status).toBe(404);
+    expect(spoofPost.body).toMatchObject({ ok: false, code: 'NOT_ENABLED' });
+
+    // Multiple comma-separated classes with surrounding spaces
+    process.env.UNIVERSE_CREW_RELAY_CLASSES = ` ${CLASS_1} , ${CLASS_2} `;
+    expect((await getEvents('learner_a')).status).toBe(200);
+    expect((await getEvents('learner_d')).status).toBe(200);
+    expect((await getEvents('learner_f')).status).toBe(404);
+
+    // Global UNIVERSE_CREW_RELAY=on keeps enabling every verified class regardless of class allow-list
+    process.env.UNIVERSE_CREW_RELAY = 'on';
+    process.env.UNIVERSE_CREW_RELAY_CLASSES = CLASS_1;
+    expect((await getEvents('learner_f')).status).toBe(200);
+  });
+
+  it('18. multi-class learner is scoped strictly to allow-listed classes when UNIVERSE_CREW_RELAY_CLASSES is active', async () => {
+    delete process.env.UNIVERSE_CREW_RELAY;
+    process.env.UNIVERSE_CREW_RELAY_CLASSES = CLASS_2;
+
+    // learner_e belongs to [CLASS_2, CLASS_3]; only CLASS_2 is enabled
+    const presenceRes = await postEvent('learner_e', { type: 'presence', status: 'available' });
+    expect(presenceRes.status).toBe(200);
+
+    // Presence document is written ONLY for CLASS_2, never for non-enabled CLASS_3
+    const snap = await db.collection('orgs').doc(ORG_ID).collection('universeCrewEvents').get();
+    expect(snap.size).toBe(1);
+    expect(snap.docs[0].id).toBe(`presence_learner_e_${CLASS_2}`);
+    expect(snap.docs[0].data().classIds).toEqual([CLASS_2]);
+
+    // learner_e can send a story event to learner_d (CLASS_2)
+    const okToD = await postEvent('learner_e', {
+      type: 'story-ready',
+      to: ['learner_d'],
+      crewId: 'crew-pilot-1',
+      storyId: 'crew-storm-shelter',
+      sceneId: 's1'
+    });
+    expect(okToD.status).toBe(200);
+
+    // learner_e cannot target learner_f (only in non-enabled CLASS_3)
+    const blockedToF = await postEvent('learner_e', {
+      type: 'story-ready',
+      to: ['learner_f'],
+      crewId: 'crew-pilot-1',
+      storyId: 'crew-storm-shelter',
+      sceneId: 's1'
+    });
+    expect(blockedToF.status).toBe(403);
+    expect(blockedToF.body?.error?.code).toBe('FORBIDDEN');
+
+    // learner_f remains disabled
+    expect((await getEvents('learner_f')).status).toBe(404);
+  });
 });
+
 
