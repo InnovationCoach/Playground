@@ -1,7 +1,15 @@
 {
   "schemaVersion": "1.0.0",
   "contractVersion": "1.0.0",
-  "status": "unpublished",
-  "releases": [],
-  "note": "No pilot content is published. Preview/emulator fixtures have a separate entry and are not production authority."
+  "status": "published",
+  "releases": [
+    {
+      "releaseId": "universe-self-directed-2026-11-27-v1",
+      "source": "shared/universe/publishedRelease.js",
+      "publishedInCommit": "0d26622",
+      "publicationConfirmedBy": "Mani (Platform Lead)",
+      "publicationConfirmedOn": "2026-12-13"
+    }
+  ],
+  "note": "Production authority is PUBLISHED_RELEASES in shared/universe/constants.js. Preview/emulator fixtures have a separate entry and are never production authority."
 }

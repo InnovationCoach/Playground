@@ -489,8 +489,11 @@ describe('API: My Universe Pilot Contract 0.1.1 & G04 Findings B1-B6', () => {
       }
     });
 
-    it('B3: default production PUBLISHED_RELEASES is empty and rejects fixture releaseId with 409 CONTENT_VERSION_UNAVAILABLE', async () => {
-      expect(PUBLISHED_RELEASES).toEqual([]);
+    it('B3: production PUBLISHED_RELEASES holds only the approved release and rejects fixture releaseId with 409 CONTENT_VERSION_UNAVAILABLE', async () => {
+      // Publication of universe-self-directed-2026-11-27-v1 confirmed by Mani on 2026-12-13
+      // (see shared/universe/releaseManifest.json). Fixture releases must never be production authority.
+      expect(PUBLISHED_RELEASES.map((r) => r.releaseId)).toEqual(['universe-self-directed-2026-11-27-v1']);
+      expect(PUBLISHED_RELEASES.map((r) => r.releaseId)).not.toContain(RELEASE_ID);
       const prodEnv = await setupApiTestEnv({ universeRegistry: PUBLISHED_RELEASES });
       try {
         const res = await prodEnv.request('GET', `/api/universe/missions/${SPACECRAFT_MISSION}/availability`, {

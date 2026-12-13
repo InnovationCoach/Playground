@@ -45,12 +45,12 @@ describe('Lower-secondary trusted layout-selection contract (unit + API + rules)
       const byId = Object.fromEntries(SCHOOL_COHORTS.map((c) => [c.cohortId, c]));
       expect(evaluateCohortRange(byId['cohort-lower-primary']).classification).toBe('outside-rollout');
       expect(evaluateCohortRange(byId['cohort-higher-primary']).classification).toBe('outside-rollout');
-      expect(evaluateCohortRange(byId['cohort-lower-secondary'])).toEqual({
+      expect(evaluateCohortRange(byId['cohort-wls'])).toEqual({
         status: 'valid',
         classification: 'eligible',
-        range: { min: 11, max: 14, cohortId: 'cohort-lower-secondary' }
+        range: { min: 11, max: 14, cohortId: 'cohort-wls' }
       });
-      expect(evaluateCohortRange(byId['cohort-higher-secondary']).classification).toBe('older');
+      expect(evaluateCohortRange(byId['cohort-whs']).classification).toBe('older');
       expect(evaluateCohortRange({ cohortId: 'cohort-w2e', status: 'inactive' }).status).toBe('ambiguous');
     });
 
@@ -179,13 +179,13 @@ describe('Lower-secondary trusted layout-selection contract (unit + API + rules)
       await env.db.collection('classes').doc(classLowerSec).set({
         schoolId,
         name: 'Year 8 Lower Sec',
-        cohortId: 'cohort-lower-secondary',
+        cohortId: 'cohort-wls',
         status: 'active'
       });
       await env.db.collection('classes').doc(classHigherSec).set({
         schoolId,
         name: 'Year 11 Higher Sec',
-        cohortId: 'cohort-higher-secondary',
+        cohortId: 'cohort-whs',
         status: 'active'
       });
       await env.db.collection('classes').doc(classHigherPri).set({
@@ -197,7 +197,7 @@ describe('Lower-secondary trusted layout-selection contract (unit + API + rules)
       await env.db.collection('classes').doc(classOther).set({
         schoolId,
         name: 'Other Coach Class',
-        cohortId: 'cohort-lower-secondary',
+        cohortId: 'cohort-wls',
         status: 'active'
       });
 
@@ -288,7 +288,7 @@ describe('Lower-secondary trusted layout-selection contract (unit + API + rules)
           displayName: 'Verified 12yo',
           role: 'student',
           schoolIds: [schoolId],
-          cohortId: 'cohort-lower-secondary',
+          cohortId: 'cohort-wls',
           dateOfBirth: dobAge12,
           ageBand: '13-15'
         }
@@ -379,7 +379,7 @@ describe('Lower-secondary trusted layout-selection contract (unit + API + rules)
           displayName: 'Verified 15yo',
           role: 'student',
           schoolIds: [schoolId],
-          cohortId: 'cohort-lower-secondary',
+          cohortId: 'cohort-wls',
           dateOfBirth: dobAge15,
           ageBand: '13-15'
         }
@@ -462,7 +462,7 @@ describe('Lower-secondary trusted layout-selection contract (unit + API + rules)
         classIds: [classLowerSec], // self-written / self-enrolled on profile doc
         enrolledVia: { method: 'joinCode', classId: classLowerSec },
         dateOfBirth: '2013-05-10', // self-written 13yo DOB
-        cohortId: 'cohort-lower-secondary', // self-written cohortId
+        cohortId: 'cohort-wls', // self-written cohortId
         cohort: 'lower-secondary',
         ageBand: '13-15',
         layoutOverride: 'lower-secondary' // self-written override
@@ -692,7 +692,7 @@ describe('Lower-secondary trusted layout-selection contract (unit + API + rules)
         const blockedCreateDb = testEnv.authenticatedContext('student-bad-create', { role: 'student' }).firestore();
         for (const forbiddenField of [
           { dateOfBirth: '2013-01-01' },
-          { cohortId: 'cohort-lower-secondary' },
+          { cohortId: 'cohort-wls' },
           { cohort: 'lower-secondary' },
           { yearLevel: 8 },
           { layoutOverride: 'lower-secondary' },
@@ -718,7 +718,7 @@ describe('Lower-secondary trusted layout-selection contract (unit + API + rules)
         // Blocked profile updates on protected age/cohort/override fields
         for (const forbiddenUpdate of [
           { dateOfBirth: '2013-01-01' },
-          { cohortId: 'cohort-lower-secondary' },
+          { cohortId: 'cohort-wls' },
           { cohort: 'lower-secondary' },
           { ageBand: 'primary' },
           { yearLevel: 8 },

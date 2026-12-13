@@ -106,7 +106,9 @@ describe('API: Admin Users Management', () => {
       });
 
       const token = await env.getIdToken('admin_user', { role: 'admin', orgId: 'org-welearn' });
-      const res = await env.request('GET', '/api/admin/users', { token });
+      // Filter by email: earlier API test files leave users in the shared emulator,
+      // so an unfiltered first page (30 rows, by surname) may not reach "Uid".
+      const res = await env.request('GET', '/api/admin/users', { token, query: { q: 'no.uid@' } });
       expect(res.status).toBe(200);
       const missingDoc = res.body.items.find((u) => u.email === 'no.uid@welearn.test');
       expect(missingDoc).toBeDefined();
