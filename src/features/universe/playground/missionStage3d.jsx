@@ -67,9 +67,13 @@ function RoleIcon({ roleId, mat }) {
       <mesh {...m}><sphereGeometry args={[0.08, 12, 10]} /></mesh>
     </group>;
     case 'medic': return <group>
-      <mesh {...m}><boxGeometry args={[0.32, 1.0, 0.18]} /></mesh>
-      <mesh {...m}><boxGeometry args={[1.0, 0.32, 0.18]} /></mesh>
-      <mesh {...m} position={[0, 0, -0.06]}><torusGeometry args={[0.66, 0.05, 8, 36]} /></mesh>
+      {/* Heartbeat pulse line inside a ring (matches HeartPulse icon & Nira's wrist band; no cross emblem) */}
+      <mesh {...m} position={[-0.39, 0, 0]}><boxGeometry args={[0.3, 0.11, 0.14]} /></mesh>
+      <mesh {...m} position={[-0.17, 0.17, 0]} rotation={[0, 0, 1.15]}><boxGeometry args={[0.38, 0.11, 0.14]} /></mesh>
+      <mesh {...m} position={[0, 0, 0]} rotation={[0, 0, -1.28]}><boxGeometry args={[0.72, 0.11, 0.14]} /></mesh>
+      <mesh {...m} position={[0.17, -0.17, 0]} rotation={[0, 0, 1.15]}><boxGeometry args={[0.38, 0.11, 0.14]} /></mesh>
+      <mesh {...m} position={[0.39, 0, 0]}><boxGeometry args={[0.3, 0.11, 0.14]} /></mesh>
+      <mesh {...m} position={[0, 0, -0.04]}><torusGeometry args={[0.64, 0.055, 10, 36]} /></mesh>
     </group>;
     default: return <group position={[0, -0.25, 0]}>{[[-0.42, 0.85], [0, 1], [0.42, 0.85]].map(([x, s]) => <group key={x} position={[x, 0, x === 0 ? 0.08 : 0]} scale={s}>
       <mesh {...m} position={[0, 0.62, 0]}><sphereGeometry args={[0.17, 16, 12]} /></mesh>

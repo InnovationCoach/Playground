@@ -527,11 +527,15 @@ function Clinic({ status }) {
     <mesh position={[0, 0.1, 0]}><boxGeometry args={[3.7, 0.2, 3.3]} /><Concrete repeat={[2, 2]} /></mesh>
     <mesh position={[0, 1.2, -0.2]}><boxGeometry args={[3.3, 2.0, 2.5]} /><Hull repeat={[2, 1]} /></mesh>
     <mesh position={[0, 2.25, -0.2]}><boxGeometry args={[3.45, 0.12, 2.65]} /><Mat m={GUNMETAL} /></mesh>
-    {/* recessed medical cross emblem on a white plate */}
+    {/* recessed rose heartbeat-pulse emblem on a navy plate (no red cross emblem) */}
     <group position={[-0.95, 1.45, 1.06]}>
-      <mesh><boxGeometry args={[0.9, 0.9, 0.04]} /><meshStandardMaterial color="#ffffff" roughness={0.4} /></mesh>
-      <mesh position={[0, 0, 0.03]}><boxGeometry args={[0.66, 0.2, 0.03]} /><meshStandardMaterial {...M.glow('#ef4444', 1.1)} /></mesh>
-      <mesh position={[0, 0, 0.03]}><boxGeometry args={[0.2, 0.66, 0.03]} /><meshStandardMaterial {...M.glow('#ef4444', 1.1)} /></mesh>
+      <mesh><boxGeometry args={[0.9, 0.9, 0.04]} /><meshStandardMaterial color="#0f172a" roughness={0.35} /></mesh>
+      <mesh position={[0, 0, 0.03]}><torusGeometry args={[0.34, 0.032, 8, 28]} /><meshStandardMaterial {...M.glow('#f43f5e', 1.1)} /></mesh>
+      <mesh position={[-0.2, 0, 0.035]}><boxGeometry args={[0.16, 0.055, 0.03]} /><meshStandardMaterial {...M.glow('#fecdd3', 1.2)} /></mesh>
+      <mesh position={[-0.09, 0.09, 0.035]} rotation={[0, 0, 1.15]}><boxGeometry args={[0.2, 0.055, 0.03]} /><meshStandardMaterial {...M.glow('#fecdd3', 1.2)} /></mesh>
+      <mesh position={[0, 0, 0.035]} rotation={[0, 0, -1.28]}><boxGeometry args={[0.38, 0.055, 0.03]} /><meshStandardMaterial {...M.glow('#fecdd3', 1.2)} /></mesh>
+      <mesh position={[0.09, -0.09, 0.035]} rotation={[0, 0, 1.15]}><boxGeometry args={[0.2, 0.055, 0.03]} /><meshStandardMaterial {...M.glow('#fecdd3', 1.2)} /></mesh>
+      <mesh position={[0.2, 0, 0.035]}><boxGeometry args={[0.16, 0.055, 0.03]} /><meshStandardMaterial {...M.glow('#fecdd3', 1.2)} /></mesh>
     </group>
     {/* ambulance-bay overhang on two posts, with a lit airlock entrance below */}
     <mesh position={[0.55, 2.05, 1.35]}><boxGeometry args={[2.0, 0.12, 1.2]} /><Mat m={GUNMETAL} /></mesh>
