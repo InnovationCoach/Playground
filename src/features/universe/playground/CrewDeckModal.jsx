@@ -27,6 +27,7 @@ import { advanceStory, startStory, storyBack } from './story/storyModel.js';
 const MissionStage = lazy(() => import('./missionStage3d.jsx').then((m) => ({ default: m.MissionStage })));
 const PLANET_KIND = { 'crew-storm-shelter': 'ocean', 'crew-greenhouse-colony': 'ocean', 'crew-ice-rescue': 'ice', 'crew-storm-grid': 'ocean' };
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+import { academyLock } from './missionAcademy.js';
 import { useDialogFocus } from '../pilot/dialogFocus.js';
 import './buildBay.css';
 import './crewDeck.css';
@@ -94,6 +95,7 @@ function inviteLabel(inv, now) {
  *   onLand(galaxyId)      – crew picked: close and fly to the galaxy's planet
  *   onContinue(galaxyId)  – already landed and the next step is on the planet (lab or storm)
  *   onView(galaxyId)      – a locked galaxy: fly there to look, nothing to play
+ *   onAcademy(galaxyId)   – the crew mission is next but its Mission Academy lessons are not done
  *   start: { galaxyId }   – open straight at the crew mission for this galaxy (from the planet task card)
  */
 export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyNames = {}, astronomyFor = null, onBuild = null, notify, link = null, motion: motionProp, journey = null }) {
@@ -205,6 +207,7 @@ export function CrewDeckModal({ state, onChange, onClose, peers = [], galaxyName
       return;
     }
     if (progress.next && progress.next.id !== 'crew') { onChange(setActiveGalaxy(state, gid)); journey.onContinue?.(gid); return; }
+    if (journey.onAcademy && academyLock(state, gid, 'crew').length) { onChange(setActiveGalaxy(state, gid)); journey.onAcademy(gid); return; }
     // Crew mission next, or everything done (play again): your saved crew, then the tasks.
     setPhase('mission'); setRoleId(saved.roleId); setClassmates(saved.classmates);
     startMission(gid); setStep(2);

@@ -1,11 +1,13 @@
 import { Fragment, useState } from 'react';
-import { Check, ChevronDown, ChevronUp, CloudLightning, Compass, FlaskConical, Hammer, LayoutGrid, Lock, Rocket, Sigma, Users } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, CloudLightning, Compass, FlaskConical, GraduationCap, Hammer, LayoutGrid, Lock, Rocket, Sigma, Users } from 'lucide-react';
 import { STORM_PASS_SCORE, bestStorm, electiveProgress, galaxyProgress, getCharacter, journeyPlanet, roleForGalaxy } from './journey.js';
 import { MISSION_DOMAINS } from './planetMissions.js';
 import { galaxyInfo, missionById, roleById } from './crewMissions.js';
 import { JourneyCharacter } from './JourneyCharacter.jsx';
 import { missionMathsById } from './journeyMaths.js';
+import { academyLock, lessonsForStep, lessonsToDo } from './missionAcademy.js';
 import './journey.css';
+import './missionAcademy.css';
 
 const STEP_ICON = { lab: FlaskConical, storm: CloudLightning, crew: Users };
 
@@ -21,7 +23,7 @@ export function DomainBadge({ domain }) {
  * stay locked until the one before is done. Finished and locked steps take one line.
  */
 export function JourneyTracker({ state, galaxyId, galaxyName, planetName, onPlanet = false, canStorm = false,
-  onLab, onStorm, onFly, onCrew, onMaths, onMission, onBuildMission, onDashboard, crowded = false }) {
+  onLab, onStorm, onFly, onCrew, onMaths, onMission, onBuildMission, onDashboard, onAcademy, crowded = false }) {
   // Folded to its header while another card (the planet's arrival card) shares the corner, until the learner opens it.
   const [openPref, setOpen] = useState(null);
   const open = openPref ?? !crowded;
@@ -55,6 +57,20 @@ export function JourneyTracker({ state, galaxyId, galaxyName, planetName, onPlan
         : <button type="button" className="jy-go" onClick={onFly}><Rocket size={14} aria-hidden="true" /> Land on {planetName}</button>;
     }
     return <button type="button" className="jy-go" onClick={onCrew}><Users size={14} aria-hidden="true" /> Start the crew mission</button>;
+  };
+
+  /** The lessons to take before this step. The mission button appears once they are done. */
+  const locked = (stepId) => Boolean(onAcademy) && academyLock(state, galaxyId, stepId).length > 0;
+  const academy = (step) => {
+    const lessons = lessonsForStep(galaxyId, step.id);
+    if (!onAcademy || !lessons.length) return null;
+    const left = lessonsToDo(state, galaxyId, step.id).length;
+    return (
+      <div className={`jy-academy${left ? '' : ' is-ready'}`}>
+        <span className="jy-hint">{left ? locked(step.id) ? `Finish ${left} lesson${left === 1 ? '' : 's'} to open this mission.` : `${left} lesson${left === 1 ? '' : 's'} can help with this mission.` : 'Academy lessons done. You are ready.'}</span>
+        <button type="button" className={left ? 'jy-go' : 'jy-link'} onClick={() => onAcademy(step.id)}><GraduationCap size={14} aria-hidden="true" /> {left ? 'Go to Mission Academy' : 'Review the lessons'}</button>
+      </div>
+    );
   };
 
   const hintFor = (step) => {
@@ -104,7 +120,8 @@ export function JourneyTracker({ state, galaxyId, galaxyName, planetName, onPlan
                           Maths: {maths.title} ({maths.grade}){step.maths ? ' · solved' : step.activity ? ' · to do now' : ' · after this step'}
                         </span>
                       )}
-                      {isNext && action(step)}
+                      {isNext && academy(step)}
+                      {isNext && !locked(step.id) && action(step)}
                     </div>
                   </li>
                 </Fragment>
@@ -121,13 +138,15 @@ export function JourneyTracker({ state, galaxyId, galaxyName, planetName, onPlan
                     <span className="jy-tags"><DomainBadge domain={e.domain} />{e.recommended && <span className="jy-rec">Recommended for your role</span>}</span>
                     <strong>{e.title}</strong>
                     <span className="jy-hint">{e.grade} · {e.done ? 'Done' : `${e.solvedSteps} of ${e.totalSteps} steps`}</span>
-                    {!e.done && <button type="button" className="jy-go is-small" onClick={() => onMission?.(e.id)}><Sigma size={13} aria-hidden="true" /> {e.solvedSteps ? 'Go on' : 'Start'}</button>}
+                    {!e.done && !locked(e.id) && <button type="button" className="jy-go is-small" onClick={() => onMission?.(e.id)}><Sigma size={13} aria-hidden="true" /> {e.solvedSteps ? 'Go on' : 'Start'}</button>}
+                    {!e.done && onAcademy && lessonsToDo(state, galaxyId, e.id).length > 0 && <button type="button" className="jy-link" onClick={() => onAcademy(e.id)}><GraduationCap size={13} aria-hidden="true" /> {locked(e.id) ? 'Learn first to open' : 'Review the lesson'}</button>}
                   </li>
                 ))}
               </ul>
             </section>
           )}
           {progress.complete && <p className="jy-done" role="status">Every mission on {planetName} is done! The next galaxy is open.</p>}
+          {onAcademy && <button type="button" className="jy-link" onClick={() => onAcademy(null)}><GraduationCap size={14} aria-hidden="true" /> Mission Academy syllabus</button>}
           <button type="button" className="jy-link" onClick={onDashboard}><LayoutGrid size={14} aria-hidden="true" /> All galaxies</button>
         </>
       )}

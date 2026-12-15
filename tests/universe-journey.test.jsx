@@ -24,6 +24,12 @@ import { MISSION_BUILDS } from '../src/features/universe/playground/missionBuild
 import { initialPlaygroundState, mergeRemotePlaygroundState } from '../src/features/universe/playground/playgroundModel.js';
 import { JourneyTracker } from '../src/features/universe/playground/JourneyTracker.jsx';
 import { CrewDeckModal } from '../src/features/universe/playground/CrewDeckModal.jsx';
+import { MissionAcademyModal } from '../src/features/universe/playground/MissionAcademy.jsx';
+import { ACADEMY_GAPS, ACADEMY_LESSONS, academyLock, lessonById, lessonDone, lessonsForGalaxy, lessonsForStep, lessonsToDo, solveAcademyCheck } from '../src/features/universe/playground/missionAcademy.js';
+import { CREW_GALAXIES, missionById } from '../src/features/universe/playground/crewMissions.js';
+import { sanitizeJourney } from '../server/routes/universePlayground.js';
+import { readFileSync } from 'node:fs';
+import { buildSyllabus } from '../tools/mission-academy/build-syllabus.mjs';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -498,5 +504,113 @@ describe('planet missions', () => {
     await render(<PlanetMissionSheet mission={m} solvedIds={m.steps.map((st) => st.id)} onClose={vi.fn()} />);
     expect(host.textContent).toContain('Mission complete!');
     expect(host.textContent).toContain('Step 3 of 3');
+  });
+});
+
+describe('Mission Academy', () => {
+  const solveLesson = (s, l) => l.practice.reduce((acc, p) => solveAcademyCheck(acc, p.id), s);
+
+  it('has one lesson per subject in every galaxy, with answers its own solutions reach', () => {
+    for (const g of CREW_GALAXIES) expect(lessonsForGalaxy(g.galaxyId).map((l) => l.subject)).toEqual(['math', 'physics', 'design', 'health']);
+    const ids = ACADEMY_LESSONS.flatMap((l) => l.practice.map((p) => p.id));
+    expect(new Set(ids).size).toBe(32);
+    for (const p of ACADEMY_LESSONS.flatMap((l) => l.practice)) {
+      expect(checkAnswer(p, String(p.answer)).correct, p.id).toBe(true);
+      expect(p.solution.join(' ').replace(/,/g, ''), p.id).toContain(String(p.answer));
+      for (const n of p.nudges || []) expect(checkAnswer(p, String(n.match)), p.id).toMatchObject({ correct: false, nudge: n.message });
+    }
+  });
+
+  it('covers every crew task, mission maths and planet mission, or lists it as a gap', () => {
+    for (const g of CREW_GALAXIES) {
+      const tasks = Object.entries(missionById(g.missionId).tasks).flatMap(([r, t]) => t.map((_, i) => `${r}-${i + 1}`));
+      const needed = [...tasks, ...MISSION_MATHS.filter((m) => m.galaxyId === g.galaxyId).map((m) => m.id), ...PLANET_MISSIONS.filter((m) => m.galaxyId === g.galaxyId).map((m) => m.id)];
+      const covered = new Set(lessonsForGalaxy(g.galaxyId).flatMap((l) => l.covers));
+      expect([...covered].filter((id) => !needed.includes(id))).toEqual([]);
+      expect(needed.filter((id) => !covered.has(id)).sort()).toEqual([...ACADEMY_GAPS[g.galaxyId]].sort());
+      for (const step of [...journeySteps(g.galaxyId), ...PLANET_MISSIONS.filter((m) => m.galaxyId === g.galaxyId).map((m) => m.id)]) {
+        expect(lessonsForStep(g.galaxyId, step).length, step).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('saves checks where the server keeps them, without moving the mission on', () => {
+    const s = solveLesson(base(), lessonById('ac-lyra-math'));
+    expect(lessonDone(s, lessonById('ac-lyra-math'))).toBe(true);
+    expect(sanitizeJourney(s.journey).maths).toEqual(s.journey.maths);
+    expect(s.credits).toBe(base().credits);
+    expect(galaxyProgress(s, 'lyra-spiral').doneCount).toBe(0);
+    expect(solveAcademyCheck(s, 'not-a-check')).toBe(s);
+    // The server keeps at most 128 solved problems: all missions and lessons together must fit.
+    const all = MISSION_MATHS.length + PLANET_MISSIONS.reduce((n, m) => n + m.steps.length, 0) + ACADEMY_LESSONS.length * 2;
+    expect(all).toBeLessThanOrEqual(128);
+  });
+
+  it('keeps the mission closed until its lessons are done', async () => {
+    const onAcademy = vi.fn();
+    const p = { galaxyId: 'lyra-spiral', galaxyName: 'Lyra Spiral', planetName: 'Thalassa', onLab: vi.fn(), onDashboard: vi.fn(), onAcademy };
+    await render(<JourneyTracker state={base()} {...p} />);
+    expect(host.textContent).toContain('Finish 2 lessons to open this mission.');
+    expect(byText('button', 'Set up the lab')).toBeUndefined();
+    await act(async () => byText('button', 'Go to Mission Academy').click());
+    expect(onAcademy).toHaveBeenCalledWith('lab');
+    const ready = lessonsToDo(base(), 'lyra-spiral', 'lab').reduce(solveLesson, base());
+    await render(<JourneyTracker state={ready} {...p} />);
+    expect(host.textContent).toContain('You are ready');
+    await act(async () => byText('button', 'Set up the lab').click());
+    expect(p.onLab).toHaveBeenCalled();
+  });
+
+  it('never locks a step the learner has already started', () => {
+    const locked = (s, step) => academyLock(s, 'lyra-spiral', step).length > 0;
+    for (const step of journeySteps('lyra-spiral')) expect(locked(base(), step), step).toBe(true);
+    expect(locked(markLabDone(base(), 'lyra-spiral'), 'lab')).toBe(false);
+    expect(locked(recordStormResult(base(), 'thalassa', { score: 20 }), 'storm')).toBe(false);
+    expect(locked({ ...base(), crewMissions: { 'crew-storm-shelter': { status: 'attempted', attempts: 1 } } }, 'crew')).toBe(false);
+    expect(locked(solveMissionMaths(base(), 'pm-thal-tide-rate'), 'pm-thalassa-tide')).toBe(false);
+    for (const step of journeySteps('lyra-spiral')) expect(locked(lyraDone(base()), step), step).toBe(false);
+  });
+
+  it('sends the learner from the Crew Deck to the lessons before the crew mission', async () => {
+    const crewNext = setCharacter(setJourneyCrew(setActiveGalaxy(solve(recordStormResult(labDone(base()), 'thalassa', { score: 75 }), 'lyra-spiral', 'storm'), 'lyra-spiral'), 'lyra-spiral', 'engineer'), 'kai');
+    const state = { ...crewNext, journey: { ...crewNext.journey, landed: { 'lyra-spiral': true } } };
+    const journey = { onLand: vi.fn(), onContinue: vi.fn(), onView: vi.fn(), onAcademy: vi.fn() };
+    const deck = (s) => <CrewDeckModal key={s === state ? 'a' : 'b'} state={s} onChange={vi.fn()} onClose={vi.fn()} notify={vi.fn()} journey={journey} motion={false} />;
+    await render(deck(state));
+    await act(async () => byText('.cd-galaxies button', 'Next:').click());
+    expect(journey.onAcademy).toHaveBeenCalledWith('lyra-spiral');
+    await render(deck(lessonsToDo(state, 'lyra-spiral', 'crew').reduce(solveLesson, state)));
+    await act(async () => byText('.cd-galaxies button', 'Next:').click());
+    expect(journey.onAcademy).toHaveBeenCalledTimes(1);
+  });
+
+  it('teaches a lesson, checks it twice and goes back to the mission', async () => {
+    const onClose = vi.fn();
+    function Harness() {
+      const [state, setState] = React.useState(base());
+      return <MissionAcademyModal state={state} galaxyId="lyra-spiral" stepId="lab" onSolve={(id) => setState((s) => solveAcademyCheck(s, id))} onClose={onClose} />;
+    }
+    await render(<Harness />);
+    const answer = async (value) => {
+      const input = document.querySelector('#jm-input');
+      await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, value); input.dispatchEvent(new Event('input', { bubbles: true })); });
+      await act(async () => byText('button', 'Check').click());
+    };
+    await act(async () => document.querySelector('[aria-label^="Start: Groups"]').click());
+    expect(document.body.textContent).toContain('Worked example');
+    await answer('18');
+    await act(async () => byText('button', 'Next check').click());
+    await answer('96');
+    expect(document.body.textContent).toContain('Lesson done.');
+    await act(async () => byText('button', 'Next: Plans, scale').click());
+    await answer('6');
+    await act(async () => byText('button', 'Next check').click());
+    await answer('2');
+    await act(async () => byText('button', 'Back to the mission').click());
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('keeps the written syllabus in step with the lessons', () => {
+    expect(readFileSync('docs/MISSION-ACADEMY-SYLLABUS.md', 'utf8')).toBe(buildSyllabus());
   });
 });

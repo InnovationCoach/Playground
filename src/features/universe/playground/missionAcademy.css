@@ -1,0 +1,35 @@
+/* Mission Academy: lesson list and lesson page, inside the shared .jm-card window. */
+.ma-modal { width: min(760px, 100%); }
+.ma-galaxies { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.ma-galaxies button { padding: 8px 12px; min-height: 44px; border-radius: 10px; border: 1px solid rgba(148, 163, 184, 0.4); background: transparent; color: #e2e8f0; font: inherit; font-size: 0.86rem; font-weight: 700; cursor: pointer; text-align: left; }
+.ma-galaxies button[aria-pressed='true'] { border-color: #96d700; background: rgba(150, 215, 0, 0.14); color: #fff; }
+.ma-galaxies small { display: block; font-weight: 500; color: #cbd5e1; }
+.ma-list { list-style: none; margin: 12px 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 10px; }
+.ma-card { display: flex; flex-direction: column; gap: 5px; padding: 14px; border-radius: 12px; background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(148, 163, 184, 0.28); }
+.ma-card strong { color: #fff; font-size: 1rem; line-height: 1.3; }
+.ma-subject { font-size: 0.8rem; font-weight: 700; color: #7dd3fc; }
+.ma-card.is-physics .ma-subject { color: #fbbf24; }
+.ma-card.is-design .ma-subject { color: #f9a8d4; }
+.ma-card.is-health .ma-subject { color: #5eead4; }
+.ma-topics { flex: 1; font-size: 0.82rem; line-height: 1.5; color: #cbd5e1; }
+.ma-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 4px; font-size: 0.8rem; color: #cbd5e1; }
+.ma-foot > span { display: inline-flex; align-items: center; gap: 4px; }
+.ma-foot .jy-go { margin: 0; min-height: 40px; }
+.ma-card.is-done .ma-foot > span { color: #bef264; font-weight: 700; }
+.ma-idea { font-size: 1.05rem; color: #fff; max-width: 60ch; }
+.ma-lesson h3 { margin: 18px 0 4px; font-size: 1rem; color: #fff; }
+.ma-lesson ul, .ma-lesson ol { margin: 4px 0; padding-left: 22px; line-height: 1.6; }
+.ma-rules ul { list-style: none; padding: 0; display: grid; gap: 6px; }
+.ma-rules li { padding: 8px 12px; border-radius: 8px; background: rgba(125, 211, 252, 0.1); color: #f1f5f9; }
+.ma-watch { display: flex; gap: 8px; padding: 10px 12px; border-radius: 10px; background: rgba(250, 204, 21, 0.1); }
+.ma-watch svg { flex: none; margin-top: 3px; color: #facc15; }
+.ma-lab summary { cursor: pointer; min-height: 32px; font-weight: 700; color: #7dd3fc; }
+.ma-checks { margin-top: 16px; border-top: 1px solid rgba(148, 163, 184, 0.3); }
+.ma-done { margin-top: 12px; padding: 12px; border-radius: 12px; background: rgba(150, 215, 0, 0.1); }
+.ma-done p { display: flex; align-items: center; gap: 6px; margin: 0; font-weight: 700; color: #bef264; }
+.jy-academy { display: grid; justify-items: start; gap: 2px; margin-top: 8px; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(125, 211, 252, 0.45); background: rgba(125, 211, 252, 0.08); }
+.jy-academy.is-ready { border-color: rgba(150, 215, 0, 0.5); background: none; }
+/* The lesson comes first, so the mission button steps back until the lessons are done. */
+.jy-academy:not(.is-ready) + .jy-go { background: transparent; color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.5); }
+/* The explorer's own button colour is pale; keep dark text on the lime buttons. */
+.ma-modal button.jy-go, .jy-academy button.jy-go { color: #0f172a; }
