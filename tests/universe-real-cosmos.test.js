@@ -12,6 +12,8 @@ import { buildLearnerContext } from '../server/lib/universe/learnerContext.js';
 describe('My Universe Real Cosmos & NASA Exoplanet Archive + NED Galaxies', () => {
   it('maintains a verified offline NASA Exoplanet Archive snapshot for all 17 curated worlds', () => {
     expect(nasaSnapshot.table).toBe('pscomppars');
+    expect(nasaSnapshot.query).toContain('pl_bmasselim');
+    expect(nasaSnapshot.query).toContain('pl_bmassprov');
     expect(nasaSnapshot.source).toContain('NASA Exoplanet Archive');
     expect(nasaSnapshot.pcToLyFactor).toBeCloseTo(PC_TO_LY, 5);
     expect(nasaSnapshot.planetCount).toBe(17);
@@ -24,6 +26,9 @@ describe('My Universe Real Cosmos & NASA Exoplanet Archive + NED Galaxies', () =
       expect(rec.hostname).toBeTruthy();
       expect(rec.distanceLy).toBeGreaterThan(0);
       expect(rec.orbitalPeriodDays).toBeGreaterThan(0);
+      expect(typeof rec.massIsUpperLimit).toBe('boolean');
+      expect(typeof rec.massIsEstimatedFromRadius).toBe('boolean');
+      expect(typeof rec.massProvenance).toBe('string');
       expect(rec.nasaArchiveUrl).toMatch(/^https:\/\/exoplanetarchive\.ipac\.caltech\.edu\/overview\//);
     }
   });

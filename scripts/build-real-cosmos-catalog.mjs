@@ -214,7 +214,19 @@ function buildSourcedFacts(nasaRec, galaxyRealName) {
 
   const sizeParts = [];
   if (nasaRec.radiusEarth !== null) sizeParts.push(`radius ${nasaRec.radiusEarth}× Earth`);
-  if (nasaRec.massEarth !== null) sizeParts.push(`mass ~${nasaRec.massEarth}× Earth`);
+  if (nasaRec.massEarth !== null) {
+    if (nasaRec.massIsUpperLimit === true || nasaRec.massLimitFlag === 1) {
+      const gravityNote = nasaRec.surfaceGravityG !== null ? ` (gravity at most ${nasaRec.surfaceGravityG} g)` : '';
+      sizeParts.push(`mass at most ${nasaRec.massEarth}× Earth${gravityNote}`);
+    } else if (
+      nasaRec.massIsEstimatedFromRadius === true ||
+      (typeof nasaRec.massProvenance === 'string' && nasaRec.massProvenance.trim().toLowerCase() === 'm-r relationship')
+    ) {
+      sizeParts.push(`mass ~${nasaRec.massEarth}× Earth (estimated from planet size)`);
+    } else {
+      sizeParts.push(`mass ~${nasaRec.massEarth}× Earth`);
+    }
+  }
   if (nasaRec.eqTempK !== null) {
     const tempC = Math.round(nasaRec.eqTempK - 273.15);
     sizeParts.push(`equilibrium temperature ~${nasaRec.eqTempK} K (${tempC} °C)`);
@@ -353,6 +365,12 @@ export function buildRealCosmosCatalog(
       starSpecType: nasaRec.starSpecType,
       radiusEarth: nasaRec.radiusEarth,
       massEarth: nasaRec.massEarth,
+      massLimitFlag: nasaRec.massLimitFlag ?? null,
+      massIsUpperLimit: nasaRec.massIsUpperLimit === true || nasaRec.massLimitFlag === 1,
+      massProvenance: nasaRec.massProvenance ?? null,
+      massIsEstimatedFromRadius:
+        nasaRec.massIsEstimatedFromRadius === true ||
+        (typeof nasaRec.massProvenance === 'string' && nasaRec.massProvenance.trim().toLowerCase() === 'm-r relationship'),
       densityGcm3: nasaRec.densityGcm3 ?? null,
       surfaceGravityG: nasaRec.surfaceGravityG,
       orbitalPeriodDays: nasaRec.orbitalPeriodDays,

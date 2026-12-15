@@ -23,7 +23,7 @@ export const ORIGIN_ROLE_GUIDES = Object.freeze([
     tagline: 'Builds strong frames, engines & power systems',
     shipJob: 'Balances Pathfinder thrust, hull load, and power output for safe planetary entry.',
     planetJob: 'Designs braced storm shelters, wind turbines, and load-bearing structures that survive extreme weather.',
-    firstAction: 'Size the shelter pods & wind-braced frame for Thalassa’s 2.06 g storm.'
+    firstAction: 'Size the shelter pods & wind-braced frame for Thalassa’s storm, planning for up to 2.06 g.'
   },
   {
     id: 'scientist',
@@ -42,8 +42,8 @@ export const ORIGIN_ROLE_GUIDES = Object.freeze([
     color: '#f43f5e',
     tagline: 'Protects human health, water, nutrition & safety',
     shipJob: 'Monitors crew heart rate, bone strength, sleep rhythm, and radiation shields in deep space.',
-    planetJob: 'Manages drinking water, balanced nutrition, Clinic backup power, and safe exposure limits at 2.06 g.',
-    firstAction: 'Calculate safe carry loads at 2.06 g gravity and 72-hour lockdown hydration.'
+    planetJob: 'Manages drinking water, balanced nutrition, Clinic backup power, and safe exposure limits in gravity up to 2.06 g.',
+    firstAction: 'Calculate safe carry loads for gravity up to 2.06 g and 72-hour lockdown hydration.'
   },
   {
     id: 'technologist',
@@ -100,8 +100,8 @@ export const ORIGIN_SHIP_CHECKS = Object.freeze([
   },
   {
     id: 'thrusters',
-    label: 'Entry Thrusters & 2.06 g Shield',
-    detail: 'Landing thrusters calibrated for Kepler-22 b’s high-gravity ocean platform'
+    label: 'Entry Thrusters & High-Gravity Shield',
+    detail: 'Landing thrusters set for the highest gravity Kepler-22 b could have: 2.06 g'
   }
 ]);
 
@@ -154,7 +154,7 @@ export const ORIGIN_COMIC_SCENES = Object.freeze([
         who: 'Mira',
         role: 'Scientist',
         color: '#22c55e',
-        line: 'Real NASA data shows a temperate ocean super-Earth with 2.06 g gravity — and a huge storm forming.'
+        line: 'NASA’s data says its gravity is at most 2.06 g, so we plan for the strongest. And there’s a huge storm forming!'
       }
     ]
   },

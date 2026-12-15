@@ -1,6 +1,6 @@
 {
   "catalogVersion": "2.6.0-real-cosmos-nasa-ned",
-  "generatedAt": "2026-12-13T06:28:02.914Z",
+  "generatedAt": "2026-12-15T05:22:28.189Z",
   "note": "My Universe Real Cosmos catalog: 4 real NASA/IPAC NED galaxies (Milky Way, Messier 87, Andromeda M31, Centaurus A), 7 star systems, and 17 NASA Exoplanet Archive-backed worlds with fact-driven 3D landing surface profiles.",
   "galaxies": [
     {
@@ -391,7 +391,7 @@
           "annotation": "nasa-archive-orbit"
         },
         {
-          "text": "NASA PSCompPars telemetry for Kepler-22 b: radius 2.1× Earth, mass ~9.1× Earth, equilibrium temperature ~279 K (6 °C), stellar flux 1.01× Earth. Discovered in 2011 via Transit (Kepler).",
+          "text": "NASA PSCompPars telemetry for Kepler-22 b: radius 2.1× Earth, mass at most 9.1× Earth (gravity at most 2.06 g), equilibrium temperature ~279 K (6 °C), stellar flux 1.01× Earth. Discovered in 2011 via Transit (Kepler).",
           "tag": "real-science",
           "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
           "annotation": "nasa-archive-telemetry"
@@ -429,6 +429,10 @@
         "starSpecType": "G5 V",
         "radiusEarth": 2.1,
         "massEarth": 9.1,
+        "massLimitFlag": 1,
+        "massIsUpperLimit": true,
+        "massProvenance": "Mass",
+        "massIsEstimatedFromRadius": false,
         "densityGcm3": 5.2,
         "surfaceGravityG": 2.06,
         "orbitalPeriodDays": 289.86,
@@ -445,7 +449,7 @@
         ],
         "surfaceProfile": {
           "terrainType": "ocean",
-          "terrainLabel": "High-Gravity Super-Earth Ocean (2.06 g)",
+          "terrainLabel": "Temperate Super-Earth Ocean (up to 2.06 g)",
           "sky": {
             "top": "#2a66a3",
             "horizon": "#cbe6f2",
@@ -483,9 +487,10 @@
           },
           "weather": {
             "precipitationType": "rain",
-            "gravityFallMultiplier": 1.44,
+            "gravityFallMultiplier": 1.22,
             "windShearLevel": "moderate",
-            "massIsUpperLimit": false
+            "massIsUpperLimit": true,
+            "massIsEstimatedFromRadius": false
           },
           "modelHonestyNote": "Visualized procedurally from NASA Exoplanet Archive measurements (star temperature, radius, orbit, equilibrium temperature, and gravity). No telescope can directly photograph exoplanet surfaces."
         },
@@ -565,6 +570,10 @@
         "starSpecType": null,
         "radiusEarth": 1.47,
         "massEarth": 3.24,
+        "massLimitFlag": 0,
+        "massIsUpperLimit": false,
+        "massProvenance": "Mass",
+        "massIsEstimatedFromRadius": false,
         "densityGcm3": 5.54,
         "surfaceGravityG": 1.5,
         "orbitalPeriodDays": 0.84,
@@ -622,7 +631,8 @@
             "precipitationType": "embers",
             "gravityFallMultiplier": 1.22,
             "windShearLevel": "extreme",
-            "massIsUpperLimit": false
+            "massIsUpperLimit": false,
+            "massIsEstimatedFromRadius": false
           },
           "modelHonestyNote": "Visualized procedurally from NASA Exoplanet Archive measurements (star temperature, radius, orbit, equilibrium temperature, and gravity). No telescope can directly photograph exoplanet surfaces."
         },
@@ -665,7 +675,7 @@
           "annotation": "nasa-archive-orbit"
         },
         {
-          "text": "NASA PSCompPars telemetry for Kepler-421 b: radius 4.16× Earth, mass ~16.1× Earth, equilibrium temperature ~185 K (-88 °C), stellar flux 0.2× Earth. Discovered in 2014 via Transit (Kepler).",
+          "text": "NASA PSCompPars telemetry for Kepler-421 b: radius 4.16× Earth, mass ~16.1× Earth (estimated from planet size), equilibrium temperature ~185 K (-88 °C), stellar flux 0.2× Earth. Discovered in 2014 via Transit (Kepler).",
           "tag": "real-science",
           "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
           "annotation": "nasa-archive-telemetry"
@@ -698,6 +708,10 @@
         "starSpecType": "G9/K0",
         "radiusEarth": 4.16,
         "massEarth": 16.1,
+        "massLimitFlag": 0,
+        "massIsUpperLimit": false,
+        "massProvenance": "M-R relationship",
+        "massIsEstimatedFromRadius": true,
         "densityGcm3": 1.23,
         "surfaceGravityG": 0.93,
         "orbitalPeriodDays": 704.2,
@@ -754,7 +768,8 @@
             "precipitationType": "snow",
             "gravityFallMultiplier": 0.96,
             "windShearLevel": "high",
-            "massIsUpperLimit": false
+            "massIsUpperLimit": false,
+            "massIsEstimatedFromRadius": true
           },
           "modelHonestyNote": "Visualized procedurally from NASA Exoplanet Archive measurements (star temperature, radius, orbit, equilibrium temperature, and gravity). No telescope can directly photograph exoplanet surfaces."
         },
@@ -796,7 +811,7 @@
           "annotation": "nasa-archive-orbit"
         },
         {
-          "text": "NASA PSCompPars telemetry for Kepler-62 e: radius 1.61× Earth, mass ~36× Earth, equilibrium temperature ~270 K (-3 °C), stellar flux 1.35× Earth. Discovered in 2013 via Transit (Kepler).",
+          "text": "NASA PSCompPars telemetry for Kepler-62 e: radius 1.61× Earth, mass at most 36× Earth (gravity at most 13.89 g), equilibrium temperature ~270 K (-3 °C), stellar flux 1.35× Earth. Discovered in 2013 via Transit (Kepler).",
           "tag": "real-science",
           "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
           "annotation": "nasa-archive-telemetry"
@@ -829,6 +844,10 @@
         "starSpecType": "K2 V",
         "radiusEarth": 1.61,
         "massEarth": 36,
+        "massLimitFlag": 1,
+        "massIsUpperLimit": true,
+        "massProvenance": "Mass",
+        "massIsEstimatedFromRadius": false,
         "densityGcm3": null,
         "surfaceGravityG": 13.89,
         "orbitalPeriodDays": 122.39,
@@ -845,7 +864,7 @@
         ],
         "surfaceProfile": {
           "terrainType": "ocean",
-          "terrainLabel": "Temperate Super-Earth Ocean",
+          "terrainLabel": "Temperate Super-Earth Ocean (up to 13.89 g)",
           "sky": {
             "top": "#2c4a75",
             "horizon": "#f2cba0",
@@ -885,7 +904,8 @@
             "precipitationType": "rain",
             "gravityFallMultiplier": 1.22,
             "windShearLevel": "moderate",
-            "massIsUpperLimit": true
+            "massIsUpperLimit": true,
+            "massIsEstimatedFromRadius": false
           },
           "modelHonestyNote": "Visualized procedurally from NASA Exoplanet Archive measurements (star temperature, radius, orbit, equilibrium temperature, and gravity). No telescope can directly photograph exoplanet surfaces."
         },
@@ -927,7 +947,7 @@
           "annotation": "nasa-archive-orbit"
         },
         {
-          "text": "NASA PSCompPars telemetry for Kepler-62 b: radius 1.31× Earth, mass ~9× Earth, equilibrium temperature ~750 K (477 °C), stellar flux 80.33× Earth. Discovered in 2013 via Transit (Kepler).",
+          "text": "NASA PSCompPars telemetry for Kepler-62 b: radius 1.31× Earth, mass at most 9× Earth (gravity at most 5.24 g), equilibrium temperature ~750 K (477 °C), stellar flux 80.33× Earth. Discovered in 2013 via Transit (Kepler).",
           "tag": "real-science",
           "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
           "annotation": "nasa-archive-telemetry"
@@ -960,6 +980,10 @@
         "starSpecType": "K2 V",
         "radiusEarth": 1.31,
         "massEarth": 9,
+        "massLimitFlag": 1,
+        "massIsUpperLimit": true,
+        "massProvenance": "Mass",
+        "massIsEstimatedFromRadius": false,
         "densityGcm3": null,
         "surfaceGravityG": 5.24,
         "orbitalPeriodDays": 5.71,
@@ -1018,7 +1042,8 @@
             "precipitationType": "dust",
             "gravityFallMultiplier": 1.22,
             "windShearLevel": "high",
-            "massIsUpperLimit": true
+            "massIsUpperLimit": true,
+            "massIsEstimatedFromRadius": false
           },
           "modelHonestyNote": "Visualized procedurally from NASA Exoplanet Archive measurements (star temperature, radius, orbit, equilibrium temperature, and gravity). No telescope can directly photograph exoplanet surfaces."
         },
@@ -1062,7 +1087,7 @@
           "annotation": "nasa-archive-orbit"
         },
         {
-          "text": "NASA PSCompPars telemetry for Kepler-452 b: radius 1.63× Earth, mass ~3.29× Earth, equilibrium temperature ~265 K (-8 °C), stellar flux 1.1× Earth. Discovered in 2015 via Transit (Kepler).",
+          "text": "NASA PSCompPars telemetry for Kepler-452 b: radius 1.63× Earth, mass ~3.29× Earth (estimated from planet size), equilibrium temperature ~265 K (-8 °C), stellar flux 1.1× Earth. Discovered in 2015 via Transit (Kepler).",
           "tag": "real-science",
           "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
           "annotation": "nasa-archive-telemetry"
@@ -1101,6 +1126,10 @@
         "starSpecType": "G2",
         "radiusEarth": 1.63,
         "massEarth": 3.29,
+        "massLimitFlag": 0,
+        "massIsUpperLimit": false,
+        "massProvenance": "M-R relationship",
+        "massIsEstimatedFromRadius": true,
         "densityGcm3": 4.17,
         "surfaceGravityG": 1.24,
         "orbitalPeriodDays": 384.84,
@@ -1155,7 +1184,8 @@
             "precipitationType": "rain",
             "gravityFallMultiplier": 1.11,
             "windShearLevel": "moderate",
-            "massIsUpperLimit": false
+            "massIsUpperLimit": false,
+            "massIsEstimatedFromRadius": true
           },
           "modelHonestyNote": "Visualized procedurally from NASA Exoplanet Archive measurements (star temperature, radius, orbit, equilibrium temperature, and gravity). No telescope can directly photograph exoplanet surfaces."
         },
@@ -1236,6 +1266,10 @@
         "starSpecType": null,
         "radiusEarth": 2.21,
         "massEarth": 5.5,
+        "massLimitFlag": 0,
+        "massIsUpperLimit": false,
+        "massProvenance": "Mass",
+        "massIsEstimatedFromRadius": false,
         "densityGcm3": 2.8,
         "surfaceGravityG": 1.13,
         "orbitalPeriodDays": 3285,
@@ -1290,7 +1324,8 @@
             "precipitationType": "snow",
             "gravityFallMultiplier": 1.06,
             "windShearLevel": "high",
-            "massIsUpperLimit": false
+            "massIsUpperLimit": false,
+            "massIsEstimatedFromRadius": false
           },
           "modelHonestyNote": "Visualized procedurally from NASA Exoplanet Archive measurements (star temperature, radius, orbit, equilibrium temperature, and gravity). No telescope can directly photograph exoplanet surfaces."
         },
@@ -1372,6 +1407,10 @@
         "starSpecType": "G9 V",
         "radiusEarth": 1.68,
         "massEarth": 4.08,
+        "massLimitFlag": 0,
+        "massIsUpperLimit": false,
+        "massProvenance": "Mass",
+        "massIsEstimatedFromRadius": false,
         "densityGcm3": 9.36,
         "surfaceGravityG": 1.45,
         "orbitalPeriodDays": 0.85,
@@ -1429,7 +1468,8 @@
             "precipitationType": "embers",
             "gravityFallMultiplier": 1.2,
             "windShearLevel": "extreme",
-            "massIsUpperLimit": false
+            "massIsUpperLimit": false,
+            "massIsEstimatedFromRadius": false
           },
           "modelHonestyNote": "Visualized procedurally from NASA Exoplanet Archive measurements (star temperature, radius, orbit, equilibrium temperature, and gravity). No telescope can directly photograph exoplanet surfaces."
         },
@@ -1472,7 +1512,7 @@
           "annotation": "nasa-archive-orbit"
         },
         {
-          "text": "NASA PSCompPars telemetry for Kepler-186 b: radius 1.07× Earth, mass ~1.24× Earth, equilibrium temperature ~571 K (298 °C), stellar flux 37.37× Earth. Discovered in 2014 via Transit (Kepler).",
+          "text": "NASA PSCompPars telemetry for Kepler-186 b: radius 1.07× Earth, mass ~1.24× Earth (estimated from planet size), equilibrium temperature ~571 K (298 °C), stellar flux 37.37× Earth. Discovered in 2014 via Transit (Kepler).",
           "tag": "real-science",
           "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
           "annotation": "nasa-archive-telemetry"
@@ -1511,6 +1551,10 @@
         "starSpecType": "M1",
         "radiusEarth": 1.07,
         "massEarth": 1.24,
+        "massLimitFlag": 0,
+        "massIsUpperLimit": false,
+        "massProvenance": "M-R relationship",
+        "massIsEstimatedFromRadius": true,
         "densityGcm3": 5.56,
         "surfaceGravityG": 1.08,
         "orbitalPeriodDays": 3.89,
@@ -1568,7 +1612,8 @@
             "precipitationType": "dust",
             "gravityFallMultiplier": 1.04,
             "windShearLevel": "high",
-            "massIsUpperLimit": false
+            "massIsUpperLimit": false,
+            "massIsEstimatedFromRadius": true
           },
           "modelHonestyNote": "Visualized procedurally from NASA Exoplanet Archive measurements (star temperature, radius, orbit, equilibrium temperature, and gravity). No telescope can directly photograph exoplanet surfaces."
         },
@@ -1611,7 +1656,7 @@
           "annotation": "nasa-archive-orbit"
         },
         {
-          "text": "NASA PSCompPars telemetry for Kepler-186 f: radius 1.17× Earth, mass ~1.71× Earth, equilibrium temperature ~177 K (-96 °C), stellar flux 0.3× Earth. Discovered in 2014 via Transit (Kepler).",
+          "text": "NASA PSCompPars telemetry for Kepler-186 f: radius 1.17× Earth, mass ~1.71× Earth (estimated from planet size), equilibrium temperature ~177 K (-96 °C), stellar flux 0.3× Earth. Discovered in 2014 via Transit (Kepler).",
           "tag": "real-science",
           "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
           "annotation": "nasa-archive-telemetry"
@@ -1650,6 +1695,10 @@
         "starSpecType": "M1",
         "radiusEarth": 1.17,
         "massEarth": 1.71,
+        "massLimitFlag": 0,
+        "massIsUpperLimit": false,
+        "massProvenance": "M-R relationship",
+        "massIsEstimatedFromRadius": true,
         "densityGcm3": 5.87,
         "surfaceGravityG": 1.25,
         "orbitalPeriodDays": 129.94,
@@ -1707,7 +1756,8 @@
             "precipitationType": "snow",
             "gravityFallMultiplier": 1.12,
             "windShearLevel": "high",
-            "massIsUpperLimit": false
+            "massIsUpperLimit": false,
+            "massIsEstimatedFromRadius": true
           },
           "modelHonestyNote": "Visualized procedurally from NASA Exoplanet Archive measurements (star temperature, radius, orbit, equilibrium temperature, and gravity). No telescope can directly photograph exoplanet surfaces."
         },
@@ -1790,6 +1840,10 @@
         "starSpecType": null,
         "radiusEarth": 8.45,
         "massEarth": 105.83,
+        "massLimitFlag": 0,
+        "massIsUpperLimit": false,
+        "massProvenance": "Mass",
+        "massIsEstimatedFromRadius": false,
         "densityGcm3": 0.96,
         "surfaceGravityG": 1.48,
         "orbitalPeriodDays": 228.78,
@@ -1846,7 +1900,8 @@
             "precipitationType": "snow",
             "gravityFallMultiplier": 1.22,
             "windShearLevel": "high",
-            "massIsUpperLimit": false
+            "massIsUpperLimit": false,
+            "massIsEstimatedFromRadius": false
           },
           "modelHonestyNote": "Visualized procedurally from NASA Exoplanet Archive measurements (star temperature, radius, orbit, equilibrium temperature, and gravity). No telescope can directly photograph exoplanet surfaces."
         },
@@ -1889,7 +1944,7 @@
           "annotation": "nasa-archive-orbit"
         },
         {
-          "text": "NASA PSCompPars telemetry for Kepler-442 b: radius 1.34× Earth, mass ~2.36× Earth, equilibrium temperature ~241 K (-32 °C), stellar flux 0.66× Earth. Discovered in 2015 via Transit (Kepler).",
+          "text": "NASA PSCompPars telemetry for Kepler-442 b: radius 1.34× Earth, mass ~2.36× Earth (estimated from planet size), equilibrium temperature ~241 K (-32 °C), stellar flux 0.66× Earth. Discovered in 2015 via Transit (Kepler).",
           "tag": "real-science",
           "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
           "annotation": "nasa-archive-telemetry"
@@ -1928,6 +1983,10 @@
         "starSpecType": null,
         "radiusEarth": 1.34,
         "massEarth": 2.36,
+        "massLimitFlag": 0,
+        "massIsUpperLimit": false,
+        "massProvenance": "M-R relationship",
+        "massIsEstimatedFromRadius": true,
         "densityGcm3": 5.39,
         "surfaceGravityG": 1.31,
         "orbitalPeriodDays": 112.31,
@@ -1982,7 +2041,8 @@
             "precipitationType": "rain",
             "gravityFallMultiplier": 1.14,
             "windShearLevel": "moderate",
-            "massIsUpperLimit": false
+            "massIsUpperLimit": false,
+            "massIsEstimatedFromRadius": true
           },
           "modelHonestyNote": "Visualized procedurally from NASA Exoplanet Archive measurements (star temperature, radius, orbit, equilibrium temperature, and gravity). No telescope can directly photograph exoplanet surfaces."
         },
@@ -2024,7 +2084,7 @@
           "annotation": "nasa-archive-orbit"
         },
         {
-          "text": "NASA PSCompPars telemetry for Kepler-62 f: radius 1.41× Earth, mass ~35× Earth, equilibrium temperature ~208 K (-65 °C), stellar flux 0.5× Earth. Discovered in 2013 via Transit (Kepler).",
+          "text": "NASA PSCompPars telemetry for Kepler-62 f: radius 1.41× Earth, mass at most 35× Earth (gravity at most 17.6 g), equilibrium temperature ~208 K (-65 °C), stellar flux 0.5× Earth. Discovered in 2013 via Transit (Kepler).",
           "tag": "real-science",
           "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
           "annotation": "nasa-archive-telemetry"
@@ -2063,6 +2123,10 @@
         "starSpecType": "K2 V",
         "radiusEarth": 1.41,
         "massEarth": 35,
+        "massLimitFlag": 1,
+        "massIsUpperLimit": true,
+        "massProvenance": "Mass",
+        "massIsEstimatedFromRadius": false,
         "densityGcm3": null,
         "surfaceGravityG": 17.6,
         "orbitalPeriodDays": 267.29,
@@ -2119,7 +2183,8 @@
             "precipitationType": "snow",
             "gravityFallMultiplier": 1.22,
             "windShearLevel": "high",
-            "massIsUpperLimit": true
+            "massIsUpperLimit": true,
+            "massIsEstimatedFromRadius": false
           },
           "modelHonestyNote": "Visualized procedurally from NASA Exoplanet Archive measurements (star temperature, radius, orbit, equilibrium temperature, and gravity). No telescope can directly photograph exoplanet surfaces."
         },
@@ -2201,6 +2266,10 @@
         "starSpecType": null,
         "radiusEarth": 4.65,
         "massEarth": 3.17,
+        "massLimitFlag": 0,
+        "massIsUpperLimit": false,
+        "massProvenance": "Mass",
+        "massIsEstimatedFromRadius": false,
         "densityGcm3": 0.17,
         "surfaceGravityG": 0.15,
         "orbitalPeriodDays": 303.23,
@@ -2255,7 +2324,8 @@
             "precipitationType": "rain",
             "gravityFallMultiplier": 0.55,
             "windShearLevel": "moderate",
-            "massIsUpperLimit": false
+            "massIsUpperLimit": false,
+            "massIsEstimatedFromRadius": false
           },
           "modelHonestyNote": "Visualized procedurally from NASA Exoplanet Archive measurements (star temperature, radius, orbit, equilibrium temperature, and gravity). No telescope can directly photograph exoplanet surfaces."
         },
@@ -2337,6 +2407,10 @@
         "starSpecType": null,
         "radiusEarth": 3.05,
         "massEarth": 2.07,
+        "massLimitFlag": 0,
+        "massIsUpperLimit": false,
+        "massProvenance": "Mass",
+        "massIsEstimatedFromRadius": false,
         "densityGcm3": 0.4,
         "surfaceGravityG": 0.22,
         "orbitalPeriodDays": 49.46,
@@ -2391,7 +2465,8 @@
             "precipitationType": "dust",
             "gravityFallMultiplier": 0.55,
             "windShearLevel": "high",
-            "massIsUpperLimit": false
+            "massIsUpperLimit": false,
+            "massIsEstimatedFromRadius": false
           },
           "modelHonestyNote": "Visualized procedurally from NASA Exoplanet Archive measurements (star temperature, radius, orbit, equilibrium temperature, and gravity). No telescope can directly photograph exoplanet surfaces."
         },
@@ -2473,6 +2548,10 @@
         "starSpecType": "M2.5 V",
         "radiusEarth": 2.37,
         "massEarth": 8.92,
+        "massLimitFlag": 0,
+        "massIsUpperLimit": false,
+        "massProvenance": "Mass",
+        "massIsEstimatedFromRadius": false,
         "densityGcm3": 4.11,
         "surfaceGravityG": 1.59,
         "orbitalPeriodDays": 32.94,
@@ -2529,7 +2608,8 @@
             "precipitationType": "rain",
             "gravityFallMultiplier": 1.26,
             "windShearLevel": "extreme",
-            "massIsUpperLimit": false
+            "massIsUpperLimit": false,
+            "massIsEstimatedFromRadius": false
           },
           "modelHonestyNote": "Visualized procedurally from NASA Exoplanet Archive measurements (star temperature, radius, orbit, equilibrium temperature, and gravity). No telescope can directly photograph exoplanet surfaces."
         },
@@ -2611,6 +2691,10 @@
         "starSpecType": "K3",
         "radiusEarth": 15.32,
         "massEarth": 257.44,
+        "massLimitFlag": 0,
+        "massIsUpperLimit": false,
+        "massProvenance": "Mass",
+        "massIsEstimatedFromRadius": false,
         "densityGcm3": 0.4,
         "surfaceGravityG": 1.1,
         "orbitalPeriodDays": 6.25,
@@ -2668,7 +2752,8 @@
             "precipitationType": "embers",
             "gravityFallMultiplier": 1.05,
             "windShearLevel": "extreme",
-            "massIsUpperLimit": false
+            "massIsUpperLimit": false,
+            "massIsEstimatedFromRadius": false
           },
           "modelHonestyNote": "Visualized procedurally from NASA Exoplanet Archive measurements (star temperature, radius, orbit, equilibrium temperature, and gravity). No telescope can directly photograph exoplanet surfaces."
         },
@@ -4106,8 +4191,8 @@
   "astronomySource": {
     "source": "NASA Exoplanet Archive (Caltech/IPAC), Planetary Systems Composite Parameters (PSCompPars) table",
     "table": "pscomppars",
-    "fetchedAt": "2026-12-13T06:28:02.914Z",
-    "snapshotVersion": "1.1.0",
+    "fetchedAt": "2026-12-15T05:22:28.189Z",
+    "snapshotVersion": "1.2.0",
     "galaxiesSource": "NASA/IPAC Extragalactic Database (NED, Caltech/JPL) & NASA Image Library",
     "galaxiesFetchedAt": "2026-12-13T06:33:47.032Z",
     "surfaceAnalogsSource": "NASA Image & Video Library (images-api.nasa.gov) & NASA DONKI Space Weather"

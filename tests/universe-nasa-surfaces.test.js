@@ -75,15 +75,64 @@ describe('NASA Fact-Driven 3D Exoplanet Landing Surfaces & DONKI Cache', () => {
       expect(a.surfaceProfile.sky.secondaryStarHex).toMatch(/^#[0-9a-f]{6}$/i);
     }
 
-    // Thalassa (Kepler-22 b): confirmed 2.06 g ocean super-Earth
+    // NASA PSCompPars pl_bmasselim = 1 upper-limit worlds: Kepler-22 b, Kepler-62 b, Kepler-62 e, Kepler-62 f
+    const upperLimitPlanets = catalog.planets.filter((p) => p.astronomy.surfaceProfile.weather.massIsUpperLimit === true);
+    expect(upperLimitPlanets.map((p) => p.astronomy.nasaPlanet).sort()).toEqual([
+      'Kepler-22 b',
+      'Kepler-62 b',
+      'Kepler-62 e',
+      'Kepler-62 f'
+    ]);
+    for (const p of upperLimitPlanets) {
+      expect(p.astronomy.massIsUpperLimit).toBe(true);
+      expect(p.astronomy.massLimitFlag).toBe(1);
+      const telemetryFact = p.facts.find((f) => f.annotation === 'nasa-archive-telemetry');
+      expect(telemetryFact?.text).toMatch(/mass at most \d/);
+      expect(telemetryFact?.text).not.toMatch(/mass ~/);
+    }
+
+    // Thalassa (Kepler-22 b): ocean super-Earth with upper-limit mass (at most 2.06 g)
     const thalassa = byId.get('thalassa');
     expect(thalassa.surfaceProfile.terrainType).toBe('ocean');
-    expect(thalassa.surfaceProfile.weather.gravityFallMultiplier).toBeGreaterThan(1.3);
-    expect(thalassa.surfaceProfile.weather.massIsUpperLimit).toBe(false);
+    expect(thalassa.surfaceProfile.terrainLabel).toContain('(up to 2.06 g)');
+    expect(thalassa.surfaceProfile.terrainLabel).not.toContain('~');
+    expect(thalassa.surfaceProfile.weather.massIsUpperLimit).toBe(true);
+    expect(thalassa.surfaceProfile.weather.gravityFallMultiplier).toBeLessThanOrEqual(1.3);
 
-    // Kepler-62 e/f have NASA upper-limit masses — gravity multiplier safely clamped & flagged
+    // Pelagos (Kepler-62 e): ocean world with upper-limit gravity worded as "up to"
+    expect(byId.get('pelagos').surfaceProfile.terrainLabel).toContain('(up to 13.89 g)');
     expect(byId.get('pelagos').surfaceProfile.weather.massIsUpperLimit).toBe(true);
+    expect(byId.get('cinder').surfaceProfile.weather.massIsUpperLimit).toBe(true);
     expect(byId.get('frostholm').surfaceProfile.weather.massIsUpperLimit).toBe(true);
+
+    // M-R relationship worlds are marked as estimated from planet size
+    const mrPlanets = catalog.planets.filter((p) => p.astronomy.massProvenance === 'M-R relationship');
+    expect(mrPlanets.map((p) => p.astronomy.nasaPlanet).sort()).toEqual([
+      'Kepler-186 b',
+      'Kepler-186 f',
+      'Kepler-421 b',
+      'Kepler-442 b',
+      'Kepler-452 b'
+    ]);
+    for (const p of mrPlanets) {
+      expect(p.astronomy.massIsEstimatedFromRadius).toBe(true);
+      expect(p.astronomy.surfaceProfile.weather.massIsEstimatedFromRadius).toBe(true);
+      const telemetryFact = p.facts.find((f) => f.annotation === 'nasa-archive-telemetry');
+      expect(telemetryFact?.text).toContain('estimated from planet size');
+    }
+
+    // Does NOT guess massIsUpperLimit from > 4 g when pl_bmasselim is 0
+    const measuredHeavy = buildSurfaceProfile({
+      planetId: 'synthetic-heavy',
+      eqTempK: 290,
+      starTeffK: 5600,
+      orbitalPeriodDays: 200,
+      surfaceGravityG: 5.0,
+      massIsUpperLimit: false,
+      massLimitFlag: 0
+    });
+    expect(measuredHeavy.weather.massIsUpperLimit).toBe(false);
+    expect(measuredHeavy.terrainLabel).toBe('High-Gravity Super-Earth Ocean (5 g)');
 
     // Tempestra (K2-18 b): M-dwarf Hycean storm world with strong aurora
     const tempestra = byId.get('tempestra');

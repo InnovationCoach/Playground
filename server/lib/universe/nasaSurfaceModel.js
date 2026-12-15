@@ -199,12 +199,16 @@ export function buildSurfaceProfile(rec) {
     Math.max(0.6, Math.min(7.5, Math.pow(Math.max(0.25, starScaleVsSun), 0.45))) * 100
   ) / 100;
 
-  // Note: some NASA PSCompPars entries (e.g. Kepler-62 e/f) report upper-limit masses (M <= 36 M⊕).
+  // Use NASA Exoplanet Archive PSCompPars pl_bmasselim = 1 flag directly (never guess from a
+  // gravity threshold, which misses upper-limit worlds like Kepler-22 b at 2.06 g).
   const rawG = rec.surfaceGravityG;
-  const massIsUpperLimit = rawG !== null && rawG !== undefined && rawG > 4.0;
+  const massIsUpperLimit = rec.massIsUpperLimit === true || rec.massLimitFlag === 1;
+  const massIsEstimatedFromRadius =
+    rec.massIsEstimatedFromRadius === true ||
+    (typeof rec.massProvenance === 'string' && rec.massProvenance.trim().toLowerCase() === 'm-r relationship');
   const effectiveG = rawG === null || rawG === undefined
     ? 1.0
-    : (massIsUpperLimit ? 1.5 : rawG);
+    : (massIsUpperLimit ? Math.min(rawG, 1.5) : rawG);
   const gravityFallMultiplier = Math.round(Math.max(0.55, Math.min(2.2, Math.sqrt(Math.max(0.2, effectiveG)))) * 100) / 100;
 
   // Tune sky horizon for warmer K-stars / golden G-stars vs. deep-cold worlds
@@ -246,8 +250,10 @@ export function buildSurfaceProfile(rec) {
     terrainLabel = 'Circumbinary Twin-Sun Ocean';
   } else if (rec.eqTempK !== null && rec.eqTempK <= 100) {
     terrainLabel = 'Deep-Space Frozen Super-Earth (50 K)';
-  } else if (rawG !== null && rawG >= 1.8 && !massIsUpperLimit && terrainType === 'ocean') {
-    terrainLabel = `High-Gravity Super-Earth Ocean (${rawG} g)`;
+  } else if (rawG !== null && rawG >= 1.8 && terrainType === 'ocean') {
+    terrainLabel = massIsUpperLimit
+      ? `Temperate Super-Earth Ocean (up to ${rawG} g)`
+      : `High-Gravity Super-Earth Ocean (${rawG} g)`;
   } else if (rec.planetId === 'aurelia') {
     terrainLabel = 'Warm G-Star Bio-Terrace Coast';
   }
@@ -296,7 +302,8 @@ export function buildSurfaceProfile(rec) {
       precipitationType: base.precipitationType,
       gravityFallMultiplier,
       windShearLevel: base.windShearLevel,
-      massIsUpperLimit
+      massIsUpperLimit,
+      massIsEstimatedFromRadius
     },
     modelHonestyNote:
       'Visualized procedurally from NASA Exoplanet Archive measurements (star temperature, radius, orbit, equilibrium temperature, and gravity). No telescope can directly photograph exoplanet surfaces.'
