@@ -149,7 +149,7 @@ function Ruler({ v }) {
 
 /** Health gauges: what the body or habitat reading is for an exposure input. */
 export const GAUGES = {
-  carryLoad: (kg) => kg * 2.06, // Kepler-22 b surface gravity 2.06 g
+  carryLoad: (kg) => kg * 2.06, // Kepler-22 b at its highest possible gravity (NASA upper limit)
   identity: (x) => x,
   coreTemp: (min) => 37 - 0.05 * min, // −0.5 °C every 10 minutes
   radiation: (h) => h * 0.02, // mSv per hour behind aluminium

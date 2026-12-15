@@ -30,7 +30,7 @@ const GALAXY_SOURCE = 'NASA/IPAC Extragalactic Database (NED, Caltech/JPL) & NAS
 
 export const REAL_GALAXIES = Object.freeze({
   'lyra-spiral': {
-    name: 'Milky Way',
+    name: 'Milky Way · Lyra Spiral',
     summary: 'Our home barred-spiral galaxy — exploring the Cygnus–Lyra arm (600–1,140 ly from Earth), where NASA’s Kepler telescope confirmed real exoplanets.',
     astronomy: {
       realName: 'Milky Way (Cygnus–Lyra Arm)',
@@ -44,7 +44,7 @@ export const REAL_GALAXIES = Object.freeze({
     }
   },
   'aurora-elliptical': {
-    name: 'Messier 87 (NGC 4486)',
+    name: 'Messier 87 · Aurora Elliptical',
     summary: 'A supergiant elliptical galaxy in the Virgo Cluster, home to supermassive black hole M87* and a relativistic plasma jet.',
     astronomy: {
       realName: 'Messier 87 (Virgo A)',
@@ -58,7 +58,7 @@ export const REAL_GALAXIES = Object.freeze({
     }
   },
   'cygnus-nebula': {
-    name: 'Andromeda Galaxy (M31)',
+    name: 'Andromeda (M31) · Cygnus Vortex',
     summary: 'Our nearest major spiral neighbor in the Local Group — home to a trillion stars, bright star-forming dust rings, and extragalactic microlensing candidate PA-99-N2.',
     astronomy: {
       realName: 'Andromeda Galaxy (M31 / NGC 224)',
@@ -72,7 +72,7 @@ export const REAL_GALAXIES = Object.freeze({
     }
   },
   'helix-rift': {
-    name: 'Centaurus A (NGC 5128)',
+    name: 'Centaurus A · Helix Rift',
     summary: 'The closest active radio galaxy to Earth, forged by a galaxy merger with a dark equatorial dust lane and powerful relativistic jets.',
     astronomy: {
       realName: 'Centaurus A (NGC 5128)',
@@ -89,7 +89,7 @@ export const REAL_GALAXIES = Object.freeze({
 
 export const REAL_SYSTEMS = Object.freeze({
   'lyra-prime': {
-    name: 'Kepler Cygnus–Lyra G-Star Field',
+    name: 'Lyra Prime (Kepler G-Star Sector)',
     starClass: 'Sun-like G/K dwarfs (5,300–5,710 K)',
     summary: 'Three real Kepler systems in the Cygnus–Lyra field (Kepler-22, Kepler-10, and Kepler-421) spanning ocean, lava, and cold outer worlds.',
     astronomy: {
@@ -100,7 +100,7 @@ export const REAL_SYSTEMS = Object.freeze({
     }
   },
   'lyra-beacon': {
-    name: 'Kepler-62 System',
+    name: 'Lyra Beacon (Kepler-62 System)',
     starClass: 'Orange dwarf (K2 V, 4,925 K)',
     summary: 'The real Kepler-62 multi-planet system 981 light-years away in Lyra, hosting scorching inner rocky worlds and habitable-zone super-Earths.',
     astronomy: {
@@ -111,7 +111,7 @@ export const REAL_SYSTEMS = Object.freeze({
     }
   },
   'aurora-core': {
-    name: 'M87 Inner Cluster (NASA Analogs)',
+    name: 'Aurora Core (M87 Inner Cluster)',
     starClass: 'Luminous G/A-analog cluster stars',
     summary: 'Dense inner-cluster orbits modeled on real NASA Exoplanet Archive super-Earths (Kepler-452 b, OGLE-2005-BLG-390L b, and CoRoT-7 b).',
     astronomy: {
@@ -122,7 +122,7 @@ export const REAL_SYSTEMS = Object.freeze({
     }
   },
   'aurora-halo': {
-    name: 'M87 Red-Dwarf Halo (Kepler-186 Analog)',
+    name: 'Aurora Halo (M87 Red-Dwarf Halo)',
     starClass: 'Red dwarf (M1 V, ~3,760 K)',
     summary: 'An ancient M-dwarf halo system modeled on the real Kepler-186 five-planet architecture, home to the first Earth-sized habitable-zone exoplanet.',
     astronomy: {
@@ -133,7 +133,7 @@ export const REAL_SYSTEMS = Object.freeze({
     }
   },
   'cygnus-alpha': {
-    name: 'M31 Outer Disc (NASA Analogs)',
+    name: 'Cygnus Alpha (M31 Outer Disc)',
     starClass: 'K-type outer disc stars (~4,400–4,925 K)',
     summary: 'Cool K-star orbits in Andromeda’s outer disc modeled on Kepler-16 b, Kepler-442 b, and Kepler-62 f.',
     astronomy: {
@@ -144,7 +144,7 @@ export const REAL_SYSTEMS = Object.freeze({
     }
   },
   'cygnus-beta': {
-    name: 'M31 Binary Arm (Kepler-47 Analog)',
+    name: 'Cygnus Beta (M31 Circumbinary Arm)',
     starClass: 'Twin-sun G+M binary (5,636 K primary)',
     summary: 'A real-physics circumbinary system modeled on Kepler-47, where planets orbit a close pair of twin suns.',
     astronomy: {
@@ -155,7 +155,7 @@ export const REAL_SYSTEMS = Object.freeze({
     }
   },
   'helix-forge': {
-    name: 'Centaurus A Dust Lane (NASA Analogs)',
+    name: 'Helix Forge (Centaurus A Dust Lane)',
     starClass: 'M-dwarf & K3 Red Giant analogs',
     summary: 'Extreme merger-lane worlds modeled on JWST-studied Hycean candidate K2-18 b and red-giant-skimming giant Kepler-91 b.',
     astronomy: {
@@ -167,12 +167,33 @@ export const REAL_SYSTEMS = Object.freeze({
   }
 });
 
-function formatRealPlanetName(nasaRec) {
+const STORY_PLANET_NAMES = Object.freeze({
+  thalassa: 'Thalassa',
+  ignis: 'Ignis',
+  boreas: 'Boreas',
+  pelagos: 'Pelagos',
+  cinder: 'Cinder',
+  aurelia: 'Aurelia',
+  glaciera: 'Glaciera',
+  pyros: 'Pyros',
+  umbrion: 'Umbrion',
+  veridia: 'Veridia',
+  nyxara: 'Nyxara',
+  koralis: 'Koralis',
+  frostholm: 'Frostholm',
+  zephyria: 'Zephyria',
+  'obsidian-reach': 'Obsidian Reach',
+  tempestra: 'Tempestra',
+  vulcara: 'Vulcara'
+});
+
+function formatDualPlanetName(planetId, nasaRec) {
+  const storyName = STORY_PLANET_NAMES[planetId] || planetId;
   if (nasaRec.dataMode === 'confirmed-milky-way') {
-    return nasaRec.plName;
+    return `${storyName} (${nasaRec.plName})`;
   }
-  const withAnalog = `${nasaRec.plName} (Analog)`;
-  return withAnalog.length <= 60 ? withAnalog : nasaRec.plName;
+  const withAnalog = `${storyName} (${nasaRec.plName} analog)`;
+  return withAnalog.length <= 60 ? withAnalog : `${storyName} (${nasaRec.plName})`;
 }
 
 function derivePhysicsTraits(nasaRec) {
@@ -349,7 +370,7 @@ export function buildRealCosmosCatalog(
       ? surfaceAnalogs.analogs[surfaceProfile.terrainType]
       : null;
 
-    p.name = formatRealPlanetName(nasaRec);
+    p.name = formatDualPlanetName(p.id, nasaRec);
     p.astronomy = {
       realName: nasaRec.plName,
       catalogDesignation: nasaRec.plName,

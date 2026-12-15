@@ -33,7 +33,7 @@ export const NED_CITATION = 'NASA/IPAC Extragalactic Database (NED, Caltech/JPL)
 export const CURATED_NASA_GALAXIES = Object.freeze([
   {
     galaxyId: 'lyra-spiral',
-    displayName: 'Milky Way',
+    displayName: 'Milky Way · Lyra Spiral',
     realName: 'Milky Way (Cygnus–Lyra Arm)',
     catalogDesignation: 'Milky Way · Kepler Field',
     nedQueryName: null, // Home galaxy (NED catalogs extragalactic objects)
@@ -49,7 +49,7 @@ export const CURATED_NASA_GALAXIES = Object.freeze([
   },
   {
     galaxyId: 'aurora-elliptical',
-    displayName: 'Messier 87 (NGC 4486)',
+    displayName: 'Messier 87 · Aurora Elliptical',
     realName: 'Messier 87 (Virgo A)',
     catalogDesignation: 'M87 / NGC 4486',
     nedQueryName: 'M87',
@@ -63,7 +63,7 @@ export const CURATED_NASA_GALAXIES = Object.freeze([
   },
   {
     galaxyId: 'cygnus-nebula',
-    displayName: 'Andromeda Galaxy (M31)',
+    displayName: 'Andromeda (M31) · Cygnus Vortex',
     realName: 'Andromeda Galaxy (M31 / NGC 224)',
     catalogDesignation: 'M31 / NGC 224',
     nedQueryName: 'M31',
@@ -77,7 +77,7 @@ export const CURATED_NASA_GALAXIES = Object.freeze([
   },
   {
     galaxyId: 'helix-rift',
-    displayName: 'Centaurus A (NGC 5128)',
+    displayName: 'Centaurus A · Helix Rift',
     realName: 'Centaurus A (NGC 5128)',
     catalogDesignation: 'NGC 5128 / Cen A',
     nedQueryName: 'NGC 5128',

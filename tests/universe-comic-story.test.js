@@ -8,7 +8,7 @@ import {
 import { APPROVED_ART, CHARACTER_ART, PANEL_ART, SCENE_ART, characterArtFor, moodArtSrcFor, panelArtFor, portraitSrcFor, sceneArtFor, servableArt, setArtReviewMode } from '../src/features/universe/playground/story/storyArt.js';
 import manifest from '../src/features/universe/playground/story/art-manifest.json';
 import { badPanelKeys, bannedWordsIn, manifestProblems, referencedArt, releaseBlockers } from '../src/features/universe/playground/story/artManifest.js';
-import { assembleCrew, evaluateCrewMission, missionById, taskId } from '../src/features/universe/playground/crewMissions.js';
+import { CREW_ROLES, assembleCrew, evaluateCrewMission, missionById, taskId } from '../src/features/universe/playground/crewMissions.js';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const storm = () => clone(storyForMission('crew-storm-shelter'));
@@ -137,6 +137,12 @@ describe('comic stories', () => {
     expect(tallyVotes(options, { a: 'ridge', b: 'quarry', c: 'quarry' }, 'a').optionId).toBe('quarry');
     expect(tallyVotes(options, { a: 'ridge', b: 'quarry' }, 'a')).toMatchObject({ optionId: 'ridge', tie: true });
     expect(tallyVotes(options, {}, 'a').optionId).toBe('ridge');
+  });
+
+  it('covers every crew role in stories, Health Officer included, each with approved hero art', () => {
+    expect([...STORY_ROLES].sort()).toEqual(CREW_ROLES.map((r) => r.id).sort());
+    for (const who of STORY_ROLES) expect(APPROVED_ART.has(CHARACTER_ART[who].src), who).toBe(true);
+    expect(CHARACTER_ART.medic).toMatchObject({ heroName: 'Nira', roleTitle: 'Health Officer' });
   });
 
   it('ships a character portrait on disk for every AI crew role and Mission Control', () => {

@@ -10,7 +10,7 @@
   "galaxies": {
     "lyra-spiral": {
       "galaxyId": "lyra-spiral",
-      "displayName": "Milky Way",
+      "displayName": "Milky Way · Lyra Spiral",
       "realName": "Milky Way (Cygnus–Lyra Arm)",
       "nedPreferredName": "Milky Way (Cygnus–Lyra Arm)",
       "catalogDesignation": "Milky Way · Kepler Field",
@@ -44,7 +44,7 @@
     },
     "aurora-elliptical": {
       "galaxyId": "aurora-elliptical",
-      "displayName": "Messier 87 (NGC 4486)",
+      "displayName": "Messier 87 · Aurora Elliptical",
       "realName": "Messier 87 (Virgo A)",
       "nedPreferredName": "Messier 087",
       "catalogDesignation": "M87 / NGC 4486",
@@ -78,7 +78,7 @@
     },
     "cygnus-nebula": {
       "galaxyId": "cygnus-nebula",
-      "displayName": "Andromeda Galaxy (M31)",
+      "displayName": "Andromeda (M31) · Cygnus Vortex",
       "realName": "Andromeda Galaxy (M31 / NGC 224)",
       "nedPreferredName": "Messier 031",
       "catalogDesignation": "M31 / NGC 224",
@@ -112,7 +112,7 @@
     },
     "helix-rift": {
       "galaxyId": "helix-rift",
-      "displayName": "Centaurus A (NGC 5128)",
+      "displayName": "Centaurus A · Helix Rift",
       "realName": "Centaurus A (NGC 5128)",
       "nedPreferredName": "NGC 5128",
       "catalogDesignation": "NGC 5128 / Cen A",

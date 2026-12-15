@@ -4,6 +4,8 @@
  * without React. Missing values are simply left out.
  */
 
+import { massIsUpperLimit } from '../explore/realAstronomy.js';
+
 const NASA_HOSTS = new Set(['images.nasa.gov', 'images-assets.nasa.gov']);
 
 /** The URL when it is https on a NASA Image Library host, otherwise null (never a javascript: or http link). */
@@ -24,7 +26,7 @@ const round = (v, d = 1) => Math.round(v * 10 ** d) / 10 ** d;
 export function surfaceFacts(astronomy) {
   const p = astronomy?.surfaceProfile;
   if (!p || typeof p !== 'object') return null;
-  const sb = p.skyBodies || {}, we = p.weather || {};
+  const sb = p.skyBodies || {};
   const facts = [];
   const deg = fin(sb.starAngularDeg ?? astronomy.starAngularDeg), times = fin(sb.starScaleVsSun);
   if (deg !== null) facts.push({ id: 'star', label: 'Star size', text: `Host star spans ${round(deg, 2)}°${times !== null ? ` — ${round(times, 2)}× wider than Earth's Sun` : ''}` });
@@ -34,7 +36,7 @@ export function surfaceFacts(astronomy) {
   const k = fin(astronomy.eqTempK);
   if (k !== null) facts.push({ id: 'temp', label: 'Temperature', text: `Equilibrium temperature ${Math.round(k)} K (${Math.round(k - 273.15)} °C)` });
   const g = fin(astronomy.surfaceGravityG);
-  if (g !== null) facts.push({ id: 'gravity', label: 'Gravity', text: `Surface gravity ${round(g, 2)} g${we.massIsUpperLimit === true ? ' (Upper-limit mass: the real value may be lower)' : ''}` });
+  if (g !== null) facts.push({ id: 'gravity', label: 'Gravity', text: massIsUpperLimit(astronomy) ? `Surface gravity at most ${round(g, 2)} g. NASA has only an upper limit for this planet’s mass, so the real value may be lower.` : `Surface gravity ${round(g, 2)} g` });
   const a = astronomy.surfaceAnalog;
   const analog = a && typeof a === 'object' ? {
     world: String(a.analogWorld || '').slice(0, 120),

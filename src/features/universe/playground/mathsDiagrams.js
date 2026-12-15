@@ -97,7 +97,7 @@ export const DIAGRAMS = {
   'pm-tem-light-chance': { kind: 'decay', start: 100, factor: 0.95, steps: 10, unit: '%', xLabel: 'hours', caption: 'Chance of no strike: × 0.95 each hour.' },
 
   /* ---------- elective tracks (Step B) ---------- */
-  'pm-thal-grav-weight': { kind: 'model', caption: 'Mass stays 40 kg. Each kg weighs 20.2 N here.', rows: [
+  'pm-thal-grav-weight': { kind: 'model', caption: 'Mass stays 40 kg. Plan for each kg to weigh up to 20.2 N here.', rows: [
     { label: 'Mass', parts: rep(4, 1, '10 kg') },
     { label: 'Weight', parts: [seg(4, '? N', 'unknown')] }
   ] },

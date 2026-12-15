@@ -42,7 +42,7 @@ function buildGalaxyEntry(id, fallback) {
 
 export const UNIVERSE_GALAXIES = Object.freeze([
   buildGalaxyEntry('lyra-spiral', {
-    name: 'Milky Way',
+    name: 'Milky Way · Lyra Spiral',
     realName: 'Milky Way (Cygnus–Lyra Arm)',
     catalogDesignation: 'Milky Way · Kepler Field',
     morphology: 'Barred spiral (SBbc)',
@@ -50,7 +50,7 @@ export const UNIVERSE_GALAXIES = Object.freeze([
     dataMode: 'confirmed-milky-way'
   }),
   buildGalaxyEntry('aurora-elliptical', {
-    name: 'Messier 87 (NGC 4486)',
+    name: 'Messier 87 · Aurora Elliptical',
     realName: 'Messier 87 (Virgo A)',
     catalogDesignation: 'M87 / NGC 4486',
     morphology: 'Supergiant elliptical (E0p)',
@@ -58,7 +58,7 @@ export const UNIVERSE_GALAXIES = Object.freeze([
     dataMode: 'extragalactic-analog'
   }),
   buildGalaxyEntry('cygnus-nebula', {
-    name: 'Andromeda Galaxy (M31)',
+    name: 'Andromeda (M31) · Cygnus Vortex',
     realName: 'Andromeda Galaxy (M31 / NGC 224)',
     catalogDesignation: 'M31 / NGC 224',
     morphology: 'Grand spiral (SA(s)b)',
@@ -66,7 +66,7 @@ export const UNIVERSE_GALAXIES = Object.freeze([
     dataMode: 'extragalactic-analog'
   }),
   buildGalaxyEntry('helix-rift', {
-    name: 'Centaurus A (NGC 5128)',
+    name: 'Centaurus A · Helix Rift',
     realName: 'Centaurus A (NGC 5128)',
     catalogDesignation: 'NGC 5128 / Cen A',
     morphology: 'Peculiar elliptical merger (S0 pec)',

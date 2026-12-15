@@ -290,9 +290,9 @@ const S = (id, title, heuristic, question, answer, unit, tolerance, hints, solut
 
 export const ELECTIVE_MISSIONS = [
   T('pm-thalassa-gravity', 'lyra-spiral', 'thalassa', 'Grade 6', 'human-health', ['medic', 'engineer'], 'Living at 2.06 g', 'Clinic',
-    'Thalassa is the real planet Kepler-22 b. NASA’s data gives it a surface gravity about 2.06 times Earth’s. Plan how settlers stay strong and safe.',
-    ['On Earth, g = 9.8 N per kg. On Thalassa, g ≈ 20.2 N per kg (2.06 × 9.8, rounded).', 'Weight (N) = mass (kg) × g.', 'A strength plan starts at 12 squats a day in week 1 and adds 3 more each week.', 'Doctors want each settler to reach 30 squats a day.'],
-    [S('pm-thal-grav-weight', 'Mass vs weight', 'W = m × g', 'A settler has a mass of 40 kg. What is their weight on Thalassa, in newtons?', 808, 'N', 0,
+    'Thalassa is the real planet Kepler-22 b. Its exact gravity is not known: NASA’s data says it is at most 2.06 times Earth’s. Plan for that highest value, so settlers stay strong and safe.',
+    ['On Earth, g = 9.8 N per kg. For Thalassa, plan with the highest it could be: g ≈ 20.2 N per kg (2.06 × 9.8, rounded).', 'Weight (N) = mass (kg) × g.', 'A strength plan starts at 12 squats a day in week 1 and adds 3 more each week.', 'Doctors want each settler to reach 30 squats a day.'],
+    [S('pm-thal-grav-weight', 'Mass vs weight', 'W = m × g', 'A settler has a mass of 40 kg. Using the planning value of g, what is their weight on Thalassa, in newtons?', 808, 'N', 0,
       ['Mass stays 40 kg on every planet. Weight changes with g.', 'W = 40 × 20.2.'], ['W = m × g = 40 × 20.2', '= 808 N (on Earth it would be 392 N)']),
      S('pm-thal-grav-plan', 'Strength plan', 'Pattern: start + step × (weeks − 1)', 'In which week does the plan first reach 30 squats a day?', 7, 'week', 0,
       ['Week 1: 12, week 2: 15, week 3: 18 …', '12 + 3 × (w − 1) = 30. Solve for w.'], ['12 + 3 × (w − 1) = 30', '3 × (w − 1) = 18, so w − 1 = 6', 'Week 7'])]),

@@ -5,7 +5,7 @@
   "galaxies": [
     {
       "id": "lyra-spiral",
-      "name": "Milky Way",
+      "name": "Milky Way · Lyra Spiral",
       "type": "spiral",
       "position": [
         -16,
@@ -57,7 +57,7 @@
     },
     {
       "id": "aurora-elliptical",
-      "name": "Messier 87 (NGC 4486)",
+      "name": "Messier 87 · Aurora Elliptical",
       "type": "elliptical",
       "position": [
         15,
@@ -110,7 +110,7 @@
     },
     {
       "id": "cygnus-nebula",
-      "name": "Andromeda Galaxy (M31)",
+      "name": "Andromeda (M31) · Cygnus Vortex",
       "type": "spiral",
       "position": [
         0,
@@ -163,7 +163,7 @@
     },
     {
       "id": "helix-rift",
-      "name": "Centaurus A (NGC 5128)",
+      "name": "Centaurus A · Helix Rift",
       "type": "elliptical",
       "position": [
         -4,
@@ -218,7 +218,7 @@
     {
       "id": "lyra-prime",
       "galaxyId": "lyra-spiral",
-      "name": "Kepler Cygnus–Lyra G-Star Field",
+      "name": "Lyra Prime (Kepler G-Star Sector)",
       "starClass": "Sun-like G/K dwarfs (5,300–5,710 K)",
       "starColor": "#ffe9a8",
       "summary": "Three real Kepler systems in the Cygnus–Lyra field (Kepler-22, Kepler-10, and Kepler-421) spanning ocean, lava, and cold outer worlds.",
@@ -241,7 +241,7 @@
     {
       "id": "lyra-beacon",
       "galaxyId": "lyra-spiral",
-      "name": "Kepler-62 System",
+      "name": "Lyra Beacon (Kepler-62 System)",
       "starClass": "Orange dwarf (K2 V, 4,925 K)",
       "starColor": "#ffb974",
       "summary": "The real Kepler-62 multi-planet system 981 light-years away in Lyra, hosting scorching inner rocky worlds and habitable-zone super-Earths.",
@@ -261,7 +261,7 @@
     {
       "id": "aurora-core",
       "galaxyId": "aurora-elliptical",
-      "name": "M87 Inner Cluster (NASA Analogs)",
+      "name": "Aurora Core (M87 Inner Cluster)",
       "starClass": "Luminous G/A-analog cluster stars",
       "starColor": "#cfe6ff",
       "summary": "Dense inner-cluster orbits modeled on real NASA Exoplanet Archive super-Earths (Kepler-452 b, OGLE-2005-BLG-390L b, and CoRoT-7 b).",
@@ -284,7 +284,7 @@
     {
       "id": "aurora-halo",
       "galaxyId": "aurora-elliptical",
-      "name": "M87 Red-Dwarf Halo (Kepler-186 Analog)",
+      "name": "Aurora Halo (M87 Red-Dwarf Halo)",
       "starClass": "Red dwarf (M1 V, ~3,760 K)",
       "starColor": "#ff7d66",
       "summary": "An ancient M-dwarf halo system modeled on the real Kepler-186 five-planet architecture, home to the first Earth-sized habitable-zone exoplanet.",
@@ -304,7 +304,7 @@
     {
       "id": "cygnus-alpha",
       "galaxyId": "cygnus-nebula",
-      "name": "M31 Outer Disc (NASA Analogs)",
+      "name": "Cygnus Alpha (M31 Outer Disc)",
       "starClass": "K-type outer disc stars (~4,400–4,925 K)",
       "starColor": "#f3f7ff",
       "summary": "Cool K-star orbits in Andromeda’s outer disc modeled on Kepler-16 b, Kepler-442 b, and Kepler-62 f.",
@@ -327,7 +327,7 @@
     {
       "id": "cygnus-beta",
       "galaxyId": "cygnus-nebula",
-      "name": "M31 Binary Arm (Kepler-47 Analog)",
+      "name": "Cygnus Beta (M31 Circumbinary Arm)",
       "starClass": "Twin-sun G+M binary (5,636 K primary)",
       "starColor": "#ffd89e",
       "summary": "A real-physics circumbinary system modeled on Kepler-47, where planets orbit a close pair of twin suns.",
@@ -347,7 +347,7 @@
     {
       "id": "helix-forge",
       "galaxyId": "helix-rift",
-      "name": "Centaurus A Dust Lane (NASA Analogs)",
+      "name": "Helix Forge (Centaurus A Dust Lane)",
       "starClass": "M-dwarf & K3 Red Giant analogs",
       "starColor": "#ff8a6b",
       "summary": "Extreme merger-lane worlds modeled on JWST-studied Hycean candidate K2-18 b and red-giant-skimming giant Kepler-91 b.",
@@ -370,7 +370,7 @@
     {
       "id": "thalassa",
       "systemId": "lyra-prime",
-      "name": "Kepler-22 b",
+      "name": "Thalassa (Kepler-22 b)",
       "kind": "ocean",
       "orbit": 7,
       "angle": 0.6,
@@ -511,7 +511,7 @@
     {
       "id": "ignis",
       "systemId": "lyra-prime",
-      "name": "Kepler-10 b",
+      "name": "Ignis (Kepler-10 b)",
       "kind": "basalt",
       "orbit": 11.2,
       "angle": 2.4,
@@ -653,7 +653,7 @@
     {
       "id": "boreas",
       "systemId": "lyra-prime",
-      "name": "Kepler-421 b",
+      "name": "Boreas (Kepler-421 b)",
       "kind": "ice",
       "orbit": 15.4,
       "angle": 4.2,
@@ -790,7 +790,7 @@
     {
       "id": "pelagos",
       "systemId": "lyra-beacon",
-      "name": "Kepler-62 e",
+      "name": "Pelagos (Kepler-62 e)",
       "kind": "ocean",
       "orbit": 6.4,
       "angle": 1.1,
@@ -926,7 +926,7 @@
     {
       "id": "cinder",
       "systemId": "lyra-beacon",
-      "name": "Kepler-62 b",
+      "name": "Cinder (Kepler-62 b)",
       "kind": "basalt",
       "orbit": 10.6,
       "angle": 3.8,
@@ -1064,7 +1064,7 @@
     {
       "id": "aurelia",
       "systemId": "aurora-core",
-      "name": "Kepler-452 b (Analog)",
+      "name": "Aurelia (Kepler-452 b analog)",
       "kind": "ocean",
       "orbit": 8.1,
       "angle": 0.4,
@@ -1207,7 +1207,7 @@
     {
       "id": "glaciera",
       "systemId": "aurora-core",
-      "name": "OGLE-2005-BLG-390L b (Analog)",
+      "name": "Glaciera (OGLE-2005-BLG-390L b analog)",
       "kind": "ice",
       "orbit": 12.3,
       "angle": 2.7,
@@ -1347,7 +1347,7 @@
     {
       "id": "pyros",
       "systemId": "aurora-core",
-      "name": "CoRoT-7 b (Analog)",
+      "name": "Pyros (CoRoT-7 b analog)",
       "kind": "basalt",
       "orbit": 16.2,
       "angle": 4.9,
@@ -1491,7 +1491,7 @@
     {
       "id": "umbrion",
       "systemId": "aurora-halo",
-      "name": "Kepler-186 b (Analog)",
+      "name": "Umbrion (Kepler-186 b analog)",
       "kind": "basalt",
       "orbit": 5.9,
       "angle": 1.9,
@@ -1635,7 +1635,7 @@
     {
       "id": "veridia",
       "systemId": "aurora-halo",
-      "name": "Kepler-186 f (Analog)",
+      "name": "Veridia (Kepler-186 f analog)",
       "kind": "ocean",
       "orbit": 9.8,
       "angle": 4.5,
@@ -1779,7 +1779,7 @@
     {
       "id": "nyxara",
       "systemId": "cygnus-alpha",
-      "name": "Kepler-16 b (Analog)",
+      "name": "Nyxara (Kepler-16 b analog)",
       "kind": "ice",
       "orbit": 7.6,
       "angle": 0.9,
@@ -1923,7 +1923,7 @@
     {
       "id": "koralis",
       "systemId": "cygnus-alpha",
-      "name": "Kepler-442 b (Analog)",
+      "name": "Koralis (Kepler-442 b analog)",
       "kind": "ocean",
       "orbit": 11.7,
       "angle": 3.1,
@@ -2064,7 +2064,7 @@
     {
       "id": "frostholm",
       "systemId": "cygnus-alpha",
-      "name": "Kepler-62 f (Analog)",
+      "name": "Frostholm (Kepler-62 f analog)",
       "kind": "ice",
       "orbit": 15.8,
       "angle": 5.2,
@@ -2206,7 +2206,7 @@
     {
       "id": "zephyria",
       "systemId": "cygnus-beta",
-      "name": "Kepler-47 c (Analog)",
+      "name": "Zephyria (Kepler-47 c analog)",
       "kind": "ocean",
       "orbit": 8.6,
       "angle": 2,
@@ -2347,7 +2347,7 @@
     {
       "id": "obsidian-reach",
       "systemId": "cygnus-beta",
-      "name": "Kepler-47 b (Analog)",
+      "name": "Obsidian Reach (Kepler-47 b analog)",
       "kind": "basalt",
       "orbit": 13.4,
       "angle": 4.4,
@@ -2488,7 +2488,7 @@
     {
       "id": "tempestra",
       "systemId": "helix-forge",
-      "name": "K2-18 b (Analog)",
+      "name": "Tempestra (K2-18 b analog)",
       "kind": "ocean",
       "orbit": 9.6,
       "angle": 1.2,
@@ -2631,7 +2631,7 @@
     {
       "id": "vulcara",
       "systemId": "helix-forge",
-      "name": "Kepler-91 b (Analog)",
+      "name": "Vulcara (Kepler-91 b analog)",
       "kind": "basalt",
       "orbit": 14.2,
       "angle": 3.6,

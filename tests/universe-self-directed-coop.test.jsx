@@ -416,15 +416,15 @@ describe('Classroom Co-Op Privacy Mode (Backend & 3D Visit)', () => {
     await settle();
 
     expect(document.body.textContent).toContain('Classroom Co-Op · Privacy Mode');
-    expect(document.body.textContent).toContain('Ava M. · Kepler-10 b');
+    expect(document.body.textContent).toContain('Ava M. · Ignis');
 
-    const visitBtn = [...document.body.querySelectorAll('button')].find((b) => b.textContent.includes('Visit Kepler-10 b in 3D'));
+    const visitBtn = [...document.body.querySelectorAll('button')].find((b) => b.textContent.includes('Visit Ignis (Kepler-10 b) in 3D'));
     await act(async () => visitBtn.click());
     await settle();
 
     const banner = document.body.querySelector('.mx-coop-visit-banner');
     expect(banner).not.toBeNull();
-    expect(banner.textContent).toContain('Visiting Ava M.’s Kepler-10 b');
+    expect(banner.textContent).toContain('Visiting Ava M.’s Ignis');
     expect(banner.textContent).toContain('Read-only');
   });
 });

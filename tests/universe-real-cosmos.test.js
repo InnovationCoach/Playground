@@ -56,7 +56,7 @@ describe('My Universe Real Cosmos & NASA Exoplanet Archive + NED Galaxies', () =
     }
   });
 
-  it('passes validateCatalog() with zero errors and uses pure real NASA names while preserving all 4 galaxy, 7 system, and 17 planet IDs', () => {
+  it('passes validateCatalog() with zero errors and keeps dual story + real NASA names while preserving all 4 galaxy, 7 system, and 17 planet IDs', () => {
     expect(validateCatalog(catalogV2)).toEqual([]);
     expect(catalogV2.galaxies.map((g) => g.id)).toEqual([
       'lyra-spiral',
@@ -67,22 +67,24 @@ describe('My Universe Real Cosmos & NASA Exoplanet Archive + NED Galaxies', () =
     expect(catalogV2.systems).toHaveLength(7);
     expect(catalogV2.planets).toHaveLength(17);
 
-    // Pure real NASA/IPAC NED galaxy names
+    // Dual real NASA/IPAC NED + story galaxy names
     expect(catalogV2.galaxies.map((g) => g.name)).toEqual([
-      'Milky Way',
-      'Messier 87 (NGC 4486)',
-      'Andromeda Galaxy (M31)',
-      'Centaurus A (NGC 5128)'
+      'Milky Way · Lyra Spiral',
+      'Messier 87 · Aurora Elliptical',
+      'Andromeda (M31) · Cygnus Vortex',
+      'Centaurus A · Helix Rift'
     ]);
-    // Confirmed Milky Way starter planets use pure NASA pl_name
+    // Confirmed Milky Way starter planets keep story + NASA pl_name
     const mwPlanets = catalogV2.planets.filter((p) => p.astronomy.dataMode === 'confirmed-milky-way');
     expect(mwPlanets.map((p) => p.name)).toEqual([
-      'Kepler-22 b',
-      'Kepler-10 b',
-      'Kepler-421 b',
-      'Kepler-62 e',
-      'Kepler-62 b'
+      'Thalassa (Kepler-22 b)',
+      'Ignis (Kepler-10 b)',
+      'Boreas (Kepler-421 b)',
+      'Pelagos (Kepler-62 e)',
+      'Cinder (Kepler-62 b)'
     ]);
+    // Extragalactic analog planets keep story + NASA analog label
+    expect(catalogV2.planets.find((p) => p.id === 'aurelia')?.name).toBe('Aurelia (Kepler-452 b analog)');
   });
 
   it('enforces scientific honesty: Milky Way starter exoplanets are distant (>500 ly), and extragalactic worlds are explicitly tagged physical analogs', () => {
@@ -110,7 +112,7 @@ describe('My Universe Real Cosmos & NASA Exoplanet Archive + NED Galaxies', () =
         // Starter galaxy stays deep in the Cygnus-Lyra Kepler field, far from Earth/Solar System
         expect(p.astronomy.distanceLy).toBeGreaterThanOrEqual(500);
         expect(p.astronomy.nasaHost.toLowerCase()).not.toBe('sun');
-        expect(p.name).toBe(p.astronomy.nasaPlanet);
+        expect(p.name).toContain(`(${p.astronomy.nasaPlanet})`);
       } else {
         expect(p.astronomy.dataMode).toBe('extragalactic-analog');
         expect(p.astronomy.analogNote).toMatch(/Physical analog/i);
@@ -130,13 +132,13 @@ describe('My Universe Real Cosmos & NASA Exoplanet Archive + NED Galaxies', () =
 
   it('aligns server planetAllocation and learnerContext with real galaxies and NASA exoplanet telemetry', () => {
     expect(UNIVERSE_GALAXIES.map((g) => g.name)).toEqual([
-      'Milky Way',
-      'Messier 87 (NGC 4486)',
-      'Andromeda Galaxy (M31)',
-      'Centaurus A (NGC 5128)'
+      'Milky Way · Lyra Spiral',
+      'Messier 87 · Aurora Elliptical',
+      'Andromeda (M31) · Cygnus Vortex',
+      'Centaurus A · Helix Rift'
     ]);
     expect(getGalaxyMeta('cygnus-nebula')).toMatchObject({
-      name: 'Andromeda Galaxy (M31)',
+      name: 'Andromeda (M31) · Cygnus Vortex',
       realName: 'Andromeda Galaxy (M31 / NGC 224)',
       catalogDesignation: 'M31 / NGC 224',
       dataMode: 'extragalactic-analog'
@@ -154,7 +156,7 @@ describe('My Universe Real Cosmos & NASA Exoplanet Archive + NED Galaxies', () =
       orgId: 'org-test',
       playgroundState: { claimedPlanetId: 'thalassa', planets: {} }
     });
-    expect(ctx.galaxyName).toBe('Milky Way');
+    expect(ctx.galaxyName).toBe('Milky Way · Lyra Spiral');
     expect(ctx.galaxyRealName).toBe('Milky Way (Cygnus–Lyra Arm)');
     expect(ctx.astronomy).toMatchObject({
       nasaPlanet: 'Kepler-22 b',
