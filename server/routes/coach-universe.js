@@ -39,10 +39,20 @@ import {
 } from '../lib/universe/http.js';
 import { requireUniverseAuth } from '../lib/universe/auth.js';
 import { createUniverseManagementRouter } from './universeManagement.js';
+import { getSeason2StartMs, isBeforeSeason2Start } from '../lib/universe/season.js';
 
 const STAFF_ROLES = ['teacher', 'coach', 'admin', 'supervisor'];
 const ADMIN_ROLES = ['admin', 'supervisor'];
 const ALLOWED_QUEUE_STATUSES = ['submitted', 'returned', 'approved'];
+
+function activeSeasonOverrideData(overrideSnap, seasonStartMs) {
+  if (!overrideSnap?.exists) return null;
+  const data = overrideSnap.data();
+  if (seasonStartMs !== null && isBeforeSeason2Start(data?.updatedAt || data?.updatedAtIso || data?.createdAt, seasonStartMs)) {
+    return null;
+  }
+  return data;
+}
 
 function chunkArray(items, size = 30) {
   const chunks = [];
@@ -109,6 +119,9 @@ export function createCoachUniverseRouter({ getRegistry = () => PUBLISHED_RELEAS
 
     const effectiveCoachClassIds = classId ? [classId] : coachClassIds;
 
+    const seasonStartMs = getSeason2StartMs();
+    const seasonStartTs = seasonStartMs !== null ? Timestamp.fromMillis(seasonStartMs) : null;
+
     const filterHash = computeCursorFilterHash([
       'coach-queue',
       caller.orgId,
@@ -116,7 +129,8 @@ export function createCoachUniverseRouter({ getRegistry = () => PUBLISHED_RELEAS
       caller.role,
       status,
       classId || null,
-      isAdmin ? (classId ? [classId] : ['*org*']) : effectiveCoachClassIds
+      isAdmin ? (classId ? [classId] : ['*org*']) : effectiveCoachClassIds,
+      seasonStartMs
     ]);
 
     const cursorResult = decodeUniverseCursor(rawCursor, filterHash);
@@ -147,6 +161,9 @@ export function createCoachUniverseRouter({ getRegistry = () => PUBLISHED_RELEAS
         if (classId) {
           queryRef = queryRef.where('classIds', 'array-contains', classId);
         }
+        if (seasonStartTs) {
+          queryRef = queryRef.where('createdAt', '>=', seasonStartTs);
+        }
 
         queryRef = queryRef
           .orderBy('createdAt', 'desc')
@@ -166,7 +183,11 @@ export function createCoachUniverseRouter({ getRegistry = () => PUBLISHED_RELEAS
               .collection('missionSubmissions')
               .where('orgId', '==', caller.orgId)
               .where('status', '==', status)
-              .where('classIds', 'array-contains-any', chunk)
+              .where('classIds', 'array-contains-any', chunk);
+            if (seasonStartTs) {
+              q = q.where('createdAt', '>=', seasonStartTs);
+            }
+            q = q
               .orderBy('createdAt', 'desc')
               .orderBy(FieldPath.documentId(), 'desc');
             if (cursor) {
@@ -240,8 +261,9 @@ export function createCoachUniverseRouter({ getRegistry = () => PUBLISHED_RELEAS
           entries.map(([, idObj]) => db.collection('universeTaskStatus').doc(getTaskStatusOverrideDocId(idObj)).get())
         );
         for (let i = 0; i < entries.length; i++) {
-          if (overrideSnaps[i].exists) {
-            overrideMap.set(entries[i][0], overrideSnaps[i].data());
+          const activeOverride = activeSeasonOverrideData(overrideSnaps[i], seasonStartMs);
+          if (activeOverride) {
+            overrideMap.set(entries[i][0], activeOverride);
           }
         }
       }
@@ -432,6 +454,14 @@ export function createCoachUniverseRouter({ getRegistry = () => PUBLISHED_RELEAS
           throw err;
         }
 
+        const seasonStartMs = getSeason2StartMs();
+        if (seasonStartMs !== null && isBeforeSeason2Start(subData.createdAt || subData.createdAtIso, seasonStartMs)) {
+          const err = new Error('Season 1 submissions are archived and cannot be reviewed in Season 2.');
+          err.statusCode = 409;
+          err.code = 'SEASON_OUTDATED';
+          throw err;
+        }
+
         const identity = {
           releaseId: subData.releaseId,
           missionId: subData.missionId,
@@ -453,7 +483,7 @@ export function createCoachUniverseRouter({ getRegistry = () => PUBLISHED_RELEAS
 
         const nowTs = Timestamp.now();
         const nowIso = nowTs.toDate().toISOString();
-        const overrideData = overrideSnap.exists ? overrideSnap.data() : null;
+        const overrideData = activeSeasonOverrideData(overrideSnap, seasonStartMs);
         const availability = resolved.ok
           ? evaluateTaskAvailability(resolved.value, { overrideData, nowIso })
           : evaluateTaskAvailability(null, { nowIso });

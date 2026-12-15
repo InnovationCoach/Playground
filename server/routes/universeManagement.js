@@ -3,6 +3,7 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { sendUniverseError } from '../lib/universe/http.js';
 import { isSafeId } from '../lib/universe/missions.js';
 import { DEFAULT_ALLOCATION_CONFIG } from '../lib/universe/planetAllocation.js';
+import { getSeason2StartMs, isBeforeSeason2Start } from '../lib/universe/season.js';
 
 const STAFF_ROLES = ['teacher', 'coach', 'admin', 'supervisor'];
 const ADMIN_ROLES = ['admin', 'supervisor'];
@@ -47,6 +48,7 @@ export function createUniverseManagementRouter({ getDb = getFirestore } = {}) {
 
     try {
       const db = getDb();
+      const seasonStartMs = getSeason2StartMs();
       const orgRef = db.collection('orgs').doc(caller.orgId);
       const allowedLearnerUids = resolveCoachLearnerSet(caller);
 
@@ -63,6 +65,7 @@ export function createUniverseManagementRouter({ getDb = getFirestore } = {}) {
       missionsSnap?.forEach?.((doc) => {
         const d = doc.data();
         if (d?.status !== 'pending_review') return;
+        if (seasonStartMs !== null && isBeforeSeason2Start(d.createdAt || d.generatedAt, seasonStartMs)) return;
         if (allowedLearnerUids && d?.uid && !allowedLearnerUids.has(d.uid)) return;
         pendingMissions.push({ id: doc.id, ...d });
       });
@@ -70,6 +73,7 @@ export function createUniverseManagementRouter({ getDb = getFirestore } = {}) {
       const projects = [];
       projectsSnap?.forEach?.((doc) => {
         const d = doc.data();
+        if (seasonStartMs !== null && isBeforeSeason2Start(d.createdAt, seasonStartMs)) return;
         if (allowedLearnerUids && d?.uid && !allowedLearnerUids.has(d.uid)) return;
         projects.push({ id: doc.id, ...d });
       });
@@ -97,6 +101,7 @@ export function createUniverseManagementRouter({ getDb = getFirestore } = {}) {
 
     try {
       const db = getDb();
+      const seasonStartMs = getSeason2StartMs();
       const ref = db.collection('orgs').doc(caller.orgId).collection('universeMissions').doc(missionId);
       const snap = await ref.get();
       if (!snap.exists) {
@@ -104,6 +109,9 @@ export function createUniverseManagementRouter({ getDb = getFirestore } = {}) {
       }
 
       const existing = snap.data() || {};
+      if (seasonStartMs !== null && isBeforeSeason2Start(existing.createdAt || existing.generatedAt, seasonStartMs)) {
+        return sendUniverseError(req, res, 409, 'SEASON_OUTDATED', 'Season 1 missions are archived and cannot be reviewed in Season 2.');
+      }
       if (existing.uid && existing.uid === caller.uid) {
         return sendUniverseError(req, res, 403, 'FORBIDDEN', 'Self-review is not allowed.');
       }

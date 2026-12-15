@@ -13,6 +13,12 @@ import { sendUniverseError, setUniverseHeaders } from '../lib/universe/http.js';
 import { isSafeId } from '../lib/universe/missions.js';
 import { formatCoopStewardName } from '../lib/universe/crewCommon.js';
 import { BUILD_PARTS, GRID_SIZE, PAD_CELL } from '../../src/features/universe/playground/buildBay.js';
+import {
+  archiveFixedIdDocInTransaction,
+  getSeason2StartMs,
+  isBeforeSeason2Start,
+  playgroundArchiveDocRef
+} from '../lib/universe/season.js';
 
 const LEARNER_ROLES = ['student', 'learner'];
 
@@ -258,17 +264,22 @@ export function createUniverseStormGalleryRouter({
 
     try {
       const db = getDb();
+      const seasonStartMs = getSeason2StartMs(now());
       const col = stormGalleryCol(db, caller.orgId);
 
       const snapshots = await Promise.all(
-        callerClassIds.map((classId) =>
-          col
+        callerClassIds.map((classId) => {
+          let q = col
             .where('classId', '==', classId)
-            .where('site', '==', site)
+            .where('site', '==', site);
+          if (seasonStartMs !== null) {
+            q = q.where('sharedAt', '>=', seasonStartMs);
+          }
+          return q
             .orderBy('sharedAt', 'desc')
             .limit(MAX_GALLERY_ENTRIES)
-            .get()
-        )
+            .get();
+        })
       );
 
       // Deduplicate by authorId across multiple classes, keeping the newest sharedAt.
@@ -281,6 +292,7 @@ export function createUniverseStormGalleryRouter({
         snapshots[i].forEach((doc) => {
           const data = doc.data();
           if (!data || typeof data.authorId !== 'string' || !data.authorId) return;
+          if (seasonStartMs !== null && isBeforeSeason2Start(data.sharedAt, seasonStartMs)) return;
           if (rosterSet && data.authorId !== caller.uid && !rosterSet.has(data.authorId)) return;
           const entry = toPublicEntry(data);
           const existing = byAuthor.get(entry.authorId);
@@ -360,17 +372,56 @@ export function createUniverseStormGalleryRouter({
 
     try {
       const db = getDb();
+      const seasonStartMs = getSeason2StartMs(nowMs);
       const col = stormGalleryCol(db, caller.orgId);
-      const batch = db.batch();
-      for (const classId of callerClassIds) {
-        const docRef = col.doc(galleryDocId(classId, validated.draft.site, caller.uid));
-        batch.set(docRef, {
-          ...entry,
-          classId,
-          orgId: caller.orgId
+
+      if (seasonStartMs !== null && typeof db?.runTransaction === 'function') {
+        await db.runTransaction(async (transaction) => {
+          const pairs = callerClassIds.map((classId) => {
+            const docId = galleryDocId(classId, validated.draft.site, caller.uid);
+            return {
+              classId,
+              docId,
+              docRef: col.doc(docId),
+              archiveRef: playgroundArchiveDocRef(db, caller.orgId, `gallery_${docId}_s1`)
+            };
+          });
+          const snaps = await Promise.all(
+            pairs.flatMap((p) => [transaction.get(p.docRef), transaction.get(p.archiveRef)])
+          );
+          for (let i = 0; i < pairs.length; i += 1) {
+            const p = pairs[i];
+            const existingSnap = snaps[i * 2];
+            const archiveSnap = snaps[i * 2 + 1];
+            if (existingSnap.exists && isBeforeSeason2Start(existingSnap.data()?.sharedAt, seasonStartMs)) {
+              archiveFixedIdDocInTransaction(transaction, {
+                archiveRef: p.archiveRef,
+                archiveSnap,
+                existingData: existingSnap.data(),
+                kind: 'stormGallery',
+                sourceId: p.docId,
+                nowMs
+              });
+            }
+            transaction.set(p.docRef, {
+              ...entry,
+              classId: p.classId,
+              orgId: caller.orgId
+            });
+          }
         });
+      } else {
+        const batch = db.batch();
+        for (const classId of callerClassIds) {
+          const docRef = col.doc(galleryDocId(classId, validated.draft.site, caller.uid));
+          batch.set(docRef, {
+            ...entry,
+            classId,
+            orgId: caller.orgId
+          });
+        }
+        await batch.commit();
       }
-      await batch.commit();
 
       setUniverseHeaders(req, res);
       return res.status(200).json({ ok: true, entry });
@@ -389,6 +440,7 @@ export function createUniverseStormGalleryRouter({
   /**
    * DELETE /api/universe/storm-gallery/mine?site=<sea|plain>
    * Removes the caller's entry for that site across all of their verified classes.
+   * When Season 2 is active, pre-Season-2 entries are preserved (never deleted).
    * Succeeds cleanly ({ ok: true }) even if no entry existed.
    */
   router.delete('/mine', async (req, res) => {
@@ -410,12 +462,28 @@ export function createUniverseStormGalleryRouter({
 
     try {
       const db = getDb();
+      const seasonStartMs = getSeason2StartMs(now());
       const col = stormGalleryCol(db, caller.orgId);
-      const batch = db.batch();
-      for (const classId of callerClassIds) {
-        batch.delete(col.doc(galleryDocId(classId, site, caller.uid)));
+      const docRefs = callerClassIds.map((classId) => col.doc(galleryDocId(classId, site, caller.uid)));
+
+      let refsToDelete = docRefs;
+      if (seasonStartMs !== null) {
+        const snaps = await Promise.all(docRefs.map((ref) => ref.get()));
+        refsToDelete = [];
+        for (let i = 0; i < snaps.length; i += 1) {
+          if (!snaps[i].exists) continue;
+          if (isBeforeSeason2Start(snaps[i].data()?.sharedAt, seasonStartMs)) continue;
+          refsToDelete.push(docRefs[i]);
+        }
       }
-      await batch.commit();
+
+      if (refsToDelete.length > 0) {
+        const batch = db.batch();
+        for (const ref of refsToDelete) {
+          batch.delete(ref);
+        }
+        await batch.commit();
+      }
 
       setUniverseHeaders(req, res);
       return res.status(200).json({ ok: true });

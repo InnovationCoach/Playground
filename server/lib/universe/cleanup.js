@@ -12,6 +12,7 @@
 
 import { isSafeId } from './missions.js';
 import { GALLERY_SITES } from '../../routes/universeStormGallery.js';
+import { getSeason2StartMs, isBeforeSeason2Start } from './season.js';
 
 export const MAX_REMOVED_PER_EVENT = 200;
 export const MAX_BATCH_DELETES = 400;
@@ -71,6 +72,7 @@ export function diffRemovedLearnerIds(beforeData, afterData) {
 /**
  * Clean up storm gallery docs (`sea`, `plain`) for learners removed from `classes/{classId}.learnerIds`.
  * Skips quietly if `classId` or `orgId` is missing/unsafe, or if `learnerIds` did not lose any members.
+ * When Season 2 is active, pre-Season-2 entries are preserved (excluded from deletion).
  * Caps work at `maxRemoved` (default 200) removed UIDs per event.
  */
 export async function cleanupRemovedLearnersFromClass(
@@ -95,14 +97,27 @@ export async function cleanupRemovedLearnersFromClass(
   const toProcess = capped ? allRemoved.slice(0, cap) : allRemoved;
 
   const col = stormGalleryCol(db, orgId);
-  const refs = [];
+  const seasonStartMs = getSeason2StartMs();
+  const candidateRefs = [];
   for (const uid of toProcess) {
     for (const site of GALLERY_SITES) {
-      refs.push(col.doc(galleryDocId(classId, site, uid)));
+      candidateRefs.push(col.doc(galleryDocId(classId, site, uid)));
     }
   }
 
-  const deletedDocs = await deleteGalleryRefsInBatches(db, refs);
+  let refsToDelete = candidateRefs;
+  if (seasonStartMs !== null && candidateRefs.length > 0) {
+    const snaps = await Promise.all(candidateRefs.map((ref) => ref.get()));
+    refsToDelete = [];
+    for (let i = 0; i < snaps.length; i += 1) {
+      const snap = snaps[i];
+      if (!snap.exists) continue;
+      if (isBeforeSeason2Start(snap.data()?.sharedAt, seasonStartMs)) continue;
+      refsToDelete.push(candidateRefs[i]);
+    }
+  }
+
+  const deletedDocs = await deleteGalleryRefsInBatches(db, refsToDelete);
   logger?.info?.('[Universe Storm Gallery Cleanup] Removed learners from class', {
     classId,
     orgId,
@@ -120,8 +135,8 @@ export async function cleanupRemovedLearnersFromClass(
 }
 
 /**
- * Clean up every storm gallery doc for a deleted `classes/{classId}` in the class's org,
- * in batches of at most 400.
+ * Clean up storm gallery docs for a deleted `classes/{classId}` in the class's org,
+ * in batches of at most 400. Preserves pre-Season-2 entries when Season 2 is active.
  */
 export async function cleanupDeletedClass(db, { classId, beforeData, logger = console } = {}) {
   if (!isSafeId(classId)) {
@@ -133,16 +148,24 @@ export async function cleanupDeletedClass(db, { classId, beforeData, logger = co
   }
 
   const col = stormGalleryCol(db, orgId);
+  const seasonStartMs = getSeason2StartMs();
   let totalDeleted = 0;
+  let lastDoc = null;
 
   // Page through all docs for this classId in chunks of at most 400.
   for (;;) {
-    const snap = await col.where('classId', '==', classId).limit(MAX_BATCH_DELETES).get();
+    let q = col.where('classId', '==', classId).limit(MAX_BATCH_DELETES);
+    if (lastDoc) q = q.startAfter(lastDoc);
+    const snap = await q.get();
     if (snap.empty) break;
-    const refs = snap.docs.map((d) => d.ref);
-    const deleted = await deleteGalleryRefsInBatches(db, refs);
-    totalDeleted += deleted;
-    if (snap.size < MAX_BATCH_DELETES || deleted === 0) break;
+    lastDoc = snap.docs[snap.docs.length - 1];
+    const refs = snap.docs
+      .filter((d) => seasonStartMs === null || !isBeforeSeason2Start(d.data()?.sharedAt, seasonStartMs))
+      .map((d) => d.ref);
+    if (refs.length > 0) {
+      totalDeleted += await deleteGalleryRefsInBatches(db, refs);
+    }
+    if (snap.size < MAX_BATCH_DELETES) break;
   }
 
   logger?.info?.('[Universe Storm Gallery Cleanup] Deleted class gallery entries', {
@@ -155,26 +178,34 @@ export async function cleanupDeletedClass(db, { classId, beforeData, logger = co
 }
 
 /**
- * Clean up every storm gallery doc authored by a deleted user across all classes and orgs,
+ * Clean up storm gallery docs authored by a deleted user across all classes and orgs,
  * using a collection-group query on `universeStormGallery` in batches of at most 400.
+ * Preserves pre-Season-2 entries when Season 2 is active.
  */
 export async function cleanupDeletedAccount(db, { uid, logger = console } = {}) {
   if (!isSafeId(uid)) {
     return { skipped: true, reason: 'invalid-uid', deletedDocs: 0 };
   }
 
+  const seasonStartMs = getSeason2StartMs();
   let totalDeleted = 0;
+  let lastDoc = null;
   for (;;) {
-    const snap = await db
+    let q = db
       .collectionGroup('universeStormGallery')
       .where('authorId', '==', uid)
-      .limit(MAX_BATCH_DELETES)
-      .get();
+      .limit(MAX_BATCH_DELETES);
+    if (lastDoc) q = q.startAfter(lastDoc);
+    const snap = await q.get();
     if (snap.empty) break;
-    const refs = snap.docs.map((d) => d.ref);
-    const deleted = await deleteGalleryRefsInBatches(db, refs);
-    totalDeleted += deleted;
-    if (snap.size < MAX_BATCH_DELETES || deleted === 0) break;
+    lastDoc = snap.docs[snap.docs.length - 1];
+    const refs = snap.docs
+      .filter((d) => seasonStartMs === null || !isBeforeSeason2Start(d.data()?.sharedAt, seasonStartMs))
+      .map((d) => d.ref);
+    if (refs.length > 0) {
+      totalDeleted += await deleteGalleryRefsInBatches(db, refs);
+    }
+    if (snap.size < MAX_BATCH_DELETES) break;
   }
 
   logger?.info?.('[Universe Storm Gallery Cleanup] Deleted account gallery entries', {

@@ -32,6 +32,15 @@ import { CREW_CREDITS, CREW_GALAXIES, galaxyInfo, missionById } from '../../src/
 import { BUILD_CREDITS } from '../../src/features/universe/playground/missionBuilds.js';
 import { MATHS_CHALLENGES, MATHS_CREDITS } from '../../src/features/universe/playground/mathsChallenges.js';
 import { GALAXY_COMPLETE_CREDITS, SUIT_COLORS, characterById, galaxyProgress } from '../../src/features/universe/playground/journey.js';
+import {
+  UNIVERSE_SEASON,
+  getSeason2StartMs,
+  isBeforeSeason2Start,
+  isPlaygroundVisibleInActiveSeason,
+  isSeason2Active,
+  loadOrResetPlaygroundState,
+  rejectOutdatedSeasonWrite
+} from '../lib/universe/season.js';
 
 const MAX_PLANETS = 32;
 const MAX_LOG_ENTRIES = 30;
@@ -905,6 +914,10 @@ export function createUniversePlaygroundRouter({
     return Number.isFinite(hours) && hours > 0 ? hours * 60 * 60 * 1000 : 0;
   }
 
+  function withSeasonDoc(doc, season2Active) {
+    return season2Active ? { ...doc, season: UNIVERSE_SEASON } : doc;
+  }
+
   router.get('/', async (req, res) => {
     const caller = req.universeCaller;
     if (!caller?.uid || !caller?.orgId) {
@@ -913,19 +926,34 @@ export function createUniversePlaygroundRouter({
 
     try {
       const db = getDb();
+      const nowMs = now();
+      const season2Active = isSeason2Active(nowMs);
       const ref = playgroundDocRef(db, caller.orgId, caller.uid);
-      const snap = await ref.get();
-      if (!snap.exists) {
+      const loaded = await loadOrResetPlaygroundState(db, {
+        orgId: caller.orgId,
+        uid: caller.uid,
+        callerDisplayName: caller.displayName,
+        nowMs,
+        initializeIfMissing: season2Active
+      });
+
+      if (!loaded.exists) {
         const starter = preserveServerFields({}, initialPlaygroundState('thalassa'), caller.displayName, {
           creditLedger: emptyCreditLedger()
         });
-        await ref.set({ ...starter, updatedAt: new Date().toISOString() });
+        await ref.set({ ...starter, updatedAt: new Date(nowMs).toISOString() });
         return res.status(200).json({ state: starter, source: 'initialized' });
       }
-      const data = snap.data() || {};
+
+      const data = loaded.data || {};
       const baseClean = sanitizePlaygroundState(data) || initialPlaygroundState('thalassa');
       const clean = preserveServerFields(data, baseClean, caller.displayName);
-      return res.status(200).json({ state: clean, source: 'firestore' });
+      const source = loaded.initialized ? 'initialized' : 'firestore';
+      return res.status(200).json({
+        ...(season2Active ? { season: UNIVERSE_SEASON } : {}),
+        state: clean,
+        source
+      });
     } catch (err) {
       console.error('[Universe Playground GET Error]:', err);
       return sendUniverseError(req, res, 503, 'SERVICE_UNAVAILABLE', 'Could not load playground state.');
@@ -938,6 +966,9 @@ export function createUniversePlaygroundRouter({
       return sendUniverseError(req, res, 401, 'UNAUTHENTICATED', 'Sign in to save your Universe Playground.');
     }
 
+    const nowMs = now();
+    if (rejectOutdatedSeasonWrite(req, res, nowMs)) return;
+
     const clean = sanitizePlaygroundState(req.body?.state);
     if (!clean) {
       return sendUniverseError(req, res, 400, 'VALIDATION_ERROR', 'Invalid playground state payload.', { field: 'state' });
@@ -945,9 +976,15 @@ export function createUniversePlaygroundRouter({
 
     try {
       const db = getDb();
+      const season2Active = isSeason2Active(nowMs);
       const ref = playgroundDocRef(db, caller.orgId, caller.uid);
-      const existingSnap = await ref.get();
-      const existing = existingSnap.exists ? existingSnap.data() : {};
+      const loaded = await loadOrResetPlaygroundState(db, {
+        orgId: caller.orgId,
+        uid: caller.uid,
+        callerDisplayName: caller.displayName,
+        nowMs
+      });
+      const existing = loaded.exists ? (loaded.data || {}) : {};
 
       // Server-authoritative pay-once credit ledger (closes toggle-replay loophole)
       const prevCredits = typeof existing.credits === 'number' ? existing.credits : 100;
@@ -1080,10 +1117,14 @@ export function createUniversePlaygroundRouter({
             creditLedger: nextLedger
           }
         ),
-        updatedAt: new Date().toISOString()
+        updatedAt: new Date(nowMs).toISOString()
       };
-      await ref.set(merged);
-      return res.status(200).json({ ok: true, state: merged });
+      await ref.set(withSeasonDoc(merged, season2Active));
+      return res.status(200).json({
+        ok: true,
+        ...(season2Active ? { season: UNIVERSE_SEASON } : {}),
+        state: merged
+      });
     } catch (err) {
       console.error('[Universe Playground PUT Error]:', err);
       return sendUniverseError(req, res, 503, 'SERVICE_UNAVAILABLE', 'Could not save playground state.');
@@ -1096,6 +1137,9 @@ export function createUniversePlaygroundRouter({
       return sendUniverseError(req, res, 401, 'UNAUTHENTICATED', 'Sign in to trigger a weekly event.');
     }
 
+    const nowMs = now();
+    if (rejectOutdatedSeasonWrite(req, res, nowMs)) return;
+
     const planetIds = req.body?.planetIds;
     if (!Array.isArray(planetIds) || planetIds.length === 0 || planetIds.length > 50 || !planetIds.every(isSafeId)) {
       return sendUniverseError(req, res, 400, 'VALIDATION_ERROR', 'planetIds must be a non-empty list of valid planet IDs.', { field: 'planetIds' });
@@ -1103,10 +1147,15 @@ export function createUniversePlaygroundRouter({
 
     try {
       const db = getDb();
+      const season2Active = isSeason2Active(nowMs);
       const ref = playgroundDocRef(db, caller.orgId, caller.uid);
-      const snap = await ref.get();
-      const existingData = snap.exists ? snap.data() : {};
-      const nowMs = now();
+      const loaded = await loadOrResetPlaygroundState(db, {
+        orgId: caller.orgId,
+        uid: caller.uid,
+        callerDisplayName: caller.displayName,
+        nowMs
+      });
+      const existingData = loaded.exists ? (loaded.data || {}) : {};
       const minWeekGapMs = resolveMinWeekGapMs();
       const prevAdvancedAt =
         typeof existingData?.weekAdvancedAt === 'number' && Number.isFinite(existingData.weekAdvancedAt) && existingData.weekAdvancedAt > 0
@@ -1116,12 +1165,16 @@ export function createUniversePlaygroundRouter({
         return sendUniverseError(req, res, 429, 'RATE_LIMITED', 'Weekly event cannot advance again yet.');
       }
 
-      const current = snap.exists ? (sanitizePlaygroundState(existingData) || initialPlaygroundState(planetIds[0])) : initialPlaygroundState(planetIds[0]);
+      const current = loaded.exists ? (sanitizePlaygroundState(existingData) || initialPlaygroundState(planetIds[0])) : initialPlaygroundState(planetIds[0]);
       const next = preserveServerFields(existingData, runWeeklyUniverseEvent(current, planetIds), caller.displayName, {
         weekAdvancedAt: nowMs
       });
-      await ref.set({ ...next, updatedAt: new Date().toISOString() });
-      return res.status(200).json({ ok: true, state: next });
+      await ref.set(withSeasonDoc({ ...next, updatedAt: new Date(nowMs).toISOString() }, season2Active));
+      return res.status(200).json({
+        ok: true,
+        ...(season2Active ? { season: UNIVERSE_SEASON } : {}),
+        state: next
+      });
     } catch (err) {
       console.error('[Universe Playground Weekly Event Error]:', err);
       return sendUniverseError(req, res, 503, 'SERVICE_UNAVAILABLE', 'Could not trigger weekly universe event.');
@@ -1138,8 +1191,12 @@ export function createUniversePlaygroundRouter({
       return sendUniverseError(req, res, 401, 'UNAUTHENTICATED', 'Sign in to allocate an exoplanet.');
     }
 
+    const nowMs = now();
+    if (rejectOutdatedSeasonWrite(req, res, nowMs)) return;
+
     try {
       const db = getDb();
+      const season2Active = isSeason2Active(nowMs);
       const worldsCol = db.collection('orgs').doc(caller.orgId).collection('universeWorlds');
       const worldSnaps = await worldsCol.get();
       const existingAssignments = {};
@@ -1169,20 +1226,30 @@ export function createUniversePlaygroundRouter({
           planetId: allocation.planetId,
           galaxyId: allocation.galaxyId,
           stewardUids: [...currentStewards, caller.uid],
-          updatedAt: new Date().toISOString()
+          updatedAt: new Date(nowMs).toISOString()
         });
       }
 
       const pgRef = playgroundDocRef(db, caller.orgId, caller.uid);
-      const pgSnap = await pgRef.get();
-      const existingData = pgSnap.exists ? pgSnap.data() : {};
-      const currentPg = pgSnap.exists
+      const loaded = await loadOrResetPlaygroundState(db, {
+        orgId: caller.orgId,
+        uid: caller.uid,
+        callerDisplayName: caller.displayName,
+        nowMs
+      });
+      const existingData = loaded.exists ? (loaded.data || {}) : {};
+      const currentPg = loaded.exists
         ? (sanitizePlaygroundState(existingData) || initialPlaygroundState(allocation.planetId))
         : initialPlaygroundState(allocation.planetId);
       const nextPg = preserveServerFields(existingData, claimPlanet(currentPg, allocation.planetId), caller.displayName);
-      await pgRef.set({ ...nextPg, updatedAt: new Date().toISOString() });
+      await pgRef.set(withSeasonDoc({ ...nextPg, updatedAt: new Date(nowMs).toISOString() }, season2Active));
 
-      return res.status(200).json({ ok: true, allocation, state: nextPg });
+      return res.status(200).json({
+        ok: true,
+        ...(season2Active ? { season: UNIVERSE_SEASON } : {}),
+        allocation,
+        state: nextPg
+      });
     } catch (err) {
       console.error('[Universe Allocation Error]:', err);
       return sendUniverseError(req, res, 503, 'SERVICE_UNAVAILABLE', 'Could not allocate exoplanet.');
@@ -1201,9 +1268,15 @@ export function createUniversePlaygroundRouter({
 
     try {
       const db = getDb();
-      const pgSnap = await playgroundDocRef(db, caller.orgId, caller.uid).get();
-      const pg = pgSnap.exists ? (sanitizePlaygroundState(pgSnap.data()) || initialPlaygroundState('thalassa')) : initialPlaygroundState('thalassa');
-      const previousMissionTitles = Array.isArray(pgSnap.data()?.missionHistory) ? pgSnap.data().missionHistory : [];
+      const loaded = await loadOrResetPlaygroundState(db, {
+        orgId: caller.orgId,
+        uid: caller.uid,
+        callerDisplayName: caller.displayName,
+        nowMs: now()
+      });
+      const pgData = loaded.exists ? (loaded.data || {}) : {};
+      const pg = loaded.exists ? (sanitizePlaygroundState(pgData) || initialPlaygroundState('thalassa')) : initialPlaygroundState('thalassa');
+      const previousMissionTitles = Array.isArray(pgData?.missionHistory) ? pgData.missionHistory : [];
       const context = buildLearnerContext({
         uid: caller.uid,
         orgId: caller.orgId,
@@ -1227,12 +1300,21 @@ export function createUniversePlaygroundRouter({
       return sendUniverseError(req, res, 401, 'UNAUTHENTICATED', 'Sign in to generate a STEM mission.');
     }
 
+    const nowMs = now();
+    if (rejectOutdatedSeasonWrite(req, res, nowMs)) return;
+
     try {
       const db = getDb();
+      const season2Active = isSeason2Active(nowMs);
       const pgRef = playgroundDocRef(db, caller.orgId, caller.uid);
-      const pgSnap = await pgRef.get();
-      const pgData = pgSnap.exists ? pgSnap.data() : {};
-      const pg = pgSnap.exists ? (sanitizePlaygroundState(pgData) || initialPlaygroundState('thalassa')) : initialPlaygroundState('thalassa');
+      const loaded = await loadOrResetPlaygroundState(db, {
+        orgId: caller.orgId,
+        uid: caller.uid,
+        callerDisplayName: caller.displayName,
+        nowMs
+      });
+      const pgData = loaded.exists ? (loaded.data || {}) : {};
+      const pg = loaded.exists ? (sanitizePlaygroundState(pgData) || initialPlaygroundState('thalassa')) : initialPlaygroundState('thalassa');
       const previousMissionTitles = Array.isArray(pgData?.missionHistory) ? pgData.missionHistory : [];
 
       const context = buildLearnerContext({
@@ -1242,16 +1324,23 @@ export function createUniversePlaygroundRouter({
         previousMissionTitles
       });
       const generated = await generateUniverseMission({ context });
-      const missionId = `m-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-      const missionRecord = { id: missionId, uid: caller.uid, orgId: caller.orgId, ...generated.mission };
+      const nowIso = new Date(nowMs).toISOString();
+      const missionId = `m-${nowMs}-${Math.random().toString(36).slice(2, 7)}`;
+      const missionRecord = {
+        id: missionId,
+        uid: caller.uid,
+        orgId: caller.orgId,
+        createdAt: nowIso,
+        ...generated.mission
+      };
 
       await db.collection('orgs').doc(caller.orgId).collection('universeMissions').doc(missionId).set(missionRecord);
       const nextPg = preserveServerFields(pgData, pg, caller.displayName);
-      await pgRef.set({
+      await pgRef.set(withSeasonDoc({
         ...nextPg,
         missionHistory: [...previousMissionTitles, missionRecord.title].slice(-25),
-        updatedAt: new Date().toISOString()
-      });
+        updatedAt: nowIso
+      }, season2Active));
 
       return res.status(200).json({ ok: true, source: generated.source, mission: missionRecord });
     } catch (err) {
@@ -1272,8 +1361,13 @@ export function createUniversePlaygroundRouter({
 
     try {
       const db = getDb();
-      const snap = await playgroundDocRef(db, caller.orgId, caller.uid).get();
-      const data = snap.exists ? snap.data() : initialPlaygroundState('thalassa');
+      const loaded = await loadOrResetPlaygroundState(db, {
+        orgId: caller.orgId,
+        uid: caller.uid,
+        callerDisplayName: caller.displayName,
+        nowMs: now()
+      });
+      const data = loaded.exists ? (loaded.data || {}) : initialPlaygroundState('thalassa');
       const unlockedFacilities = Array.isArray(data.unlockedFacilities) ? data.unlockedFacilities : [];
       const developmentStage = computeDevelopmentStage(unlockedFacilities);
       return res.status(200).json({
@@ -1300,6 +1394,10 @@ export function createUniversePlaygroundRouter({
     if (!caller?.uid || !caller?.orgId) {
       return sendUniverseError(req, res, 401, 'UNAUTHENTICATED', 'Sign in to complete a mission.');
     }
+
+    const nowMs = now();
+    if (rejectOutdatedSeasonWrite(req, res, nowMs)) return;
+
     const { missionId } = req.params;
     if (!isSafeId(missionId)) {
       return sendUniverseError(req, res, 400, 'VALIDATION_ERROR', 'Invalid missionId.');
@@ -1307,19 +1405,29 @@ export function createUniversePlaygroundRouter({
 
     try {
       const db = getDb();
+      const seasonStartMs = getSeason2StartMs(nowMs);
+      const season2Active = seasonStartMs !== null;
       const missionRef = db.collection('orgs').doc(caller.orgId).collection('universeMissions').doc(missionId);
       const missionSnap = await missionRef.get();
       if (!missionSnap.exists) {
         return sendUniverseError(req, res, 404, 'NOT_FOUND', 'Mission not found.');
       }
       const mission = missionSnap.data();
+      if (season2Active && isBeforeSeason2Start(mission.createdAt || mission.generatedAt, seasonStartMs)) {
+        return sendUniverseError(req, res, 404, 'NOT_FOUND', 'Mission not found.');
+      }
       if (mission.uid && mission.uid !== caller.uid) {
         return sendUniverseError(req, res, 403, 'FORBIDDEN', 'Cannot complete another learner’s mission.');
       }
 
       const pgRef = playgroundDocRef(db, caller.orgId, caller.uid);
-      const pgSnap = await pgRef.get();
-      const current = pgSnap.exists ? pgSnap.data() : initialPlaygroundState('thalassa');
+      const loaded = await loadOrResetPlaygroundState(db, {
+        orgId: caller.orgId,
+        uid: caller.uid,
+        callerDisplayName: caller.displayName,
+        nowMs
+      });
+      const current = loaded.exists ? (loaded.data || {}) : initialPlaygroundState('thalassa');
 
       const result = completeMissionWithEvidence({
         playgroundState: current,
@@ -1331,8 +1439,9 @@ export function createUniversePlaygroundRouter({
         return sendUniverseError(req, res, status, result.code, result.message);
       }
 
-      await pgRef.set({ ...result.state, updatedAt: new Date().toISOString() });
-      await missionRef.set({ ...mission, completedAt: new Date().toISOString(), status: 'completed' });
+      const nowIso = new Date(nowMs).toISOString();
+      await pgRef.set(withSeasonDoc({ ...result.state, updatedAt: nowIso }, season2Active));
+      await missionRef.set({ ...mission, completedAt: nowIso, status: 'completed' });
       return res.status(200).json({
         ok: true,
         creditsAwarded: result.creditsAwarded,
@@ -1354,6 +1463,10 @@ export function createUniversePlaygroundRouter({
     if (!caller?.uid || !caller?.orgId) {
       return sendUniverseError(req, res, 401, 'UNAUTHENTICATED', 'Sign in to unlock planetary facilities.');
     }
+
+    const nowMs = now();
+    if (rejectOutdatedSeasonWrite(req, res, nowMs)) return;
+
     const facilityId = req.body?.facilityId;
     if (!isSafeId(facilityId)) {
       return sendUniverseError(req, res, 400, 'VALIDATION_ERROR', 'Valid facilityId is required.', { field: 'facilityId' });
@@ -1361,9 +1474,15 @@ export function createUniversePlaygroundRouter({
 
     try {
       const db = getDb();
+      const season2Active = isSeason2Active(nowMs);
       const pgRef = playgroundDocRef(db, caller.orgId, caller.uid);
-      const pgSnap = await pgRef.get();
-      const current = pgSnap.exists ? pgSnap.data() : initialPlaygroundState('thalassa');
+      const loaded = await loadOrResetPlaygroundState(db, {
+        orgId: caller.orgId,
+        uid: caller.uid,
+        callerDisplayName: caller.displayName,
+        nowMs
+      });
+      const current = loaded.exists ? (loaded.data || {}) : initialPlaygroundState('thalassa');
 
       const result = unlockFacilityServer({ playgroundState: current, facilityId });
       if (!result.ok) {
@@ -1371,7 +1490,7 @@ export function createUniversePlaygroundRouter({
         return sendUniverseError(req, res, status, result.code, result.message);
       }
 
-      await pgRef.set({ ...result.state, updatedAt: new Date().toISOString() });
+      await pgRef.set(withSeasonDoc({ ...result.state, updatedAt: new Date(nowMs).toISOString() }, season2Active));
       return res.status(200).json({
         ok: true,
         facility: result.facility,
@@ -1396,6 +1515,7 @@ export function createUniversePlaygroundRouter({
     }
     try {
       const db = getDb();
+      const seasonStartMs = getSeason2StartMs(now());
       const col = db.collection('orgs').doc(caller.orgId).collection('universeProjects');
       const snaps = typeof col.where === 'function'
         ? await col.where('uid', '==', caller.uid).get()
@@ -1404,7 +1524,9 @@ export function createUniversePlaygroundRouter({
       if (snaps && typeof snaps.forEach === 'function') {
         snaps.forEach((doc) => {
           const d = doc.data();
-          if (d?.uid === caller.uid) projects.push({ id: doc.id, ...d });
+          if (d?.uid !== caller.uid) return;
+          if (seasonStartMs !== null && isBeforeSeason2Start(d.createdAt, seasonStartMs)) return;
+          projects.push({ id: doc.id, ...d });
         });
       }
       return res.status(200).json({ ok: true, projects });
@@ -1423,6 +1545,9 @@ export function createUniversePlaygroundRouter({
     if (!caller?.uid || !caller?.orgId) {
       return sendUniverseError(req, res, 401, 'UNAUTHENTICATED', 'Sign in to save lab projects.');
     }
+    const nowMs = now();
+    if (rejectOutdatedSeasonWrite(req, res, nowMs)) return;
+
     const { name, purpose, passengers, parts, reflection } = req.body || {};
     if (typeof name !== 'string' || !name.trim() || !parts || typeof parts !== 'object') {
       return sendUniverseError(req, res, 400, 'VALIDATION_ERROR', 'Spaceship name and parts are required.');
@@ -1430,7 +1555,7 @@ export function createUniversePlaygroundRouter({
 
     try {
       const verifiedSimulation = simulateSpaceshipDesign({ name, purpose, passengers, parts });
-      const projectId = `proj-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      const projectId = `proj-${nowMs}-${Math.random().toString(36).slice(2, 7)}`;
       const record = {
         id: projectId,
         uid: caller.uid,
@@ -1443,7 +1568,7 @@ export function createUniversePlaygroundRouter({
         parts: verifiedSimulation.parts,
         simulationRun: verifiedSimulation,
         reflection: typeof reflection === 'string' ? reflection.trim().slice(0, 1000) : '',
-        createdAt: new Date().toISOString()
+        createdAt: new Date(nowMs).toISOString()
       };
       const db = getDb();
       await db.collection('orgs').doc(caller.orgId).collection('universeProjects').doc(projectId).set(record);
@@ -1499,6 +1624,7 @@ export function createUniversePlaygroundRouter({
 
     try {
       const db = getDb();
+      const nowMs = now();
       const peerUids = resolveVerifiedClassmateUids(caller);
       if (peerUids.length === 0) {
         return res.status(200).json({ ok: true, privacyMode: 'first-name-initial', peers: [] });
@@ -1514,6 +1640,8 @@ export function createUniversePlaygroundRouter({
         const snap = snaps[i];
         if (!snap?.exists) continue;
         const raw = snap.data() || {};
+        // Treat classmates not yet on Season 2 as having no outpost; never reset another learner's record.
+        if (!isPlaygroundVisibleInActiveSeason(raw, nowMs)) continue;
         const clean = sanitizePlaygroundState(raw);
         if (!clean) continue;
 
@@ -1572,12 +1700,17 @@ export function createUniversePlaygroundRouter({
 
     try {
       const db = getDb();
+      const nowMs = now();
       const snap = await playgroundDocRef(db, caller.orgId, peerId).get();
       if (!snap.exists) {
         return sendUniverseError(req, res, 404, 'NOT_FOUND', 'This classmate has not established a planet outpost yet.');
       }
 
       const raw = snap.data() || {};
+      // Treat classmates not yet on Season 2 as having no outpost; never reset another learner's record.
+      if (!isPlaygroundVisibleInActiveSeason(raw, nowMs)) {
+        return sendUniverseError(req, res, 404, 'NOT_FOUND', 'This classmate has not established a planet outpost yet.');
+      }
       const clean = sanitizePlaygroundState(raw) || initialPlaygroundState('thalassa');
       const stewardName = await resolvePeerStewardName(db, peerId, raw);
       const requestedPlanetId = typeof req.query?.planetId === 'string' && isSafeId(req.query.planetId)
@@ -1616,6 +1749,10 @@ export function createUniversePlaygroundRouter({
     if (!caller?.uid || !caller?.orgId) {
       return sendUniverseError(req, res, 401, 'UNAUTHENTICATED', 'Sign in to send planetary aid.');
     }
+
+    const nowMs = now();
+    if (rejectOutdatedSeasonWrite(req, res, nowMs)) return;
+
     const targetPlanetId = req.body?.targetPlanetId;
     const targetPeerId = req.body?.targetPeerId;
     if (!isSafeId(targetPlanetId)) {
@@ -1624,10 +1761,16 @@ export function createUniversePlaygroundRouter({
 
     try {
       const db = getDb();
+      const season2Active = isSeason2Active(nowMs);
       const pgRef = playgroundDocRef(db, caller.orgId, caller.uid);
-      const pgSnap = await pgRef.get();
-      const existingData = pgSnap.exists ? pgSnap.data() : {};
-      const current = pgSnap.exists
+      const loaded = await loadOrResetPlaygroundState(db, {
+        orgId: caller.orgId,
+        uid: caller.uid,
+        callerDisplayName: caller.displayName,
+        nowMs
+      });
+      const existingData = loaded.exists ? (loaded.data || {}) : {};
+      const current = loaded.exists
         ? (sanitizePlaygroundState(existingData) || initialPlaygroundState('thalassa'))
         : initialPlaygroundState('thalassa');
 
@@ -1659,10 +1802,15 @@ export function createUniversePlaygroundRouter({
         }
 
         const peerRaw = peerSnap.data() || {};
+        // Treat classmates not yet on Season 2 as having no outpost; never reset another learner's record.
+        if (!isPlaygroundVisibleInActiveSeason(peerRaw, nowMs)) {
+          return sendUniverseError(req, res, 404, 'NOT_FOUND', 'Classmate planet outpost not found.');
+        }
+
         const peerClean = sanitizePlaygroundState(peerRaw) || initialPlaygroundState(targetPlanetId);
         const peerSteward = await resolvePeerStewardName(db, targetPeerId, peerRaw);
         const senderLabel = formatCoopStewardName(caller.displayName || existingData.stewardLabel || '', 'Classmate');
-        const nowIso = new Date().toISOString();
+        const nowIso = new Date(nowMs).toISOString();
 
         const peerPlanet = peerClean.planets[targetPlanetId] || sanitizePlanetRecord(targetPlanetId, {});
         const updatedPeerPlanet = {
@@ -1683,7 +1831,7 @@ export function createUniversePlaygroundRouter({
             ...(peerClean.captainsLog || [])
           ].slice(0, MAX_LOG_ENTRIES)
         }, peerRaw.stewardLabel);
-        await peerRef.set({ ...nextPeer, updatedAt: nowIso });
+        await peerRef.set(withSeasonDoc({ ...nextPeer, updatedAt: nowIso }, season2Active));
 
         const creditDelta = 10;
         const nextCallerLedger = sanitizeCreditLedger({
@@ -1705,10 +1853,11 @@ export function createUniversePlaygroundRouter({
             ...(current.captainsLog || [])
           ].slice(0, MAX_LOG_ENTRIES)
         }, caller.displayName, { creditLedger: nextCallerLedger });
-        await pgRef.set({ ...nextCaller, updatedAt: nowIso });
+        await pgRef.set(withSeasonDoc({ ...nextCaller, updatedAt: nowIso }, season2Active));
 
         return res.status(200).json({
           ok: true,
+          ...(season2Active ? { season: UNIVERSE_SEASON } : {}),
           creditDelta,
           peerSteward,
           state: nextCaller
@@ -1749,8 +1898,13 @@ export function createUniversePlaygroundRouter({
       const nextState = preserveServerFields(existingData, result.state, caller.displayName, {
         creditLedger: nextCallerLedger
       });
-      await pgRef.set({ ...nextState, updatedAt: new Date().toISOString() });
-      return res.status(200).json({ ok: true, creditDelta: result.creditDelta, state: nextState });
+      await pgRef.set(withSeasonDoc({ ...nextState, updatedAt: new Date(nowMs).toISOString() }, season2Active));
+      return res.status(200).json({
+        ok: true,
+        ...(season2Active ? { season: UNIVERSE_SEASON } : {}),
+        creditDelta: result.creditDelta,
+        state: nextState
+      });
     } catch (err) {
       console.error('[Universe Aid POST Error]:', err);
       return sendUniverseError(req, res, 503, 'SERVICE_UNAVAILABLE', 'Could not send planetary aid.');

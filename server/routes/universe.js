@@ -47,6 +47,15 @@ import { initialPlaygroundState } from '../../src/features/universe/playground/p
 import { createUniversePlaygroundRouter } from './universePlayground.js';
 import { createUniverseCrewRouter } from './universeCrew.js';
 import { createUniverseStormGalleryRouter } from './universeStormGallery.js';
+import {
+  UNIVERSE_SEASON,
+  archiveFixedIdDocInTransaction,
+  ensurePlaygroundSeasonInTransaction,
+  getSeason2StartMs,
+  isBeforeSeason2Start,
+  loadOrResetPlaygroundState,
+  playgroundArchiveDocRef
+} from '../lib/universe/season.js';
 
 const LEARNER_ROLES = ['student', 'learner'];
 // Reserve worst-case review metadata overhead (4-byte UTF-8 1000-char note + reviewer fields + outcome)
@@ -110,7 +119,7 @@ function formatDraftSnapshot(draftId, data) {
  * with the exact same task identity (releaseId, missionId, missionVersion, routeId, taskId, policyVersion)
  * and is not a legacy reflection-only submission (B5).
  */
-function verifyPreviousSubmissionLink(prevSubSnap, caller, identity) {
+function verifyPreviousSubmissionLink(prevSubSnap, caller, identity, seasonStartMs = null) {
   if (!prevSubSnap.exists) {
     const err = new Error('Referenced previous submission was not found.');
     err.statusCode = 404;
@@ -124,6 +133,14 @@ function verifyPreviousSubmissionLink(prevSubSnap, caller, identity) {
     const err = new Error('Referenced previous submission was not found.');
     err.statusCode = 404;
     err.code = 'NOT_FOUND';
+    err.field = 'previousSubmissionId';
+    throw err;
+  }
+
+  if (seasonStartMs !== null && isBeforeSeason2Start(prevData.createdAt || prevData.createdAtIso, seasonStartMs)) {
+    const err = new Error('previousSubmissionId cannot link to a Season 1 submission.');
+    err.statusCode = 400;
+    err.code = 'VALIDATION_ERROR';
     err.field = 'previousSubmissionId';
     throw err;
   }
@@ -169,6 +186,15 @@ function verifyPreviousSubmissionLink(prevSubSnap, caller, identity) {
   return prevData;
 }
 
+function activeSeasonOverrideData(overrideSnap, seasonStartMs) {
+  if (!overrideSnap?.exists) return null;
+  const data = overrideSnap.data();
+  if (seasonStartMs !== null && isBeforeSeason2Start(data?.updatedAt || data?.updatedAtIso || data?.createdAt, seasonStartMs)) {
+    return null;
+  }
+  return data;
+}
+
 export function createUniverseRouter({ getRegistry = () => PUBLISHED_RELEASES, generateText = null } = {}) {
   const router = Router();
 
@@ -200,9 +226,10 @@ export function createUniverseRouter({ getRegistry = () => PUBLISHED_RELEASES, g
 
     try {
       const db = getFirestore();
+      const seasonStartMs = getSeason2StartMs();
       const overrideId = getTaskStatusOverrideDocId(resolved.value.identity);
       const overrideSnap = await db.collection('universeTaskStatus').doc(overrideId).get();
-      const overrideData = overrideSnap.exists ? overrideSnap.data() : null;
+      const overrideData = activeSeasonOverrideData(overrideSnap, seasonStartMs);
       const availability = evaluateTaskAvailability(resolved.value, { overrideData });
 
       return res.status(200).json({
@@ -246,12 +273,13 @@ export function createUniverseRouter({ getRegistry = () => PUBLISHED_RELEASES, g
 
     try {
       const db = getFirestore();
+      const seasonStartMs = getSeason2StartMs();
       const [draftSnap, overrideSnap] = await Promise.all([
         db.collection('missionDrafts').doc(draftId).get(),
         db.collection('universeTaskStatus').doc(overrideId).get()
       ]);
 
-      const overrideData = overrideSnap.exists ? overrideSnap.data() : null;
+      const overrideData = activeSeasonOverrideData(overrideSnap, seasonStartMs);
       const availability = evaluateTaskAvailability(resolved.value, { overrideData });
 
       if (!draftSnap.exists) {
@@ -269,6 +297,18 @@ export function createUniverseRouter({ getRegistry = () => PUBLISHED_RELEASES, g
       const draftData = draftSnap.data();
       if (draftData.orgId !== caller.orgId || draftData.learnerUid !== caller.uid) {
         return sendUniverseError(req, res, 403, 'FORBIDDEN', 'Draft belongs to another learner or organization.');
+      }
+
+      if (seasonStartMs !== null && isBeforeSeason2Start(draftData.updatedAt || draftData.updatedAtIso, seasonStartMs)) {
+        return res.status(200).json({
+          contractVersion: API_CONTRACT_VERSION,
+          identity,
+          draftId,
+          revision: 0,
+          updatedAt: null,
+          availability,
+          draft: null
+        });
       }
 
       const formatted = formatDraftSnapshot(draftId, draftData);
@@ -352,7 +392,9 @@ export function createUniverseRouter({ getRegistry = () => PUBLISHED_RELEASES, g
     });
 
     const db = getFirestore();
+    const seasonStartMs = getSeason2StartMs();
     const draftRef = db.collection('missionDrafts').doc(draftId);
+    const draftArchiveRef = seasonStartMs !== null ? playgroundArchiveDocRef(db, caller.orgId, `draft_${draftId}_s1`) : null;
     const idemRef = db.collection('universeIdempotency').doc(idemId);
     const overrideRef = db.collection('universeTaskStatus').doc(overrideId);
     const prevSubRef =
@@ -365,13 +407,19 @@ export function createUniverseRouter({ getRegistry = () => PUBLISHED_RELEASES, g
           transaction.get(overrideRef),
           transaction.get(idemRef),
           transaction.get(draftRef),
+          ...(draftArchiveRef ? [transaction.get(draftArchiveRef)] : []),
           ...(prevSubRef ? [transaction.get(prevSubRef)] : [])
         ];
-        const [overrideSnap, idemSnap, draftSnap, prevSubSnap] = await Promise.all(reads);
+        const results = await Promise.all(reads);
+        const overrideSnap = results[0];
+        const idemSnap = results[1];
+        const draftSnap = results[2];
+        const draftArchiveSnap = draftArchiveRef ? results[3] : null;
+        const prevSubSnap = prevSubRef ? results[draftArchiveRef ? 4 : 3] : null;
 
         const nowTs = Timestamp.now();
         const nowIso = nowTs.toDate().toISOString();
-        const overrideData = overrideSnap.exists ? overrideSnap.data() : null;
+        const overrideData = activeSeasonOverrideData(overrideSnap, seasonStartMs);
         const availability = evaluateTaskAvailability(resolved.value, { overrideData, nowIso });
 
         if (!availability.canResume) {
@@ -416,10 +464,17 @@ export function createUniverseRouter({ getRegistry = () => PUBLISHED_RELEASES, g
         }
 
         if (prevSubRef) {
-          verifyPreviousSubmissionLink(prevSubSnap, caller, identity);
+          verifyPreviousSubmissionLink(prevSubSnap, caller, identity, seasonStartMs);
         }
 
-        const currentRevision = draftSnap.exists ? draftSnap.data().revision : 0;
+        const rawDraftData = draftSnap.exists ? draftSnap.data() : null;
+        const isPreSeasonDraft = Boolean(
+          rawDraftData &&
+          seasonStartMs !== null &&
+          isBeforeSeason2Start(rawDraftData.updatedAt || rawDraftData.updatedAtIso, seasonStartMs)
+        );
+        const effectiveDraftExists = Boolean(rawDraftData && !isPreSeasonDraft);
+        const currentRevision = effectiveDraftExists ? rawDraftData.revision : 0;
         if (validatedDraft.expectedRevision !== currentRevision) {
           const err = new Error('Draft revision conflict. Reload or merge the current saved draft before saving.');
           err.statusCode = 409;
@@ -427,7 +482,7 @@ export function createUniverseRouter({ getRegistry = () => PUBLISHED_RELEASES, g
           err.field = 'expectedRevision';
           err.details = {
             currentRevision,
-            currentDraft: draftSnap.exists ? formatDraftSnapshot(draftId, draftSnap.data()) : null
+            currentDraft: effectiveDraftExists ? formatDraftSnapshot(draftId, rawDraftData) : null
           };
           throw err;
         }
@@ -469,6 +524,16 @@ export function createUniverseRouter({ getRegistry = () => PUBLISHED_RELEASES, g
           draft: formattedDraft
         };
 
+        if (isPreSeasonDraft && draftArchiveRef) {
+          archiveFixedIdDocInTransaction(transaction, {
+            archiveRef: draftArchiveRef,
+            archiveSnap: draftArchiveSnap,
+            existingData: rawDraftData,
+            kind: 'missionDraft',
+            sourceId: draftId,
+            nowMs: nowTs.toMillis()
+          });
+        }
         transaction.set(draftRef, draftRecord);
         transaction.set(idemRef, {
           idempotencyId: idemId,
@@ -574,7 +639,10 @@ export function createUniverseRouter({ getRegistry = () => PUBLISHED_RELEASES, g
     });
 
     const db = getFirestore();
+    const seasonStartMs = getSeason2StartMs();
+    const season2Active = seasonStartMs !== null;
     const lockRef = db.collection('missionSubmissionLocks').doc(lockId);
+    const lockArchiveRef = season2Active ? playgroundArchiveDocRef(db, caller.orgId, `lock_${lockId}_s1`) : null;
     const idemRef = db.collection('universeIdempotency').doc(idemId);
     const overrideRef = db.collection('universeTaskStatus').doc(overrideId);
     const prevSubRef =
@@ -585,13 +653,18 @@ export function createUniverseRouter({ getRegistry = () => PUBLISHED_RELEASES, g
 
     const isSelfDirectedAi = resolved.value.policy?.type === 'ai-self-directed';
     const pgRef = db.collection('orgs').doc(caller.orgId).collection('universePlayground').doc(caller.uid);
+    const pgArchiveRef = (isSelfDirectedAi && season2Active) ? playgroundArchiveDocRef(db, caller.orgId, `${caller.uid}_s1`) : null;
 
     try {
       let preEvaluatedAi = null;
       if (isSelfDirectedAi) {
-        const prePgSnap = await pgRef.get();
-        const preCompleted = prePgSnap.exists && Array.isArray(prePgSnap.data()?.completedMissionIds)
-          ? prePgSnap.data().completedMissionIds
+        const preLoaded = await loadOrResetPlaygroundState(db, {
+          orgId: caller.orgId,
+          uid: caller.uid,
+          callerDisplayName: caller.displayName
+        });
+        const preCompleted = preLoaded.exists && Array.isArray(preLoaded.data?.completedMissionIds)
+          ? preLoaded.data.completedMissionIds
           : [];
         preEvaluatedAi = await evaluateUniverseSubmissionWithAi({
           resolvedTask: resolved.value,
@@ -609,21 +682,25 @@ export function createUniverseRouter({ getRegistry = () => PUBLISHED_RELEASES, g
           transaction.get(overrideRef),
           transaction.get(idemRef),
           transaction.get(lockRef),
+          ...(lockArchiveRef ? [transaction.get(lockArchiveRef)] : []),
           ...(isSelfDirectedAi ? [transaction.get(pgRef)] : []),
+          ...(pgArchiveRef ? [transaction.get(pgArchiveRef)] : []),
           ...(prevSubRef ? [transaction.get(prevSubRef), transaction.get(revisionLinkRef)] : [])
         ];
         const results = await Promise.all(reads);
-        const overrideSnap = results[0];
-        const idemSnap = results[1];
-        const lockSnap = results[2];
-        const pgSnap = isSelfDirectedAi ? results[3] : null;
-        const prevOffset = isSelfDirectedAi ? 4 : 3;
-        const prevSubSnap = prevSubRef ? results[prevOffset] : null;
-        const revisionLinkSnap = prevSubRef ? results[prevOffset + 1] : null;
+        let idx = 0;
+        const overrideSnap = results[idx++];
+        const idemSnap = results[idx++];
+        const lockSnap = results[idx++];
+        const lockArchiveSnap = lockArchiveRef ? results[idx++] : null;
+        const pgSnap = isSelfDirectedAi ? results[idx++] : null;
+        const pgArchiveSnap = pgArchiveRef ? results[idx++] : null;
+        const prevSubSnap = prevSubRef ? results[idx++] : null;
+        const revisionLinkSnap = prevSubRef ? results[idx++] : null;
 
         const nowTs = Timestamp.now();
         const nowIso = nowTs.toDate().toISOString();
-        const overrideData = overrideSnap.exists ? overrideSnap.data() : null;
+        const overrideData = activeSeasonOverrideData(overrideSnap, seasonStartMs);
         const availability = evaluateTaskAvailability(resolved.value, { overrideData, nowIso });
 
         // 1. Check Idempotency Replay first, refreshing live review status and current availability (§5, §9.5)
@@ -720,7 +797,13 @@ export function createUniverseRouter({ getRegistry = () => PUBLISHED_RELEASES, g
         }
 
         // 3. Enforce 1 open submission per [orgId, learnerUid, missionId] via collision-safe slot
-        const lockData = lockSnap.exists ? lockSnap.data() : null;
+        const rawLockData = lockSnap.exists ? lockSnap.data() : null;
+        const isPreSeasonLock = Boolean(
+          rawLockData &&
+          season2Active &&
+          isBeforeSeason2Start(rawLockData.updatedAt || rawLockData.updatedAtIso, seasonStartMs)
+        );
+        const lockData = isPreSeasonLock ? null : rawLockData;
         if (!isSelfDirectedAi && lockData && lockData.status === 'open' && lockData.openSubmissionId) {
           const err = new Error('You already have an open submission awaiting coach review for this mission.');
           err.statusCode = 409;
@@ -733,7 +816,7 @@ export function createUniverseRouter({ getRegistry = () => PUBLISHED_RELEASES, g
         let previousCoachNote = null;
         let prevAttemptNumber = 0;
         if (prevSubRef) {
-          const prevData = verifyPreviousSubmissionLink(prevSubSnap, caller, identity);
+          const prevData = verifyPreviousSubmissionLink(prevSubSnap, caller, identity, seasonStartMs);
           if (revisionLinkSnap.exists) {
             const err = new Error('previousSubmissionId has already been superseded by a newer attempt.');
             err.statusCode = 409;
@@ -762,7 +845,17 @@ export function createUniverseRouter({ getRegistry = () => PUBLISHED_RELEASES, g
         let nextPgState = null;
 
         if (isSelfDirectedAi && preEvaluatedAi) {
-          const currentPg = pgSnap?.exists ? pgSnap.data() : initialPlaygroundState(mission.planetIds?.[0] || 'thalassa');
+          const pgLoaded = await ensurePlaygroundSeasonInTransaction(transaction, {
+            db,
+            orgId: caller.orgId,
+            uid: caller.uid,
+            callerDisplayName: caller.displayName,
+            nowMs: nowTs.toMillis(),
+            pgSnap,
+            archiveSnap: pgArchiveSnap,
+            skipResetWrite: preEvaluatedAi.decision === 'approved'
+          });
+          const currentPg = pgLoaded.exists ? pgLoaded.data : initialPlaygroundState(mission.planetIds?.[0] || 'thalassa');
           const liveCompletedIds = Array.isArray(currentPg.completedMissionIds) ? currentPg.completedMissionIds : [];
           const effectiveCredits = preEvaluatedAi.decision === 'approved' && !liveCompletedIds.includes(identity.missionId) ? 60 : 0;
 
@@ -810,6 +903,7 @@ export function createUniverseRouter({ getRegistry = () => PUBLISHED_RELEASES, g
               unlockedFacilities,
               developmentStage: devStage.id,
               developmentHistory: [historyEntry, ...(Array.isArray(currentPg.developmentHistory) ? currentPg.developmentHistory : [])].slice(0, 50),
+              ...(season2Active ? { season: UNIVERSE_SEASON } : {}),
               updatedAt: nowIso
             };
             finalOutcome = {
@@ -889,6 +983,16 @@ export function createUniverseRouter({ getRegistry = () => PUBLISHED_RELEASES, g
           nextSubmissionId: subRef.id,
           createdAt: nowTs
         });
+        if (isPreSeasonLock && lockArchiveRef) {
+          archiveFixedIdDocInTransaction(transaction, {
+            archiveRef: lockArchiveRef,
+            archiveSnap: lockArchiveSnap,
+            existingData: rawLockData,
+            kind: 'missionSubmissionLock',
+            sourceId: lockId,
+            nowMs: nowTs.toMillis()
+          });
+        }
         transaction.set(lockRef, {
           lockId,
           orgId: caller.orgId,
@@ -1013,6 +1117,9 @@ export function createUniverseRouter({ getRegistry = () => PUBLISHED_RELEASES, g
     }
     const pageLimit = limitResult.value;
 
+    const seasonStartMs = getSeason2StartMs();
+    const seasonStartTs = seasonStartMs !== null ? Timestamp.fromMillis(seasonStartMs) : null;
+
     const filterHash = computeCursorFilterHash([
       'mine',
       caller.orgId,
@@ -1022,7 +1129,8 @@ export function createUniverseRouter({ getRegistry = () => PUBLISHED_RELEASES, g
       routeId || null,
       releaseId || null,
       taskId || null,
-      policyVersion || null
+      policyVersion || null,
+      seasonStartMs
     ]);
 
     const cursorResult = decodeUniverseCursor(rawCursor, filterHash);
@@ -1044,6 +1152,7 @@ export function createUniverseRouter({ getRegistry = () => PUBLISHED_RELEASES, g
       if (releaseId) queryRef = queryRef.where('releaseId', '==', releaseId);
       if (taskId) queryRef = queryRef.where('taskId', '==', taskId);
       if (policyVersion) queryRef = queryRef.where('policyVersion', '==', policyVersion);
+      if (seasonStartTs) queryRef = queryRef.where('createdAt', '>=', seasonStartTs);
 
       queryRef = queryRef.orderBy('createdAt', 'desc').orderBy(FieldPath.documentId(), 'desc');
       if (cursor) {
@@ -1089,8 +1198,9 @@ export function createUniverseRouter({ getRegistry = () => PUBLISHED_RELEASES, g
           entries.map(([, idObj]) => db.collection('universeTaskStatus').doc(getTaskStatusOverrideDocId(idObj)).get())
         );
         for (let i = 0; i < entries.length; i++) {
-          if (overrideSnaps[i].exists) {
-            overrideMap.set(entries[i][0], overrideSnaps[i].data());
+          const activeOverride = activeSeasonOverrideData(overrideSnaps[i], seasonStartMs);
+          if (activeOverride) {
+            overrideMap.set(entries[i][0], activeOverride);
           }
         }
       }

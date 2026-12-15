@@ -1359,6 +1359,12 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // My Universe Season archives (server-only via Admin SDK in server/lib/universe/season.js).
+    // No client (learner, coach, admin, or unauthenticated) may read or write.
+    match /orgs/{orgId}/universePlaygroundArchive/{archiveId} {
+      allow read, write: if false;
+    }
+
     // AI Course Maker / AI Usage logging (server-written, admin/supervisor-read only)
     match /ai_usage/{docId} {
       allow read: if isAdminOrSupervisor();

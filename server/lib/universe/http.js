@@ -59,6 +59,7 @@ export function statusForErrorCode(code) {
     case 'DRAFT_CONFLICT':
     case 'REVIEW_CONFLICT':
     case 'IDEMPOTENCY_KEY_REUSED':
+    case 'SEASON_OUTDATED':
       return 409;
     case 'RATE_LIMITED':
       return 429;
