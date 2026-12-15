@@ -14,6 +14,9 @@ import PROFILES from './fixtures/nasa-surface-profiles.json';
 import {
   BACKDROPS, PlanetBackdrop, STAR_AZIMUTH_DEG, TWIN_OFFSET_DEG, backdropFor, domeElevation, precipSpeed, starPosition, stepParticles, surfaceLook
 } from '../src/features/universe/playground/planetBackdrop3d.jsx';
+import { buildCosmos } from '../src/features/universe/explore/cosmosCatalog.js';
+import { readFileSync } from 'node:fs';
+import { massIsUpperLimit } from '../src/features/universe/explore/realAstronomy.js';
 import { factsSpeech, flareBanner, safeNasaUrl, surfaceFacts } from '../src/features/universe/playground/surfaceFacts.js';
 import { NasaSurfaceCard } from '../src/features/universe/playground/NasaSurfaceCard.jsx';
 import { ComfortProvider } from '../src/features/universe/playground/ComfortKit.jsx';
@@ -147,7 +150,17 @@ describe('NASA Surface Model & Field Reference drawer', () => {
     expect(surfaceFacts(PROFILES.nyxara).facts.some((x) => /Twin suns/.test(x.text))).toBe(true);
     expect(surfaceFacts(PROFILES.ignis).facts.some((x) => /Tidally locked/.test(x.text))).toBe(true);
     const upper = surfaceFacts({ ...PROFILES.thalassa, surfaceProfile: { ...prof('thalassa'), weather: { massIsUpperLimit: true } } });
-    expect(upper.facts.find((x) => x.id === 'gravity').text).toMatch(/Upper-limit mass/);
+    expect(upper.facts.find((x) => x.id === 'gravity').text).toMatch(/at most .*only an upper limit/);
+    // NASA lists only an upper mass limit for these four, whatever the catalog's own flag says.
+    const cosmos = buildCosmos(JSON.parse(readFileSync('public/cosmos/v2/catalog.json', 'utf8')));
+    const limited = cosmos.planets.filter((p) => massIsUpperLimit(p.astronomy));
+    expect(limited.map((p) => p.astronomy.nasaPlanet).sort()).toEqual(['Kepler-22 b', 'Kepler-62 b', 'Kepler-62 e', 'Kepler-62 f']);
+    for (const p of limited) {
+      expect(p.facts.map((x) => x.text).join(' ')).toMatch(/mass at most \d/);
+      expect(surfaceFacts(p.astronomy).facts.find((x) => x.id === 'gravity').text).toMatch(/^Surface gravity at most/);
+    }
+    expect(surfaceFacts(cosmos.planetById('thalassa').astronomy).label).toContain('(up to 2.06 g)');
+    expect(cosmos.planetById('ignis').facts.map((x) => x.text).join(' ')).toContain('mass ~3.24');
     expect(factsSpeech(f)).toMatch(/Field reference/);
     expect(surfaceFacts({})).toBeNull();
     expect(surfaceFacts(null)).toBeNull();
