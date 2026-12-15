@@ -3,8 +3,9 @@ import { ArrowLeft, ArrowRight, Lock, Sparkles } from 'lucide-react';
 import { INTERESTS } from '../../pbl/content/pblModel.js';
 import { TIME_OPTIONS, SUPPORT_LEVELS, adaptMission, withAiHook, restorePlan } from './missionBuilder.js';
 import './missionBuilder.css';
+import { UNIVERSE_SEASON } from '../../../../shared/universe/constants.js';
 
-const storageKey = (uid) => `spark.universe.builderPlan.${uid || 'guest'}`;
+const storageKey = (uid) => `spark.universe.builderPlan.s${UNIVERSE_SEASON}.${uid || 'guest'}`;
 function readSaved(uid) {
   try { return JSON.parse(window.localStorage.getItem(storageKey(uid))); } catch { return null; }
 }

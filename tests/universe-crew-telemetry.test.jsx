@@ -21,6 +21,7 @@ import { flightChecks, simulateSpaceshipDesign } from '../src/features/universe/
 import { SpaceshipBuilderModal, buildMeters } from '../src/features/universe/lab/SpaceshipBuilderModal.jsx';
 import { PlaygroundPanel } from '../src/features/universe/playground/PlaygroundPanel.jsx';
 import { ExplorerTextView, SurfaceTextView } from '../src/features/universe/explore/ExplorerTextView.jsx';
+import { withSeason } from './helpers/universeSeason.js';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const cosmos = buildCosmos(catalogV2);
@@ -247,7 +248,7 @@ describe('Spaceship blueprints: save, load and persistence', () => {
     const { API_CONTRACT_VERSION } = await import('../shared/universe/index.js');
     const calls = [];
     const realFetch = globalThis.fetch;
-    globalThis.fetch = async (url, init) => { calls.push({ url, init }); return { ok: true }; };
+    globalThis.fetch = withSeason(async (url, init) => { calls.push({ url, init }); return { ok: true }; });
     try {
       const ok = await saveRemotePlaygroundState({ auth: { currentUser: { getIdToken: async () => 'tok' } }, baseUrl: '', state: { version: 1 } });
       expect(ok).toBe(true);

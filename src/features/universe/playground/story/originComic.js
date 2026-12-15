@@ -9,10 +9,11 @@
  *     and land safely on nearby exoplanet Thalassa (Kepler-22 b) in the Milky Way.
  */
 
+import { UNIVERSE_SEASON } from '../../../../../shared/universe/constants.js';
 import { hasLanded, journeyCrew, setJourneyCrew } from '../journey.js';
 import { saveReflection } from '../comfort.js';
 
-const ORIGIN_KEY = (uid) => `spark_universe_origin_2060_v2_${uid || 'guest'}`;
+const ORIGIN_KEY = (uid) => `spark_universe_origin_2060_s${UNIVERSE_SEASON}_${uid || 'guest'}`;
 
 export const ORIGIN_ROLE_GUIDES = Object.freeze([
   {

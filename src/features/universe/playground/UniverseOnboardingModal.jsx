@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Bot, CloudLightning, Compass, Hammer, Pause, Play, Users, Volume2, VolumeX, X, Zap } from 'lucide-react';
 import { useDialogFocus } from '../pilot/dialogFocus.js';
+import { UNIVERSE_SEASON } from '../../../../shared/universe/constants.js';
 
-const INTRO_KEY = (uid) => `spark_universe_intro_seen_v1_${uid || 'guest'}`;
+const INTRO_KEY = (uid) => `spark_universe_intro_seen_s${UNIVERSE_SEASON}_${uid || 'guest'}`;
 
 export function hasSeenUniverseIntro(uid) {
   try {

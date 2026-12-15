@@ -1,6 +1,9 @@
 import { PUBLISHED_BUNDLE } from './publishedRelease.js';
 
 export const API_CONTRACT_VERSION = '1.0.0';
+// Raising this starts every learner again in My Universe. The season travels beside the saved
+// state ({ season, state }), never inside it, so creating or merging a state can't relabel old progress.
+export const UNIVERSE_SEASON = 2;
 export const MAX_REQUEST_BYTES = 64 * 1024;
 export const CAPABILITIES = Object.freeze({
   contractVersion: API_CONTRACT_VERSION,

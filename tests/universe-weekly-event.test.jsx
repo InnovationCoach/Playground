@@ -7,7 +7,8 @@ vi.mock('@react-three/fiber', () => ({ Canvas: ({ children }) => <div data-testi
 vi.mock('@react-three/drei', () => ({ Html: ({ children }) => <div>{children}</div>, OrbitControls: () => null }));
 
 import catalogV2 from '../public/cosmos/v2/catalog.json';
-import { API_CONTRACT_VERSION } from '../shared/universe/index.js';
+import { API_CONTRACT_VERSION, UNIVERSE_SEASON } from '../shared/universe/index.js';
+import { withSeason } from './helpers/universeSeason.js';
 import { buildCosmos } from '../src/features/universe/explore/cosmosCatalog.js';
 import { MyUniverseExplorer } from '../src/features/universe/explore/MyUniverseExplorer.jsx';
 import { PlaygroundPanel } from '../src/features/universe/playground/PlaygroundPanel.jsx';
@@ -44,7 +45,7 @@ describe('runWeeklyEventRemote', () => {
   it('posts the planet ids with the contract version and bearer token', async () => {
     const serverState = runWeeklyUniverseEvent(initialPlaygroundState('thalassa'), allIds);
     const fetchMock = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ ok: true, state: serverState }) }));
-    vi.stubGlobal('fetch', fetchMock);
+    vi.stubGlobal('fetch', withSeason(fetchMock));
     const res = await runWeeklyEventRemote({ auth, baseUrl: 'https://api.test', planetIds: ['thalassa', 'ignis'] });
     expect(res).toEqual({ status: 'ok', state: serverState });
     const [url, init] = fetchMock.mock.calls[0];
@@ -52,21 +53,21 @@ describe('runWeeklyEventRemote', () => {
     expect(init.method).toBe('POST');
     expect(init.headers.Authorization).toBe('Bearer tok-1');
     expect(init.headers['X-Universe-Contract-Version']).toBe(API_CONTRACT_VERSION);
-    expect(JSON.parse(init.body)).toEqual({ contractVersion: API_CONTRACT_VERSION, planetIds: ['thalassa', 'ignis'] });
+    expect(JSON.parse(init.body)).toEqual({ contractVersion: API_CONTRACT_VERSION, season: UNIVERSE_SEASON, planetIds: ['thalassa', 'ignis'] });
   });
 
   it('maps 429 to too-soon and other failures to unavailable', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 429, json: async () => ({ error: { code: 'RATE_LIMITED' } }) })));
+    vi.stubGlobal('fetch', withSeason(vi.fn(async () => ({ ok: false, status: 429, json: async () => ({ error: { code: 'RATE_LIMITED' } }) }))));
     expect(await runWeeklyEventRemote({ auth, planetIds: allIds })).toEqual({ status: 'too-soon' });
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 503, json: async () => ({}) })));
+    vi.stubGlobal('fetch', withSeason(vi.fn(async () => ({ ok: false, status: 503, json: async () => ({}) }))));
     expect(await runWeeklyEventRemote({ auth, planetIds: allIds })).toEqual({ status: 'unavailable' });
-    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline'); }));
+    vi.stubGlobal('fetch', withSeason(vi.fn(async () => { throw new Error('offline'); })));
     expect(await runWeeklyEventRemote({ auth, planetIds: allIds })).toEqual({ status: 'unavailable' });
   });
 
   it('does not call the server when signed out', async () => {
     const fetchMock = vi.fn();
-    vi.stubGlobal('fetch', fetchMock);
+    vi.stubGlobal('fetch', withSeason(fetchMock));
     expect(await runWeeklyEventRemote({ auth: { currentUser: null }, planetIds: allIds })).toEqual({ status: 'unavailable' });
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -131,7 +132,7 @@ describe('MyUniverseExplorer weekly event for a signed-in learner', () => {
   it('uses the server state for the new week', async () => {
     const serverState = { ...runWeeklyUniverseEvent(initialPlaygroundState('thalassa'), allIds), week: 7 };
     const runWeeklyEvent = vi.fn(async () => ({ status: 'ok', state: serverState }));
-    localStorage.setItem('spark_universe_intro_seen_v1_learner-leo', '1');
+    localStorage.setItem('spark_universe_intro_seen_s2_learner-leo', '1');
     await act(async () => {
       root.render(
         <MyUniverseExplorer

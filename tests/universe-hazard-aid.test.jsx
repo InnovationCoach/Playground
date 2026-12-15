@@ -7,7 +7,8 @@ vi.mock('@react-three/fiber', () => ({ Canvas: ({ children }) => <div data-testi
 vi.mock('@react-three/drei', () => ({ Html: ({ children }) => <div>{children}</div>, OrbitControls: () => null }));
 
 import catalogV2 from '../public/cosmos/v2/catalog.json';
-import { API_CONTRACT_VERSION } from '../shared/universe/index.js';
+import { API_CONTRACT_VERSION, UNIVERSE_SEASON } from '../shared/universe/index.js';
+import { withSeason } from './helpers/universeSeason.js';
 import { buildCosmos } from '../src/features/universe/explore/cosmosCatalog.js';
 import { MyUniverseExplorer } from '../src/features/universe/explore/MyUniverseExplorer.jsx';
 import { PlaygroundPanel } from '../src/features/universe/playground/PlaygroundPanel.jsx';
@@ -50,7 +51,7 @@ describe('sendHazardAidRemote', () => {
   it('posts the planet with the contract version and bearer token, without a classmate id', async () => {
     const serverState = sendPlanetaryAid(weekState, target).state;
     const fetchMock = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ ok: true, creditDelta: 10, state: serverState }) }));
-    vi.stubGlobal('fetch', fetchMock);
+    vi.stubGlobal('fetch', withSeason(fetchMock));
     const res = await sendHazardAidRemote({ auth, baseUrl: 'https://api.test', targetPlanetId: target });
     expect(res).toEqual({ status: 'ok', state: serverState, creditDelta: 10 });
     const [url, init] = fetchMock.mock.calls[0];
@@ -58,27 +59,27 @@ describe('sendHazardAidRemote', () => {
     expect(init.method).toBe('POST');
     expect(init.headers.Authorization).toBe('Bearer tok-1');
     expect(init.headers['X-Universe-Contract-Version']).toBe(API_CONTRACT_VERSION);
-    expect(JSON.parse(init.body)).toEqual({ contractVersion: API_CONTRACT_VERSION, targetPlanetId: target });
+    expect(JSON.parse(init.body)).toEqual({ contractVersion: API_CONTRACT_VERSION, season: UNIVERSE_SEASON, targetPlanetId: target });
   });
 
   it('reads the reason from error.details.reason, or from the message on older servers', async () => {
     for (const [status, reason] of [[409, 'already-aided'], [400, 'no-hazard'], [400, 'own-planet']]) {
-      vi.stubGlobal('fetch', vi.fn(async () => rejected(status, reason)));
+      vi.stubGlobal('fetch', withSeason(vi.fn(async () => rejected(status, reason))));
       expect(await sendHazardAidRemote({ auth, targetPlanetId: target })).toEqual({ status: 'rejected', reason });
     }
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 400, json: async () => ({ error: { code: 'AID_REJECTED', message: 'Cannot send aid: no-hazard' } }) })));
+    vi.stubGlobal('fetch', withSeason(vi.fn(async () => ({ ok: false, status: 400, json: async () => ({ error: { code: 'AID_REJECTED', message: 'Cannot send aid: no-hazard' } }) }))));
     expect(await sendHazardAidRemote({ auth, targetPlanetId: target })).toEqual({ status: 'rejected', reason: 'no-hazard' });
   });
 
   it('treats other failures, and being signed out, as unavailable', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 400, json: async () => ({ error: { code: 'VALIDATION_ERROR' } }) })));
+    vi.stubGlobal('fetch', withSeason(vi.fn(async () => ({ ok: false, status: 400, json: async () => ({ error: { code: 'VALIDATION_ERROR' } }) }))));
     expect(await sendHazardAidRemote({ auth, targetPlanetId: target })).toEqual({ status: 'unavailable' });
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 503, json: async () => ({}) })));
+    vi.stubGlobal('fetch', withSeason(vi.fn(async () => ({ ok: false, status: 503, json: async () => ({}) }))));
     expect(await sendHazardAidRemote({ auth, targetPlanetId: target })).toEqual({ status: 'unavailable' });
-    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline'); }));
+    vi.stubGlobal('fetch', withSeason(vi.fn(async () => { throw new Error('offline'); })));
     expect(await sendHazardAidRemote({ auth, targetPlanetId: target })).toEqual({ status: 'unavailable' });
     const fetchMock = vi.fn();
-    vi.stubGlobal('fetch', fetchMock);
+    vi.stubGlobal('fetch', withSeason(fetchMock));
     expect(await sendHazardAidRemote({ auth: { currentUser: null }, targetPlanetId: target })).toEqual({ status: 'unavailable' });
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -147,8 +148,8 @@ describe('PlaygroundPanel hazard aid', () => {
 
 describe('MyUniverseExplorer hazard aid for a signed-in learner', () => {
   it('uses the server state after aid', async () => {
-    localStorage.setItem('spark_universe_intro_seen_v1_learner-leo', '1');
-    localStorage.setItem('spark_universe_playground_v1_learner-leo', JSON.stringify(weekState));
+    localStorage.setItem('spark_universe_intro_seen_s2_learner-leo', '1');
+    localStorage.setItem('spark_universe_playground_s2_learner-leo', JSON.stringify(weekState));
     const aidedState = { ...sendPlanetaryAid(weekState, target).state, credits: 777 };
     const sendHazardAid = vi.fn(async () => ({ status: 'ok', creditDelta: 10, state: aidedState }));
     await act(async () => {

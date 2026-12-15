@@ -1,3 +1,4 @@
+import { UNIVERSE_SEASON } from '../../../../shared/universe/constants.js';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas, useThree } from '@react-three/fiber';
@@ -30,7 +31,7 @@ import { ComfortButton, useCalmVisuals } from './ComfortKit.jsx';
 import { NasaSurfaceCard } from './NasaSurfaceCard.jsx';
 import './buildBay.css';
 
-const COACH_KEY = 'spark-build-bay-coach-v1';
+const COACH_KEY = `spark-build-bay-coach-s${UNIVERSE_SEASON}`;
 
 const REASON_TEXT = {
   occupied: 'That plot is taken. Pick an empty plot, or click the part to move or remove it.',

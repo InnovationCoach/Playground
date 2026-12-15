@@ -128,8 +128,8 @@ describe('Year 2060 Origin Story, 7-Role Job Guide & Pathfinder Onboarding', () 
     await settle();
 
     expect(document.body.querySelector('.oc-backdrop')).toBeNull();
-    expect(localStorage.getItem('spark_universe_origin_2060_v2_learner-2060-v2')).toBe('1');
-    const stored = JSON.parse(localStorage.getItem('spark_universe_playground_v1_learner-2060-v2'));
+    expect(localStorage.getItem('spark_universe_origin_2060_s2_learner-2060-v2')).toBe('1');
+    const stored = JSON.parse(localStorage.getItem('spark_universe_playground_s2_learner-2060-v2'));
     expect(stored.crewRole).toBe('medic');
     expect(stored.journey?.crews?.['lyra-spiral']?.roleId).toBe('medic');
   });
@@ -148,7 +148,7 @@ describe('Year 2060 Origin Story, 7-Role Job Guide & Pathfinder Onboarding', () 
     const calmBackdrop = document.body.querySelector('.oc-backdrop');
     expect(calmBackdrop.classList.contains('is-calm')).toBe(true);
 
-    localStorage.setItem('spark_universe_origin_2060_v2_returning-learner', '1');
+    localStorage.setItem('spark_universe_origin_2060_s2_returning-learner', '1');
     await act(async () => {
       root.render(
         <MyUniverseExplorer

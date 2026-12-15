@@ -4,7 +4,7 @@
  * user is present; falls back silently to localStorage in offline/preview mode.
  */
 
-import { API_CONTRACT_VERSION } from '../../../../shared/universe/index.js';
+import { API_CONTRACT_VERSION, UNIVERSE_SEASON } from '../../../../shared/universe/index.js';
 
 // The /api/universe transport guard rejects any PUT/POST without a matching contractVersion
 // (400 CONTRACT_VERSION_UNSUPPORTED), so every save must carry it in the body and header.
@@ -37,6 +37,13 @@ export async function loadAstronomyBulletin({ auth, baseUrl = '', planetId = nul
   }
 }
 
+/**
+ * Servers (by baseUrl) that have answered with this season. Until one has, nothing is read from or
+ * written to it, so a server still on an older season can't hand back old progress, and its saved
+ * records are never overwritten before they are archived.
+ */
+const seasonReady = new Set();
+
 export async function loadRemotePlaygroundState({ auth, baseUrl = '' } = {}) {
   try {
     const headers = await authHeaders(auth);
@@ -44,20 +51,30 @@ export async function loadRemotePlaygroundState({ auth, baseUrl = '' } = {}) {
     const res = await fetch(`${baseUrl}/api/universe/playground`, { headers });
     if (!res.ok) return null;
     const data = await res.json();
-    return data?.state || null;
+    if (data?.season !== UNIVERSE_SEASON) {
+      seasonReady.delete(baseUrl);
+      return null;
+    }
+    seasonReady.add(baseUrl);
+    return data.state || null;
   } catch {
     return null;
   }
 }
 
+async function onCurrentSeason({ auth, baseUrl }) {
+  if (!seasonReady.has(baseUrl)) await loadRemotePlaygroundState({ auth, baseUrl });
+  return seasonReady.has(baseUrl);
+}
+
 export async function saveRemotePlaygroundState({ auth, baseUrl = '', state } = {}) {
   try {
     const headers = await authHeaders(auth);
-    if (!headers || !state) return false;
+    if (!headers || !state || !(await onCurrentSeason({ auth, baseUrl }))) return false;
     const res = await fetch(`${baseUrl}/api/universe/playground/state`, {
       method: 'PUT',
       headers,
-      body: JSON.stringify({ contractVersion: API_CONTRACT_VERSION, state })
+      body: JSON.stringify({ contractVersion: API_CONTRACT_VERSION, season: UNIVERSE_SEASON, state })
     });
     return res.ok;
   } catch {
@@ -97,11 +114,12 @@ export async function sendCoopAidRemote({ auth, baseUrl = '', targetPlanetId, ta
     if (!targetPlanetId) return null;
     const headers = await authHeaders(auth);
     if (!headers) return null;
+    if (!(await onCurrentSeason({ auth, baseUrl }))) return null;
     const res = await fetch(`${baseUrl}/api/universe/playground/aid`, {
       method: 'POST',
       headers,
       body: JSON.stringify({
-        contractVersion: API_CONTRACT_VERSION,
+        contractVersion: API_CONTRACT_VERSION, season: UNIVERSE_SEASON,
         targetPlanetId,
         ...(targetPeerId ? { targetPeerId } : {})
       })
@@ -123,10 +141,11 @@ export async function runWeeklyEventRemote({ auth, baseUrl = '', planetIds } = {
     if (!Array.isArray(planetIds) || planetIds.length === 0) return { status: 'unavailable' };
     const headers = await authHeaders(auth);
     if (!headers) return { status: 'unavailable' };
+    if (!(await onCurrentSeason({ auth, baseUrl }))) return { status: 'unavailable' };
     const res = await fetch(`${baseUrl}/api/universe/playground/weekly-event`, {
       method: 'POST',
       headers,
-      body: JSON.stringify({ contractVersion: API_CONTRACT_VERSION, planetIds })
+      body: JSON.stringify({ contractVersion: API_CONTRACT_VERSION, season: UNIVERSE_SEASON, planetIds })
     });
     if (res.status === 429) return { status: 'too-soon' };
     if (!res.ok) return { status: 'unavailable' };
@@ -148,10 +167,11 @@ export async function sendHazardAidRemote({ auth, baseUrl = '', targetPlanetId }
     if (!targetPlanetId) return { status: 'unavailable' };
     const headers = await authHeaders(auth);
     if (!headers) return { status: 'unavailable' };
+    if (!(await onCurrentSeason({ auth, baseUrl }))) return { status: 'unavailable' };
     const res = await fetch(`${baseUrl}/api/universe/playground/aid`, {
       method: 'POST',
       headers,
-      body: JSON.stringify({ contractVersion: API_CONTRACT_VERSION, targetPlanetId })
+      body: JSON.stringify({ contractVersion: API_CONTRACT_VERSION, season: UNIVERSE_SEASON, targetPlanetId })
     });
     if (res.status === 400 || res.status === 409) {
       const data = await res.json().catch(() => null);

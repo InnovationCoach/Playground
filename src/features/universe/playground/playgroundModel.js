@@ -3,6 +3,8 @@
  * Framework-free so React UI, AI crew advisors, and Vitest share one source of truth.
  */
 
+import { UNIVERSE_SEASON } from '../../../../shared/universe/constants.js';
+
 export const PLAYGROUND_VERSION = 1;
 export const WEEKLY_HAZARD_COUNT = 3;
 
@@ -868,13 +870,29 @@ export function getMissionChecklist(state, planet) {
   return { steps: steps.map((s) => ({ ...s, current: s === current })), current, doneCount: steps.filter((s) => s.done).length };
 }
 
-const storageKey = (uid) => `spark_universe_playground_v1_${uid || 'guest'}`;
+// Each season has its own device copy. The season 1 copy stays on the device but is never merged.
+const storageKey = (uid) => `spark_universe_playground_s${UNIVERSE_SEASON}_${uid || 'guest'}`;
+const SEASON_1_KEY = (uid) => `spark_universe_playground_v1_${uid || 'guest'}`;
+
+/** A new season's first state: nothing earned, but comfort settings (read aloud, calm visuals...) carry over. */
+function newSeasonState(uid, defaultPlanetId) {
+  const fresh = initialPlaygroundState(defaultPlanetId);
+  try {
+    const accommodations = JSON.parse(localStorage.getItem(SEASON_1_KEY(uid)))?.journey?.accommodations;
+    if (accommodations && typeof accommodations === 'object' && !Array.isArray(accommodations)) {
+      return { ...fresh, journey: { accommodations } };
+    }
+  } catch {
+    // Unreadable old copy: start with the default comfort settings
+  }
+  return fresh;
+}
 
 export function loadPlaygroundState(uid, defaultPlanetId = 'thalassa') {
   try {
     if (typeof localStorage === 'undefined') return initialPlaygroundState(defaultPlanetId);
     const raw = localStorage.getItem(storageKey(uid));
-    if (!raw) return initialPlaygroundState(defaultPlanetId);
+    if (!raw) return newSeasonState(uid, defaultPlanetId);
     const parsed = JSON.parse(raw);
     if (!parsed || parsed.version !== PLAYGROUND_VERSION) return initialPlaygroundState(defaultPlanetId);
     return parsed;
