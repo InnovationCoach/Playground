@@ -10,7 +10,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { db, doc, getDoc, setDoc, deleteDoc } from '../../firebase.js';
-import { hydratePlan, migrateLegacy, newPlan, coachGoalDocs } from './goalPlan.js';
+import { hydratePlan, migrateLegacy, newPlan, coachGoalDocs, stampAchievements } from './goalPlan.js';
 
 const CLOUD_DEBOUNCE_MS = 2000;
 export const planStorageKey = (uid) => `goalPlan_${uid || 'signed-out'}`;
@@ -87,6 +87,6 @@ export function useGoalPlan(uid) {
     return () => clearTimeout(cloudTimer.current);
   }, [plan, uid]);
 
-  const update = useCallback((fn) => setPlan((prev) => fn(prev)), []);
+  const update = useCallback((fn) => setPlan((prev) => stampAchievements(prev, fn(prev))), []);
   return { plan, update, syncState, loaded };
 }

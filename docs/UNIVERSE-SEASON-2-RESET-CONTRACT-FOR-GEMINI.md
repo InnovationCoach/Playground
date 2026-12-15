@@ -76,5 +76,9 @@ Crew sessions and `/crew/evaluate` must use the same season-aware loader.
 
 If Hosting went first, the app would stay on the device only and leave old server records alone, but progress would not follow learners between devices until the switch is on.
 
-## Known effect
-`syncAchievedGoals` gives 50 credits for each SPARK weekly goal a learner has already achieved. Those goals belong to SPARK, not My Universe, so some learners will start Season 2 above 100 credits unless Mani wants only goals achieved after the start to count.
+## SPARK goal credits (Mani's decision, 2026-12-15)
+Only SPARK goals achieved after the reset earn the 50 credits. This is done in the app:
+- `stampAchievements` in `goalPlan.js` records `achievedAt` the first time a goal is achieved. Dating starts with this release.
+- Goals with no date, or `achievedAt: 0`, were achieved earlier and are never sent in `syncedSparkGoalIds`. Reopening and finishing one again earns nothing.
+
+Server: the fresh record starts with an empty `syncedSparkGoalIds` and an empty `creditLedger.spark`. No other change is needed. As today, the server trusts the goal ids the app sends, so this is not protection against a modified app.

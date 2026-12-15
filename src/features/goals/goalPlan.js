@@ -354,6 +354,7 @@ function cleanGoal(g) {
   // Set with the AI goal coach: the learner's own wording is the goal, not "I will explore…".
   if (g.source === 'coach') out.source = 'coach';
   if (Number.isFinite(g.updatedAt)) out.updatedAt = g.updatedAt;
+  if (Number.isFinite(g.achievedAt)) out.achievedAt = g.achievedAt;
   return out;
 }
 
@@ -434,6 +435,39 @@ export function migrateLegacy(legacy) {
   })).filter(Boolean).slice(0, LIMITS.goals);
   return plan;
 }
+
+/** Marked done, or every step ticked. */
+export const isAchieved = (goal) => Boolean(goal?.done || (goal?.steps?.length > 0 && goal.steps.every((s) => s.done)));
+
+/**
+ * Records when each goal was first achieved. The first date is kept, so reopening a goal and
+ * finishing it again is not a new achievement. A goal achieved before dates were recorded gets 0
+ * ("earlier, date unknown") if it is reopened.
+ */
+export function stampAchievements(prev, next, now = Date.now()) {
+  if (next === prev || !Array.isArray(next?.goals)) return next;
+  const before = new Map((prev?.goals || []).map((g) => [g.id, g]));
+  let changed = false;
+  const goals = next.goals.map((g) => {
+    const old = before.get(g.id);
+    const first = Number.isFinite(old?.achievedAt) ? old.achievedAt : g.achievedAt;
+    let achievedAt = first;
+    if (!Number.isFinite(first)) {
+      if (isAchieved(old)) achievedAt = isAchieved(g) ? undefined : 0;
+      else if (isAchieved(g)) achievedAt = now;
+    }
+    if (achievedAt === g.achievedAt) return g;
+    changed = true;
+    return { ...g, achievedAt };
+  });
+  return changed ? { ...next, goals } : next;
+}
+
+/**
+ * Goals that earn My Universe credits. Dates began with Universe Season 2, so an undated (or 0)
+ * goal was achieved before the reset and earns nothing.
+ */
+export const universeCreditGoalIds = (plan) => (plan?.goals || []).filter((g) => isAchieved(g) && g.achievedAt > 0).map((g) => g.id);
 
 export const touch = (plan, patch, now = Date.now()) => ({ ...plan, ...patch, updatedAt: now });
 

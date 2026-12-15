@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { hydratePlan, stampAchievements, universeCreditGoalIds } from '../src/features/goals/goalPlan.js';
 import { UNIVERSE_SEASON } from '../shared/universe/index.js';
 import { hasSeenUniverseIntro } from '../src/features/universe/playground/UniverseOnboardingModal.jsx';
 import { initialPlaygroundState, loadPlaygroundState, savePlaygroundState } from '../src/features/universe/playground/playgroundModel.js';
@@ -74,5 +75,31 @@ describe('My Universe season 2 and the server', () => {
     await client.sendHazardAidRemote({ auth, targetPlanetId: 'ignis' });
     expect(writes(f)).toHaveLength(4);
     for (const [, init] of writes(f)) expect(JSON.parse(init.body).season).toBe(UNIVERSE_SEASON);
+  });
+});
+
+describe('SPARK goals and season 2 credits', () => {
+  const step = (done) => ({ id: 's1', text: 'Step', done });
+  const plan = (over) => hydratePlan({ goals: [{ id: 'g1', explore: 'black holes', steps: [step(false)], createdAt: 1, ...over }] });
+  const set = (p, over) => ({ ...p, goals: p.goals.map((g) => ({ ...g, ...over })) });
+
+  it('gives nothing for goals achieved before the reset, even if reopened and finished again', () => {
+    const old = plan({ done: true });
+    expect(universeCreditGoalIds(old)).toEqual([]);
+    expect(universeCreditGoalIds(stampAchievements(old, set(old, { priority: 'high' }), 500))).toEqual([]);
+    const reopened = hydratePlan(stampAchievements(old, set(old, { done: false }), 500));
+    const again = stampAchievements(reopened, set(reopened, { done: true }), 600);
+    expect(again.goals[0].achievedAt).toBe(0);
+    expect(universeCreditGoalIds(again)).toEqual([]);
+  });
+
+  it.each([['marked done', { done: true }], ['every step ticked', { steps: [step(true)] }]])('counts a goal achieved after the reset: %s', (_, over) => {
+    const open = plan();
+    const won = hydratePlan(stampAchievements(open, set(open, over), 500));
+    expect(won.goals[0].achievedAt).toBe(500);
+    expect(universeCreditGoalIds(won)).toEqual(['g1']);
+    const reopened = stampAchievements(won, set(won, { done: false, steps: [step(false)] }), 600);
+    expect(universeCreditGoalIds(reopened)).toEqual([]);
+    expect(stampAchievements(reopened, set(reopened, over), 700).goals[0].achievedAt).toBe(500);
   });
 });

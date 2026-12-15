@@ -2,6 +2,7 @@ import { ArrowRight, MapPin, Star } from 'lucide-react';
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { hrefFor } from '../../app/routes.js';
 import { splitGoals } from './slideModel.js';
+import { universeCreditGoalIds } from '../goals/goalPlan.js';
 import { PILOT_RELEASES } from '../universe/pilot/pilotRegistry.js';
 import { ARRIVAL_VIDEOS, cloudinarySceneFrame } from '../universe/explore/arrivalVideos.js';
 import { MissionBuilder } from '../universe/builder/MissionBuilder.jsx';
@@ -36,6 +37,7 @@ export function SparkUniverse({ prefs, plan, uid, orgId, onPersonalise, active =
   const everyRoute = useMemo(() => allRoutes(registry), [registry]);
   const pending = !registry.every(isReviewedRelease);
   const achieved = splitGoals(plan).completed.slice(0, 6);
+  const creditGoalIds = useMemo(() => universeCreditGoalIds(plan), [plan]);
   const open = (next, nextPlan = null) => { setArrival(next); setMissionPlan(nextPlan); setExplorerOpen(true); };
   const close = () => { setExplorerOpen(false); setArrival(null); setMissionPlan(null); };
   const timeFor = (x) => routeTime(everyRoute.find((r) => r.mission.id === x.missionId && r.route.id === x.routeId)?.route);
@@ -45,7 +47,7 @@ export function SparkUniverse({ prefs, plan, uid, orgId, onPersonalise, active =
         preview={false}
         enablePlayground={true}
         catalogUrl="/cosmos/v2/catalog.json"
-        achievedGoals={achieved.map((g) => g.id || g.title)}
+        achievedGoals={creditGoalIds}
         allowInReviewMissions={false}
         missionRegistry={registry}
         initialArrival={arrival}
