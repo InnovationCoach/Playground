@@ -7,6 +7,9 @@
  *                  rules, so no rules change is needed.
  *
  * Opening an activity never writes: only a learner's change does.
+ *
+ * `toStored(state)` picks what is saved, in both layers. Anything it leaves
+ * out lives only on screen for the session.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { db, doc, getDoc, setDoc } from '../../../firebase.js';
@@ -14,7 +17,7 @@ import { db, doc, getDoc, setDoc } from '../../../firebase.js';
 const CLOUD_DEBOUNCE_MS = 2500;
 const LOCAL_DEBOUNCE_MS = 400;
 
-export function useActivityProgress(uid, { docId, version = 1, emptyState, hydrate, label = docId }) {
+export function useActivityProgress(uid, { docId, version = 1, emptyState, hydrate, toStored = (s) => s, label = docId }) {
   const localKey = `hearisland.${docId}.v${version}:${uid || 'signed-out'}`;
   const readLocal = () => {
     try {
@@ -24,7 +27,7 @@ export function useActivityProgress(uid, { docId, version = 1, emptyState, hydra
       return null;
     }
   };
-  const writeLocal = (s) => { try { localStorage.setItem(localKey, JSON.stringify(s)); } catch { /* quota or private mode */ } };
+  const writeLocal = (s) => { try { localStorage.setItem(localKey, JSON.stringify(toStored(s))); } catch { /* quota or private mode */ } };
 
   const [state, setState] = useState(() => readLocal() || emptyState());
   const [syncState, setSyncState] = useState('idle');
@@ -66,7 +69,7 @@ export function useActivityProgress(uid, { docId, version = 1, emptyState, hydra
     cloudTimer.current = setTimeout(async () => {
       setSyncState('saving');
       try {
-        await setDoc(doc(db, 'users', `${uid}/activityProgress/${docId}`), { ...state, activityId: docId, updatedAt: Date.now() }, { merge: true });
+        await setDoc(doc(db, 'users', `${uid}/activityProgress/${docId}`), { ...toStored(state), activityId: docId, updatedAt: Date.now() }, { merge: true });
         setSyncState('saved');
       } catch (err) {
         console.warn(`[${label}] Cloud save failed, keeping local copy:`, err?.message);

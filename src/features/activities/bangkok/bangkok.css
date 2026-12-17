@@ -75,6 +75,7 @@
 .bkk-trust-goal { position: absolute; top: -4px; bottom: -4px; width: 2px; background: #fff; }
 .bkk-somchai-meta b.up { color: #86efac; }
 .bkk-somchai-meta b.down { color: #fca5a5; }
+.bkk-privacy { margin: 0 0 0.4rem; }
 .bkk-log { height: 21rem; overflow-y: auto; display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem; border-radius: 16px; background: #090d16; border: 1px solid #1e293b; }
 .bkk-msg { max-width: 85%; padding: 0.55rem 0.8rem; border-radius: 16px; font-size: 0.9rem; line-height: 1.5; animation: bkk-pop 0.3s ease both; }
 .bkk-msg p { margin: 0; }
