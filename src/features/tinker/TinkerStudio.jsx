@@ -588,6 +588,11 @@ export function TinkerStudio({ onBack }) {
   const [liveCode, setLiveCode] = useState('');
   const [pblLaunch, setPblLaunch] = useState(() => getActiveCreativeLaunch());
 
+  // Always scroll to top when entering 3D TinkerStudio so the PBL Project Link bar is immediately visible
+  useEffect(() => {
+    try { window.scrollTo(0, 0); } catch { /* jsdom */ }
+  }, []);
+
   // When launched from a PBL project with a starter template (e.g. EcoCool IP54 Box), preload it cleanly
   useEffect(() => {
     if (pblLaunch?.starterTemplate && TEMPLATES[pblLaunch.starterTemplate]) {

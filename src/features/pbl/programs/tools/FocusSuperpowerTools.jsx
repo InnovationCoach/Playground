@@ -146,7 +146,7 @@ function SensoryTunerTool({ data, save }) {
       </div>
 
       <BadgeLine badge={badgeById('badge-brain-sensory')} earned={res.meetsComfortTarget} auto>
-        Reach >=85 Reading Comfort to unlock Sensory Designer
+        Reach &gt;=85 Reading Comfort
       </BadgeLine>
       <Vocab terms={[
         { en: 'Visual crowding', th: 'ความหนาแน่นทางสายตา', note: 'When tight letters blur together; fixed with extra spacing and warm tints.' },
@@ -210,7 +210,7 @@ function FocusGadgetSpecTool({ data, save }) {
       </div>
 
       <BadgeLine badge={badgeById('badge-brain-gadget')} earned={res.readyFor3d} auto>
-        Hit Calm Score >=80 &amp; desk-fit dimensions to unlock Flow Maker
+        Hit Calm Score &gt;=80 &amp; desk-fit dimensions
       </BadgeLine>
     </div>
   );
@@ -257,7 +257,7 @@ function FlowTrackerTool({ data, save }) {
       </div>
 
       <BadgeLine badge={badgeById('badge-brain-flow')} earned={res.meetsBalanceTarget} auto>
-        Reclaim >=5h/week with >=8h sleep &amp; >=2h deep flow to unlock Flow Scientist
+        Reclaim &gt;=5h/week with &gt;=8h sleep &amp; &gt;=2h deep flow
       </BadgeLine>
     </div>
   );

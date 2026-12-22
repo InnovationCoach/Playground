@@ -13,7 +13,7 @@ export { SESSION_XP };
 
 export const LEVELS = [
   { level: 1, title: 'Focus Explorer', minXp: 0 },
-  { level: 2, title: 'Dopamine Hacker', minXp: 150 },
+  { level: 2, title: 'Focus Strategist', minXp: 150 },
   { level: 3, title: 'Sensory Architect', minXp: 350 },
   { level: 4, title: 'Flow Engineer', minXp: 600 },
   { level: 5, title: '2e Superpower Leader', minXp: 900 }
