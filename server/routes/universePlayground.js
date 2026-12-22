@@ -896,7 +896,8 @@ export function createUniversePlaygroundRouter({
   getDb = getFirestore,
   getMinWeekGapHours = defaultMinWeekGapHours,
   now = () => Date.now(),
-  getSpaceWeather = getCachedDonkiSpaceWeather
+  getSpaceWeather = getCachedDonkiSpaceWeather,
+  generateText = null
 } = {}) {
   const router = Router();
 
@@ -1241,7 +1242,18 @@ export function createUniversePlaygroundRouter({
         playgroundState: pg,
         previousMissionTitles
       });
-      const generated = await generateUniverseMission({ context });
+      const aiGenerate = typeof generateText === 'function'
+        ? async ({ system, user }) => {
+            const raw = await generateText(`${system}\n\nINPUT:\n${user}`, {
+              uid: caller.uid,
+              endpoint: 'universe-mission-architect'
+            });
+            if (!raw || typeof raw !== 'string') return null;
+            const cleaned = raw.replace(/^```(?:json)?\s*|\s*```$/g, '').trim();
+            return JSON.parse(cleaned);
+          }
+        : null;
+      const generated = await generateUniverseMission({ context, aiGenerate });
       const missionId = `m-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
       const missionRecord = { id: missionId, uid: caller.uid, orgId: caller.orgId, ...generated.mission };
 

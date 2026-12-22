@@ -22,6 +22,7 @@ import {
   logTutorAudit
 } from './lib/ai/tutorIntent.js';
 import { initAdmin, requireAuth, logConversation, flagForReview } from './auth.js';
+import { requireClaims } from './middleware/auth.js';
 import { sendError } from './lib/errors.js';
 import {
   executeWithRetry,
@@ -63,6 +64,7 @@ import accessRequestsRouter from './routes/access-requests.js';
 import print3dRouter from './routes/print3d.js';
 import tinkerProxyRouter from './routes/tinkerProxy.js';
 import edmentumRouter from './routes/edmentum.js';
+import studentProfilesRouter from './routes/student-profiles.js';
 
 export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 const MODEL_ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,119}$/;
@@ -294,13 +296,14 @@ export function createApp(options = {}) {
   app.use('/api', parentsRouter);
   app.use('/api/lti', ltiRouter);
   app.use('/api/oneroster/v1p1', oneRosterRouter);
-  app.use('/api/coach/learners', requireAuth, createLearnerRouter);
+  app.use('/api/coach/learners', requireClaims, createLearnerRouter);
+  app.use('/api', studentProfilesRouter);
   app.use('/api/canva', canvaRouter);
   app.use('/api/universe', createUniverseRouter({
     getRegistry: () => universeRegistry,
-    generateText: options.universeEvaluator || ((prompt) => (
+    generateText: options.universeEvaluator || ((prompt, meta = {}) => (
       app.locals.geminiConfig.configured
-        ? callGemini(prompt, 420, { endpoint: 'universe-ai-eval' })
+        ? callGemini(prompt, 520, { endpoint: meta.endpoint || 'universe-ai-eval', uid: meta.uid })
         : null
     ))
   }));
@@ -309,8 +312,21 @@ export function createApp(options = {}) {
   app.use('/api', schoolWorkspaceRouter);
   app.use('/api', personalizationRouter);
   app.use('/api', questRouter);
+  const defaultSparkTutorAdapter = app.locals.geminiConfig.configured
+    ? {
+        complete: async ({ system, user, uid, ageBand }) => {
+          const text = await callGemini(user, 520, {
+            uid,
+            ageBand: ageBand || '12-16',
+            endpoint: 'spark-tutor',
+            systemInstructionOverride: system
+          });
+          return { text };
+        }
+      }
+    : null;
   app.use('/api/spark-tutor', createSparkTutorRouter({
-    adapter: options.sparkTutorAdapter,
+    adapter: options.sparkTutorAdapter !== undefined ? options.sparkTutorAdapter : defaultSparkTutorAdapter,
     engine: options.sparkTutorEngine,
     rateLimiter: options.sparkTutorRateLimiter,
     rateLimitMaxRequests: options.sparkTutorRateLimitMaxRequests,

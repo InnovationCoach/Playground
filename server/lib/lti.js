@@ -36,6 +36,9 @@ export function getOrCreateKeyPair() {
   let privateKey = envPrivate;
   let publicKey = envPublic;
   if (!privateKey || !publicKey) {
+    if (process.env.NODE_ENV === 'production' && process.env.EDMENTUM_LTI_ENABLED === 'true') {
+      throw new Error('LTI_PRIVATE_KEY and LTI_PUBLIC_KEY must be configured in production when EDMENTUM_LTI_ENABLED=true.');
+    }
     const generated = crypto.generateKeyPairSync('rsa', {
       modulusLength: 2048,
       publicKeyEncoding: { type: 'spki', format: 'pem' },

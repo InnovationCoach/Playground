@@ -90,12 +90,40 @@ export function requireAuth(req, res, next) {
     return res.status(401).json({ error: 'Sign-in required.' });
   }
 
-  getAuth().verifyIdToken(token)
-    .then((decoded) => {
-      req.user = { uid: decoded.uid, email: decoded.email, role: decoded.role || 'student' };
-      next();
+  getAuth().verifyIdToken(token, true)
+    .then(async (decoded) => {
+      try {
+        const userSnap = await getFirestore().collection('users').doc(decoded.uid).get();
+        const userData = userSnap.exists ? (userSnap.data() || {}) : {};
+        if (userData.status === 'suspended' || decoded.disabled) {
+          return res.status(401).json({ error: 'Your account has been suspended.', code: 'UNAUTHENTICATED' });
+        }
+        if (userData.status === 'pending') {
+          return res.status(403).json({ error: 'Your account access request is pending administrator approval.', code: 'ACCESS_PENDING' });
+        }
+        if (userData.status === 'rejected') {
+          return res.status(403).json({ error: 'Your access request was rejected by platform administration.', code: 'ACCESS_REJECTED' });
+        }
+        req.user = {
+          uid: decoded.uid,
+          email: decoded.email,
+          role: decoded.role || userData.role || 'student',
+          orgId: decoded.orgId || userData.orgId || 'org-welearn',
+          schoolIds: decoded.schoolIds || userData.schoolIds || [],
+          classIds: decoded.classIds || userData.classIds || []
+        };
+        return next();
+      } catch {
+        req.user = { uid: decoded.uid, email: decoded.email, role: decoded.role || 'student' };
+        return next();
+      }
     })
-    .catch(() => res.status(401).json({ error: 'Your session has expired. Please sign in again.' }));
+    .catch((err) => {
+      if (err?.code === 'auth/id-token-revoked' || err?.code === 'auth/user-disabled') {
+        return res.status(401).json({ error: 'Your session has been revoked. Please sign in again.', code: 'UNAUTHENTICATED' });
+      }
+      return res.status(401).json({ error: 'Your session has expired. Please sign in again.', code: 'UNAUTHENTICATED' });
+    });
 }
 
 /**

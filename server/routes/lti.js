@@ -404,9 +404,12 @@ router.post('/launch/:courseId', requireClaims, (req, res) => {
 
 /**
  * POST /api/lti/diagnostics
- * Executes an automated 5-step integration verification check
+ * Executes an automated 5-step integration verification check (Admin-only).
  */
-router.post('/diagnostics', (req, res) => {
+router.post('/diagnostics', requireClaims, (req, res) => {
+  if (req.caller?.role !== 'admin') {
+    return sendError(res, 403, 'FORBIDDEN', 'Only administrators may run LTI diagnostics.');
+  }
   const results = [];
 
   // Step 1: RSA Keypair & JWKS Export

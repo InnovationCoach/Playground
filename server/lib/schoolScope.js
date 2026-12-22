@@ -49,14 +49,18 @@ export function validateGradeAndCohort({ gradeLevel, cohortId }) {
   return { gradeLevel: null, cohortId: cohortId || null };
 }
 
+const LEARNER_ROLES = new Set(['student', 'learner']);
+const normalizeRole = (role) => (role === 'learner' ? 'student' : role);
+
 // New workflows require signed role/scope AND the current provisioned profile.
 // The intersection revokes access immediately after a profile reassignment.
 export async function schoolCaller(req) {
   const profile = await getFirestore().collection('users').doc(req.caller.uid).get();
   const data = profile.data() || {};
   const claims = req.caller.signedClaims || {};
-  const role = claims.role || 'student';
-  if (!profile.exists || data.status === 'suspended' || data.role !== role) fail(403, 'FORBIDDEN', 'Your verified school access needs checking by an administrator.');
+  const role = normalizeRole(claims.role || 'student');
+  const profileRole = normalizeRole(data.role || 'student');
+  if (!profile.exists || data.status === 'suspended' || profileRole !== role) fail(403, 'FORBIDDEN', 'Your verified school access needs checking by an administrator.');
   return {
     uid: req.caller.uid,
     role,
@@ -93,7 +97,7 @@ export async function learnerAccess(caller, schoolId, learnerUid, classId) {
   requireId(learnerUid);
   const snap = await getFirestore().collection('users').doc(learnerUid).get();
   const learner = snap.data();
-  if (!learner || learner.role !== 'student' || !learner.schoolIds?.includes(schoolId)) fail(403, 'FORBIDDEN', 'Learner access is unavailable.');
+  if (!learner || !LEARNER_ROLES.has(learner.role) || !learner.schoolIds?.includes(schoolId)) fail(403, 'FORBIDDEN', 'Learner access is unavailable.');
   if (caller.role === 'admin') return learner;
   if (staff(caller)) {
     if (classId) {

@@ -7,12 +7,20 @@ import { generateJoinCode, normaliseJoinCode } from '../../src/utils/joinCode.js
 import { writeAuditLog } from '../lib/audit.js';
 import { buildChildProgress, ACTIVITY_DOCS } from '../../src/features/parent/childProgress.js';
 import { TERM } from '../../src/features/pbl/content/pblModel.js';
+import { edmentumClient } from '../lib/edmentumClient.js';
 
 const router = Router();
-const SECRET = process.env.PARENT_INVITE_SECRET || 'dev-secret-key-phase0';
+function getInviteSecret() {
+  const configured = (process.env.PARENT_INVITE_SECRET || '').trim();
+  if (configured) return configured;
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('PARENT_INVITE_SECRET must be configured in production.');
+  }
+  return 'dev-secret-key-phase0';
+}
 
 function hashCode(code) {
-  return crypto.createHmac('sha256', SECRET).update(code).digest('hex');
+  return crypto.createHmac('sha256', getInviteSecret()).update(code).digest('hex');
 }
 
 // Helper for minimal child summary required by §6.4 & §7
@@ -263,12 +271,35 @@ router.get('/parent/children/:uid/progress', requireClaims, async (req, res) => 
     if (activitySnaps[i].exists) activityDocs[id] = activitySnaps[i].data();
   });
 
+  // Resolve truthful Edmentum state: check live config + latest coach-recorded academic snapshot
+  const edmStatus = edmentumClient.getConfigStatus();
+  let edmentumPayload = { status: edmStatus.configured ? 'connected' : 'not_connected', courses: [] };
+  try {
+    const snapQuery = await db.collection('academicSnapshots')
+      .where('learnerUid', '==', childUid)
+      .orderBy('recordedAt', 'desc')
+      .limit(1)
+      .get();
+    if (!snapQuery.empty) {
+      const snap = snapQuery.docs[0].data() || {};
+      edmentumPayload = {
+        status: edmStatus.configured ? 'connected' : 'coach_recorded',
+        sourceMethod: snap.sourceMethod || 'coach_recorded',
+        recordedAt: snap.recordedAt || null,
+        summary: snap.summary || null,
+        courses: Array.isArray(snap.courses) ? snap.courses : []
+      };
+    }
+  } catch {
+    // Non-fatal: retain truthful provider status
+  }
+
   const body = buildChildProgress({
     child: { linkId: link.linkId || linkSnap.docs[0].id, ...(await buildChildSummary(db, student)) },
     goalPlan: student.goalPlan ?? null,
     pblProject: pblSnap.exists ? pblSnap.data() : null,
     activityDocs,
-    edmentum: { status: 'not_connected' },
+    edmentum: edmentumPayload,
     now: new Date()
   });
   return res.json(body);

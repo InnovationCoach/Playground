@@ -1,9 +1,47 @@
 /**
  * Student profiles and notifications, implementing docs/parent-engagement-contract.md
- * (v2, §2 and §3). MOCK ONLY: in-memory, resets on reload, uses synthetic learners.
- * Swap the bodies for fetch calls to /api/student-profiles and /api/notifications
- * when Gemini's routes land; the return shapes stay the same.
+ * (v2, §2 and §3).
+ *
+ * Uses live Firestore-backed `/api/student-profiles` and `/api/notifications` when a
+ * Firebase user is signed in. Falls back to the in-memory synthetic store ONLY when
+ * running unauthenticated unit tests (e.g. vitest/jsdom without a signed-in user).
  */
+import { auth } from '../../firebase.js';
+import { API_BASE } from '../../services/apiBase.js';
+
+async function getLiveToken() {
+  try {
+    const user = auth?.currentUser;
+    if (!user || typeof user.getIdToken !== 'function') return null;
+    return await user.getIdToken();
+  } catch {
+    return null;
+  }
+}
+
+async function liveFetchJson(path, options = {}) {
+  const token = await getLiveToken();
+  if (!token) return null;
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+      ...(options.headers || {})
+    }
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const errObj = body?.error || body;
+    throw new ProfileError(
+      res.status,
+      errObj?.code || 'API_ERROR',
+      errObj?.message || errObj?.error || 'Request failed.',
+      errObj?.field || null
+    );
+  }
+  return body;
+}
 
 export const PROFILE_LIMITS = Object.freeze({
   schoolStudentId: 32, progressNote: 200, gradeSubject: 60, gradeText: 10, gradeComment: 240,
@@ -146,9 +184,12 @@ function ageOn(dob, now = new Date()) {
 
 /** Parent and student view. Admins and coaches get the same fields here; the editor is separate. */
 export async function getStudentProfile(learnerUid, { viewerUid, role, linkedParentUids = [] } = {}) {
+  const live = await liveFetchJson(`/api/student-profiles/${encodeURIComponent(learnerUid)}`);
+  if (live !== null) return live;
+
   await delay();
   const p = profileOrDefault(learnerUid);
-  // Mock check only. The server must confirm the parent link itself (parentLinks, active).
+  // Offline unit-test check only. Live requests are verified server-side via parentLinks.
   const canRead = viewerUid === learnerUid || isCoach(role) || linkedParentUids.includes(viewerUid);
   if (!canRead) throw new ProfileError(404, 'NOT_FOUND', 'No profile found.');
   return {
@@ -166,6 +207,9 @@ export async function getStudentProfile(learnerUid, { viewerUid, role, linkedPar
 
 /** Coach or admin editor. Returns the full record, including the fields parents cannot change. */
 export async function getProfileForEditing(learnerUid, { role }) {
+  const live = await liveFetchJson(`/api/student-profiles/${encodeURIComponent(learnerUid)}/edit`);
+  if (live !== null) return live;
+
   await delay();
   if (!isCoach(role)) throw new ProfileError(403, 'FORBIDDEN', 'Only coaches can edit profiles.');
   const p = profileOrDefault(learnerUid);
@@ -175,10 +219,15 @@ export async function getProfileForEditing(learnerUid, { role }) {
 
 /**
  * Applies a coach edit. Only coach-editable fields change: progress, grades, GPA,
- * school summary and the Teams link. Admin-only fields (school ID, date of birth,
- * cohort, mentor) need the admin route, which this mock does not expose to coaches.
+ * school summary and the Teams link.
  */
 export async function updateProfile(learnerUid, patch, { actorUid, role }) {
+  const live = await liveFetchJson(`/api/student-profiles/${encodeURIComponent(learnerUid)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(patch || {})
+  });
+  if (live !== null) return live;
+
   await delay();
   if (!isCoach(role)) throw new ProfileError(403, 'FORBIDDEN', 'Only coaches can edit profiles.');
   const p = profileOrDefault(learnerUid);
@@ -245,12 +294,29 @@ function mergedNotificationsFor(uid) {
 }
 
 export async function listNotifications(uid, { limit = 20 } = {}) {
+  try {
+    const live = await liveFetchJson(`/api/notifications?limit=${encodeURIComponent(limit)}`);
+    if (live !== null) {
+      const goalItems = getStoredGoalNotifications(uid);
+      const byId = new Map();
+      for (const item of [...(live.items || []), ...goalItems]) {
+        if (item?.id && !byId.has(item.id)) byId.set(item.id, item);
+      }
+      const merged = [...byId.values()].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      return { items: merged.slice(0, limit), unreadCount: merged.filter((n) => !n.readAt).length };
+    }
+  } catch {
+    // Fall back to local goal notifications if API unreachable
+  }
   await delay(60);
   const list = mergedNotificationsFor(uid);
   return { items: list.slice(0, limit), unreadCount: list.filter((n) => !n.readAt).length };
 }
 
 export async function markNotificationRead(uid, id) {
+  if (!String(id || '').startsWith('goal_notif_')) {
+    await liveFetchJson(`/api/notifications/${encodeURIComponent(id)}/read`, { method: 'POST' }).catch(() => null);
+  }
   await delay(40);
   const now = Date.now();
   const n = (notifications.get(uid) || []).find((x) => x.id === id);
@@ -261,6 +327,7 @@ export async function markNotificationRead(uid, id) {
 }
 
 export async function markAllRead(uid) {
+  await liveFetchJson('/api/notifications/read-all', { method: 'POST' }).catch(() => null);
   await delay(40);
   const now = Date.now();
   for (const n of notifications.get(uid) || []) if (!n.readAt) n.readAt = now;

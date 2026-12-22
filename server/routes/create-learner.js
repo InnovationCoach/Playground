@@ -111,10 +111,15 @@ export async function createLearnerAccount({ email, displayName, classId, gradeL
 
   const newUid = authUser.uid;
   const now = Date.now();
+  const effectiveOrgId = classData.orgId || caller?.orgId || caller?.profile?.orgId || 'org-welearn';
+  const effectiveSchoolId = classData.schoolId || caller?.schoolIds?.[0] || caller?.profile?.schoolIds?.[0] || 'sch-bkk';
+  const schoolIds = effectiveSchoolId ? [effectiveSchoolId] : [];
 
-  // Set Auth Custom Claims
+  // Set Auth Custom Claims with canonical role:'student' and school/org tenancy scope
   await auth.setCustomUserClaims(newUid, {
-    role: 'learner',
+    role: 'student',
+    orgId: effectiveOrgId,
+    schoolIds,
     classIds: [cleanClassId],
     ...(finalCohort ? { cohortIds: [finalCohort], cohortId: finalCohort } : {})
   });
@@ -122,17 +127,16 @@ export async function createLearnerAccount({ email, displayName, classId, gradeL
   // Prepare Firestore writes
   const batch = db.batch();
 
-  const effectiveOrgId = classData.orgId || caller?.orgId || caller?.profile?.orgId || 'org-welearn';
-
-  // 1. users/{uid} document strictly matching contract
+  // 1. users/{uid} document strictly matching school workspace & Universe contracts
   const userRef = db.collection('users').doc(newUid);
   batch.set(userRef, {
     uid: newUid,
     displayName: cleanName,
     email: cleanEmail,
-    role: 'learner',
-    classIds: [cleanClassId],
+    role: 'student',
     orgId: effectiveOrgId,
+    schoolIds,
+    classIds: [cleanClassId],
     status: 'active',
     isTest: false,
     createdAt: now,
@@ -151,8 +155,9 @@ export async function createLearnerAccount({ email, displayName, classId, gradeL
   batch.set(memberRef, {
     uid: newUid,
     displayName: cleanName,
-    role: 'learner',
+    role: 'student',
     orgId: effectiveOrgId,
+    schoolIds,
     classIds: [cleanClassId],
     status: 'active',
     updatedAt: FieldValue.serverTimestamp()
@@ -180,7 +185,9 @@ export async function createLearnerAccount({ email, displayName, classId, gradeL
     uid: newUid,
     displayName: cleanName,
     email: cleanEmail,
-    role: 'learner',
+    role: 'student',
+    orgId: effectiveOrgId,
+    schoolIds,
     classId: cleanClassId,
     ...(finalGrade !== null ? { gradeLevel: finalGrade } : {}),
     ...(finalCohort ? { cohortId: finalCohort, cohortIds: [finalCohort] } : {}),
@@ -200,7 +207,7 @@ router.post('/', async (req, res) => {
       classId: req.body?.classId,
       gradeLevel: req.body?.gradeLevel,
       cohortId: req.body?.cohortId,
-      caller: req.caller,
+      caller: req.caller || req.user,
       password: req.body?.password
     });
     res.status(201).json(result);

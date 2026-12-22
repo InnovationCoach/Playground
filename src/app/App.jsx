@@ -142,7 +142,7 @@ export function App() {
   // app; they are initialised once per signed-in student and are unaffected by
   // React re-renders.
   useEffect(() => {
-    if (status !== 'ready' || role !== 'student' || !user) return;
+    if (status !== 'ready' || role !== 'student' || !user || isPrimary) return;
 
     const senPref = localStorage.getItem('senEnabled');
     const isSenEnabled = senPref === null ? true : senPref === 'true';
@@ -156,7 +156,7 @@ export function App() {
     try { renderSENToggle('sen-preference-toggle'); } catch { /* optional widget */ }
     // Goal setting no longer opens itself here: learners get the
     // daily goals notification (DailyGoalsNotice) and the #/goals page instead.
-  }, [status, role, user]);
+  }, [status, role, user, isPrimary]);
 
   // Students (including Primary) land on My Dashboard; other roles keep SPARK Home, once per
   // sign-in, unless the address they opened asked for a screen.

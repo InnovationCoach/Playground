@@ -108,7 +108,9 @@ export class SparkTutorEngine {
     if (this.adapter && typeof this.adapter.complete === 'function') {
       const result = await this.adapter.complete({
         system: systemPrompt,
-        user: sanitizedStudentMessage
+        user: sanitizedStudentMessage,
+        uid: learnerProfile?.uid || session?.learnerUid || null,
+        ageBand: learnerProfile?.ageBand || '12-16'
       });
       replyText = typeof result?.text === 'string' ? result.text : String(result || '');
     } else {

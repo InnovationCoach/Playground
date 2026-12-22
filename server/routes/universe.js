@@ -174,7 +174,7 @@ export function createUniverseRouter({ getRegistry = () => PUBLISHED_RELEASES, g
 
   router.use(universeTransportGuard);
   router.use(requireUniverseAuth);
-  router.use('/playground', createUniversePlaygroundRouter());
+  router.use('/playground', createUniversePlaygroundRouter({ generateText }));
   router.use('/crew', createUniverseCrewRouter());
   router.use('/storm-gallery', createUniverseStormGalleryRouter());
 
