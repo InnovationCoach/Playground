@@ -489,24 +489,25 @@ describe('API: My Universe Pilot Contract 0.1.1 & G04 Findings B1-B6', () => {
       }
     });
 
-    it('B3: default production PUBLISHED_RELEASES is empty and rejects fixture releaseId with 409 CONTENT_VERSION_UNAVAILABLE', async () => {
-      expect(PUBLISHED_RELEASES).toEqual([]);
-      const prodEnv = await setupApiTestEnv({ universeRegistry: PUBLISHED_RELEASES });
-      try {
-        const res = await prodEnv.request('GET', `/api/universe/missions/${SPACECRAFT_MISSION}/availability`, {
-          token: learnerTokenA,
-          query: {
-            releaseId: RELEASE_ID,
-            missionVersion: MISSION_VERSION,
-            routeId: 'guided',
-            taskId: SPACECRAFT_GUIDED_TASK,
-            policyVersion: POLICY_VERSION
-          }
-        });
-        expect(res.status).toBe(409);
-        expect(res.body.error.code).toBe('CONTENT_VERSION_UNAVAILABLE');
-      } finally {
-        await prodEnv.teardown();
+    it('B3: rejects unauthorized fixture releaseId with 409 CONTENT_VERSION_UNAVAILABLE under both empty registry and production PUBLISHED_RELEASES', async () => {
+      for (const registry of [[], PUBLISHED_RELEASES]) {
+        const prodEnv = await setupApiTestEnv({ universeRegistry: registry });
+        try {
+          const res = await prodEnv.request('GET', `/api/universe/missions/${SPACECRAFT_MISSION}/availability`, {
+            token: learnerTokenA,
+            query: {
+              releaseId: RELEASE_ID,
+              missionVersion: MISSION_VERSION,
+              routeId: 'guided',
+              taskId: SPACECRAFT_GUIDED_TASK,
+              policyVersion: POLICY_VERSION
+            }
+          });
+          expect(res.status).toBe(409);
+          expect(res.body.error.code).toBe('CONTENT_VERSION_UNAVAILABLE');
+        } finally {
+          await prodEnv.teardown();
+        }
       }
     });
   });

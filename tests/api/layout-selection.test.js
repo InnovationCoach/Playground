@@ -45,12 +45,12 @@ describe('Lower-secondary trusted layout-selection contract (unit + API + rules)
       const byId = Object.fromEntries(SCHOOL_COHORTS.map((c) => [c.cohortId, c]));
       expect(evaluateCohortRange(byId['cohort-lower-primary']).classification).toBe('outside-rollout');
       expect(evaluateCohortRange(byId['cohort-higher-primary']).classification).toBe('outside-rollout');
-      expect(evaluateCohortRange(byId['cohort-lower-secondary'])).toEqual({
+      expect(evaluateCohortRange(byId['cohort-wls'])).toEqual({
         status: 'valid',
         classification: 'eligible',
-        range: { min: 11, max: 14, cohortId: 'cohort-lower-secondary' }
+        range: { min: 11, max: 14, cohortId: 'cohort-wls' }
       });
-      expect(evaluateCohortRange(byId['cohort-higher-secondary']).classification).toBe('older');
+      expect(evaluateCohortRange(byId['cohort-whs']).classification).toBe('older');
       expect(evaluateCohortRange({ cohortId: 'cohort-w2e', status: 'inactive' }).status).toBe('ambiguous');
     });
 
@@ -179,13 +179,13 @@ describe('Lower-secondary trusted layout-selection contract (unit + API + rules)
       await env.db.collection('classes').doc(classLowerSec).set({
         schoolId,
         name: 'Year 8 Lower Sec',
-        cohortId: 'cohort-lower-secondary',
+        cohortId: 'cohort-wls',
         status: 'active'
       });
       await env.db.collection('classes').doc(classHigherSec).set({
         schoolId,
         name: 'Year 11 Higher Sec',
-        cohortId: 'cohort-higher-secondary',
+        cohortId: 'cohort-whs',
         status: 'active'
       });
       await env.db.collection('classes').doc(classHigherPri).set({
@@ -197,7 +197,7 @@ describe('Lower-secondary trusted layout-selection contract (unit + API + rules)
       await env.db.collection('classes').doc(classOther).set({
         schoolId,
         name: 'Other Coach Class',
-        cohortId: 'cohort-lower-secondary',
+        cohortId: 'cohort-wls',
         status: 'active'
       });
 
@@ -288,7 +288,7 @@ describe('Lower-secondary trusted layout-selection contract (unit + API + rules)
           displayName: 'Verified 12yo',
           role: 'student',
           schoolIds: [schoolId],
-          cohortId: 'cohort-lower-secondary',
+          cohortId: 'cohort-wls',
           dateOfBirth: dobAge12,
           ageBand: '13-15'
         }
@@ -379,7 +379,7 @@ describe('Lower-secondary trusted layout-selection contract (unit + API + rules)
           displayName: 'Verified 15yo',
           role: 'student',
           schoolIds: [schoolId],
-          cohortId: 'cohort-lower-secondary',
+          cohortId: 'cohort-wls',
           dateOfBirth: dobAge15,
           ageBand: '13-15'
         }
@@ -661,12 +661,12 @@ describe('Lower-secondary trusted layout-selection contract (unit + API + rules)
       // Apply the exact proposed rules diff for users/{userId} in memory
       const proposedRules = currentRules
         .replace(
-          `        && !request.resource.data.keys().hasAny(['orgId', 'status', 'publicId', 'consent', 'enrolledVia'])`,
-          `        && !request.resource.data.keys().hasAny(['orgId', 'status', 'publicId', 'consent', 'enrolledVia', 'dateOfBirth', 'cohortId', 'cohort', 'yearLevel', 'layoutOverride', 'layoutSelection', 'createdBy', 'updatedBy'])\n        && (!('ageBand' in request.resource.data) || request.resource.data.ageBand in ['13-15', '16-18'])`
+          /&& !request\.resource\.data\.keys\(\)\.hasAny\(\[([^\]]+)\]\)/,
+          `&& !request.resource.data.keys().hasAny([$1, 'dateOfBirth', 'cohortId', 'cohort', 'yearLevel', 'layoutOverride', 'layoutSelection', 'createdBy', 'updatedBy'])\n        && (!('ageBand' in request.resource.data) || request.resource.data.ageBand in ['13-15', '16-18'])`
         )
         .replace(
-          `             .hasAny(['role', 'orgId', 'schoolIds', 'classIds', 'status', 'publicId', 'consent', 'enrolledVia'])`,
-          `             .hasAny(['role', 'orgId', 'schoolIds', 'classIds', 'status', 'publicId', 'consent', 'enrolledVia', 'dateOfBirth', 'cohortId', 'cohort', 'ageBand', 'yearLevel', 'layoutOverride', 'layoutSelection', 'createdBy', 'updatedBy'])`
+          /\.hasAny\(\['role', 'orgId', 'schoolIds', 'classIds',([^\]]+)\]\)/,
+          `.hasAny(['role', 'orgId', 'schoolIds', 'classIds',$1, 'dateOfBirth', 'cohort', 'ageBand', 'yearLevel', 'layoutOverride', 'layoutSelection', 'createdBy', 'updatedBy'])`
         );
 
       expect(proposedRules).not.toBe(currentRules);

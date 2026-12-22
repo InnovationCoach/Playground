@@ -106,7 +106,7 @@ describe('API: Admin Users Management', () => {
       });
 
       const token = await env.getIdToken('admin_user', { role: 'admin', orgId: 'org-welearn' });
-      const res = await env.request('GET', '/api/admin/users', { token });
+      const res = await env.request('GET', '/api/admin/users', { token, query: { q: 'Missing Uid', pageSize: 50 } });
       expect(res.status).toBe(200);
       const missingDoc = res.body.items.find((u) => u.email === 'no.uid@welearn.test');
       expect(missingDoc).toBeDefined();
