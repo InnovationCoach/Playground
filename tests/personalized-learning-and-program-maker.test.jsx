@@ -8,6 +8,15 @@ import {
   getInteractiveProgramPack,
   CREATIVE_TOOL_CATALOG
 } from '../src/features/pbl/programs/ecocoolInteractive.js';
+import {
+  PROGRAM_ID as BRAIN_PROGRAM_ID,
+  evaluateDopamineLab,
+  evaluateSensoryLab,
+  evaluateGadgetSpec,
+  evaluateFlowTracker,
+  earnedBadges as brainEarnedBadges
+} from '../src/features/pbl/programs/tools/focusSuperpower.js';
+import { toolkitFor } from '../src/features/pbl/programs/tools/index.js';
 import { InteractiveStagePanel } from '../src/features/pbl/programs/InteractiveStagePanel.jsx';
 import { buildPersonalizedLearningMap } from '../src/features/dashboard/personalizedLearningMap.js';
 import { PersonalizedMissionCard } from '../src/features/dashboard/PersonalizedMissionCard.jsx';
@@ -141,5 +150,72 @@ describe('Personalized Learning Map & Weekly Learning Mission', () => {
     expect(html).toContain('Personalized Learning Map');
     expect(html).toContain('Priority Competency Growth');
     expect(html).toContain('Explore My Universe STEM Challenges');
+  });
+});
+
+describe('2e Flagship PBL Program: Level Up Your Brain (ADHD, Dyslexia & Gaming Superpower)', () => {
+  it('registers all 4 deterministic 2e interactive labs and auto-earned badges', () => {
+    const kit = toolkitFor(BRAIN_PROGRAM_ID);
+    expect(kit).toBeTruthy();
+    expect(kit.tools).toHaveLength(4);
+    expect(kit.badges).toHaveLength(4);
+
+    const balanced = evaluateDopamineLab({ sleepHours: 8.5, scrollMinutes: 15, gamingMinutes: 90, sprintMinutes: 10, lootBoxTriggers: false, windDownBreak: true });
+    expect(balanced.meetsTarget).toBe(true);
+    expect(balanced.crashRisk).toBe('Low');
+
+    const calmRead = evaluateSensoryLab({ letterSpacingEm: 0.06, lineHeight: 1.8, chunkChars: 55, tint: 'warm_cream', audioAssist: true });
+    expect(calmRead.meetsComfortTarget).toBe(true);
+
+    const totem = evaluateGadgetSpec({ baseMm: 78, heightMm: 65, tactileGrip: true, visualTimerSlot: true, zeroPhoneScreen: true, microbitDock: true });
+    expect(totem.readyFor3d).toBe(true);
+
+    const flow = evaluateFlowTracker({ sleepHoursNight: 8.5, gamingHoursWeek: 20, targetGamingHoursWeek: 12, sprintsPerWeek: 10, avgFocusMinPerSprint: 15 });
+    expect(flow.reclaimedHoursWeek).toBe(8);
+    expect(flow.reclaimedHoursYear).toBe(416);
+    expect(flow.meetsBalanceTarget).toBe(true);
+
+    const badges = brainEarnedBadges({
+      tools: {
+        'dopamine-lab': { sleepHours: 8.5, scrollMinutes: 15, gamingMinutes: 90, sprintMinutes: 10, lootBoxTriggers: false, windDownBreak: true },
+        'sensory-lab': { letterSpacingEm: 0.06, lineHeight: 1.8, chunkChars: 55, tint: 'warm_cream', audioAssist: true },
+        'gadget-spec': { baseMm: 78, heightMm: 65, tactileGrip: true, visualTimerSlot: true, zeroPhoneScreen: true, microbitDock: true },
+        'flow-tracker': { sleepHoursNight: 8.5, gamingHoursWeek: 20, targetGamingHoursWeek: 12, sprintsPerWeek: 10, avgFocusMinPerSprint: 15 }
+      }
+    });
+    expect(badges).toHaveLength(4);
+  });
+
+  it('links all 7 stages across My Universe, Maths Lab, Edmentum, 3D TinkerStudio, Micro:bit, Canva & STEAM Labs with 2e Calm UI', () => {
+    const pack = getInteractiveProgramPack(BRAIN_PROGRAM_ID);
+    expect(pack).toBeTruthy();
+
+    const expectedTools = {
+      explore: 'universe',
+      empathise: 'canva',
+      define: 'edmentum',
+      ideate: 'tinker',
+      prototype: 'microbit',
+      test: 'plantLab',
+      showcase: 'canva'
+    };
+    for (const [phaseId, expectedToolKind] of Object.entries(expectedTools)) {
+      const stage = resolveInteractiveStagePack({ id: BRAIN_PROGRAM_ID, title: 'Level Up Your Brain' }, { id: phaseId, title: phaseId });
+      expect(stage, `phase ${phaseId}`).toBeTruthy();
+      expect(stage.creativeTools.some((t) => t.toolKind === expectedToolKind)).toBe(true);
+    }
+
+    globalThis.React = React;
+    const html = renderToString(
+      createElement(InteractiveStagePanel, {
+        program: { id: BRAIN_PROGRAM_ID, title: 'Level Up Your Brain: Focus, Dyslexia & Gaming Superpower' },
+        phase: { id: 'explore', title: 'Explore: Hack the Dopamine Loop' },
+        uid: 'learner-2e-1'
+      })
+    );
+    expect(html).toContain('Read Aloud');
+    expect(html).toContain('Easy-Read');
+    expect(html).toContain('5-Min Sprint');
+    expect(html).toContain('Play a Mission in My Universe');
   });
 });

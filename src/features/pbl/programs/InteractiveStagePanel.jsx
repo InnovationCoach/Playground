@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   Sparkles, BookOpen, Wrench, Bot, HelpCircle, CheckCircle2, XCircle,
   RotateCcw, ExternalLink, Compass, Layers, Send, Trash2, Award, SlidersHorizontal,
-  ArrowRight, ArrowLeft, FlaskConical, Rocket, LayoutList
+  ArrowRight, ArrowLeft, FlaskConical, Rocket, Volume2, VolumeX, Timer, Play, Pause, Eye
 } from 'lucide-react';
 import {
   LEARNING_MODES,
@@ -21,9 +21,12 @@ import { apiRequest } from '../../../services/api/apiClient.js';
 import { hrefFor } from '../../../app/routes.js';
 import { fetchMySubmissions, createSubmission } from '../../coach/evaluation/evaluationsStore.js';
 import { confettiFrom, buzz } from '../../goals/celebrate.js';
+import './missionCockpit.css';
 
 const MODE_STORAGE_KEY = 'spark.pbl.learningMode.v1';
 const EVIDENCE_STORAGE_KEY = 'spark.pbl.evidenceMode.v1';
+const EASY_READ_STORAGE_KEY = 'spark.pbl.easyRead.v1';
+const SPRINT_SECONDS = 300; // 5-minute ADHD micro-sprint
 
 const REFLECTION_STARTERS = [
   'I discovered that ',
@@ -49,14 +52,29 @@ function stripLeadingNumber(text) {
   return String(text || '').replace(/^\s*\d+[.)]\s+/, '');
 }
 
+function formatSeconds(sec) {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
 /** Stage-specific Socratic fallback hint when Gemini API key is not configured locally. */
 function buildSocraticFallbackHint(stagePack, phaseTitle, question) {
   const q = String(question || '').toLowerCase();
   const primaryConn = stagePack?.academicConnections?.[0];
   const rubric = stagePack?.rubricCriteria?.[0];
 
+  if (q.includes('adhd') || q.includes('dopamine') || q.includes('gaming') || q.includes('start') || q.includes('midnight') || q.includes('hyperfocus')) {
+    return 'Socratic Hint: Notice how games give you a tiny 2-minute quest and an instant reward bar. What is ONE 5-minute starter move you could make right now — and what single notification or late-night trigger can you switch off tonight?';
+  }
+  if (q.includes('dyslex') || q.includes('read') || q.includes('canva') || q.includes('icon') || q.includes('audio')) {
+    return 'Socratic Hint: Pick 3 icons that explain your brain faster than a paragraph (for example: a lightning bolt for hyperfocus, headphones for audio learning, and a 3D cube for visual building). Which 3 icons fit YOU best?';
+  }
+  if (q.includes('totem') || q.includes('fidget') || q.includes('base') || q.includes('micro:bit') || q.includes('micropython') || q.includes('led')) {
+    return 'Socratic Hint: For stability, try making the base width at least 80% of the height so tapping your Focus Totem never tips it. On Micro:bit, try mapping 5 LED rows to 2 minutes each for a calm 10-minute visual countdown!';
+  }
   if (q.includes('heat') || q.includes('asphalt') || q.includes('shade') || q.includes('cool') || q.includes('temp')) {
-    return 'Socratic Hint: Compare the surface peak temperature of dark asphalt vs. shaded mulched soil in the simulator. What happens to root-zone temperature when you add a reflective canopy at a 15°–25° tilt, and why does blocking solar radiation before it hits the soil work better than watering at noon?';
+    return 'Socratic Hint: Compare the surface peak temperature of dark asphalt vs. shaded mulched soil in the simulator. What happens to root-zone temperature when you add a reflective canopy at a 15°–25° tilt, and why does blocking solar radiation work better than watering at noon?';
   }
   if (q.includes('moisture') || q.includes('hysteresis') || q.includes('chatter') || q.includes('pump') || q.includes('sensor')) {
     return 'Socratic Hint: Imagine your pump turns ON at 35% moisture and OFF at 36%. What would happen every 10 seconds? Try widening the gap between Pump ON and Pump OFF to 15–20% in the Moisture Lab and check how much water you save.';
@@ -64,24 +82,41 @@ function buildSocraticFallbackHint(stagePack, phaseTitle, question) {
   if (q.includes('enclosure') || q.includes('ip54') || q.includes('3d') || q.includes('print') || q.includes('tinker')) {
     return 'Socratic Hint: Water always travels downward with gravity. If rain splashes your outdoor sensor box, where should the cable exit sit, how thick should your walls be (>=2.2 mm), and how will you separate the wet soil probe from the dry micro:bit?';
   }
-  if (q.includes('budget') || q.includes('ratio') || q.includes('scale') || q.includes('water') || q.includes('thb')) {
-    return 'Socratic Hint: Start with one single unit (1 garden bed or 1 hex tile) for 1 day, then scale up by multiplying by days and units. Check whether your percentage savings hits at least 40% before scaling to the whole Bangkok community.';
+  if (q.includes('budget') || q.includes('ratio') || q.includes('scale') || q.includes('water') || q.includes('thb') || q.includes('cut') || q.includes('%')) {
+    return 'Socratic Hint: Start with the difference (Old − New), divide by the Old number, and multiply by 100 to get the percentage drop. Then multiply your weekly hours saved by 52 weeks to see your yearly total!';
   }
   if (q.includes('buoyancy') || q.includes('hex') || q.includes('float') || q.includes('flood')) {
     return 'Socratic Hint: Compare the downward weight of your deck (kg) against the upward buoyant force of the water displaced by your pontoons. What happens to stability if one corner holds a heavy solar battery?';
   }
   if (primaryConn) {
-    return `Socratic Hint (${primaryConn.subject} · ${primaryConn.topic}): Before jumping to an answer, test one variable at a time. ${primaryConn.coachFallbackGuide}${rubric ? ` Keep your target in mind: ${rubric.criterion} (${rubric.target}).` : ''}`;
+    return `Socratic Hint (${primaryConn.subject} · ${primaryConn.topic}): Test one small change at a time. ${primaryConn.coachFallbackGuide}${rubric ? ` Keep your target in mind: ${rubric.criterion} (${rubric.target}).` : ''}`;
   }
   return `Socratic Hint for ${phaseTitle}: Pick one small test you can run right now in the simulator or Creative Space, record the before-and-after numbers, and explain what caused the difference.`;
 }
 
-/** Crisp inline SVG visual concept card so students see an actual visual brief, not a fake video icon over text. */
+/** Accessible inline SVG visual concept diagram tailored to each program. */
 function VisualBriefDiagram({ programId, phaseId }) {
-  const isHex = programId === 'hex-city-thailand-2026';
-  if (isHex) {
+  if (programId === 'level-up-your-brain-2026') {
     return (
-      <svg viewBox="0 0 320 110" role="img" aria-label="Floating hex module buoyancy diagram" style={{ width: '100%', maxWidth: '340px', height: 'auto', borderRadius: '8px', background: 'linear-gradient(180deg, #e0f2fe 0%, #bae6fd 58%, #0284c7 58%, #0369a1 100%)', border: '1px solid var(--gh-border)' }}>
+      <svg viewBox="0 0 340 112" role="img" style={{ width: '100%', maxWidth: '380px', height: 'auto', borderRadius: '10px', background: 'linear-gradient(135deg, #f5f3ff 0%, #ede9fe 52%, #ecfdf5 100%)', border: '1px solid var(--gh-border)' }}>
+        <title>Dopamine spike trap versus calm 10-minute focus flow</title>
+        <rect x="14" y="16" width="144" height="80" rx="10" fill="#fff1f2" stroke="#fda4af" strokeWidth="1.5" />
+        <text x="86" y="34" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#9f1239">Passive Scroll Trap</text>
+        <polyline points="28,78 52,44 72,82 96,46 116,84 144,72" fill="none" stroke="#e11d48" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+        <text x="86" y="90" textAnchor="middle" fontSize="8.5" fill="#881337">Fast spike → Energy crash</text>
+
+        <rect x="176" y="16" width="150" height="80" rx="10" fill="#ecfdf5" stroke="#6ee7b7" strokeWidth="1.5" />
+        <text x="251" y="34" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#065f46">2e Superpower Flow</text>
+        <path d="M190 76 Q220 52 250 54 T312 44" fill="none" stroke="#059669" strokeWidth="3" strokeLinecap="round" />
+        <text x="251" y="76" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#047857">5–10m Sprint + Active Build</text>
+        <text x="251" y="90" textAnchor="middle" fontSize="8.5" fill="#065f46">Steady XP + Zero burnout</text>
+      </svg>
+    );
+  }
+  if (programId === 'hex-city-thailand-2026') {
+    return (
+      <svg viewBox="0 0 320 110" role="img" style={{ width: '100%', maxWidth: '360px', height: 'auto', borderRadius: '10px', background: 'linear-gradient(180deg, #e0f2fe 0%, #bae6fd 58%, #0284c7 58%, #0369a1 100%)', border: '1px solid var(--gh-border)' }}>
+        <title>Floating hex module buoyancy diagram</title>
         <polygon points="110,48 135,34 185,34 210,48 185,62 135,62" fill="#f8fafc" stroke="#0f172a" strokeWidth="2" />
         <rect x="128" y="60" width="16" height="14" rx="3" fill="#0f766e" />
         <rect x="176" y="60" width="16" height="14" rx="3" fill="#0f766e" />
@@ -95,7 +130,8 @@ function VisualBriefDiagram({ programId, phaseId }) {
   const showMoisture = phaseId === 'define' || phaseId === 'prototype' || phaseId === 'test';
   if (showMoisture) {
     return (
-      <svg viewBox="0 0 320 110" role="img" aria-label="Smart drip hysteresis loop diagram" style={{ width: '100%', maxWidth: '340px', height: 'auto', borderRadius: '8px', background: 'linear-gradient(180deg, #ecfeff 0%, #cffafe 52%, #78350f 52%, #451a03 100%)', border: '1px solid var(--gh-border)' }}>
+      <svg viewBox="0 0 320 110" role="img" style={{ width: '100%', maxWidth: '360px', height: 'auto', borderRadius: '10px', background: 'linear-gradient(180deg, #ecfeff 0%, #cffafe 52%, #78350f 52%, #451a03 100%)', border: '1px solid var(--gh-border)' }}>
+        <title>Smart drip hysteresis loop diagram</title>
         <rect x="24" y="20" width="84" height="28" rx="6" fill="#003c69" />
         <text x="66" y="37" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#fff">Sensor &lt; 35%</text>
         <path d="M108 34 L134 34" stroke="#0284c7" strokeWidth="2.5" />
@@ -109,7 +145,8 @@ function VisualBriefDiagram({ programId, phaseId }) {
     );
   }
   return (
-    <svg viewBox="0 0 320 110" role="img" aria-label="Bangkok microclimate heat shielding diagram" style={{ width: '100%', maxWidth: '340px', height: 'auto', borderRadius: '8px', background: 'linear-gradient(180deg, #fef9c3 0%, #fde68a 58%, #334155 58%, #1e293b 100%)', border: '1px solid var(--gh-border)' }}>
+    <svg viewBox="0 0 320 110" role="img" style={{ width: '100%', maxWidth: '360px', height: 'auto', borderRadius: '10px', background: 'linear-gradient(180deg, #fef9c3 0%, #fde68a 58%, #334155 58%, #1e293b 100%)', border: '1px solid var(--gh-border)' }}>
+      <title>Bangkok microclimate heat shielding diagram</title>
       <circle cx="40" cy="24" r="12" fill="#f59e0b" />
       <text x="62" y="27" fontSize="9.5" fontWeight="700" fill="#92400e">Bangkok Sun: 38°C Air</text>
       <rect x="22" y="64" width="118" height="32" rx="5" fill="#dc2626" opacity="0.88" />
@@ -124,13 +161,11 @@ function VisualBriefDiagram({ programId, phaseId }) {
 }
 
 /**
- * 4-Step Interactive Student Mission Cockpit for PBL Studio.
- * Replaces passive vertical lesson-plan checklists with a focused, action-first
- * self-paced workflow:
- *   Step 1: Discover & Quick Check
- *   Step 2: Run Interactive Lab & Study Boost
- *   Step 3: Build in Creative Space
- *   Step 4: Reflect, Submit Evidence & Level Up
+ * 2e Calm Focus 4-Step Mission Cockpit for PBL Studio.
+ * Designed for ADHD, Dyslexic, and Twice-Exceptional learners:
+ * - Single-column calm focus cards (one clear action at a time, zero visual clutter)
+ * - Built-in Read Aloud (Web Speech API), Easy-Read Dyslexia typography, and 5-Min ADHD Sprint Timer
+ * - Direct cross-app quests into My Universe, Maths Lab, Edmentum, 3D TinkerStudio, Micro:bit & Canva
  */
 export function InteractiveStagePanel({
   program,
@@ -148,9 +183,15 @@ export function InteractiveStagePanel({
   const stagePack = resolveInteractiveStagePack(program, phase);
 
   const [activeStep, setActiveStep] = useState(1);
-  const [showAllSteps, setShowAllSteps] = useState(false);
-  const [learningMode, setLearningMode] = useState(() => readStored(MODE_STORAGE_KEY, 'standard'));
+  const [learningMode, setLearningMode] = useState(() => readStored(MODE_STORAGE_KEY, 'guided'));
   const [evidenceMode, setEvidenceMode] = useState(() => readStored(EVIDENCE_STORAGE_KEY, 'prototype'));
+  const [easyRead, setEasyRead] = useState(() => readStored(EASY_READ_STORAGE_KEY, 'false') === 'true');
+  const [speaking, setSpeaking] = useState(false);
+
+  // ADHD 5-Minute Micro-Sprint Timer
+  const [timerSeconds, setTimerSeconds] = useState(SPRINT_SECONDS);
+  const [timerRunning, setTimerRunning] = useState(false);
+
   const [artifacts, setArtifacts] = useState(() => getCreativeArtifacts(program?.id));
 
   // Embedded Lab selector (Step 2)
@@ -196,7 +237,27 @@ export function InteractiveStagePanel({
     setEvLink('');
     setSubmittedNotice('');
     setSelectedToolId(availableToolIds[0] || null);
+    if (typeof window !== 'undefined' && window.speechSynthesis) {
+      try { window.speechSynthesis.cancel(); } catch { /* ignore */ }
+    }
+    setSpeaking(false);
   }, [program?.id, phaseId]);
+
+  useEffect(() => {
+    if (!timerRunning) return undefined;
+    const id = setInterval(() => {
+      setTimerSeconds((prev) => {
+        if (prev <= 1) {
+          setTimerRunning(false);
+          buzz([20, 40, 20]);
+          say?.('5-minute focus sprint done! Take a quick breath or keep going.');
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(id);
+  }, [timerRunning, say]);
 
   useEffect(() => {
     if (!uid || isCoach || !program?.id) return undefined;
@@ -231,6 +292,39 @@ export function InteractiveStagePanel({
 
   if (!stagePack) return null;
 
+  const toggleEasyRead = () => {
+    setEasyRead((prev) => {
+      const next = !prev;
+      try { window.localStorage.setItem(EASY_READ_STORAGE_KEY, String(next)); } catch { /* ignore */ }
+      return next;
+    });
+  };
+
+  const toggleReadAloud = () => {
+    try {
+      if (typeof window === 'undefined' || !window.speechSynthesis) {
+        say?.('Read aloud is not supported in this browser.');
+        return;
+      }
+      if (speaking) {
+        window.speechSynthesis.cancel();
+        setSpeaking(false);
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const rawSteps = (stagePack.selfPacedSteps?.[learningMode] || stagePack.selfPacedSteps?.standard || []).map(stripLeadingNumber);
+      const speechText = `${phase.title}. ${stagePack.introHook} Here are your steps: ${rawSteps.join('. ')}`;
+      const utter = new SpeechSynthesisUtterance(speechText);
+      utter.rate = 0.95;
+      utter.onend = () => setSpeaking(false);
+      utter.onerror = () => setSpeaking(false);
+      setSpeaking(true);
+      window.speechSynthesis.speak(utter);
+    } catch {
+      setSpeaking(false);
+    }
+  };
+
   const chooseLearningMode = (modeId) => {
     setLearningMode(modeId);
     try { window.localStorage.setItem(MODE_STORAGE_KEY, modeId); } catch { /* ignore */ }
@@ -252,7 +346,6 @@ export function InteractiveStagePanel({
       returnHash: hrefFor.program(program.id, 'plan')
     });
     if (tool.actionType === 'phase' && typeof window.switchPhase === 'function') {
-      // Call switchPhase directly — App.jsx clears the hash internally and renders the STEAM lab
       window.switchPhase(tool.phaseTarget);
     } else if (tool.routeHash) {
       window.location.hash = tool.routeHash;
@@ -322,7 +415,7 @@ export function InteractiveStagePanel({
         `Current Stage: ${phase.title} (${phaseId})`,
         `Learning Mode: ${learningMode}`,
         `Student Question: ${clean}`,
-        'Coach using Socratic questions and short age-appropriate hints. Never give away final answers or write complete assignments.'
+        'Coach using short, warm, neurodivergent-friendly Socratic questions and hints. Never give away final answers or write complete assignments.'
       ].join('\n');
 
       const res = await apiRequest('POST', '/api/chat', {
@@ -378,6 +471,7 @@ export function InteractiveStagePanel({
   const stageSubmissions = mySubmissions.filter((s) => !s.milestoneStage || s.milestoneStage === phaseId);
   const conceptQuiz = Array.isArray(stagePack.conceptCheck) ? stagePack.conceptCheck : [];
   const quizDoneCount = conceptQuiz.filter((q) => quizSubmitted[q.id]).length;
+
   const step1Done = conceptQuiz.length > 0 && quizDoneCount === conceptQuiz.length;
   const step2Done = Boolean(availableToolIds.some((tid) => tools?.data?.(tid)));
   const step3Done = stageArtifacts.length > 0;
@@ -388,196 +482,183 @@ export function InteractiveStagePanel({
 
   const cockpitSteps = [
     { n: 1, label: 'Discover & Check', icon: Compass, done: step1Done },
-    { n: 2, label: 'Interactive Lab', icon: FlaskConical, done: step2Done },
-    { n: 3, label: 'Creative Space', icon: Wrench, done: step3Done },
+    { n: 2, label: 'Hands-On Lab', icon: FlaskConical, done: step2Done },
+    { n: 3, label: 'SPARK Quest Tools', icon: Wrench, done: step3Done },
     { n: 4, label: 'Submit & Level Up', icon: Rocket, done: step4Done }
   ];
 
-  const isStepVisible = (n) => showAllSteps || activeStep === n;
-
   return (
     <section
-      className="gh-card"
+      className={`mc-cockpit${easyRead ? ' mc-easy-read' : ''}`}
       aria-label="Interactive Self-Paced Stage Experience"
-      style={{
-        marginBottom: '1.1rem',
-        border: '1px solid var(--gh-border)',
-        borderTop: '4px solid var(--gh-purple, #8250a0)',
-        padding: '1.15rem'
-      }}
     >
-      {/* Compact Mission Cockpit Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.9rem' }}>
-        <div style={{ flex: '1 1 320px' }}>
-          <span className="pb-kicker" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-            <Sparkles size={13} aria-hidden="true" />
-            {currentPhaseIdx >= 0 ? `Stage ${currentPhaseIdx + 1} of ${phases.length} · ` : ''}Interactive Mission · WeLearn Academy Bangkok
+      {/* Calm Mission Header */}
+      <div className="mc-head">
+        <div>
+          <span className="pb-kicker" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', textTransform: 'none', letterSpacing: 'normal', fontSize: '0.82rem' }}>
+            <Sparkles size={14} aria-hidden="true" />
+            {currentPhaseIdx >= 0 ? `Stage ${currentPhaseIdx + 1} of ${phases.length} · ` : ''}WeLearn Academy Bangkok
           </span>
-          <h3 className="pb-h3" style={{ margin: '0.2rem 0 0.3rem', fontSize: '1.22rem' }}>{phase.title}</h3>
-          <p style={{ margin: 0, fontSize: '0.92rem', lineHeight: 1.5, color: 'var(--gh-text-2)' }}>
-            {stagePack.introHook}
-          </p>
-        </div>
-
-        {/* Pace & Format Picker */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', minWidth: '240px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
-            <span style={{ fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--gh-text-3)', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
-              <SlidersHorizontal size={12} aria-hidden="true" /> Choose your pace
-            </span>
-            <button
-              type="button"
-              className="gh-btn gh-btn-ghost gh-btn-sm"
-              style={{ fontSize: '0.72rem', padding: '0.12rem 0.45rem' }}
-              onClick={() => setShowAllSteps((v) => !v)}
-            >
-              <LayoutList size={12} aria-hidden="true" /> {showAllSteps ? 'Focus 1 Step' : 'Show All'}
-            </button>
-          </div>
-          <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }} role="group" aria-label="Learning support mode">
-            {LEARNING_MODES.map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                className={`gh-btn gh-btn-sm ${learningMode === m.id ? 'gh-btn-primary' : 'gh-btn-secondary'}`}
-                aria-pressed={learningMode === m.id}
-                onClick={() => chooseLearningMode(m.id)}
-                title={m.shortDesc}
-              >
-                {m.label}
-              </button>
-            ))}
-          </div>
-          <div style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap', alignItems: 'center' }} role="group" aria-label="Preferred evidence format">
-            <span style={{ fontSize: '0.72rem', color: 'var(--gh-text-3)' }}>Format:</span>
-            {EVIDENCE_MODES.map((em) => (
-              <button
-                key={em.id}
-                type="button"
-                className={`gh-btn gh-btn-sm ${evidenceMode === em.id ? 'gh-btn-primary' : 'gh-btn-ghost'}`}
-                style={{ fontSize: '0.72rem', padding: '0.15rem 0.45rem' }}
-                aria-pressed={evidenceMode === em.id}
-                onClick={() => chooseEvidenceMode(em.id)}
-              >
-                {em.label}
-              </button>
-            ))}
-          </div>
+          <h3 className="mc-title">{phase.title}</h3>
+          <p className="mc-hook">{stagePack.introHook}</p>
         </div>
       </div>
 
-      {/* 4-Step Mission Stepper Bar */}
-      <nav
-        aria-label="Mission steps"
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
-          gap: '0.45rem',
-          marginBottom: '1rem'
-        }}
-      >
-        {cockpitSteps.map(({ n, label, icon: Icon, done }) => {
-          const isCurrent = !showAllSteps && activeStep === n;
-          return (
-            <button
-              key={n}
-              type="button"
-              onClick={() => { setShowAllSteps(false); setActiveStep(n); }}
-              aria-current={isCurrent ? 'step' : undefined}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                padding: '0.55rem 0.75rem',
-                borderRadius: '10px',
-                cursor: 'pointer',
-                textAlign: 'left',
-                font: 'inherit',
-                fontSize: '0.83rem',
-                fontWeight: isCurrent ? 700 : 600,
-                border: isCurrent ? '2px solid var(--gh-purple, #8250a0)' : '1px solid var(--gh-border)',
-                background: isCurrent ? 'rgba(130, 80, 160, 0.1)' : done ? 'rgba(22, 163, 74, 0.08)' : 'var(--gh-surface-2, #f8fafc)',
-                color: 'var(--gh-text-1)'
-              }}
-            >
-              <span
-                style={{
-                  width: '24px',
-                  height: '24px',
-                  borderRadius: '999px',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: '0.75rem',
-                  fontWeight: 700,
-                  flexShrink: 0,
-                  background: done ? '#16a34a' : isCurrent ? 'var(--gh-purple, #8250a0)' : 'var(--gh-border)',
-                  color: done || isCurrent ? '#fff' : 'var(--gh-text-2)'
-                }}
-              >
-                {done ? '✓' : n}
-              </span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
-                <Icon size={14} aria-hidden="true" /> {label}
-              </span>
-            </button>
-          );
-        })}
-      </nav>
+      {/* 2e Focus & Dyslexia Support Bar (Audio, Easy-Read, 5-Min ADHD Sprint Timer, Collapsible Pace) */}
+      <div className="mc-support-bar" role="region" aria-label="2e Focus and reading supports">
+        <button
+          type="button"
+          className="mc-chip-btn"
+          aria-pressed={speaking}
+          onClick={toggleReadAloud}
+        >
+          {speaking ? <VolumeX size={15} aria-hidden="true" /> : <Volume2 size={15} aria-hidden="true" />}
+          {speaking ? 'Stop Audio' : 'Read Aloud'}
+        </button>
 
-      {/* ==================== STEP 1: DISCOVER & QUICK CHECK ==================== */}
-      <div hidden={!isStepVisible(1)} style={{ marginBottom: showAllSteps ? '1.1rem' : 0 }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '0.9rem' }}>
-          {/* Visual Concept Diagram + Self-Paced Mission Steps */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-            {stagePack.videoSpotlight && (
-              <div style={{ padding: '0.85rem', borderRadius: '10px', background: 'var(--gh-surface-2, #f8fafc)', border: '1px solid var(--gh-border)' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.45rem', gap: '0.5rem' }}>
-                  <strong style={{ fontSize: '0.9rem' }}>{stagePack.videoSpotlight.title}</strong>
-                  <span className="gh-badge" style={{ fontSize: '0.7rem' }}>Visual Guide</span>
-                </div>
-                <div style={{ marginBottom: '0.55rem' }}>
-                  <VisualBriefDiagram programId={program.id} phaseId={phaseId} />
-                </div>
-                <ul className="pb-bullets" style={{ margin: 0, fontSize: '0.83rem' }}>
-                  {stagePack.videoSpotlight.keyTakeaways.map((kt) => <li key={kt}>{kt}</li>)}
-                </ul>
-              </div>
-            )}
+        <button
+          type="button"
+          className="mc-chip-btn"
+          aria-pressed={easyRead}
+          onClick={toggleEasyRead}
+        >
+          <Eye size={15} aria-hidden="true" />
+          Easy-Read {easyRead ? 'On' : 'Off'}
+        </button>
 
-            <div style={{ padding: '0.85rem', borderRadius: '10px', background: 'var(--gh-surface-2, #f8fafc)', border: '1px solid var(--gh-border)' }}>
-              <strong style={{ fontSize: '0.88rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', marginBottom: '0.35rem' }}>
-                <Compass size={14} aria-hidden="true" /> Your Mission Steps ({LEARNING_MODES.find((m) => m.id === learningMode)?.label})
-              </strong>
-              <ol style={{ margin: '0.35rem 0 0', paddingLeft: '1.25rem', fontSize: '0.85rem', lineHeight: 1.55 }}>
-                {steps.map((st, idx) => <li key={idx} style={{ marginBottom: '0.3rem' }}>{st}</li>)}
-              </ol>
+        <div className="mc-timer-pill" aria-live="off">
+          <Timer size={14} aria-hidden="true" />
+          <span>5-Min Sprint: {formatSeconds(timerSeconds)}</span>
+          <button
+            type="button"
+            className="gh-btn gh-btn-ghost gh-btn-sm"
+            style={{ padding: '0.1rem 0.35rem', minHeight: '26px' }}
+            aria-label={timerRunning ? 'Pause 5-minute sprint timer' : 'Start 5-minute sprint timer'}
+            onClick={() => {
+              if (timerSeconds === 0) setTimerSeconds(SPRINT_SECONDS);
+              setTimerRunning((r) => !r);
+            }}
+          >
+            {timerRunning ? <Pause size={13} aria-hidden="true" /> : <Play size={13} aria-hidden="true" />}
+          </button>
+          <button
+            type="button"
+            className="gh-btn gh-btn-ghost gh-btn-sm"
+            style={{ padding: '0.1rem 0.3rem', minHeight: '26px' }}
+            aria-label="Reset sprint timer"
+            onClick={() => { setTimerRunning(false); setTimerSeconds(SPRINT_SECONDS); }}
+          >
+            <RotateCcw size={12} aria-hidden="true" />
+          </button>
+        </div>
+
+        {/* Pace & Format tucked neatly inside a disclosure so ADHD eyes stay calm */}
+        <details className="mc-pace-details">
+          <summary>
+            <SlidersHorizontal size={14} aria-hidden="true" />
+            Pace: {LEARNING_MODES.find((m) => m.id === learningMode)?.label}
+          </summary>
+          <div className="mc-pace-drawer">
+            <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }} role="group" aria-label="Learning support mode">
+              {LEARNING_MODES.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  className={`gh-btn gh-btn-sm ${learningMode === m.id ? 'gh-btn-primary' : 'gh-btn-secondary'}`}
+                  aria-pressed={learningMode === m.id}
+                  onClick={() => chooseLearningMode(m.id)}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+            <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap', alignItems: 'center' }} role="group" aria-label="Preferred evidence format">
+              <span style={{ fontSize: '0.78rem', color: 'var(--gh-text-3)' }}>Show your work as:</span>
+              {EVIDENCE_MODES.map((em) => (
+                <button
+                  key={em.id}
+                  type="button"
+                  className={`gh-btn gh-btn-sm ${evidenceMode === em.id ? 'gh-btn-primary' : 'gh-btn-ghost'}`}
+                  aria-pressed={evidenceMode === em.id}
+                  onClick={() => chooseEvidenceMode(em.id)}
+                >
+                  {em.label}
+                </button>
+              ))}
             </div>
           </div>
+        </details>
+      </div>
 
-          {/* Interactive Concept Check */}
+      {/* Single-Row Accessible Mission Stepper Tabs */}
+      <div className="mc-stepper" role="tablist" aria-label="Mission steps">
+        {cockpitSteps.map(({ n, label, icon: Icon, done }) => (
+          <button
+            key={n}
+            id={`mc-tab-${n}`}
+            type="button"
+            role="tab"
+            aria-selected={activeStep === n}
+            className="mc-step-tab"
+            onClick={() => setActiveStep(n)}
+          >
+            <span className={`mc-step-num${done ? ' is-done' : ''}`}>{done ? '✓' : n}</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+              <Icon size={15} aria-hidden="true" /> {label}
+            </span>
+          </button>
+        ))}
+      </div>
+
+      {/* ==================== STEP 1: DISCOVER & QUICK CHECK ==================== */}
+      <div role="tabpanel" aria-labelledby="mc-tab-1" hidden={activeStep !== 1}>
+        <div className="mc-stage-stack">
+          {stagePack.videoSpotlight && (
+            <div className="mc-card">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.55rem', gap: '0.5rem', flexWrap: 'wrap' }}>
+                <strong style={{ fontSize: '0.96rem' }}>{stagePack.videoSpotlight.title}</strong>
+                <span className="gh-badge">Visual Brief</span>
+              </div>
+              <div style={{ marginBottom: '0.65rem' }}>
+                <VisualBriefDiagram programId={program.id} phaseId={phaseId} />
+              </div>
+              <ul className="pb-bullets" style={{ margin: 0 }}>
+                {stagePack.videoSpotlight.keyTakeaways.map((kt) => <li key={kt} style={{ marginBottom: '0.25rem' }}>{kt}</li>)}
+              </ul>
+            </div>
+          )}
+
+          <div className="mc-card">
+            <strong style={{ fontSize: '0.94rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.45rem' }}>
+              <Compass size={15} aria-hidden="true" /> Your 3 Quick Moves
+            </strong>
+            <ol style={{ margin: '0.25rem 0 0', paddingLeft: '1.3rem' }}>
+              {steps.map((st, idx) => <li key={idx} style={{ marginBottom: '0.35rem' }}>{st}</li>)}
+            </ol>
+          </div>
+
           {conceptQuiz.length > 0 && (
-            <div style={{ padding: '0.85rem', borderRadius: '10px', background: 'var(--gh-surface-2, #f8fafc)', border: '1px solid var(--gh-border)' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                <strong style={{ fontSize: '0.88rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                  <HelpCircle size={14} aria-hidden="true" /> Interactive Concept Check
+            <div className="mc-card">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.6rem' }}>
+                <strong style={{ fontSize: '0.94rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+                  <HelpCircle size={15} aria-hidden="true" /> Interactive Concept Check
                 </strong>
-                <span className="gh-badge" style={{ fontSize: '0.72rem' }}>{quizDoneCount}/{conceptQuiz.length} checked</span>
+                <span className="gh-badge">{quizDoneCount}/{conceptQuiz.length} checked</span>
               </div>
               {conceptQuiz.map((q, idx) => {
                 const picked = quizAnswers[q.id];
                 const submitted = Boolean(quizSubmitted[q.id]);
                 const correct = picked === q.correctIndex;
                 return (
-                  <div key={q.id} style={{ marginBottom: idx < conceptQuiz.length - 1 ? '0.8rem' : 0 }}>
-                    <p style={{ margin: '0 0 0.45rem', fontSize: '0.84rem', fontWeight: 600 }}>{idx + 1}. {q.prompt}</p>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.32rem' }}>
+                  <div key={q.id} style={{ marginBottom: idx < conceptQuiz.length - 1 ? '0.9rem' : 0 }}>
+                    <p style={{ margin: '0 0 0.5rem', fontWeight: 600 }}>{idx + 1}. {q.prompt}</p>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
                       {q.options.map((opt, optIdx) => (
                         <button
                           key={opt}
                           type="button"
                           className={`gh-btn gh-btn-sm ${submitted && optIdx === q.correctIndex ? 'gh-btn-primary' : 'gh-btn-secondary'}`}
-                          style={{ textAlign: 'left', justifyContent: 'flex-start', whiteSpace: 'normal', fontSize: '0.81rem' }}
+                          style={{ textAlign: 'start', justifyContent: 'flex-start', whiteSpace: 'normal', minBlockSize: '42px' }}
                           disabled={submitted}
                           onClick={() => {
                             setQuizAnswers((prev) => ({ ...prev, [q.id]: optIdx }));
@@ -589,9 +670,9 @@ export function InteractiveStagePanel({
                       ))}
                     </div>
                     {submitted && (
-                      <div style={{ marginTop: '0.4rem', fontSize: '0.8rem', padding: '0.5rem 0.65rem', borderRadius: '6px', background: correct ? 'rgba(22,163,74,0.12)' : 'rgba(220,38,38,0.1)' }}>
+                      <div style={{ marginTop: '0.45rem', padding: '0.55rem 0.75rem', borderRadius: '8px', background: correct ? 'rgba(22,163,74,0.12)' : 'rgba(220,38,38,0.1)' }}>
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontWeight: 700 }}>
-                          {correct ? <CheckCircle2 size={14} aria-hidden="true" /> : <XCircle size={14} aria-hidden="true" />}
+                          {correct ? <CheckCircle2 size={15} aria-hidden="true" /> : <XCircle size={15} aria-hidden="true" />}
                           {correct ? 'Spot on!' : 'Try thinking about this again:'}
                         </span>{' '}
                         {q.explanation}
@@ -599,13 +680,13 @@ export function InteractiveStagePanel({
                           <button
                             type="button"
                             className="gh-btn gh-btn-ghost gh-btn-sm"
-                            style={{ marginLeft: '0.5rem', fontSize: '0.74rem' }}
+                            style={{ marginLeft: '0.5rem' }}
                             onClick={() => {
                               setQuizAnswers((prev) => { const n = { ...prev }; delete n[q.id]; return n; });
                               setQuizSubmitted((prev) => { const n = { ...prev }; delete n[q.id]; return n; });
                             }}
                           >
-                            <RotateCcw size={12} aria-hidden="true" /> Retry
+                            <RotateCcw size={13} aria-hidden="true" /> Retry
                           </button>
                         )}
                       </div>
@@ -613,34 +694,29 @@ export function InteractiveStagePanel({
                   </div>
                 );
               })}
-              <p style={{ margin: '0.55rem 0 0', fontSize: '0.74rem', color: 'var(--gh-text-3)' }}>
-                Instant practice check — your coach reviews your final project evidence for mastery.
-              </p>
             </div>
           )}
         </div>
 
-        {!showAllSteps && (
-          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.9rem' }}>
-            <button type="button" className="gh-btn gh-btn-primary" onClick={() => setActiveStep(2)}>
-              Step 2: Try the Interactive Lab <ArrowRight size={15} aria-hidden="true" />
-            </button>
-          </div>
-        )}
+        <div className="mc-footer-nav">
+          <span />
+          <button type="button" className="gh-btn gh-btn-primary" onClick={() => setActiveStep(2)}>
+            Next · Step 2: Hands-On Lab <ArrowRight size={15} aria-hidden="true" />
+          </button>
+        </div>
       </div>
 
-      {/* ==================== STEP 2: INTERACTIVE LAB & ACADEMICS ==================== */}
-      <div hidden={!isStepVisible(2)} style={{ marginBottom: showAllSteps ? '1.1rem' : 0 }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '0.9rem', alignItems: 'start' }}>
-          {/* Embedded Interactive Simulator right inside Step 2 */}
+      {/* ==================== STEP 2: HANDS-ON LAB & STUDY BOOST ==================== */}
+      <div role="tabpanel" aria-labelledby="mc-tab-2" hidden={activeStep !== 2}>
+        <div className="mc-stage-stack">
           {kit && tools && availableToolIds.length > 0 ? (
-            <div style={{ padding: '0.9rem', borderRadius: '10px', background: 'var(--gh-surface-2, #f8fafc)', border: '1px solid var(--gh-border)' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.45rem', marginBottom: '0.6rem' }}>
-                <strong style={{ fontSize: '0.9rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                  <FlaskConical size={15} aria-hidden="true" /> Hands-On Simulator
+            <div className="mc-card">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.65rem' }}>
+                <strong style={{ fontSize: '0.96rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+                  <FlaskConical size={16} aria-hidden="true" /> Hands-On Interactive Simulator
                 </strong>
                 {availableToolIds.length > 1 && (
-                  <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
                     {availableToolIds.map((tid) => {
                       const meta = kit.tools.find((t) => t.id === tid);
                       return (
@@ -668,34 +744,34 @@ export function InteractiveStagePanel({
               )}
             </div>
           ) : (
-            <div style={{ padding: '0.9rem', borderRadius: '10px', background: 'var(--gh-surface-2, #f8fafc)', border: '1px solid var(--gh-border)' }}>
-              <strong style={{ fontSize: '0.9rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', marginBottom: '0.4rem' }}>
-                <FlaskConical size={15} aria-hidden="true" /> Interactive Investigation
+            <div className="mc-card">
+              <strong style={{ fontSize: '0.96rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.4rem' }}>
+                <FlaskConical size={16} aria-hidden="true" /> Ready for Your Interactive Quest
               </strong>
-              <p style={{ margin: '0 0 0.65rem', fontSize: '0.84rem', color: 'var(--gh-text-2)' }}>
-                Launch the interactive simulation lab in Step 3 to test your design hypotheses and collect real measurements.
+              <p style={{ margin: '0 0 0.7rem' }}>
+                Jump into Step 3 to launch the connected SPARK lab or 3D tool for this stage.
               </p>
               <button type="button" className="gh-btn gh-btn-primary gh-btn-sm" onClick={() => setActiveStep(3)}>
-                Jump to Creative Space Labs <ArrowRight size={14} aria-hidden="true" />
+                Open SPARK Quest Tools <ArrowRight size={14} aria-hidden="true" />
               </button>
             </div>
           )}
 
           {/* Edmentum Academic Connections */}
-          <div style={{ padding: '0.9rem', borderRadius: '10px', background: 'var(--gh-surface-2, #f8fafc)', border: '1px solid var(--gh-border)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem', marginBottom: '0.45rem', flexWrap: 'wrap' }}>
-              <strong style={{ fontSize: '0.88rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                <BookOpen size={14} aria-hidden="true" /> Edmentum Academic Connections
+          <div className="mc-card">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem', marginBottom: '0.5rem', flexWrap: 'wrap' }}>
+              <strong style={{ fontSize: '0.92rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+                <BookOpen size={15} aria-hidden="true" /> Edmentum Academic Connections
               </strong>
-              <span className="gh-badge" style={{ fontSize: '0.7rem' }}>
+              <span className="gh-badge">
                 {edmentumState.providerStatus === 'connected' ? 'Edmentum Live' : 'Study Guide'}
               </span>
             </div>
 
             {matchedEdmentum.length > 0 && (
-              <div style={{ marginBottom: '0.55rem', padding: '0.5rem 0.6rem', borderRadius: '6px', background: 'rgba(22,163,74,0.1)', fontSize: '0.8rem' }}>
+              <div style={{ marginBottom: '0.6rem', padding: '0.55rem 0.7rem', borderRadius: '8px', background: 'rgba(22,163,74,0.1)' }}>
                 <strong>Matched Edmentum Courses:</strong>
-                <ul style={{ margin: '0.25rem 0 0', paddingLeft: '1rem' }}>
+                <ul style={{ margin: '0.25rem 0 0', paddingLeft: '1.1rem' }}>
                   {matchedEdmentum.map((c) => (
                     <li key={c.classId}>
                       <a href={hrefFor.edmentum()} style={{ fontWeight: 600 }}>{c.title}</a>
@@ -705,140 +781,137 @@ export function InteractiveStagePanel({
               </div>
             )}
 
-            <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+            <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
               {(stagePack.academicConnections || []).map((conn) => (
-                <li key={`${conn.subject}-${conn.topic}`} style={{ fontSize: '0.82rem', padding: '0.5rem 0.65rem', borderRadius: '8px', background: 'var(--gh-surface)', border: '1px solid var(--gh-border)' }}>
+                <li key={`${conn.subject}-${conn.topic}`} style={{ padding: '0.6rem 0.75rem', borderRadius: '8px', background: 'var(--gh-surface)', border: '1px solid var(--gh-border)' }}>
                   <strong style={{ color: 'var(--gh-purple, #8250a0)' }}>{conn.subject}:</strong> <span>{conn.topic}</span>
-                  <p style={{ margin: '0.25rem 0 0', color: 'var(--gh-text-2)', fontSize: '0.79rem', lineHeight: 1.45 }}>{conn.coachFallbackGuide}</p>
+                  <p style={{ margin: '0.25rem 0 0', color: 'var(--gh-text-2)', fontSize: '0.86rem' }}>{conn.coachFallbackGuide}</p>
                 </li>
               ))}
             </ul>
-            <div style={{ marginTop: '0.55rem' }}>
-              <a href={hrefFor.edmentum()} className="pb-link" style={{ fontSize: '0.8rem' }}>
-                Open Edmentum Learning Hub <ExternalLink size={12} aria-hidden="true" />
+            <div style={{ marginTop: '0.6rem' }}>
+              <a href={hrefFor.edmentum()} className="pb-link">
+                Open Edmentum Learning Hub <ExternalLink size={13} aria-hidden="true" />
               </a>
             </div>
           </div>
         </div>
 
-        {!showAllSteps && (
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '0.9rem' }}>
-            <button type="button" className="gh-btn gh-btn-secondary" onClick={() => setActiveStep(1)}>
-              <ArrowLeft size={15} aria-hidden="true" /> Back
-            </button>
-            <button type="button" className="gh-btn gh-btn-primary" onClick={() => setActiveStep(3)}>
-              Step 3: Build in Creative Space <ArrowRight size={15} aria-hidden="true" />
-            </button>
-          </div>
-        )}
+        <div className="mc-footer-nav">
+          <button type="button" className="gh-btn gh-btn-secondary" onClick={() => setActiveStep(1)}>
+            <ArrowLeft size={15} aria-hidden="true" /> Back
+          </button>
+          <button type="button" className="gh-btn gh-btn-primary" onClick={() => setActiveStep(3)}>
+            Next · Step 3: SPARK Quest Tools <ArrowRight size={15} aria-hidden="true" />
+          </button>
+        </div>
       </div>
 
-      {/* ==================== STEP 3: CREATIVE SPACE LAUNCHPAD ==================== */}
-      <div hidden={!isStepVisible(3)} style={{ marginBottom: showAllSteps ? '1.1rem' : 0 }}>
-        <div style={{ padding: '0.9rem', borderRadius: '10px', background: 'var(--gh-surface-2, #f8fafc)', border: '1px solid var(--gh-border)' }}>
-          <strong style={{ fontSize: '0.92rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', marginBottom: '0.35rem' }}>
-            <Wrench size={15} aria-hidden="true" /> Creative Space Launchpad
-          </strong>
-          <p style={{ margin: '0 0 0.65rem', fontSize: '0.82rem', color: 'var(--gh-text-2)' }}>
-            Open a tool to build your prototype, run a simulation, or design a visual. Click <strong>Save &amp; Return to Project</strong> when finished and your work appears right here.
-          </p>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.55rem' }}>
-            {(stagePack.creativeTools || []).map((tool) => (
-              <button
-                key={`${tool.toolKind}-${tool.label}`}
-                type="button"
-                className="gh-btn gh-btn-secondary"
-                style={{ justifyContent: 'space-between', textAlign: 'left', padding: '0.7rem 0.85rem', height: 'auto', whiteSpace: 'normal', width: '100%' }}
-                onClick={() => handleLaunchCreativeTool(tool)}
-              >
-                <span>
-                  <strong style={{ display: 'block', fontSize: '0.86rem', marginBottom: '0.15rem' }}>{tool.label}</strong>
-                  <small style={{ color: 'var(--gh-text-3)', fontWeight: 400, display: 'block', lineHeight: 1.35 }}>{tool.description}</small>
-                </span>
-                <ExternalLink size={15} aria-hidden="true" style={{ flexShrink: 0 }} />
-              </button>
-            ))}
-          </div>
-
-          {stageArtifacts.length > 0 && (
-            <div style={{ marginTop: '0.8rem', paddingTop: '0.7rem', borderTop: '1px dashed var(--gh-border)' }}>
-              <strong style={{ fontSize: '0.82rem', display: 'inline-flex', alignItems: 'center', gap: '0.3rem', marginBottom: '0.45rem' }}>
-                <Layers size={14} aria-hidden="true" /> Saved from Creative Space ({stageArtifacts.length})
-              </strong>
-              <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.5rem' }}>
-                {stageArtifacts.map((art) => (
-                  <li key={art.id} style={{ padding: '0.55rem 0.7rem', borderRadius: '8px', background: 'var(--gh-surface)', border: '1px solid var(--gh-border)', fontSize: '0.8rem' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem' }}>
-                      <strong>{art.title}</strong>
-                      <span className="gh-badge">{art.toolKind}</span>
-                    </div>
-                    {art.summary && <p style={{ margin: '0.25rem 0 0.45rem', color: 'var(--gh-text-2)' }}>{art.summary}</p>}
-                    <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
-                      {!isCoach && onSaveArtifactToPortfolio && (
-                        <button type="button" className="gh-btn gh-btn-primary gh-btn-sm" onClick={() => handleAttachArtifact(art)}>
-                          <Award size={12} aria-hidden="true" /> Submit to Mastery Portfolio
-                        </button>
-                      )}
-                      <button type="button" className="gh-btn gh-btn-ghost gh-btn-sm" onClick={() => handleDeleteArtifact(art.id)} aria-label={`Remove ${art.title}`}>
-                        <Trash2 size={12} aria-hidden="true" />
-                      </button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
+      {/* ==================== STEP 3: CROSS-APP SPARK QUEST TOOLS ==================== */}
+      <div role="tabpanel" aria-labelledby="mc-tab-3" hidden={activeStep !== 3}>
+        <div className="mc-stage-stack">
+          <div className="mc-card">
+            <strong style={{ fontSize: '0.96rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.35rem' }}>
+              <Wrench size={16} aria-hidden="true" /> Creative Space Launchpad
+            </strong>
+            <p style={{ margin: '0 0 0.75rem', color: 'var(--gh-text-2)' }}>
+              Pick a tool below to jump straight into My Universe, Maths Lab, 3D TinkerStudio, Micro:bit, or Canva. Tap <strong>Save &amp; Return to Project</strong> when you finish and your work lands right here!
+            </p>
+            <div className="mc-launch-grid">
+              {(stagePack.creativeTools || []).map((tool) => (
+                <button
+                  key={`${tool.toolKind}-${tool.label}`}
+                  type="button"
+                  className="mc-launch-btn"
+                  onClick={() => handleLaunchCreativeTool(tool)}
+                >
+                  <span>
+                    <strong style={{ display: 'block', fontSize: '0.9rem', marginBottom: '0.2rem' }}>{tool.label}</strong>
+                    <span style={{ color: 'var(--gh-text-2)', fontSize: '0.82rem', display: 'block', lineHeight: 1.4 }}>{tool.description}</span>
+                  </span>
+                  <ExternalLink size={16} aria-hidden="true" style={{ flexShrink: 0, marginTop: '0.15rem' }} />
+                </button>
+              ))}
             </div>
-          )}
+
+            {stageArtifacts.length > 0 && (
+              <div style={{ marginTop: '0.9rem', paddingTop: '0.75rem', borderTop: '1px dashed var(--gh-border)' }}>
+                <strong style={{ fontSize: '0.88rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', marginBottom: '0.5rem' }}>
+                  <Layers size={15} aria-hidden="true" /> Saved from SPARK Tools ({stageArtifacts.length})
+                </strong>
+                <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+                  {stageArtifacts.map((art) => (
+                    <li key={art.id} style={{ padding: '0.65rem 0.8rem', borderRadius: '8px', background: 'var(--gh-surface)', border: '1px solid var(--gh-border)' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                        <strong>{art.title}</strong>
+                        <span className="gh-badge">{art.toolKind}</span>
+                      </div>
+                      {art.summary && <p style={{ margin: '0.25rem 0 0.5rem', color: 'var(--gh-text-2)', fontSize: '0.85rem' }}>{art.summary}</p>}
+                      <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                        {!isCoach && onSaveArtifactToPortfolio && (
+                          <button type="button" className="gh-btn gh-btn-primary gh-btn-sm" onClick={() => handleAttachArtifact(art)}>
+                            <Award size={13} aria-hidden="true" /> Submit to Mastery Portfolio
+                          </button>
+                        )}
+                        <button type="button" className="gh-btn gh-btn-ghost gh-btn-sm" onClick={() => handleDeleteArtifact(art.id)} aria-label={`Remove ${art.title}`}>
+                          <Trash2 size={13} aria-hidden="true" />
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
         </div>
 
-        {!showAllSteps && (
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '0.9rem' }}>
-            <button type="button" className="gh-btn gh-btn-secondary" onClick={() => setActiveStep(2)}>
-              <ArrowLeft size={15} aria-hidden="true" /> Back
-            </button>
-            <button type="button" className="gh-btn gh-btn-primary" onClick={() => setActiveStep(4)}>
-              Step 4: Submit Evidence &amp; Level Up <ArrowRight size={15} aria-hidden="true" />
-            </button>
-          </div>
-        )}
+        <div className="mc-footer-nav">
+          <button type="button" className="gh-btn gh-btn-secondary" onClick={() => setActiveStep(2)}>
+            <ArrowLeft size={15} aria-hidden="true" /> Back
+          </button>
+          <button type="button" className="gh-btn gh-btn-primary" onClick={() => setActiveStep(4)}>
+            Next · Step 4: Submit &amp; Level Up <ArrowRight size={15} aria-hidden="true" />
+          </button>
+        </div>
       </div>
 
       {/* ==================== STEP 4: SUBMIT EVIDENCE & LEVEL UP ==================== */}
-      <div hidden={!isStepVisible(4)}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '0.9rem', alignItems: 'start' }}>
-          {/* Direct Inline Stage Evidence Form */}
-          <form
-            onSubmit={handleDirectStageSubmit}
-            style={{ padding: '0.9rem', borderRadius: '10px', background: 'var(--gh-surface-2, #f8fafc)', border: '1px solid var(--gh-border)' }}
-          >
-            <strong style={{ fontSize: '0.92rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', marginBottom: '0.35rem' }}>
-              <Rocket size={15} aria-hidden="true" /> Submit Stage Evidence to Portfolio &amp; Coach
+      <div role="tabpanel" aria-labelledby="mc-tab-4" hidden={activeStep !== 4}>
+        <div className="mc-stage-stack">
+          <form onSubmit={handleDirectStageSubmit} className="mc-card">
+            <strong style={{ fontSize: '0.96rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.35rem' }}>
+              <Rocket size={16} aria-hidden="true" /> Submit Stage Evidence to Portfolio &amp; Coach
             </strong>
-            <p style={{ margin: '0 0 0.6rem', fontSize: '0.8rem', color: 'var(--gh-text-2)' }}>
-              Share what you built, measured, or discovered. Your coach reviews your work to unlock verified competencies.
+            <p style={{ margin: '0 0 0.7rem', color: 'var(--gh-text-2)' }}>
+              Share one real takeaway, link, or build from this stage. Your coach reviews it to confirm mastery!
             </p>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
-              <label style={{ fontSize: '0.78rem', fontWeight: 600 }}>
-                Evidence Title
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+              <div>
+                <label htmlFor={`mc-ev-title-${phaseId}`} style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: '0.2rem' }}>
+                  Evidence Title
+                </label>
                 <input
+                  id={`mc-ev-title-${phaseId}`}
                   type="text"
                   className="gh-input"
-                  style={{ marginTop: '0.2rem', fontSize: '0.84rem' }}
                   value={evTitle}
                   onChange={(e) => setEvTitle(e.target.value)}
                   required
                 />
-              </label>
+              </div>
 
               <div>
-                <span style={{ fontSize: '0.76rem', fontWeight: 600, display: 'block', marginBottom: '0.25rem' }}>Quick reflection starters:</span>
-                <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap', marginBottom: '0.35rem' }}>
+                <label htmlFor={`mc-ev-notes-${phaseId}`} style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: '0.3rem' }}>
+                  Your Reflection (tap a starter to jump in fast)
+                </label>
+                <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap', marginBottom: '0.4rem' }}>
                   {REFLECTION_STARTERS.map((st) => (
                     <button
                       key={st}
                       type="button"
                       className="gh-btn gh-btn-ghost gh-btn-sm"
-                      style={{ fontSize: '0.74rem', border: '1px solid var(--gh-border)' }}
+                      style={{ border: '1px solid var(--gh-border)' }}
                       onClick={() => setEvNotes((cur) => `${cur}${cur ? ' ' : ''}${st}`)}
                     >
                       + {st.trim()}
@@ -846,30 +919,33 @@ export function InteractiveStagePanel({
                   ))}
                 </div>
                 <textarea
+                  id={`mc-ev-notes-${phaseId}`}
                   className="gh-input"
                   rows={3}
-                  style={{ fontSize: '0.84rem', width: '100%' }}
-                  placeholder="What did your test or prototype show? Include numbers or key decisions..."
+                  style={{ width: '100%' }}
+                  placeholder="What did you build, test, or discover?"
                   value={evNotes}
                   onChange={(e) => setEvNotes(e.target.value)}
                 />
               </div>
 
-              <label style={{ fontSize: '0.78rem', fontWeight: 600 }}>
-                Optional Link (Canva, photo, video, or GitHub URL)
+              <div>
+                <label htmlFor={`mc-ev-link-${phaseId}`} style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, marginBottom: '0.2rem' }}>
+                  Optional Link (Canva, photo, video, or GitHub URL)
+                </label>
                 <input
+                  id={`mc-ev-link-${phaseId}`}
                   type="url"
                   className="gh-input"
-                  style={{ marginTop: '0.2rem', fontSize: '0.84rem' }}
                   placeholder="https://"
                   value={evLink}
                   onChange={(e) => setEvLink(e.target.value)}
                 />
-              </label>
+              </div>
 
               <div>
-                <span style={{ fontSize: '0.76rem', fontWeight: 600, display: 'block', marginBottom: '0.25rem' }}>How confident do you feel about this stage?</span>
-                <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '0.84rem', fontWeight: 600, display: 'block', marginBottom: '0.3rem' }}>How confident do you feel?</span>
+                <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
                   {CONFIDENCE_LEVELS.map((c) => (
                     <button
                       key={c.n}
@@ -884,129 +960,124 @@ export function InteractiveStagePanel({
               </div>
 
               {submittedNotice && (
-                <div role="status" style={{ padding: '0.5rem 0.65rem', borderRadius: '8px', background: 'rgba(22,163,74,0.12)', fontSize: '0.81rem', fontWeight: 600, color: '#166534' }}>
+                <div role="status" style={{ padding: '0.6rem 0.75rem', borderRadius: '8px', background: 'rgba(22,163,74,0.12)', fontWeight: 600, color: '#166534' }}>
                   ✓ {submittedNotice}
                 </div>
               )}
 
-              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center', marginTop: '0.2rem' }}>
+              <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', alignItems: 'center', marginTop: '0.2rem' }}>
                 {!isCoach && (
                   <button type="submit" className="gh-btn gh-btn-primary" style={{ whiteSpace: 'normal', maxWidth: '100%' }} disabled={submittingEv}>
                     <Award size={15} aria-hidden="true" /> {submittingEv ? 'Submitting…' : 'Submit Stage Evidence to Portfolio & Coach'}
                   </button>
                 )}
-                <a href={hrefFor.pbl('portfolio')} className="pb-link" style={{ fontSize: '0.82rem' }}>
-                  View Mastery Portfolio <ExternalLink size={12} aria-hidden="true" />
+                <a href={hrefFor.pbl('portfolio')} className="pb-link">
+                  View Mastery Portfolio <ExternalLink size={13} aria-hidden="true" />
                 </a>
               </div>
             </div>
           </form>
 
-          {/* Right: Coach Feedback / Revision Loop + Rubric + My Universe */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-            {stageSubmissions.length > 0 && (
-              <div style={{ padding: '0.85rem', borderRadius: '10px', background: 'var(--gh-surface-2, #f8fafc)', border: '1px solid var(--gh-border)' }}>
-                <strong style={{ fontSize: '0.84rem', display: 'inline-flex', alignItems: 'center', gap: '0.3rem', marginBottom: '0.45rem' }}>
-                  <Award size={14} aria-hidden="true" /> Coach Evaluation &amp; Mastery Status ({stageSubmissions.length})
-                </strong>
-                <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
-                  {stageSubmissions.map((sub) => (
-                    <li key={sub.id} style={{ padding: '0.55rem 0.65rem', borderRadius: '8px', background: 'var(--gh-surface)', border: '1px solid var(--gh-border)', fontSize: '0.8rem' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
-                        <strong>{sub.milestoneTitle}</strong>
-                        <span className="gh-badge">
-                          {sub.status === 'approved' ? 'Approved ✓' : sub.status === 'revision_requested' ? 'Revision Requested' : 'Pending Coach Review'}
-                        </span>
+          {stageSubmissions.length > 0 && (
+            <div className="mc-card">
+              <strong style={{ fontSize: '0.9rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', marginBottom: '0.5rem' }}>
+                <Award size={15} aria-hidden="true" /> Coach Evaluation &amp; Mastery Status ({stageSubmissions.length})
+              </strong>
+              <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                {stageSubmissions.map((sub) => (
+                  <li key={sub.id} style={{ padding: '0.6rem 0.75rem', borderRadius: '8px', background: 'var(--gh-surface)', border: '1px solid var(--gh-border)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                      <strong>{sub.milestoneTitle}</strong>
+                      <span className="gh-badge">
+                        {sub.status === 'approved' ? 'Approved ✓' : sub.status === 'revision_requested' ? 'Revision Requested' : 'Pending Coach Review'}
+                      </span>
+                    </div>
+                    {sub.coachFeedback && (
+                      <p style={{ margin: '0.3rem 0 0.4rem', color: 'var(--gh-text-2)' }}>
+                        <strong>Coach feedback:</strong> {sub.coachFeedback}
+                      </p>
+                    )}
+                    {sub.status === 'revision_requested' && (
+                      <div style={{ display: 'flex', gap: '0.4rem', marginTop: '0.4rem', flexWrap: 'wrap' }}>
+                        <input
+                          type="text"
+                          className="gh-input"
+                          style={{ flex: '1 1 200px' }}
+                          placeholder="Describe what you improved and resubmit..."
+                          value={revisionDrafts[sub.id] || ''}
+                          onChange={(e) => setRevisionDrafts((prev) => ({ ...prev, [sub.id]: e.target.value }))}
+                        />
+                        <button
+                          type="button"
+                          className="gh-btn gh-btn-primary gh-btn-sm"
+                          disabled={resubmittingId === sub.id || !String(revisionDrafts[sub.id] || '').trim()}
+                          onClick={() => handleResubmitRevision(sub)}
+                        >
+                          Resubmit
+                        </button>
                       </div>
-                      {sub.coachFeedback && (
-                        <p style={{ margin: '0.25rem 0 0.35rem', color: 'var(--gh-text-2)' }}>
-                          <strong>Coach feedback:</strong> {sub.coachFeedback}
-                        </p>
-                      )}
-                      {sub.status === 'revision_requested' && (
-                        <div style={{ display: 'flex', gap: '0.35rem', marginTop: '0.35rem' }}>
-                          <input
-                            type="text"
-                            className="gh-input"
-                            style={{ fontSize: '0.78rem', padding: '0.32rem 0.5rem' }}
-                            placeholder="Describe what you improved and resubmit..."
-                            value={revisionDrafts[sub.id] || ''}
-                            onChange={(e) => setRevisionDrafts((prev) => ({ ...prev, [sub.id]: e.target.value }))}
-                          />
-                          <button
-                            type="button"
-                            className="gh-btn gh-btn-primary gh-btn-sm"
-                            disabled={resubmittingId === sub.id || !String(revisionDrafts[sub.id] || '').trim()}
-                            onClick={() => handleResubmitRevision(sub)}
-                          >
-                            Resubmit
-                          </button>
-                        </div>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
-            {Array.isArray(stagePack.rubricCriteria) && stagePack.rubricCriteria.length > 0 && (
-              <div style={{ padding: '0.85rem', borderRadius: '10px', background: 'var(--gh-surface-2, #f8fafc)', border: '1px solid var(--gh-border)' }}>
-                <strong style={{ fontSize: '0.84rem', display: 'block', marginBottom: '0.4rem' }}>What Great Work Looks Like (Rubric)</strong>
-                <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                  {stagePack.rubricCriteria.map((rc, idx) => (
-                    <li key={idx} style={{ fontSize: '0.8rem', color: 'var(--gh-text-2)' }}>
-                      <strong style={{ textTransform: 'capitalize', color: 'var(--gh-text-1)' }}>{rc.pillar}:</strong> {rc.criterion}{rc.target ? ` — ${rc.target}` : ''}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+          {Array.isArray(stagePack.rubricCriteria) && stagePack.rubricCriteria.length > 0 && (
+            <div className="mc-card">
+              <strong style={{ fontSize: '0.9rem', display: 'block', marginBottom: '0.4rem' }}>What Great Work Looks Like (Rubric)</strong>
+              <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                {stagePack.rubricCriteria.map((rc, idx) => (
+                  <li key={idx} style={{ color: 'var(--gh-text-2)' }}>
+                    <strong style={{ textTransform: 'capitalize', color: 'var(--gh-text-1)' }}>{rc.pillar}:</strong> {rc.criterion}{rc.target ? ` — ${rc.target}` : ''}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
-            {stagePack.universeLink && (
-              <div style={{ padding: '0.75rem 0.85rem', borderRadius: '10px', background: 'linear-gradient(135deg, rgba(0,60,105,0.08), rgba(130,80,160,0.12))', border: '1px solid var(--gh-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-                <div style={{ fontSize: '0.8rem' }}>
-                  <strong style={{ display: 'block' }}>{stagePack.universeLink.title}</strong>
-                  <span style={{ color: 'var(--gh-text-2)' }}>{stagePack.universeLink.description}</span>
-                </div>
-                <a href="#/dashboard/universe" className="gh-btn gh-btn-secondary gh-btn-sm">
-                  Explore My Universe <ExternalLink size={12} aria-hidden="true" />
-                </a>
+          {stagePack.universeLink && (
+            <div className="mc-card" style={{ background: 'linear-gradient(135deg, rgba(0,60,105,0.08), rgba(130,80,160,0.12))', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+              <div>
+                <strong style={{ display: 'block' }}>{stagePack.universeLink.title}</strong>
+                <span style={{ color: 'var(--gh-text-2)', fontSize: '0.86rem' }}>{stagePack.universeLink.description}</span>
               </div>
-            )}
-          </div>
+              <a href="#/dashboard/universe" className="gh-btn gh-btn-secondary gh-btn-sm">
+                Explore My Universe <ExternalLink size={13} aria-hidden="true" />
+              </a>
+            </div>
+          )}
         </div>
 
-        {!showAllSteps && (
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '0.9rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-            <button type="button" className="gh-btn gh-btn-secondary" onClick={() => setActiveStep(3)}>
-              <ArrowLeft size={15} aria-hidden="true" /> Back
+        <div className="mc-footer-nav">
+          <button type="button" className="gh-btn gh-btn-secondary" onClick={() => setActiveStep(3)}>
+            <ArrowLeft size={15} aria-hidden="true" /> Back
+          </button>
+          {nextPhase && onSelectPhase && (
+            <button
+              type="button"
+              className="gh-btn gh-btn-primary"
+              onClick={() => onSelectPhase(nextPhase.id || nextPhase.phaseId)}
+            >
+              Next Stage: {nextPhase.title} <ArrowRight size={15} aria-hidden="true" />
             </button>
-            {nextPhase && onSelectPhase && (
-              <button
-                type="button"
-                className="gh-btn gh-btn-primary"
-                onClick={() => onSelectPhase(nextPhase.id || nextPhase.phaseId)}
-              >
-                Next Stage: {nextPhase.title} <ArrowRight size={15} aria-hidden="true" />
-              </button>
-            )}
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
-      {/* ==================== COMPACT SOCRATIC AI COACH BAR ==================== */}
-      <div style={{ marginTop: '1rem', paddingTop: '0.85rem', borderTop: '1px solid var(--gh-border)' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.45rem' }}>
-          <strong style={{ fontSize: '0.84rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-            <Bot size={15} aria-hidden="true" /> Context-Aware AI Coach (Hints, Not Answers)
-          </strong>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem' }}>
+      {/* ==================== COMPACT COLLAPSIBLE SOCRATIC AI COACH ==================== */}
+      <details style={{ marginTop: '1rem', paddingTop: '0.85rem', borderTop: '1px solid var(--gh-border)' }} open={aiOpen} onToggle={(e) => setAiOpen(e.currentTarget.open)}>
+        <summary style={{ cursor: 'pointer', fontWeight: 700, fontSize: '0.88rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+          <Bot size={16} aria-hidden="true" /> Stuck? Ask Context-Aware AI Coach (Hints, Not Answers)
+        </summary>
+        <div style={{ marginTop: '0.65rem' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', marginBottom: '0.55rem' }}>
             {(stagePack.aiCoachPrompts || []).map((prompt) => (
               <button
                 key={prompt}
                 type="button"
                 className="gh-btn gh-btn-ghost gh-btn-sm"
-                style={{ fontSize: '0.74rem', border: '1px solid var(--gh-border)', textAlign: 'left', whiteSpace: 'normal' }}
+                style={{ border: '1px solid var(--gh-border)', textAlign: 'start', whiteSpace: 'normal' }}
                 onClick={() => askAiCoach(prompt)}
                 disabled={aiBusy}
               >
@@ -1014,40 +1085,40 @@ export function InteractiveStagePanel({
               </button>
             ))}
           </div>
+          <form onSubmit={(e) => { e.preventDefault(); askAiCoach(aiQuestion); }} style={{ display: 'flex', gap: '0.45rem' }}>
+            <input
+              type="text"
+              className="gh-input"
+              aria-label={`Ask for a hint on ${phase.title}`}
+              placeholder={`Ask for a gentle hint on ${phase.title}…`}
+              value={aiQuestion}
+              onChange={(e) => setAiQuestion(e.target.value)}
+              disabled={aiBusy}
+            />
+            <button type="submit" className="gh-btn gh-btn-primary gh-btn-sm" disabled={aiBusy || !aiQuestion.trim()}>
+              <Send size={13} aria-hidden="true" /> Get Hint
+            </button>
+          </form>
+          {aiMessages.length > 0 && (
+            <div style={{ marginTop: '0.6rem', display: 'flex', flexDirection: 'column', gap: '0.4rem', maxHeight: '220px', overflowY: 'auto' }}>
+              {aiMessages.map((msg, i) => (
+                <div
+                  key={i}
+                  style={{
+                    padding: '0.55rem 0.75rem',
+                    borderRadius: '8px',
+                    fontSize: '0.85rem',
+                    background: msg.role === 'learner' ? 'rgba(130,80,160,0.12)' : 'var(--gh-surface-2, #f8fafc)',
+                    border: '1px solid var(--gh-border)'
+                  }}
+                >
+                  <strong>{msg.role === 'learner' ? 'You' : 'SPARK AI Coach'}:</strong> {msg.text}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
-        <form onSubmit={(e) => { e.preventDefault(); askAiCoach(aiQuestion); }} style={{ display: 'flex', gap: '0.4rem' }}>
-          <input
-            type="text"
-            className="gh-input"
-            style={{ fontSize: '0.82rem', padding: '0.4rem 0.6rem' }}
-            placeholder={`Stuck on ${phase.title}? Ask for a Socratic hint…`}
-            value={aiQuestion}
-            onChange={(e) => setAiQuestion(e.target.value)}
-            disabled={aiBusy}
-          />
-          <button type="submit" className="gh-btn gh-btn-primary gh-btn-sm" disabled={aiBusy || !aiQuestion.trim()}>
-            <Send size={13} aria-hidden="true" /> Get Hint
-          </button>
-        </form>
-        {aiOpen && aiMessages.length > 0 && (
-          <div style={{ marginTop: '0.55rem', display: 'flex', flexDirection: 'column', gap: '0.35rem', maxHeight: '210px', overflowY: 'auto' }}>
-            {aiMessages.map((msg, i) => (
-              <div
-                key={i}
-                style={{
-                  padding: '0.5rem 0.65rem',
-                  borderRadius: '8px',
-                  fontSize: '0.8rem',
-                  background: msg.role === 'learner' ? 'rgba(130,80,160,0.12)' : 'var(--gh-surface-2, #f8fafc)',
-                  border: '1px solid var(--gh-border)'
-                }}
-              >
-                <strong>{msg.role === 'learner' ? 'You' : 'SPARK AI Coach'}:</strong> {msg.text}
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      </details>
     </section>
   );
 }

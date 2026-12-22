@@ -38,6 +38,173 @@ export function generateSearchTokens(title, theme, tags = [], drivingQuestion = 
 
 export const LIBRARY_PROGRAMS = [
   {
+    id: 'level-up-your-brain-2026',
+    slug: 'level-up-your-brain-2026',
+    title: 'Level Up Your Brain: Focus, Dyslexia & Gaming Superpower',
+    subtitle: 'Hack dopamine loops, tune reading comfort, model your 3D Focus Totem, and master real math & STEM quests across SPARK.',
+    drivingQuestion: 'How might we turn ADHD hyperfocus, dyslexic visual thinking, and gaming habits into a real-world superpower toolkit that helps our minds thrive?',
+    theme: '2e Neuroscience, Design & Self-Mastery',
+    impact: {
+      people: 'Equips neurodivergent & 2e teens (ADHD, dyslexia, heavy gamers) with shame-free focus systems, custom sensory tools, and self-advocacy.',
+      environment: 'Replaces passive doom-scrolling and late-night gaming burnout with intentional creative flow and balanced daily rhythms.'
+    },
+    frameworkId: 'welearn-dt',
+    frameworkVersion: 1,
+    ageBand: '11-16',
+    durationWeeks: 7,
+    authorId: 'system-library',
+    source: 'library',
+    status: 'published',
+    visibility: 'centre',
+    tags: ['adhd', 'dyslexia', 'gaming-balance', '2e', 'dopamine', 'focus', 'neuroscience', '3d-design', 'microbit'],
+    phases: [
+      {
+        phaseId: 'explore',
+        title: 'Explore: Hack the Dopamine Loop',
+        learningGoal: 'Discover why loot boxes and infinite feeds hijack focus — and channel hyperfocus into an active My Universe mission.',
+        sessions: [
+          {
+            title: 'Dopamine Science & Active Play Challenge',
+            minutes: 45,
+            activities: [
+              'Run the Dopamine Loop Simulator to compare passive scrolling vs. 10-minute focus sprints.',
+              'Launch into My Universe and complete one active STEM crew challenge.',
+              'Log one thing that pulls your focus away and one thing that sparks healthy flow.'
+            ]
+          }
+        ],
+        tools: ['Dopamine Loop Simulator', 'My Universe Mission Console'],
+        deliverables: ['Dopamine balance simulation result', 'My Universe mission reflection'],
+        competencies: ['sdl-01', 'ct-01'],
+        coachCue: 'Keep tone 100% strength-based and shame-free: gaming feeds real psychological needs (mastery, feedback, autonomy).'
+      },
+      {
+        phaseId: 'empathise',
+        title: 'Empathise: Read Your Brain’s Superpowers',
+        learningGoal: 'Explore how dyslexic and ADHD brains process visuals, audio, and 3D space — then design your visual Brain User Manual.',
+        sessions: [
+          {
+            title: 'Sensory Reading Comfort & Brain User Manual',
+            minutes: 45,
+            activities: [
+              'Test letter spacing, warm paper tints, and Read-Aloud audio in the Sensory Reading Tuner.',
+              'Design a 1-page visual "My Brain User Manual" in Canva using icons instead of dense paragraphs.',
+              'Share one strength and one focus helper you want coaches and parents to know.'
+            ]
+          }
+        ],
+        tools: ['Sensory Reading Tuner', 'Canva Studio'],
+        deliverables: ['Personal sensory reading preset', 'Visual Brain User Manual (Canva)'],
+        competencies: ['comm-01', 'sdl-02'],
+        coachCue: 'Celebrate non-text strengths: 3D intuition, storytelling, pattern recognition, and voice/visual communication.'
+      },
+      {
+        phaseId: 'define',
+        title: 'Define: Map Your Real-Life Numbers',
+        learningGoal: 'Turn ADHD time-blindness into clear math using ratios, percentages, and My Universe Maths Lab + Edmentum Math.',
+        sessions: [
+          {
+            title: 'Time-Blindness Audit & Focus Ratios',
+            minutes: 45,
+            activities: [
+              'Calculate your weekly gaming vs. sleep vs. creation ratios in the Focus Budget Calculator.',
+              'Solve ratio and percentage missions in My Universe Maths Lab (or Edmentum Math).',
+              'Define one realistic weekly focus target you actually want to test.'
+            ]
+          }
+        ],
+        tools: ['Focus Budget Calculator', 'My Universe Maths Lab', 'Edmentum Math Hub'],
+        deliverables: ['Weekly Focus Ratio calculation', 'Maths Lab / Edmentum practice log'],
+        competencies: ['ct-02', 'sdl-03'],
+        coachCue: 'Focus on reclaimed hours/year as creative fuel rather than lecturing about screen limits.'
+      },
+      {
+        phaseId: 'ideate',
+        title: 'Ideate: Invent Your 3D Focus Totem',
+        learningGoal: 'Design a physical, zero-screen desk Focus Totem or sensory timer dock in 3D TinkerStudio.',
+        sessions: [
+          {
+            title: '3D Focus Totem Modeling & Mesh Check',
+            minutes: 60,
+            activities: [
+              'Specify ergonomic size, tactile grip ring, and visual cue slot in the Focus Gadget Builder.',
+              'Open the Focus Totem preset in 3D TinkerStudio and customize it for your desk.',
+              'Run Mesh Check and attach your 3D design straight to your portfolio.'
+            ]
+          }
+        ],
+        tools: ['Focus Gadget Spec Builder', '3D TinkerStudio'],
+        deliverables: ['3D Focus Totem model (TinkerStudio)', 'Mesh diagnostics score'],
+        competencies: ['cr-01', 'cr-02'],
+        coachCue: 'Encourage tactile, screen-free cues that help learners start a 10-minute sprint without picking up a phone.'
+      },
+      {
+        phaseId: 'prototype',
+        title: 'Prototype: Code Your Break-Alert Companion',
+        learningGoal: 'Flip from passive player to active coder: program a calm Micro:bit focus & break-timer companion.',
+        sessions: [
+          {
+            title: 'Micro:bit Focus & Stretch Timer Script',
+            minutes: 60,
+            activities: [
+              'Open the Micro:bit Coding Lab and build a 10-min focus sprint + 3-min stretch alert loop.',
+              'Add a gentle LED countdown bar so time becomes visible without stressful ticking.',
+              'Save your Micro:bit lab session back to your project portfolio.'
+            ]
+          }
+        ],
+        tools: ['Micro:bit Coding Lab', '3D TinkerStudio'],
+        deliverables: ['Micro:bit focus timer script', 'Integrated desk companion plan'],
+        competencies: ['ct-03', 'cr-03'],
+        coachCue: 'Connect timers to visible progress bars — the exact mechanic games use to sustain engagement.'
+      },
+      {
+        phaseId: 'test',
+        title: 'Test: Run a 5-Day Flow Experiment',
+        learningGoal: 'Test your toolkit for 5 days, compare brain homeostasis to natural ecosystems, and measure what improved.',
+        sessions: [
+          {
+            title: '5-Day Flow Check & Systems Balance Lab',
+            minutes: 45,
+            activities: [
+              'Log your 5-day sprint wins and sleep balance in the Flow Calculator.',
+              'Explore Plant Biology Lab or Hex-Grid City Lab to see how overload breaks living systems while balanced cycles thrive.',
+              'Record one tweak that makes your routine even easier to keep.'
+            ]
+          }
+        ],
+        tools: ['Flow Experiment Calculator', 'Plant Biology Lab', 'Hex-Grid City Lab'],
+        deliverables: ['5-Day Flow Experiment summary', 'Systems balance observation'],
+        competencies: ['ct-04', 'sdl-04'],
+        coachCue: 'Emphasize iteration over perfection: a 1-day slip is data, not failure.'
+      },
+      {
+        phaseId: 'showcase',
+        title: 'Showcase: Pitch Your Superpower Playbook',
+        learningGoal: 'Share your 3D Focus Totem, Brain User Manual, and 5-day data proof in a crisp 3-slide visual showcase.',
+        sessions: [
+          {
+            title: 'Superpower Playbook Demo & Coach Mastery Review',
+            minutes: 45,
+            activities: [
+              'Build a clean 3-slide visual pitch (or 60-sec voice/video demo) in Canva.',
+              'Present your 3D Focus Totem, math proof, and My Universe achievements.',
+              'Submit final showcase evidence for human coach mastery validation & parent growth summary.'
+            ]
+          }
+        ],
+        tools: ['Canva Studio', 'My Universe', 'Mastery Portfolio'],
+        deliverables: ['3-slide Superpower Playbook or 60-sec demo', 'Coach-verified competency mastery'],
+        competencies: ['comm-02', 'sdl-05'],
+        coachCue: 'Invite parents to celebrate the student’s personalized focus system rather than policing habits.'
+      }
+    ],
+    searchTokens: [],
+    createdAt: 1734800000000,
+    updatedAt: 1734800000000,
+    publishedAt: 1734800000000
+  },
+  {
     id: 'ecocool-smart-garden-2026',
     slug: 'ecocool-smart-garden-2026',
     title: 'EcoCool: Smart Urban Heat & Community Garden Monitor',

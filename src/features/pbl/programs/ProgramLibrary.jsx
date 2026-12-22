@@ -77,13 +77,15 @@ export function ProgramLibrary({ uid, isCoach, classIds = [] }) {
   const shown = useMemo(() => {
     const filtered = programsList.filter((p) => !isProgramTrashed(p) && (isCoach || p.status !== 'draft') && (!q
       || [p.title, p.theme, p.category, p.drivingQuestion, p.subtitle, ...(Array.isArray(p.tags) ? p.tags : [])].some((t) => t?.toLowerCase().includes(q))));
+    const PRIORITY = {
+      'level-up-your-brain-2026': 3,
+      'ecocool-smart-garden-2026': 2,
+      'hex-city-thailand-2026': 1
+    };
     return [...filtered].sort((a, b) => {
-      const aInteractive = getInteractiveProgramPack(a.id) ? 1 : 0;
-      const bInteractive = getInteractiveProgramPack(b.id) ? 1 : 0;
-      if (aInteractive !== bInteractive) return bInteractive - aInteractive;
-      const aEco = a.id === 'ecocool-smart-garden-2026' ? 1 : 0;
-      const bEco = b.id === 'ecocool-smart-garden-2026' ? 1 : 0;
-      return bEco - aEco;
+      const aP = PRIORITY[a.id] || (getInteractiveProgramPack(a.id) ? 0.5 : 0);
+      const bP = PRIORITY[b.id] || (getInteractiveProgramPack(b.id) ? 0.5 : 0);
+      return bP - aP;
     });
   }, [programsList, q, isCoach]);
 

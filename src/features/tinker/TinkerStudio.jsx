@@ -99,6 +99,16 @@ const TEMPLATES = {
       { id: 'eco_drip_lid', type: 'roof', name: 'Angled Drip-Lip Shade Lid', x: 0, y: 62, z: 0, w: 124, h: 16, d: 96, rotX: 0, rotY: 0, rotZ: 0, color: '#06b6d4', isHole: false },
       { id: 'eco_cable_port', type: 'cylinder', name: 'Bottom Sensor Cable Port', x: 35, y: 8, z: 42, w: 10, h: 16, d: 10, rotX: 90, rotY: 0, rotZ: 0, color: '#ffffff', isHole: true }
     ]
+  },
+  focus_totem: {
+    label: '2e Focus Totem',
+    name: 'My 3D Focus Totem & Timer Dock',
+    shapes: [
+      { id: 'totem_base', type: 'cylinder', name: 'Weighted Desk Base', x: 0, y: 7, z: 0, w: 78, h: 14, d: 78, rotX: 0, rotY: 0, rotZ: 0, color: '#0ea5e9', isHole: false },
+      { id: 'totem_ring', type: 'torus', name: 'Silent Tactile Fidget Ring', x: 0, y: 18, z: 0, w: 66, h: 12, d: 66, rotX: 0, rotY: 0, rotZ: 0, color: '#a855f7', isHole: false },
+      { id: 'totem_stand', type: 'box', name: 'Angled Mission Card & Micro:bit Stand', x: 0, y: 38, z: -8, w: 58, h: 48, d: 12, rotX: -15, rotY: 0, rotZ: 0, color: '#10b981', isHole: false },
+      { id: 'totem_slot', type: 'box', name: 'One-Card Cue Slot', x: 0, y: 46, z: -5, w: 50, h: 14, d: 4, rotX: -15, rotY: 0, rotZ: 0, color: '#ffffff', isHole: true }
+    ]
   }
 };
 

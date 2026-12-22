@@ -561,6 +561,68 @@ export function App() {
         </div>
       ) : route?.screen === 'edmentum' ? (
         <div className="gh-app">
+          {role === 'student' && (() => {
+            const pblLaunch = getActiveCreativeLaunch();
+            if (!pblLaunch) return null;
+            return (
+              <div
+                role="region"
+                aria-label="Active PBL project bridge"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: '0.6rem',
+                  padding: '0.6rem 1rem',
+                  marginBottom: '0.85rem',
+                  borderRadius: '10px',
+                  background: 'linear-gradient(90deg, #003c69, #8250a0)',
+                  color: '#ffffff',
+                  fontSize: '0.86rem'
+                }}
+              >
+                <span>
+                  <strong>PBL Math &amp; Science Quest:</strong> {pblLaunch.programTitle}
+                  {pblLaunch.phaseId ? ` · Stage: ${pblLaunch.phaseId}` : ''}
+                </span>
+                <div style={{ display: 'flex', gap: '0.45rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className="gh-btn gh-btn-sm"
+                    style={{ background: '#96d700', color: '#102000', fontWeight: 700, border: 'none' }}
+                    onClick={() => {
+                      saveCreativeArtifact({
+                        programId: pblLaunch.programId,
+                        phaseId: pblLaunch.phaseId,
+                        toolKind: 'edmentum',
+                        title: `Edmentum Math & Science Practice (${pblLaunch.sessionTitle || pblLaunch.phaseId})`,
+                        summary: `Reviewed academic math/science concepts in Edmentum Hub for ${pblLaunch.programTitle}.`,
+                        link: '#/edmentum'
+                      });
+                      const dest = pblLaunch.returnHash || hrefFor.program(pblLaunch.programId, 'plan');
+                      clearCreativeLaunch();
+                      setHash(dest);
+                    }}
+                  >
+                    Save Study Progress &amp; Return to Project
+                  </button>
+                  <button
+                    type="button"
+                    className="gh-btn gh-btn-sm"
+                    style={{ background: 'transparent', color: '#ffffff', border: '1px solid rgba(255,255,255,0.5)' }}
+                    onClick={() => {
+                      const dest = pblLaunch.returnHash || hrefFor.program(pblLaunch.programId, 'plan');
+                      clearCreativeLaunch();
+                      setHash(dest);
+                    }}
+                  >
+                    Back to Project
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
           <EdmentumIntegrationConsole
             coachUser={{
               uid: user?.uid,

@@ -48,6 +48,7 @@ const IDENTITY = {
   'biomechanics-robotics-2026': { icon: 'Hand', tone: 'navy', short: 'Biomechanics' },
   'hex-city-thailand-2026': { icon: 'Building2', tone: 'sky', short: 'Hex-City' },
   'ecocool-smart-garden-2026': { icon: 'Sprout', tone: 'green', short: 'EcoCool' },
+  'level-up-your-brain-2026': { icon: 'Sparkles', tone: 'purple', short: 'Level Up Your Brain' },
   'cleanstream-stormwater-2026': { icon: 'Droplets', tone: 'sky', short: 'CleanStream' }
 };
 

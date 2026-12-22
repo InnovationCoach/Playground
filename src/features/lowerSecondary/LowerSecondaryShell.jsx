@@ -14,6 +14,7 @@ import { DashboardPage, PrimaryDashboardPage } from './DashboardPage.jsx';
 import { LearningPage, PrimaryLearningPage } from './LearningPage.jsx';
 import { PrimaryUniversePage, UniversePage } from './UniversePage.jsx';
 import { PortfolioPage } from './PortfolioPage.jsx';
+import { getActiveCreativeLaunch, clearCreativeLaunch, saveCreativeArtifact } from '../pbl/creativeBridge.js';
 import './lowerSecondary.css';
 
 const NAV = [
@@ -96,6 +97,68 @@ function Shell({ uid, orgId = null, profile, classIds = [], isPrimary = false, s
       </div>
     </header>
     <main id="ls-main" className="ls-main" tabIndex={-1} ref={heading}>
+      {section === 'universe' && (() => {
+        const pblLaunch = getActiveCreativeLaunch();
+        if (!pblLaunch) return null;
+        return (
+          <div
+            role="region"
+            aria-label="Active PBL project bridge"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '0.6rem',
+              padding: '0.6rem 1rem',
+              marginBottom: '0.85rem',
+              borderRadius: '10px',
+              background: 'linear-gradient(90deg, #003c69, #8250a0)',
+              color: '#ffffff',
+              fontSize: '0.86rem'
+            }}
+          >
+            <span>
+              <strong>PBL Project Quest:</strong> {pblLaunch.programTitle}
+              {pblLaunch.phaseId ? ` · Stage: ${pblLaunch.phaseId}` : ''}
+            </span>
+            <div style={{ display: 'flex', gap: '0.45rem', alignItems: 'center', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="gh-btn gh-btn-sm"
+                style={{ background: '#96d700', color: '#102000', fontWeight: 700, border: 'none' }}
+                onClick={() => {
+                  saveCreativeArtifact({
+                    programId: pblLaunch.programId,
+                    phaseId: pblLaunch.phaseId,
+                    toolKind: 'universe',
+                    title: `My Universe & Maths Lab Mission (${pblLaunch.sessionTitle || pblLaunch.phaseId})`,
+                    summary: `Completed active STEM / Maths Lab practice inside My Universe for ${pblLaunch.programTitle}.`,
+                    link: '#/dashboard/universe'
+                  });
+                  const dest = pblLaunch.returnHash || hrefFor.program(pblLaunch.programId, 'plan');
+                  clearCreativeLaunch();
+                  window.location.hash = dest;
+                }}
+              >
+                Save Universe Mission &amp; Return to Project
+              </button>
+              <button
+                type="button"
+                className="gh-btn gh-btn-sm"
+                style={{ background: 'transparent', color: '#ffffff', border: '1px solid rgba(255,255,255,0.5)' }}
+                onClick={() => {
+                  const dest = pblLaunch.returnHash || hrefFor.program(pblLaunch.programId, 'plan');
+                  clearCreativeLaunch();
+                  window.location.hash = dest;
+                }}
+              >
+                Back to Project
+              </button>
+            </div>
+          </div>
+        );
+      })()}
       {isPrimary
         ? <PrimaryBody uid={uid} orgId={orgId} name={name} profile={profile} section={section} calm={calm} avatar={avatar} onOpenActivity={onOpenActivity} />
         : <SecondaryBody uid={uid} orgId={orgId} name={name} profile={profile} classIds={classIds} section={section} calm={calm} avatar={avatar} onOpenActivity={onOpenActivity} onJoined={onJoined} />}

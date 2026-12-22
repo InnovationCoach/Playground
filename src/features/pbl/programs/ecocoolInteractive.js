@@ -83,6 +83,20 @@ export const CREATIVE_TOOL_CATALOG = [
     description: 'Build sensor hysteresis loops and microcontroller automation logic.',
     actionType: 'phase',
     phaseTarget: 'coding'
+  },
+  {
+    toolKind: 'universe',
+    label: 'My Universe STEM & Maths Missions',
+    description: 'Complete live STEM crew missions and solve Maths Lab ratio & fraction challenges.',
+    actionType: 'route',
+    routeHash: '#/dashboard/universe'
+  },
+  {
+    toolKind: 'edmentum',
+    label: 'Edmentum Math & Science Hub',
+    description: 'Practice linked math ratios, percentages, and neuroscience concepts.',
+    actionType: 'route',
+    routeHash: '#/edmentum'
   }
 ];
 
@@ -956,7 +970,535 @@ const HEX_CITY_PHASES = {
   }
 };
 
+const LEVEL_UP_BRAIN_PHASES = {
+  explore: {
+    introHook: 'Ever wonder why a 3-hour gaming session feels like 15 minutes, while starting homework feels like climbing a wall? Hack the dopamine loop, then jump into My Universe for an active STEM mission!',
+    videoSpotlight: {
+      title: 'Why Gaming Hijacks Dopamine (and How 2e Brains Hack It Back)',
+      duration: '3 min visual brief',
+      keyTakeaways: [
+        'Games give instant feedback, clear tiny quests, and visible XP bars — your ADHD brain craves that structure, not laziness.',
+        'Random loot boxes and auto-scroll spike dopamine fast and crash your energy right after.',
+        'Tiny 5–10 minute starter sprints turn overwhelming tasks into playable quests.'
+      ]
+    },
+    selfPacedSteps: {
+      guided: [
+        'Try the Dopamine Loop Simulator in Step 2 — slide Sleep to 8.5h and turn OFF loot-box alerts.',
+        'Launch My Universe in Step 3 and play one active mission instead of passive scrolling.',
+        'Answer the 2 quick check questions below and hit Step 4 to save your first win.'
+      ],
+      standard: [
+        'Model your current sleep, scroll, and gaming pattern in the Dopamine Loop Simulator until Focus Energy hits >=75.',
+        'Complete a quick STEM mission in My Universe and click Save & Return to attach it.',
+        'Log one focus hijack and one healthy hyperfocus trigger in your Mastery Portfolio.'
+      ],
+      stretch: [
+        'Compare variable-ratio reward loops (loot boxes) against mastery-based intrinsic loops (building a 3D prototype).',
+        'Complete a Crew Mission in My Universe and analyze why clear micro-goals kept you engaged.',
+        'Draft a 1-sentence dopamine rule you will test over the next 5 days.'
+      ]
+    },
+    academicConnections: [
+      {
+        subject: 'Science',
+        topic: 'Brain Reward Loops, Dopamine & Sleep Cycles',
+        edmentumKeywords: ['biology', 'science', 'health', 'human', 'nervous'],
+        coachFallbackGuide: 'Explain the difference between short dopamine spikes (notifications, auto-scroll) and steady flow focus (sleep + clear micro-goals).'
+      },
+      {
+        subject: 'Mathematics',
+        topic: 'Daily Time Ratios & Energy Percentages',
+        edmentumKeywords: ['math', 'ratio', 'percent', 'algebra'],
+        coachFallbackGuide: 'Calculate what percentage of your waking hours goes to passive scrolling vs. active creating.'
+      }
+    ],
+    creativeTools: [
+      {
+        toolKind: 'universe',
+        label: 'Play a Mission in My Universe',
+        description: 'Swap passive scrolling for an active STEM crew mission, then click Save & Return to Project.',
+        actionType: 'route',
+        routeHash: '#/dashboard/universe'
+      },
+      {
+        toolKind: 'canva',
+        label: 'Sketch Your Dopamine Trigger Map in Canva',
+        description: 'Map what drains your energy vs. what puts you into superpower flow.',
+        actionType: 'route',
+        routeHash: '#/canva'
+      }
+    ],
+    conceptCheck: [
+      {
+        id: 'brain-q1',
+        prompt: 'Why does a 5-minute starter sprint work better for an ADHD brain than saying "finish the whole project tonight"?',
+        options: [
+          'It lowers the scary start barrier so your brain gets an early win and momentum.',
+          'Because 5 minutes is always enough to finish an entire 7-week project.',
+          'Because timers force you to never take breaks.'
+        ],
+        correctIndex: 0,
+        explanation: 'Breaking the starting wall into 5–10 minutes creates quick momentum and dopamine from real progress!'
+      },
+      {
+        id: 'brain-q2',
+        prompt: 'What makes random loot boxes and endless short videos so hard to put down?',
+        options: [
+          'They have zero colors or sound effects.',
+          'Unpredictable rewards keep your brain chasing "maybe the next tap will be amazing."',
+          'They require 9 hours of sleep before opening.'
+        ],
+        correctIndex: 1,
+        explanation: 'Unpredictable ("variable-ratio") rewards spike anticipation dopamine and make stopping feel frustrating.'
+      }
+    ],
+    rubricCriteria: [
+      { pillar: 'knowledge', criterion: 'Dopamine Loop Understanding', target: 'Distinguishes passive reward spikes from intentional flow.' },
+      { pillar: 'independence', criterion: 'Active Mission Completion', target: 'Completes simulator target + My Universe mission independently.' }
+    ],
+    aiCoachPrompts: [
+      'Why is starting a task harder for ADHD than staying in hyperfocus?',
+      'Help me spot one gaming trigger that keeps me up past midnight.'
+    ],
+    universeLink: {
+      title: 'Active Play Quest: My Universe',
+      description: 'Jump into a crew mission or storm challenge — active problem-solving trains focus!'
+    }
+  },
+  empathise: {
+    introHook: 'Dyslexic and ADHD brains often spot 3D patterns, stories, and big-picture ideas faster than anyone — but cramped black-on-white walls of text hide those superpowers. Tune your calmest reading setup now!',
+    videoSpotlight: {
+      title: 'Why Text Walls Tire Out Dyslexic Eyes (and 4 Fixes That Work in Seconds)',
+      duration: '3 min visual brief',
+      keyTakeaways: [
+        'Wider letter spacing, taller line height, and shorter lines (45–60 characters) cut visual crowding dramatically.',
+        'Warm cream or sage backgrounds reduce harsh white screen glare.',
+        'Listening via Read-Aloud while scanning visuals uses two brain channels at once.'
+      ]
+    },
+    selfPacedSteps: {
+      guided: [
+        'Turn ON the Easy-Read toggle at the top of this screen and press Read Aloud to hear it.',
+        'Use the Sensory Reading Tuner in Step 2 until Reading Comfort hits >=85.',
+        'Open Canva in Step 3 to build a 1-page visual "My Brain User Manual" using icons, not essays!'
+      ],
+      standard: [
+        'Test 4 paper tints and spacing presets in the Sensory Reading Tuner to find your exact comfort recipe.',
+        'Design a 1-page visual "My Brain User Manual" in Canva showing your strengths and focus helpers.',
+        'Attach your Canva manual to your Mastery Portfolio.'
+      ],
+      stretch: [
+        'Time yourself reading a cramped paragraph vs. your tuned Easy-Read preset and compute your comfort gain.',
+        'Design an inclusive poster in Canva that teaches classmates how dyslexia and ADHD strengths work.',
+        'Document 3 concrete accommodations you can self-advocate for in any class.'
+      ]
+    },
+    academicConnections: [
+      {
+        subject: 'English & Communication',
+        topic: 'Visual Hierarchy, Plain Language & Self-Advocacy',
+        edmentumKeywords: ['english', 'reading', 'writing', 'communication', 'language'],
+        coachFallbackGuide: 'Replace 1 dense 80-word paragraph with 3 crisp visual bullet icons that communicate the exact same idea faster.'
+      }
+    ],
+    creativeTools: [
+      {
+        toolKind: 'canva',
+        label: 'Design "My Brain User Manual" in Canva',
+        description: 'Build a 1-page visual guide of your strengths, triggers, and best focus tools.',
+        actionType: 'route',
+        routeHash: '#/canva'
+      }
+    ],
+    conceptCheck: [
+      {
+        id: 'brain-emp-q1',
+        prompt: 'Which combination helps reduce visual crowding for dyslexic readers the most?',
+        options: [
+          'Tiny 9px text stretching full width across a bright white screen.',
+          'Generous line height, wider letter spacing, warm low-glare tint, and shorter lines.',
+          'ALL CAPS paragraphs with zero spacing between lines.'
+        ],
+        correctIndex: 1,
+        explanation: 'Shorter lines, generous spacing, and warm low-glare backgrounds let your eyes track smoothly.'
+      }
+    ],
+    rubricCriteria: [
+      { pillar: 'application', criterion: 'Personalized Sensory Setup', target: 'Identifies concrete spacing, tint, and audio preferences.' },
+      { pillar: 'project', criterion: 'Visual Brain User Manual', target: 'Communicates strengths & focus helpers clearly with visuals.' }
+    ],
+    aiCoachPrompts: [
+      'Give me 3 icon ideas for my Brain User Manual in Canva.',
+      'How do I explain to teachers that audio + visuals help me learn faster?'
+    ]
+  },
+  define: {
+    introHook: 'Time blindness makes 2 hours feel like 10 minutes. No judgment — let’s use real ratios, fractions, and My Universe Maths Lab to see how many creative hours you can reclaim this year!',
+    videoSpotlight: {
+      title: 'The Power of Reclaiming 1 Hour a Day (Math That Changes Your Year)',
+      duration: '3 min visual brief',
+      keyTakeaways: [
+        'Trimming just 1 hour of autopilot scrolling per day reclaims 365 hours a year — enough to design a game or 3D collection.',
+        'Ratios and percentages turn vague guilt into an empowering weekly game plan.',
+        'Protecting >=8 hours of sleep boosts focus more than any willpower hack.'
+      ]
+    },
+    selfPacedSteps: {
+      guided: [
+        'Use the Focus Budget Calculator in Step 2 to test reclaiming 5+ hours/week while keeping fun gaming time.',
+        'Jump into My Universe Maths Lab (or Edmentum Math) in Step 3 to solve 2 quick ratio/percentage missions!',
+        'Save your weekly Focus Ratio target in Step 4.'
+      ],
+      standard: [
+        'Model your real weekly gaming, sleep, and creative hours in the Focus Budget Calculator.',
+        'Complete a Maths Lab ratio/percentage challenge inside My Universe and link Edmentum Math if available.',
+        'Write your exact personal Focus Ratio goal (e.g., 2h creating for every 3h gaming).'
+      ],
+      stretch: [
+        'Calculate your exact annual reclaimed hours and design a multi-step energy budget accounting for 15-minute task-switching costs.',
+        'Complete an advanced Maths Lab band in My Universe and verify your percentage calculations.',
+        'Define 3 measurable success targets for your 5-day flow experiment.'
+      ]
+    },
+    academicConnections: [
+      {
+        subject: 'Mathematics',
+        topic: 'Ratios, Fractions, Percentages & Annual Scaling',
+        edmentumKeywords: ['math', 'ratio', 'fraction', 'percent', 'algebra', 'statistics'],
+        coachFallbackGuide: 'Compute % change = ((Old Hours - New Hours) / Old Hours) × 100, and scale weekly reclaimed hours × 52 weeks/year.'
+      }
+    ],
+    creativeTools: [
+      {
+        toolKind: 'universe',
+        label: 'Open My Universe · Maths Lab',
+        description: 'Open the Playground Maths Lab inside My Universe to crush ratio & percentage problems, then return here!',
+        actionType: 'route',
+        routeHash: '#/dashboard/universe'
+      },
+      {
+        toolKind: 'edmentum',
+        label: 'Open Edmentum Math Practice Hub',
+        description: 'Access your linked Edmentum Math lessons or study guides and return straight to this stage.',
+        actionType: 'route',
+        routeHash: '#/edmentum'
+      }
+    ],
+    conceptCheck: [
+      {
+        id: 'brain-def-q1',
+        prompt: 'If you trade 7 hours/week of late-night scrolling for building projects, how many hours do you reclaim in 1 year (52 weeks)?',
+        options: ['52 hours', '182 hours', '364 hours'],
+        correctIndex: 2,
+        explanation: '7 hours × 52 weeks = 364 hours — over 9 full work-weeks of pure creative time!'
+      }
+    ],
+    rubricCriteria: [
+      { pillar: 'knowledge', criterion: 'Accurate Ratio & Percentage Math', target: 'Correctly calculates weekly % change and 52-week reclaimed hours.' },
+      { pillar: 'independence', criterion: 'Realistic Self-Chosen Target', target: 'Keeps >=8h sleep and a realistic gaming budget.' }
+    ],
+    aiCoachPrompts: [
+      'Help me calculate what % I cut if I go from 20h to 12h of gaming per week.',
+      'How do I pick a gaming budget that feels fun and fair?'
+    ],
+    universeLink: {
+      title: 'Maths Lab Inside My Universe',
+      description: 'Earn Universe credits by solving ratio & percentage puzzles in Maths Lab!'
+    }
+  },
+  ideate: {
+    introHook: 'Phones pull us into gaming autopilot every time we check the clock. Let’s invent a physical, zero-screen 3D Focus Totem for your desk — with a tactile fidget ring and mission-card slot — in 3D TinkerStudio!',
+    videoSpotlight: {
+      title: 'Designing Tactile Desk Tools for ADHD & Kinesthetic Thinkers',
+      duration: '3 min visual brief',
+      keyTakeaways: [
+        'Keeping hands gently occupied with a silent tactile ring helps ADHD brains listen and plan.',
+        'An angled card/timer slot keeps ONLY ONE task visible in front of your eyes.',
+        'Physical desk cues replace phone-checking so notifications never hijack your flow.'
+      ]
+    },
+    selfPacedSteps: {
+      guided: [
+        'Tune your totem dimensions in Step 2 (aim for Calm Score >=80).',
+        'Click "Open Focus Totem in 3D TinkerStudio" in Step 3 — it loads your starter 3D model automatically!',
+        'Customize the colors/shapes, run Mesh Check, and click Save & Attach to Project Evidence.'
+      ],
+      standard: [
+        'Configure an ergonomic, desk-stable totem in the Focus Gadget Builder.',
+        'Customize the Focus Totem preset in 3D TinkerStudio (add a timer slot, fidget groove, or initials).',
+        'Run Mesh Check (score >=80) and attach directly to your Mastery Portfolio.'
+      ],
+      stretch: [
+        'Engineer an integrated Micro:bit dock slot (52mm × 42mm) inside your 3D Focus Totem with cable routing.',
+        'Verify clean manifold geometry in 3D TinkerStudio and export an orthographic Blueprint.',
+        'Explain how physical ergonomics reduce visual and auditory distractions.'
+      ]
+    },
+    academicConnections: [
+      {
+        subject: 'Engineering & Geometry',
+        topic: '3D Spatial Reasoning, Volume & Millimeter Tolerances',
+        edmentumKeywords: ['geometry', 'math', 'engineering', 'design', 'volume'],
+        coachFallbackGuide: 'Calculate bounding-box volume (L × W × H in mm³) and check base width-to-height ratio so your totem never tips.'
+      }
+    ],
+    creativeTools: [
+      {
+        toolKind: 'tinker',
+        label: 'Build Your 3D Focus Totem in TinkerStudio',
+        description: 'Loads the Focus Totem starter 3D model — customize, run Mesh Check, and attach straight back!',
+        actionType: 'route',
+        routeHash: '#/tinker',
+        starterTemplate: 'focus_totem'
+      }
+    ],
+    conceptCheck: [
+      {
+        id: 'brain-id-q1',
+        prompt: 'Why is a physical desk timer totem better than using your phone timer during a study sprint?',
+        options: [
+          'Phones cannot count seconds.',
+          'Checking a phone timer exposes you to notifications and game apps that break focus.',
+          'Physical objects always glow brighter than phones.'
+        ],
+        correctIndex: 1,
+        explanation: 'Every time you wake your phone to check the time, notifications compete for your attention!'
+      }
+    ],
+    rubricCriteria: [
+      { pillar: 'project', criterion: '3D Focus Totem Model', target: 'Print-ready 3D model customized in TinkerStudio with Mesh Check.' },
+      { pillar: 'application', criterion: 'Zero-Screen Ergonomics', target: 'Explains how tactile/visual cues support ADHD or dyslexia.' }
+    ],
+    aiCoachPrompts: [
+      'How wide should my 3D base be so a 70mm tall Focus Totem stays super stable?',
+      'What tactile shape works best for quiet fidgeting during reading?'
+    ]
+  },
+  prototype: {
+    introHook: 'Don’t let game companies be the only ones writing algorithms that guide your attention. Open the Micro:bit Coding Lab and code YOUR OWN calm focus-sprint & stretch-break companion!',
+    videoSpotlight: {
+      title: 'Flip the Script: Code Your Own Attention Companion',
+      duration: '3 min visual brief',
+      keyTakeaways: [
+        'A simple state machine (FOCUS -> STRETCH -> CELEBRATE) makes time visible without loud panic.',
+        'Button A starts a 10-minute focus sprint; LED bars light up as you earn each minute.',
+        'Button B triggers a 3-minute water + stretch reset so your brain stays fresh.'
+      ]
+    },
+    selfPacedSteps: {
+      guided: [
+        'Launch the Micro:bit Coding Lab in Step 3.',
+        'Build a simple focus-timer or break-alert script in MicroPython and test it in the simulator.',
+        'Click Save Lab Session & Return to Project, then submit your prototype in Step 4!'
+      ],
+      standard: [
+        'Code a 2-state Micro:bit focus & break companion (Focus Sprint + Stretch Alert) in the Micro:bit Coding Lab.',
+        'Match your Micro:bit dock dimensions with your 3D Focus Totem in TinkerStudio.',
+        'Attach your saved lab session and explain how your code prevents hyperfocus burnout.'
+      ],
+      stretch: [
+        'Add tilt-to-snooze and progressive LED bar feedback in MicroPython so transitions feel rewarding like a game HUD.',
+        'Document your state machine diagram and test edge cases (pausing mid-sprint).',
+        'Attach both your Micro:bit session and updated 3D Focus Totem dock.'
+      ]
+    },
+    academicConnections: [
+      {
+        subject: 'Computer Science',
+        topic: 'State Machines, Loops, Conditionals & Timers',
+        edmentumKeywords: ['computer', 'coding', 'python', 'programming', 'logic'],
+        coachFallbackGuide: 'Trace states: IDLE -> FOCUS_SPRINT (10m) -> BREAK_RESET (3m) -> IDLE, using button inputs to transition cleanly.'
+      }
+    ],
+    creativeTools: [
+      {
+        toolKind: 'microbit',
+        label: 'Code Your Companion in Micro:bit Lab',
+        description: 'Write and test MicroPython focus-timer logic in the live robot/micro:bit simulator.',
+        actionType: 'phase',
+        phaseTarget: 'coding'
+      },
+      {
+        toolKind: 'tinker',
+        label: 'Refine Micro:bit Dock in 3D TinkerStudio',
+        description: 'Adjust your Focus Totem 3D model to cradle your Micro:bit companion.',
+        actionType: 'route',
+        routeHash: '#/tinker',
+        starterTemplate: 'focus_totem'
+      }
+    ],
+    conceptCheck: [
+      {
+        id: 'brain-pro-q1',
+        prompt: 'Why is a visual LED progress bar helpful for learners with ADHD time blindness?',
+        options: [
+          'It makes passing time visible at a glance without jarring alarm shocks.',
+          'It slows down actual clock seconds.',
+          'It turns off the internet automatically.'
+        ],
+        correctIndex: 0,
+        explanation: 'Externalizing time visually helps your brain feel how much sprint is left calmly.'
+      }
+    ],
+    rubricCriteria: [
+      { pillar: 'application', criterion: 'Working Timer / Alert Logic', target: 'Demonstrates clean start, focus, and break states in Micro:bit Lab.' },
+      { pillar: 'project', criterion: 'Maker Ownership', target: 'Connects code behavior to personal focus or transition needs.' }
+    ],
+    aiCoachPrompts: [
+      'Give me a hint for structuring a 10-minute focus + 3-minute break loop in MicroPython.',
+      'How can I show remaining sprint time on a 5×5 LED grid?'
+    ]
+  },
+  test: {
+    introHook: 'Real scientists test on real data — never perfection! Run your focus system for 5 days, then explore how plants and resilient cities stay balanced in our STEAM labs to see why rest cycles matter in every living system.',
+    videoSpotlight: {
+      title: 'Systems Balance: Why Plants, Cities, and 2e Brains All Need Cycles',
+      duration: '3 min visual brief',
+      keyTakeaways: [
+        'Push any living system (a seedling, a city grid, or a teen brain) nonstop without recovery and output crashes.',
+        'One rough day in a 5-day test is valuable data — ask "what trigger happened?" instead of giving up.',
+        'Comparing Day 1 vs. Day 5 proves which tiny habit gave you the biggest energy boost.'
+      ]
+    },
+    selfPacedSteps: {
+      guided: [
+        'Enter your real 5-day numbers into the Flow Calculator in Step 2.',
+        'Launch Plant Biology Lab OR Hex-Grid City Lab in Step 3 to see how systems collapse under overload vs. balanced cycles.',
+        'Record 1 habit that worked great and 1 small tweak in Step 4.'
+      ],
+      standard: [
+        'Evaluate your 5-day sleep, sprint, and gaming balance in the Flow Calculator.',
+        'Run an overload vs. balance test in Plant Biology Lab or Hex-Grid City Lab and save your observation.',
+        'Submit your 5-day data proof and next iteration tweak to your coach.'
+      ],
+      stretch: [
+        'Calculate your percentage increase in completed sprints and percentage drop in late-night gaming across 5 days.',
+        'Compare biological homeostasis (Plant Lab) with urban load balancing (Hex-Grid) and executive function energy cycles.',
+        'Propose a v2 upgrade to your Focus Totem or Micro:bit timer based on your data.'
+      ]
+    },
+    academicConnections: [
+      {
+        subject: 'Science & Data Analysis',
+        topic: 'Homeostasis, Controlled Self-Experiments & Percent Change',
+        edmentumKeywords: ['science', 'biology', 'data', 'statistics', 'experiment'],
+        coachFallbackGuide: 'Compare your Day 1 baseline vs. Day 5 result and identify which single variable made the biggest difference.'
+      }
+    ],
+    creativeTools: [
+      {
+        toolKind: 'plantLab',
+        label: 'Explore Balance in Plant Biology Lab',
+        description: 'See how stress vs. balanced water/light cycles impact living cells, then save & return.',
+        actionType: 'phase',
+        phaseTarget: 'plants'
+      },
+      {
+        toolKind: 'hexGrid',
+        label: 'Test Overload vs. Balance in Hex-Grid City Lab',
+        description: 'See how balancing energy & resilience keeps a Bangkok city thriving.',
+        actionType: 'phase',
+        phaseTarget: 'hexgrid'
+      }
+    ],
+    conceptCheck: [
+      {
+        id: 'brain-test-q1',
+        prompt: 'If Day 3 of your 5-day focus experiment goes off track, what does a good scientist do?',
+        options: [
+          'Quit the entire experiment immediately.',
+          'Log what triggered the slip, adjust one small thing, and test Day 4.',
+          'Hide Day 3 data so the chart looks perfect.'
+        ],
+        correctIndex: 1,
+        explanation: 'Real experiments use setbacks as clues — adjusting one trigger is how lasting habits are built!'
+      }
+    ],
+    rubricCriteria: [
+      { pillar: 'knowledge', criterion: 'Evidence-Based Reflection', target: 'Uses honest 5-day numbers and connects to systems balance.' },
+      { pillar: 'independence', criterion: 'Growth Mindset Iteration', target: 'Identifies one realistic v2 adjustment without self-blame.' }
+    ],
+    aiCoachPrompts: [
+      'Day 3 was tough and I gamed longer than planned — help me turn that into useful experiment data.',
+      'How is brain burnout similar to overloading a city power grid?'
+    ]
+  },
+  showcase: {
+    introHook: 'Time to own your story! Combine your 3D Focus Totem, Brain User Manual, Math proof, and My Universe wins into a crisp 3-slide Superpower Playbook that parents and coaches will actually understand in 60 seconds.',
+    videoSpotlight: {
+      title: 'How to Pitch Your 2e Superpower Playbook in 60 Seconds',
+      duration: '2 min visual brief',
+      keyTakeaways: [
+        'Slide 1: My Brain Superpowers & Focus Recipe (visual, zero dense walls of text).',
+        'Slide 2: What I Built (3D Focus Totem + Micro:bit Timer + My Universe Maths/STEM wins).',
+        'Slide 3: My Real Data Proof (hours/year reclaimed + how parents/coaches can support me best).'
+      ]
+    },
+    selfPacedSteps: {
+      guided: [
+        'Open Canva in Step 3 and drop your screenshots onto 3 clean slides (or record a 60-sec voice/video demo!).',
+        'Attach your Canva link or reflection in Step 4 and submit to your Coach.',
+        'Celebrate — your coach-verified milestones will appear on your Parent Growth Dashboard!'
+      ],
+      standard: [
+        'Create a 3-slide visual Superpower Playbook in Canva featuring your 3D Totem, Math ratios, and 5-day data.',
+        'Submit your final showcase evidence to Mastery Portfolio & Coach Evaluation Desk.',
+        'Share one clear "How you can support my focus" tip for your parent & coach.'
+      ],
+      stretch: [
+        'Produce a multimedia showcase combining your 3D TinkerStudio Blueprint, Micro:bit code, and 5-day quantitative chart.',
+        'Lead a 2-minute peer Q&A explaining how game-design mechanics can be repurposed for positive 2e learning.',
+        'Submit final portfolio evidence for human coach competency validation.'
+      ]
+    },
+    academicConnections: [
+      {
+        subject: 'Communication & Self-Advocacy',
+        topic: 'Audience-Friendly Visual Storytelling & Evidence Pitching',
+        edmentumKeywords: ['english', 'speech', 'presentation', 'communication'],
+        coachFallbackGuide: 'Lead with your strongest visual artifact and 1 clear number (e.g., "+260 hours/year reclaimed") before explaining details.'
+      }
+    ],
+    creativeTools: [
+      {
+        toolKind: 'canva',
+        label: 'Build 3-Slide Superpower Playbook in Canva',
+        description: 'Combine your Brain User Manual, 3D Totem, and 5-Day Proof into a bold visual deck.',
+        actionType: 'route',
+        routeHash: '#/canva'
+      },
+      {
+        toolKind: 'universe',
+        label: 'Celebrate in My Universe',
+        description: 'Carry your new focus superpowers into your next galaxy mission!',
+        actionType: 'route',
+        routeHash: '#/dashboard/universe'
+      }
+    ],
+    conceptCheck: [],
+    rubricCriteria: [
+      { pillar: 'project', criterion: 'Complete Multi-Tool Portfolio', target: 'Unites 3D model, code/math evidence, and visual playbook.' },
+      { pillar: 'independence', criterion: 'Self-Advocacy Clarity', target: 'Clearly communicates personal focus strengths and needs to adults.' }
+    ],
+    aiCoachPrompts: [
+      'Help me write a bold 3-bullet script for my 60-second Superpower Playbook pitch.',
+      'How can I ask my parents to support my gaming balance positively?'
+    ],
+    universeLink: {
+      title: 'Level Up Continues in My Universe',
+      description: 'Use your new 10-minute focus sprints to unlock higher galaxy ranks!'
+    }
+  }
+};
+
 export const INTERACTIVE_PROGRAM_PACKS = {
+  'level-up-your-brain-2026': {
+    programId: 'level-up-your-brain-2026',
+    featured: true,
+    bangkokContext: 'WeLearn Academy Bangkok — 2e Focus, Dyslexia & Gaming Superpower Quest',
+    phases: LEVEL_UP_BRAIN_PHASES
+  },
   'ecocool-smart-garden-2026': {
     programId: 'ecocool-smart-garden-2026',
     featured: true,
