@@ -139,6 +139,42 @@ export const PblCompetencyRefSchema = z.object({
   statement: z.string().optional()
 });
 
+export const InteractiveAcademicConnectionSchema = z.object({
+  subject: z.string().min(1),
+  topic: z.string().min(1),
+  edmentumKeywords: z.array(z.string()).default([]),
+  coachFallbackGuide: z.string().default('')
+});
+
+export const InteractiveCreativeToolSchema = z.object({
+  toolKind: z.enum(['tinker', 'canva', 'urbanHeat', 'plantLab', 'hexGrid', 'solarCar', 'microbit', 'universe']),
+  label: z.string().min(1),
+  description: z.string().default(''),
+  actionType: z.enum(['route', 'phase']).default('route'),
+  routeHash: z.string().optional(),
+  phaseTarget: z.string().optional(),
+  starterTemplate: z.string().optional()
+});
+
+export const InteractiveRubricCriterionSchema = z.object({
+  pillar: z.enum(['knowledge', 'independent', 'project', 'independence']).default('project'),
+  criterion: z.string().min(1),
+  target: z.string().default('')
+});
+
+export const InteractiveStageSchema = z.object({
+  introHook: z.string().default(''),
+  selfPacedSteps: z.object({
+    guided: z.array(z.string()).default([]),
+    standard: z.array(z.string()).default([]),
+    stretch: z.array(z.string()).default([])
+  }).default({ guided: [], standard: [], stretch: [] }),
+  academicConnections: z.array(InteractiveAcademicConnectionSchema).default([]),
+  creativeTools: z.array(InteractiveCreativeToolSchema).default([]),
+  rubricCriteria: z.array(InteractiveRubricCriterionSchema).default([]),
+  aiCoachPrompts: z.array(z.string()).default([])
+}).optional();
+
 export const PblMilestoneSchema = z.object({
   id: z.string().default(() => `ms-${Math.random().toString(36).slice(2, 9)}`),
   stageNumber: z.number().int().min(1).max(16),
@@ -153,7 +189,8 @@ export const PblMilestoneSchema = z.object({
   allowedSubmissions: z.array(z.enum(['video', 'github', 'prototype', 'note', 'photo', 'data'])).default(['video', 'github', 'prototype']),
   coachCue: z.string().default('Guide learner initiation and review prototype iterations.'),
   competencies: z.array(PblCompetencyRefSchema).default([]),
-  contentBlocks: z.array(z.any()).default([])
+  contentBlocks: z.array(z.any()).default([]),
+  interactive: InteractiveStageSchema
 });
 
 export const PBL_STAGES = [

@@ -6,7 +6,7 @@ import {
 import {
   LEARNING_MODES,
   EVIDENCE_MODES,
-  getInteractivePhasePack,
+  resolveInteractiveStagePack,
   matchEdmentumCoursesForStage
 } from './ecocoolInteractive.js';
 import {
@@ -42,7 +42,7 @@ export function InteractiveStagePanel({
   say = null
 }) {
   const phaseId = phase?.id || phase?.phaseId || 'explore';
-  const stagePack = getInteractivePhasePack(program?.id, phaseId);
+  const stagePack = resolveInteractiveStagePack(program, phase);
 
   const [learningMode, setLearningMode] = useState(() => readStored(MODE_STORAGE_KEY, 'standard'));
   const [evidenceMode, setEvidenceMode] = useState(() => readStored(EVIDENCE_STORAGE_KEY, 'prototype'));
@@ -411,6 +411,19 @@ export function InteractiveStagePanel({
                 </ul>
               </div>
             )}
+            {Array.isArray(stagePack.rubricCriteria) && stagePack.rubricCriteria.length > 0 && (
+              <div style={{ marginTop: '0.65rem', paddingTop: '0.55rem', borderTop: '1px dashed var(--gh-border)' }}>
+                <strong style={{ fontSize: '0.78rem', display: 'block', marginBottom: '0.3rem' }}>Mastery Evaluation Rubric</strong>
+                <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+                  {stagePack.rubricCriteria.map((rc, idx) => (
+                    <li key={idx} style={{ fontSize: '0.77rem', color: 'var(--gh-text-2)' }}>
+                      <strong style={{ textTransform: 'capitalize' }}>{rc.pillar}:</strong> {rc.criterion}{rc.target ? ` — ${rc.target}` : ''}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             {/* Coach Feedback & Revision Loop for this Stage */}
             {stageSubmissions.length > 0 && (
               <div style={{ marginTop: '0.65rem', paddingTop: '0.6rem', borderTop: '1px dashed var(--gh-border)' }}>

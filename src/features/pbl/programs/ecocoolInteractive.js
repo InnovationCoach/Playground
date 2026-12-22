@@ -34,6 +34,58 @@ export const EVIDENCE_MODES = [
   { id: 'visual_poster', label: 'Visual Poster / Diagram' }
 ];
 
+export const CREATIVE_TOOL_CATALOG = [
+  {
+    toolKind: 'tinker',
+    label: '3D TinkerStudio (CAD & Print)',
+    description: 'Design 3D prototypes, run mesh checks, and attach directly to project evidence.',
+    actionType: 'route',
+    routeHash: '#/tinker'
+  },
+  {
+    toolKind: 'canva',
+    label: 'Canva Studio (Visuals & Pitch)',
+    description: 'Create empathy maps, system diagrams, posters, and showcase decks.',
+    actionType: 'route',
+    routeHash: '#/canva'
+  },
+  {
+    toolKind: 'urbanHeat',
+    label: 'Urban Heat Island Lab',
+    description: 'Interactive Bangkok microclimate and urban cooling simulation.',
+    actionType: 'phase',
+    phaseTarget: 'phase1'
+  },
+  {
+    toolKind: 'plantLab',
+    label: 'Plant Biology Lab',
+    description: 'Simulate seedling health, moisture stress, and transpiration.',
+    actionType: 'phase',
+    phaseTarget: 'plants'
+  },
+  {
+    toolKind: 'hexGrid',
+    label: 'Hex-Grid Floating City Lab',
+    description: 'Design modular hexagonal city sectors and test flood & energy resilience.',
+    actionType: 'phase',
+    phaseTarget: 'hexgrid'
+  },
+  {
+    toolKind: 'solarCar',
+    label: 'Solar Car Physics Lab',
+    description: 'Test photovoltaic power, tilt angle, weight, and drive ratios.',
+    actionType: 'phase',
+    phaseTarget: 'solar'
+  },
+  {
+    toolKind: 'microbit',
+    label: 'Micro:bit & Coding Lab',
+    description: 'Build sensor hysteresis loops and microcontroller automation logic.',
+    actionType: 'phase',
+    phaseTarget: 'coding'
+  }
+];
+
 const ECOCOOL_PHASES = {
   explore: {
     introHook: 'Bangkok afternoons push rooftop and community garden beds above 42°C. Before building anything, investigate how heat builds up on different surfaces and why midday watering loses nearly half its water to evaporation.',
@@ -558,12 +610,364 @@ const ECOCOOL_PHASES = {
   }
 };
 
+const HEX_CITY_PHASES = {
+  explore: {
+    introHook: 'Bangkok and the Chao Phraya delta face rising seasonal flooding and monsoon storm surges. Investigate how modular hexagonal floating platforms stay stable, harvest clean energy, and protect urban communities.',
+    videoSpotlight: {
+      title: 'Why Hexagons? Buoyancy, Tessellation & Resilient Coastal Cities',
+      duration: '4 min visual brief',
+      keyTakeaways: [
+        'Hexagons tessellate seamlessly with zero wasted gaps and share structural loads across 6 edges.',
+        'Keeping heavy water tanks and battery banks centered low in the hull prevents tipping in storm waves.',
+        'At 1:2500 scale, a 3.0 km floating city maps cleanly to a 120 cm physical tabletop model.'
+      ]
+    },
+    selfPacedSteps: {
+      guided: [
+        '1. Open the Hex-Grid Floating City Lab in Creative Space and place at least 3 balanced sectors (Energy, Food, Civic).',
+        '2. Pick one of the 6 Hex-City engineering roles (Structures, Energy, Food, Water, Civic, or Health).',
+        '3. Complete the quick Concept Check quiz below to verify scale-ratio and buoyancy principles.',
+        '4. Save your initial sector plan to your Mastery Portfolio.'
+      ],
+      standard: [
+        'Explore modular tessellation in the Hex-Grid Lab and test how sector placement affects resilience and happiness.',
+        'Calculate the 1:2500 scale conversion between the 3.0 km full-scale city and your 120 cm prototype.',
+        'Submit your role selection and initial resilience hypothesis as stage evidence.'
+      ],
+      stretch: [
+        'Analyze structural load paths across hexagonal mooring connectors under a monsoon surge.',
+        'Model backup LiFePO4 battery sizing required to survive 7 overcast monsoon days without solar input.'
+      ]
+    },
+    academicConnections: [
+      {
+        subject: 'Mathematics',
+        topic: 'Scale Ratios (1:2500), Hexagonal Geometry & THB Budgeting',
+        edmentumKeywords: ['math', 'geometry', 'ratio', 'scale', 'algebra'],
+        coachFallbackGuide: 'Convert full-scale meters to 1:2500 model centimeters and calculate area/perimeter ratios of regular hexagons.'
+      },
+      {
+        subject: 'Science',
+        topic: 'Buoyancy, Center of Mass & Closed-Loop Ecosystems',
+        edmentumKeywords: ['physics', 'science', 'environment', 'energy', 'water'],
+        coachFallbackGuide: 'Apply Archimedes buoyancy principles and explain how low center-of-gravity placement stabilizes floating hulls.'
+      }
+    ],
+    creativeTools: [
+      {
+        toolKind: 'hexGrid',
+        label: 'Open Hex-Grid Floating City Lab',
+        description: 'Build and stress-test modular floating city sectors in Creative Space.',
+        actionType: 'phase',
+        phaseTarget: 'hexgrid'
+      },
+      {
+        toolKind: 'tinker',
+        label: 'Model Hex Connector in 3D TinkerStudio',
+        description: 'Design snap-fit 3D printed mooring brackets and attach directly back to Hex-City.',
+        actionType: 'route',
+        routeHash: '#/tinker',
+        starterTemplate: 'ecocool_enclosure'
+      }
+    ],
+    conceptCheck: [
+      {
+        id: 'hex-exp-q1',
+        prompt: 'At a 1:2500 engineering scale, a 3,000 m (3.0 km) full-scale floating city corresponds to what physical model length?',
+        options: [
+          '12 cm',
+          '120 cm (1.2 m)',
+          '300 cm (3.0 m)'
+        ],
+        correctIndex: 1,
+        explanation: '3,000 m / 2,500 = 1.2 m = 120 cm — the exact tabletop build dimension of Hex-City Thailand.'
+      },
+      {
+        id: 'hex-exp-q2',
+        prompt: 'Where should heavy water tanks and battery banks be mounted inside a floating hexagon hull?',
+        options: [
+          'High on the roof deck near the solar panels',
+          'Centered low inside the hull to keep the center of gravity stable',
+          'Only along one outer corner edge'
+        ],
+        correctIndex: 1,
+        explanation: 'A low, centered center of gravity maximizes righting stability and prevents capsizing during waves.'
+      }
+    ],
+    aiCoachPrompts: [
+      'Help me convert a 250 m floating sector into centimeters at 1:2500 scale.',
+      'Give me a hint on balancing Energy, Water, and Food sectors so citizens survive a 7-day monsoon.'
+    ],
+    universeLink: {
+      title: 'Connect to My Universe: Ocean-World Habitat Resilience',
+      description: 'Apply closed-loop buoyancy and energy budgeting on ocean exoplanet Thalassa.'
+    }
+  },
+  empathise: {
+    introHook: 'A resilient floating city must feel like a joyful home, not just a concrete barge. Research how coastal Bangkok residents experience flooding, noise, heat, and community life.',
+    selfPacedSteps: {
+      guided: [
+        '1. Open Canva Studio and create a Resident Persona Card (e.g., street vendor, student, elder).',
+        '2. List 3 daily needs your assigned subsystem must protect (quiet sleep, fresh food, safe clean water).',
+        '3. Attach your Canva view link back here for your Mastery Portfolio.'
+      ],
+      standard: [
+        'Interview or research coastal community flood experiences and map stakeholder needs across all 6 roles.',
+        'Build a visual Civic Empathy Board in Canva Studio and attach it directly to this stage.'
+      ],
+      stretch: [
+        'Draft a balanced Citizen Charter resolving trade-offs between 24/7 generator noise, density, and acoustic comfort.'
+      ]
+    },
+    academicConnections: [
+      {
+        subject: 'Social Studies & English',
+        topic: 'Urban Resilience, Stakeholder Interviews & Civic Design',
+        edmentumKeywords: ['social', 'geography', 'english', 'civic', 'writing'],
+        coachFallbackGuide: 'Synthesize resident needs into clear human-centred design criteria.'
+      }
+    ],
+    creativeTools: [
+      {
+        toolKind: 'canva',
+        label: 'Build Resident Empathy Board in Canva',
+        description: 'Map community needs and attach the verified view link straight back to Hex-City.',
+        actionType: 'route',
+        routeHash: '#/canva'
+      }
+    ],
+    conceptCheck: [
+      {
+        id: 'hex-emp-q1',
+        prompt: 'Why must Civic & Wellbeing engineers coordinate closely with Energy & Water teams?',
+        options: [
+          'To isolate residential sleeping pods from 24/7 pump and generator hum while preserving fresh airflow.',
+          'Because residential pods do not need electricity.',
+          'To put water filtration plants inside every bedroom.'
+        ],
+        correctIndex: 0,
+        explanation: 'Cross-subsystem design prevents noise fatigue and keeps shared civic spaces healthy and livable.'
+      }
+    ],
+    aiCoachPrompts: [
+      'What questions should I ask to understand how flood-prone families prioritize safety vs. community space?'
+    ]
+  },
+  define: {
+    introHook: 'Lock down measurable engineering targets for your sector: 92% greywater recycling, 1.8 kg/citizen daily food output, and 7-day monsoon power autonomy.',
+    selfPacedSteps: {
+      guided: [
+        '1. Review your role’s key engineering challenge and write 2 testable specifications.',
+        '2. Check how your subsystem connects to at least one neighboring sector.',
+        '3. Submit your sector specification to your Mastery Portfolio.'
+      ],
+      standard: [
+        'Translate community needs into quantitative subsystem requirements and inter-sector interface specs.',
+        'Log your Bill of Quantities (THB) share and verification criteria.'
+      ],
+      stretch: [
+        'Build a full cross-sector dependency matrix identifying single points of failure during a barge impact or monsoon.'
+      ]
+    },
+    academicConnections: [
+      {
+        subject: 'Mathematics',
+        topic: 'Per-Capita Rates, Percentages & Resource Budgets',
+        edmentumKeywords: ['math', 'ratio', 'percent', 'algebra'],
+        coachFallbackGuide: 'Calculate total daily water and food demand for 1,500 citizens from per-capita rates.'
+      }
+    ],
+    creativeTools: [
+      {
+        toolKind: 'hexGrid',
+        label: 'Test Sector Balance in Hex-Grid Lab',
+        description: 'Verify energy, water, and food balance across your hexagonal layout.',
+        actionType: 'phase',
+        phaseTarget: 'hexgrid'
+      }
+    ],
+    conceptCheck: [],
+    aiCoachPrompts: [
+      'Help me calculate daily food mass needed for 1,500 residents at 1.8 kg per citizen.'
+    ]
+  },
+  ideate: {
+    introHook: 'Design modular hexagonal hulls, snap-fit connectors, and vertical hydroponic or solar decks that assemble quickly and detach safely during a crisis.',
+    selfPacedSteps: {
+      guided: [
+        '1. Open 3D TinkerStudio and sketch a modular hexagonal platform or snap-fit connector.',
+        '2. Run Mesh Check to verify printability and click "Save & Attach to Project Evidence".',
+        '3. Compare two alternative deck layouts.'
+      ],
+      standard: [
+        'Model your sector’s 3D structural deck or connector in TinkerStudio and attach it directly to Hex-City.',
+        'Document how your design isolates failure during an emergency.'
+      ],
+      stretch: [
+        'Optimize connector tolerances and modular buoyancy distribution across multi-hex clusters.'
+      ]
+    },
+    academicConnections: [
+      {
+        subject: 'Engineering & Geometry',
+        topic: '3D CAD Modeling, Modular Interfaces & Structural Symmetry',
+        edmentumKeywords: ['geometry', 'engineering', 'design'],
+        coachFallbackGuide: 'Ensure 60° hexagonal edge geometry and uniform connector tolerances for interlocking modules.'
+      }
+    ],
+    creativeTools: [
+      {
+        toolKind: 'tinker',
+        label: 'Design Hex Module in 3D TinkerStudio',
+        description: 'Model 3D hexagonal connectors or deck pods and save straight back to Hex-City.',
+        actionType: 'route',
+        routeHash: '#/tinker'
+      }
+    ],
+    conceptCheck: [],
+    aiCoachPrompts: [
+      'What internal angle do regular hexagon connectors need to snap together cleanly?'
+    ]
+  },
+  prototype: {
+    introHook: 'Build your physical bench-lab prototype and digital 3D twin — whether a buoyancy hull test, solar-to-battery switch, biochar water filter, or 3D-printed connector.',
+    selfPacedSteps: {
+      guided: [
+        '1. Build or refine your subsystem 3D model in TinkerStudio (or bench prototype photo).',
+        '2. Record one clear test measurement (buoyancy load, filter clarity, or battery switchover).',
+        '3. Submit your prototype evidence directly for Coach Evaluation.'
+      ],
+      standard: [
+        'Fabricate and test your role’s bench lab alongside your verified TinkerStudio 3D artifact.',
+        'Document wiring/material safety and submit to Mastery Portfolio.'
+      ],
+      stretch: [
+        'Integrate cross-sector physical interfaces so two student roles dock and exchange power/water data cleanly.'
+      ]
+    },
+    academicConnections: [
+      {
+        subject: 'Engineering & Physics',
+        topic: 'Prototyping, Experimental Measurement & Safety Testing',
+        edmentumKeywords: ['physics', 'engineering', 'science'],
+        coachFallbackGuide: 'Record baseline vs. loaded measurements and verify low-voltage DC circuit safety.'
+      }
+    ],
+    creativeTools: [
+      {
+        toolKind: 'tinker',
+        label: 'Finalize 3D Prototype in TinkerStudio',
+        description: 'Run Mesh Check + Auto-Fix and attach directly to Hex-City evidence.',
+        actionType: 'route',
+        routeHash: '#/tinker'
+      },
+      {
+        toolKind: 'solarCar',
+        label: 'Test Solar Power Curves in Solar Lab',
+        description: 'Explore solar angle and output drop under cloud cover.',
+        actionType: 'phase',
+        phaseTarget: 'solar'
+      }
+    ],
+    conceptCheck: [],
+    aiCoachPrompts: [
+      'Give me a hint on testing whether my foam hull stays level when I add weight to one side.'
+    ]
+  },
+  test: {
+    introHook: 'Stress-test Hex-City against Bangkok crisis scenarios: a runaway barge hull impact, a 7-day monsoon blackout, or a biosecurity water alert!',
+    selfPacedSteps: {
+      guided: [
+        '1. Pick one Crisis Scenario (Barge Impact or 7-Day Monsoon) and trace what breaks first in your sector.',
+        '2. Design one concrete patch or manual override protocol.',
+        '3. Log your Failure Mode & Patch evidence in your Mastery Portfolio.'
+      ],
+      standard: [
+        'Run a structured crisis simulation in the Hex-Grid Lab and log resilience score recovery before and after patching.',
+        'Submit verified test data and engineering iteration notes.'
+      ],
+      stretch: [
+        'Quantify cascading multi-sector failure risks and verify redundant failsafes across power, water, and health.'
+      ]
+    },
+    academicConnections: [
+      {
+        subject: 'Mathematics & Science',
+        topic: 'Systems Resilience, Percentage Loss & Recovery Metrics',
+        edmentumKeywords: ['math', 'data', 'statistics', 'science'],
+        coachFallbackGuide: 'Measure percentage capacity retained during crisis scenarios and verify recovery thresholds.'
+      }
+    ],
+    creativeTools: [
+      {
+        toolKind: 'hexGrid',
+        label: 'Run Crisis Simulation in Hex-Grid Lab',
+        description: 'Stress-test your city grid and capture resilience recovery metrics.',
+        actionType: 'phase',
+        phaseTarget: 'hexgrid'
+      }
+    ],
+    conceptCheck: [],
+    aiCoachPrompts: [
+      'Walk me through calculating how many hours our 40 MWh battery bank lasts during a monsoon blackout.'
+    ]
+  },
+  showcase: {
+    introHook: 'Present Hex-City Thailand to Bangkok urban planners and families! Combine your 3D modules, Hex-Grid telemetry, and Canva blueprint into a compelling public showcase.',
+    selfPacedSteps: {
+      guided: [
+        '1. Create a visual Sector Blueprint Poster in Canva Studio and attach the view link back here.',
+        '2. Prepare a 90-second demonstration of how your sector protects Bangkok families.',
+        '3. Verify all evidence in your Mastery Portfolio for coach mastery validation.'
+      ],
+      standard: [
+        'Design your team’s Hex-City Thailand Expo Poster in Canva Studio and link it directly to your portfolio.',
+        'Deliver a clear evidence-backed pitch showing measurable resilience and THB feasibility.'
+      ],
+      stretch: [
+        'Present a phased Chao Phraya deployment roadmap addressing environmental impact, civic governance, and maintenance economics.'
+      ]
+    },
+    academicConnections: [
+      {
+        subject: 'English & Presentation',
+        topic: 'Evidence-Backed Technical Storytelling & Civic Pitching',
+        edmentumKeywords: ['english', 'writing', 'speaking', 'communication'],
+        coachFallbackGuide: 'Lead with the human Bangkok flood challenge, prove feasibility with data, and explain one key iteration.'
+      }
+    ],
+    creativeTools: [
+      {
+        toolKind: 'canva',
+        label: 'Design Hex-City Expo Poster in Canva',
+        description: 'Create your showcase poster & blueprint deck and attach straight back to Hex-City.',
+        actionType: 'route',
+        routeHash: '#/canva'
+      }
+    ],
+    conceptCheck: [],
+    aiCoachPrompts: [
+      'Help me structure a 90-second pitch for our Hex-City Water & Energy resilience design.'
+    ],
+    universeLink: {
+      title: 'Continue Exploring in My Universe',
+      description: 'Test modular colony survival strategies on deep-space ocean worlds!'
+    }
+  }
+};
+
 export const INTERACTIVE_PROGRAM_PACKS = {
   'ecocool-smart-garden-2026': {
     programId: 'ecocool-smart-garden-2026',
     featured: true,
     bangkokContext: 'WeLearn Academy Bangkok — Independent PBL Learning Experience',
     phases: ECOCOOL_PHASES
+  },
+  'hex-city-thailand-2026': {
+    programId: 'hex-city-thailand-2026',
+    featured: true,
+    bangkokContext: 'WeLearn Academy Bangkok — Modular Resilient Floating City Experience',
+    phases: HEX_CITY_PHASES
   }
 };
 
@@ -581,6 +985,64 @@ export function getInteractivePhasePack(programId, phaseId) {
   // Match partial phase keys (e.g. 'phase-1-explore' -> 'explore')
   const matchedKey = Object.keys(pack.phases).find((k) => key.includes(k));
   return matchedKey ? pack.phases[matchedKey] : null;
+}
+
+/**
+ * Reusable Interactive Stage Resolver:
+ * Works for ANY PBL program (EcoCool, Hex-City Thailand, or any custom coach-authored
+ * Program Maker unit!). Coach-authored `phase.interactive` fields take priority and
+ * merge cleanly over built-in packs, preserving all coach videos, quizzes, and rubrics.
+ */
+export function resolveInteractiveStagePack(program, phase) {
+  if (!program || !phase) return null;
+  const phaseId = phase.id || phase.phaseId || 'explore';
+  const builtIn = getInteractivePhasePack(program.id, phaseId);
+  const authored = phase.interactive && typeof phase.interactive === 'object' ? phase.interactive : null;
+
+  if (!builtIn && !authored) {
+    return null;
+  }
+
+  const base = builtIn || {
+    introHook: phase.learningGoal || phase.goal || phase.instructions || '',
+    selfPacedSteps: { guided: [], standard: [], stretch: [] },
+    academicConnections: [],
+    creativeTools: [],
+    conceptCheck: [],
+    rubricCriteria: [],
+    aiCoachPrompts: []
+  };
+
+  if (!authored) return base;
+
+  const authoredSteps = authored.selfPacedSteps || {};
+  const mergedSteps = {
+    guided: authoredSteps.guided?.length ? authoredSteps.guided : (base.selfPacedSteps?.guided || []),
+    standard: authoredSteps.standard?.length ? authoredSteps.standard : (base.selfPacedSteps?.standard || []),
+    stretch: authoredSteps.stretch?.length ? authoredSteps.stretch : (base.selfPacedSteps?.stretch || [])
+  };
+
+  // Include stage-authored quizzes cleanly alongside built-in formative checks
+  const authoredQuiz = Array.isArray(phase.quiz) && phase.quiz.length > 0
+    ? phase.quiz.map((q, idx) => ({
+        id: q.id || `stage-q-${idx}`,
+        prompt: q.prompt,
+        options: Array.isArray(q.options) ? q.options : [],
+        correctIndex: Number.isInteger(q.correctIndex) ? q.correctIndex : (Array.isArray(q.answers) ? q.answers[0] : 0),
+        explanation: q.explanation || ''
+      }))
+    : [];
+
+  return {
+    ...base,
+    introHook: authored.introHook?.trim() ? authored.introHook.trim() : base.introHook,
+    selfPacedSteps: mergedSteps,
+    academicConnections: authored.academicConnections?.length ? authored.academicConnections : (base.academicConnections || []),
+    creativeTools: authored.creativeTools?.length ? authored.creativeTools : (base.creativeTools || []),
+    rubricCriteria: authored.rubricCriteria?.length ? authored.rubricCriteria : (base.rubricCriteria || []),
+    aiCoachPrompts: authored.aiCoachPrompts?.length ? authored.aiCoachPrompts : (base.aiCoachPrompts || []),
+    conceptCheck: authoredQuiz.length > 0 ? authoredQuiz : (base.conceptCheck || [])
+  };
 }
 
 /**

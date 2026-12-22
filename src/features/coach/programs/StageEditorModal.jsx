@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { generateStageMaterials, parseYouTubeVideoUrl } from './stageMaterialsAi.js';
 import { saveProgramCustomization } from '../../../services/pblService.js';
+import { CREATIVE_TOOL_CATALOG } from '../../pbl/programs/ecocoolInteractive.js';
 
 export function StageEditorModal({
   isOpen,
@@ -297,6 +298,13 @@ export function StageEditorModal({
             onClick={() => setActiveTab('ai')}
           >
             <Sparkles size={15} aria-hidden="true" /> AI Materials (Slides & Quiz)
+          </button>
+          <button
+            type="button"
+            className={`pb-modal-tab ${activeTab === 'interactive' ? 'is-active' : ''}`}
+            onClick={() => setActiveTab('interactive')}
+          >
+            <Wrench size={15} aria-hidden="true" /> Interactive &amp; Pathways
           </button>
           <button
             type="button"
@@ -786,7 +794,155 @@ export function StageEditorModal({
             </div>
           )}
 
-          {/* TAB 4: Review & Publish */}
+          {/* TAB 4: Interactive Experience, Creative Space, Edmentum & Pathways */}
+          {activeTab === 'interactive' && (() => {
+            const inter = stageData.interactive || {
+              introHook: '',
+              selfPacedSteps: { guided: [], standard: [], stretch: [] },
+              academicConnections: [],
+              creativeTools: [],
+              rubricCriteria: [],
+              aiCoachPrompts: []
+            };
+            const setInter = (patch) => setStageData((prev) => ({
+              ...prev,
+              interactive: {
+                introHook: '',
+                selfPacedSteps: { guided: [], standard: [], stretch: [] },
+                academicConnections: [],
+                creativeTools: [],
+                rubricCriteria: [],
+                aiCoachPrompts: [],
+                ...(prev.interactive || {}),
+                ...patch
+              }
+            }));
+            const toggleCreativeTool = (tool) => {
+              const list = Array.isArray(inter.creativeTools) ? inter.creativeTools : [];
+              const exists = list.some((t) => t.toolKind === tool.toolKind);
+              setInter({
+                creativeTools: exists ? list.filter((t) => t.toolKind !== tool.toolKind) : [...list, tool]
+              });
+            };
+            return (
+              <div className="pb-tab-pane">
+                <div className="pb-sub-card">
+                  <h4 className="pb-sub-card-title">
+                    <Wrench size={16} aria-hidden="true" />
+                    <span>Self-Paced Interactive Stage Configuration</span>
+                  </h4>
+                  <p className="pb-sub">
+                    Configure adaptive pathways, Creative Space launch tools, Edmentum academic links, rubric criteria, and Socratic AI prompts for this stage.
+                  </p>
+
+                  <div className="pb-field" style={{ marginTop: '0.75rem' }}>
+                    <label className="gh-label" htmlFor="inter-intro-hook">Learner Challenge Hook (Self-Explanatory Intro)</label>
+                    <textarea
+                      id="inter-intro-hook"
+                      className="gh-input"
+                      rows={2}
+                      placeholder="Explain why this stage matters in age-appropriate, engaging language..."
+                      value={inter.introHook || ''}
+                      onChange={(e) => setInter({ introHook: e.target.value })}
+                    />
+                  </div>
+
+                  <div className="pb-form-grid" style={{ marginTop: '0.75rem' }}>
+                    {['guided', 'standard', 'stretch'].map((track) => (
+                      <div key={track} className="pb-field">
+                        <label className="gh-label" htmlFor={`inter-steps-${track}`}>
+                          {track === 'guided' ? 'Visual & Guided Steps (1 per line)' : track === 'standard' ? 'Independent Builder Steps (1 per line)' : 'Stretch Inquiry Steps (1 per line)'}
+                        </label>
+                        <textarea
+                          id={`inter-steps-${track}`}
+                          className="gh-input"
+                          rows={3}
+                          value={(inter.selfPacedSteps?.[track] || []).join('\n')}
+                          onChange={(e) => setInter({
+                            selfPacedSteps: {
+                              ...(inter.selfPacedSteps || { guided: [], standard: [], stretch: [] }),
+                              [track]: e.target.value.split('\n').map((s) => s.trim()).filter(Boolean)
+                            }
+                          })}
+                        />
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="pb-field" style={{ marginTop: '0.85rem' }}>
+                    <span className="gh-label">Connected Creative Space Tools (Launch &amp; Return with Evidence)</span>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', marginTop: '0.35rem' }}>
+                      {CREATIVE_TOOL_CATALOG.map((tool) => {
+                        const checked = (inter.creativeTools || []).some((t) => t.toolKind === tool.toolKind);
+                        return (
+                          <label key={tool.toolKind} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', padding: '0.35rem 0.6rem', borderRadius: '6px', border: '1px solid var(--gh-border)', cursor: 'pointer', fontSize: '0.82rem' }}>
+                            <input type="checkbox" checked={checked} onChange={() => toggleCreativeTool(tool)} />
+                            <span>{tool.label}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="pb-field" style={{ marginTop: '0.85rem' }}>
+                    <label className="gh-label" htmlFor="inter-academics">Academic &amp; Edmentum Connections (Format: Subject | Topic | Fallback Study Guide — 1 per line)</label>
+                    <textarea
+                      id="inter-academics"
+                      className="gh-input"
+                      rows={3}
+                      placeholder="Mathematics | Ratios & Percentages | Compute percentage water savings from daily baseline vs prototype"
+                      value={(inter.academicConnections || []).map((c) => `${c.subject} | ${c.topic} | ${c.coachFallbackGuide || ''}`).join('\n')}
+                      onChange={(e) => {
+                        const parsed = e.target.value.split('\n').map((line) => line.trim()).filter(Boolean).map((line) => {
+                          const [subject = 'Science', topic = line, coachFallbackGuide = ''] = line.split('|').map((p) => p.trim());
+                          return {
+                            subject,
+                            topic,
+                            edmentumKeywords: `${subject} ${topic}`.toLowerCase().split(/\W+/).filter((w) => w.length >= 4).slice(0, 6),
+                            coachFallbackGuide
+                          };
+                        });
+                        setInter({ academicConnections: parsed });
+                      }}
+                    />
+                  </div>
+
+                  <div className="pb-field" style={{ marginTop: '0.85rem' }}>
+                    <label className="gh-label" htmlFor="inter-rubric">Evaluation Rubric Criteria (Format: knowledge/independent/project/independence | Criterion | Target — 1 per line)</label>
+                    <textarea
+                      id="inter-rubric"
+                      className="gh-input"
+                      rows={2}
+                      placeholder="project | Weatherproof Enclosure | Passes Bambu bed fit and water-electronics separation"
+                      value={(inter.rubricCriteria || []).map((r) => `${r.pillar} | ${r.criterion} | ${r.target || ''}`).join('\n')}
+                      onChange={(e) => {
+                        const validPillars = new Set(['knowledge', 'independent', 'project', 'independence']);
+                        const parsed = e.target.value.split('\n').map((line) => line.trim()).filter(Boolean).map((line) => {
+                          const [rawPillar = 'project', criterion = line, target = ''] = line.split('|').map((p) => p.trim());
+                          return { pillar: validPillars.has(rawPillar.toLowerCase()) ? rawPillar.toLowerCase() : 'project', criterion, target };
+                        });
+                        setInter({ rubricCriteria: parsed });
+                      }}
+                    />
+                  </div>
+
+                  <div className="pb-field" style={{ marginTop: '0.85rem' }}>
+                    <label className="gh-label" htmlFor="inter-ai-prompts">Contextual Socratic AI Coach Starter Prompts (1 per line)</label>
+                    <textarea
+                      id="inter-ai-prompts"
+                      className="gh-input"
+                      rows={2}
+                      placeholder="Help me check my scale calculation step by step without giving away the final answer."
+                      value={(inter.aiCoachPrompts || []).join('\n')}
+                      onChange={(e) => setInter({ aiCoachPrompts: e.target.value.split('\n').map((s) => s.trim()).filter(Boolean) })}
+                    />
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* TAB 5: Review & Publish */}
           {activeTab === 'publish' && (
             <div className="pb-tab-pane">
               <div className="pb-sub-card">
