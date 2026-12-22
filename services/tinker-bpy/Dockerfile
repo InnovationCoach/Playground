@@ -26,7 +26,8 @@ RUN /opt/blender/4.2/python/bin/python3.11 -m pip install --no-cache-dir -r /app
 
 COPY app /app/app
 
+ENV PORT=8090
 EXPOSE 8090
 
-# Run FastAPI inside Blender's Python environment (or via `blender --background --python-exit-code 1 -P ...`)
-CMD ["/opt/blender/4.2/python/bin/python3.11", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8090"]
+# Honor Cloud Run dynamic PORT env var when deployed to isolated staging
+CMD ["/bin/sh", "-c", "/opt/blender/4.2/python/bin/python3.11 -m uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8090}"]

@@ -28,11 +28,17 @@ export function resolveTinkerWorkerUrl() {
   return (process.env.TINKER_BPY_URL || '').trim().replace(/\/+$/, '');
 }
 
+function workerAuthHeaders() {
+  const secret = (process.env.TINKER_BPY_SECRET || '').trim();
+  return secret ? { 'X-Tinker-Secret': secret } : {};
+}
+
 async function forwardJson(res, targetUrl, init = {}) {
   const upstream = await fetch(targetUrl, {
     ...init,
     headers: {
       'Content-Type': 'application/json',
+      ...workerAuthHeaders(),
       ...(init.headers || {})
     },
     signal: AbortSignal.timeout(20000)
@@ -88,7 +94,7 @@ router.post('/sessions', requireClaims, async (req, res) => {
     const userId = callerUidOf(req) || 'anonymous';
     const upstream = await fetch(`${baseUrl}/sessions`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...workerAuthHeaders() },
       body: JSON.stringify({
         userId,
         shapes: Array.isArray(req.body?.shapes) ? req.body.shapes : []
@@ -138,6 +144,7 @@ router.get('/sessions/:sessionId/glb/:hash', requireClaims, async (req, res) => 
     const sessionId = encodeURIComponent(req.params.sessionId);
     const glbHash = encodeURIComponent(req.params.hash);
     const upstream = await fetch(`${baseUrl}/sessions/${sessionId}/glb/${glbHash}`, {
+      headers: workerAuthHeaders(),
       signal: AbortSignal.timeout(15000)
     });
     if (!upstream.ok) {
@@ -382,6 +389,7 @@ router.get('/sessions/:sessionId/export', requireClaims, async (req, res) => {
     const sessionId = encodeURIComponent(req.params.sessionId);
     const fmt = ['glb', 'usdz', 'stl'].includes(req.query?.format) ? req.query.format : 'glb';
     const upstream = await fetch(`${baseUrl}/sessions/${sessionId}/export?format=${fmt}`, {
+      headers: workerAuthHeaders(),
       signal: AbortSignal.timeout(20000)
     });
     const buf = Buffer.from(await upstream.arrayBuffer());

@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import asyncio
+import hmac
+import os
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException, Response, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
 from pydantic import ValidationError
 
 from .ai_copilot import execute_sandboxed_bpy
@@ -41,6 +43,18 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="SPARK Tinker bpy Worker", version="1.0.0", lifespan=lifespan)
+
+WORKER_SHARED_SECRET = (os.environ.get("TINKER_BPY_SECRET") or "").strip()
+
+
+@app.middleware("http")
+async def enforce_worker_secret(request: Request, call_next):
+    # Keep /health accessible for Cloud Run probes; gate all session/render/export endpoints when secret is configured
+    if WORKER_SHARED_SECRET and request.url.path != "/health":
+        provided = (request.headers.get("x-tinker-secret") or "").strip()
+        if not provided or not hmac.compare_digest(provided, WORKER_SHARED_SECRET):
+            return Response(content='{"ok":false,"error":"Unauthorized worker access"}', status_code=401, media_type="application/json")
+    return await call_next(request)
 
 
 @app.get("/health")
