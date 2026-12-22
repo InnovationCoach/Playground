@@ -17,6 +17,7 @@ import { phaseMilestones, phaseStages, goalSteps, gaugeReading } from './instrum
 import { COMPETENCY_DOMAINS } from '../pbl/content/competencies.js';
 import { providerStatus } from '../edmentum/providerState.js';
 import { openEdmentumLtiCourse } from '../edmentum/edmentumDashboardService.js';
+import { PersonalizedMissionCard } from './PersonalizedMissionCard.jsx';
 import './learningHub.css';
 
 /** One account-scoped read shared by the plan and progress slides. */
@@ -213,6 +214,12 @@ export function DailyLearningSlide({ data, model, plan, project, firstName, onTo
       </div>
     </div>
     {joinPanel}
+    <PersonalizedMissionCard
+      project={project}
+      courses={data?.courses || []}
+      interests={project?.interests || []}
+      edmentum={edmentum}
+    />
     <details className="lh-full-plan">
       <summary>See my whole plan</summary>
       <FullPlan data={data} model={model} plan={plan} onToggle={onToggle} goalsLoaded={goalsLoaded} goalSync={goalSync} onOpenActivity={onOpenActivity} edmentumStatus={edmentumStatus} edmentum={edmentum} />
