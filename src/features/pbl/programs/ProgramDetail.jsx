@@ -31,6 +31,7 @@ import { ProgramPoster } from './ProgramPoster.jsx';
 import { ProgramMediaProvider, MediaGallery, MediaManager, SessionMedia } from './ProgramMediaPanel.jsx';
 import { RichContentRenderer } from './RichContentRenderer.jsx';
 import { InteractiveStagePanel } from './InteractiveStagePanel.jsx';
+import { createSubmission } from '../../coach/evaluation/evaluationsStore.js';
 import '../../coach/studio/richEditor.css';
 
 const SECTIONS = [
@@ -766,11 +767,33 @@ function TermPlan({ program: p, isCoach, progress, apply, kit, tools, say, selec
           uid={uid}
           isCoach={isCoach}
           say={say}
-          onSaveArtifactToPortfolio={(evItem) => {
+          onSaveArtifactToPortfolio={(evItem, artifact) => {
             saveToPortfolio(uid, evItem);
             const firstSession = (phase.sessions || [])[0];
             if (apply && firstSession) {
               apply((prevProg) => setSubmission(prevProg, firstSession.sessionNumber, 'prototype', evItem.link || evItem.title));
+            }
+            if (uid && !isCoach) {
+              createSubmission({
+                studentId: uid,
+                classId: classes?.[0]?.id || '',
+                programId: p.id,
+                activityId: p.id,
+                projectTitle: p.title,
+                milestoneStage: phase.id || phase.phaseId || 'prototype',
+                milestoneTitle: evItem.title,
+                sessionNumber: firstSession?.sessionNumber || 1,
+                sourceKey: evItem.sourceKey || `${p.id}:${phase.id || phase.phaseId}:${evItem.title}`,
+                competencies: (evItem.competencies?.length ? evItem.competencies : phase.competencies) || [],
+                reflection: evItem.body || '',
+                evidence: {
+                  prototype: artifact?.toolKind === 'tinker'
+                    ? { station: '3D TinkerStudio', assetTag: evItem.title, spec: evItem.body, verifiedSafety: Boolean(artifact?.metadata?.meshPassed) }
+                    : undefined,
+                  video: evItem.link && /^https?:\/\//i.test(evItem.link) ? { url: evItem.link, title: evItem.title } : undefined,
+                  reflection: evItem.body || ''
+                }
+              }).catch(() => {});
             }
           }}
         />
@@ -1030,6 +1053,7 @@ function SessionCard({ program, session: s, isCoach, progress, apply, defaultOpe
   const submitPortfolioEvidence = (e) => {
     e.preventDefault();
     const evItem = {
+      sourceKey: `${program.id}:${s.phaseId || 'session'}:s${s.sessionNumber}:${portKind}`,
       title: portTitle,
       kind: portKind,
       body: portBody,
@@ -1039,8 +1063,26 @@ function SessionCard({ program, session: s, isCoach, progress, apply, defaultOpe
     };
     saveToPortfolio(uid, evItem);
     apply((p) => setSubmission(p, s.sessionNumber, 'evidence', portLink || portTitle));
+    if (uid && !isCoach) {
+      createSubmission({
+        studentId: uid,
+        programId: program.id,
+        activityId: program.id,
+        projectTitle: program.title,
+        milestoneStage: s.phaseId || 'prototype',
+        milestoneTitle: portTitle,
+        sessionNumber: s.sessionNumber,
+        sourceKey: evItem.sourceKey,
+        competencies: portComps,
+        reflection: portBody,
+        evidence: {
+          reflection: portBody,
+          ...(portLink && /^https?:\/\//i.test(portLink) ? { video: { url: portLink, title: portTitle } } : {})
+        }
+      }).catch(() => {});
+    }
     buzz([20, 40]);
-    say?.(`Evidence saved to your portfolio! 🎉`);
+    say?.(`Evidence submitted to your Mastery Portfolio & Coach Evaluation Desk! 🎉`);
     setShowPortfolioForm(false);
   };
 

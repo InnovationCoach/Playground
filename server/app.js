@@ -65,6 +65,7 @@ import print3dRouter from './routes/print3d.js';
 import tinkerProxyRouter from './routes/tinkerProxy.js';
 import edmentumRouter from './routes/edmentum.js';
 import studentProfilesRouter from './routes/student-profiles.js';
+import submissionsRouter from './routes/submissions.js';
 
 export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 const MODEL_ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,119}$/;
@@ -298,6 +299,7 @@ export function createApp(options = {}) {
   app.use('/api/oneroster/v1p1', oneRosterRouter);
   app.use('/api/coach/learners', requireClaims, createLearnerRouter);
   app.use('/api', studentProfilesRouter);
+  app.use('/api/submissions', submissionsRouter);
   app.use('/api/canva', canvaRouter);
   app.use('/api/universe', createUniverseRouter({
     getRegistry: () => universeRegistry,

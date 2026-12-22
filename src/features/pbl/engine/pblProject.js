@@ -64,7 +64,10 @@ function cleanEvidence(e) {
     body: str(e.body, kind === 'code' ? LIMITS.code : LIMITS.body),
     link: safeLink(e.link),
     competencies: Array.isArray(e.competencies) ? [...new Set(e.competencies.filter((id) => competencyById(id)))].slice(0, 8) : [],
-    createdAt: Number.isFinite(e.createdAt) ? e.createdAt : 0
+    createdAt: Number.isFinite(e.createdAt) ? e.createdAt : 0,
+    ...(e.sourceKey ? { sourceKey: str(e.sourceKey, 140) } : {}),
+    ...(e.submissionId ? { submissionId: str(e.submissionId, 80) } : {}),
+    ...(e.reviewStatus ? { reviewStatus: str(e.reviewStatus, 40) } : {})
   };
   if (kind === 'ai') {
     const ai = e.ai || {};
@@ -113,9 +116,21 @@ export function addEvidence(project, draft, now = Date.now()) {
   }
   if (draft.kind === 'ai' && !String(draft.ai?.asked || '').trim()) return { error: 'For an AI log, write what you asked the AI.' };
   if (draft.kind === 'ai' && !String(draft.ai?.kept || '').trim()) return { error: 'For an AI log, say what you kept, changed or rejected - that is the evidence.' };
-  const item = cleanEvidence({ ...draft, id: `ev-${now.toString(36)}-${Math.random().toString(36).slice(2, 7)}`, createdAt: now });
+  const cleanSourceKey = draft.sourceKey ? str(draft.sourceKey, 140) : '';
+  const existingIdx = cleanSourceKey
+    ? project.evidence.findIndex((ev) => ev.sourceKey === cleanSourceKey)
+    : -1;
+  const item = cleanEvidence({
+    ...draft,
+    id: existingIdx >= 0 ? project.evidence[existingIdx].id : `ev-${now.toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+    createdAt: now,
+    ...(cleanSourceKey ? { sourceKey: cleanSourceKey } : {})
+  });
   if (!item) return { error: 'That entry could not be saved.' };
-  return { project: touch(project, { evidence: [item, ...project.evidence] }, now) };
+  const nextEvidence = existingIdx >= 0
+    ? [item, ...project.evidence.filter((_, idx) => idx !== existingIdx)]
+    : [item, ...project.evidence];
+  return { project: touch(project, { evidence: nextEvidence }, now) };
 }
 
 export function removeEvidence(project, id, now = Date.now()) {

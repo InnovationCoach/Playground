@@ -17,6 +17,7 @@ import {
 } from '../creativeBridge.js';
 import { apiRequest } from '../../../services/api/apiClient.js';
 import { hrefFor } from '../../../app/routes.js';
+import { fetchMySubmissions, createSubmission } from '../../coach/evaluation/evaluationsStore.js';
 
 const MODE_STORAGE_KEY = 'spark.pbl.learningMode.v1';
 const EVIDENCE_STORAGE_KEY = 'spark.pbl.evidenceMode.v1';
@@ -60,12 +61,26 @@ export function InteractiveStagePanel({
   const [aiBusy, setAiBusy] = useState(false);
   const [aiMessages, setAiMessages] = useState([]);
 
+  // Live coach evaluation feedback & revision resubmission state
+  const [mySubmissions, setMySubmissions] = useState([]);
+  const [revisionDrafts, setRevisionDrafts] = useState({});
+  const [resubmittingId, setResubmittingId] = useState(null);
+
   useEffect(() => {
     setArtifacts(getCreativeArtifacts(program?.id));
     setQuizAnswers({});
     setQuizSubmitted({});
     setAiMessages([]);
   }, [program?.id, phaseId]);
+
+  useEffect(() => {
+    if (!uid || isCoach || !program?.id) return undefined;
+    let cancelled = false;
+    fetchMySubmissions({ programId: program.id })
+      .then((items) => { if (!cancelled && Array.isArray(items)) setMySubmissions(items); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [uid, isCoach, program?.id, phaseId]);
 
   useEffect(() => {
     if (!uid || !stagePack) return undefined;
@@ -170,7 +185,35 @@ export function InteractiveStagePanel({
   const steps = stagePack.selfPacedSteps?.[learningMode] || stagePack.selfPacedSteps?.standard || [];
   const matchedEdmentum = matchEdmentumCoursesForStage(edmentumState.enrolledCourses, stagePack.academicConnections);
   const stageArtifacts = artifacts.filter((a) => !a.phaseId || a.phaseId === phaseId);
+  const stageSubmissions = mySubmissions.filter((s) => !s.milestoneStage || s.milestoneStage === phaseId);
   const conceptQuiz = Array.isArray(stagePack.conceptCheck) ? stagePack.conceptCheck : [];
+
+  const handleResubmitRevision = async (sub) => {
+    const note = String(revisionDrafts[sub.id] || '').trim();
+    if (!note || resubmittingId) return;
+    setResubmittingId(sub.id);
+    try {
+      await createSubmission({
+        studentId: uid,
+        classId: sub.classId,
+        programId: program.id,
+        projectTitle: program.title,
+        milestoneStage: sub.milestoneStage || phaseId,
+        milestoneTitle: sub.milestoneTitle,
+        sessionNumber: sub.sessionNumber || 1,
+        sourceKey: sub.sourceKey || `${program.id}:${sub.milestoneStage || phaseId}:${sub.milestoneTitle}`,
+        competencies: sub.competencies || [],
+        reflection: note,
+        evidence: { ...(sub.evidence || {}), reflection: note }
+      });
+      setRevisionDrafts((prev) => ({ ...prev, [sub.id]: '' }));
+      const refreshed = await fetchMySubmissions({ programId: program.id });
+      setMySubmissions(refreshed);
+      say?.('Revision resubmitted to your coach!');
+    } finally {
+      setResubmittingId(null);
+    }
+  };
 
   return (
     <section className="gh-card" aria-label="Interactive Self-Paced Stage Experience" style={{ marginBottom: '1.25rem', borderLeft: '4px solid var(--gh-purple, #8250a0)' }}>
@@ -363,6 +406,51 @@ export function InteractiveStagePanel({
                           <Trash2 size={12} aria-hidden="true" />
                         </button>
                       </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {/* Coach Feedback & Revision Loop for this Stage */}
+            {stageSubmissions.length > 0 && (
+              <div style={{ marginTop: '0.65rem', paddingTop: '0.6rem', borderTop: '1px dashed var(--gh-border)' }}>
+                <strong style={{ fontSize: '0.78rem', display: 'inline-flex', alignItems: 'center', gap: '0.3rem', marginBottom: '0.35rem' }}>
+                  <Award size={13} aria-hidden="true" /> Coach Evaluation &amp; Mastery Status ({stageSubmissions.length})
+                </strong>
+                <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                  {stageSubmissions.map((sub) => (
+                    <li key={sub.id} style={{ padding: '0.5rem 0.6rem', borderRadius: '6px', background: 'var(--gh-surface)', border: '1px solid var(--gh-border)', fontSize: '0.79rem' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                        <strong>{sub.milestoneTitle}</strong>
+                        <span className="gh-badge">
+                          {sub.status === 'approved' ? 'Approved ✓' : sub.status === 'revision_requested' ? 'Revision Requested' : 'Pending Coach Review'}
+                        </span>
+                      </div>
+                      {sub.coachFeedback && (
+                        <p style={{ margin: '0.25rem 0 0.35rem', color: 'var(--gh-text-2)' }}>
+                          <strong>Coach feedback:</strong> {sub.coachFeedback}
+                        </p>
+                      )}
+                      {sub.status === 'revision_requested' && (
+                        <div style={{ display: 'flex', gap: '0.35rem', marginTop: '0.35rem' }}>
+                          <input
+                            type="text"
+                            className="gh-input"
+                            style={{ fontSize: '0.78rem', padding: '0.32rem 0.5rem' }}
+                            placeholder="Describe what you improved and resubmit..."
+                            value={revisionDrafts[sub.id] || ''}
+                            onChange={(e) => setRevisionDrafts((prev) => ({ ...prev, [sub.id]: e.target.value }))}
+                          />
+                          <button
+                            type="button"
+                            className="gh-btn gh-btn-primary gh-btn-sm"
+                            disabled={resubmittingId === sub.id || !String(revisionDrafts[sub.id] || '').trim()}
+                            onClick={() => handleResubmitRevision(sub)}
+                          >
+                            Resubmit
+                          </button>
+                        </div>
+                      )}
                     </li>
                   ))}
                 </ul>

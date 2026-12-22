@@ -144,6 +144,7 @@ export function artifactToPortfolioEvidence(artifact) {
     microbit: 'code'
   };
   return {
+    sourceKey: `${artifact.programId || 'pbl'}:${artifact.phaseId || 'prototype'}:${artifact.toolKind || 'creative'}:${artifact.id || artifact.title}`,
     title: artifact.title,
     kind: kindMap[artifact.toolKind] || 'media',
     body: artifact.summary || `Created in Creative Space (${artifact.toolKind}) for ${artifact.programId}.`,

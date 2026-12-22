@@ -294,15 +294,53 @@ router.get('/parent/children/:uid/progress', requireClaims, async (req, res) => 
     // Non-fatal: retain truthful provider status
   }
 
+  // Collect coach-verified competencies & approved milestone titles (privacy-safe: no private reflections)
+  const confirmedSet = new Set();
+  const verifiedMilestones = [];
+  try {
+    const [approvedSubsSnap, profileSnap] = await Promise.all([
+      db.collection('submissions')
+        .where('studentId', '==', childUid)
+        .where('status', '==', 'approved')
+        .limit(50)
+        .get(),
+      db.collection('studentProfiles').doc(childUid).get()
+    ]);
+
+    if (profileSnap.exists && Array.isArray(profileSnap.data()?.verifiedCompetencies)) {
+      profileSnap.data().verifiedCompetencies.forEach((c) => confirmedSet.add(c));
+    }
+
+    approvedSubsSnap.docs.forEach((d) => {
+      const s = d.data() || {};
+      (s.verifiedCompetencies || s.competencies || []).forEach((c) => confirmedSet.add(c));
+      verifiedMilestones.push({
+        id: d.id,
+        projectTitle: s.projectTitle || 'PBL Project',
+        milestoneTitle: s.milestoneTitle || 'Milestone Deliverable',
+        stage: s.milestoneStage || '',
+        approvedAt: s.evaluatedAt || s.updatedAt || null,
+        coachSummary: typeof s.coachFeedback === 'string' ? s.coachFeedback.slice(0, 240) : ''
+      });
+    });
+    verifiedMilestones.sort((a, b) => (b.approvedAt || 0) - (a.approvedAt || 0));
+  } catch {
+    // Non-fatal
+  }
+
   const body = buildChildProgress({
     child: { linkId: link.linkId || linkSnap.docs[0].id, ...(await buildChildSummary(db, student)) },
     goalPlan: student.goalPlan ?? null,
     pblProject: pblSnap.exists ? pblSnap.data() : null,
     activityDocs,
     edmentum: edmentumPayload,
+    confirmedCompetencies: Array.from(confirmedSet),
     now: new Date()
   });
-  return res.json(body);
+  return res.json({
+    ...body,
+    verifiedMilestones: verifiedMilestones.slice(0, 10)
+  });
 });
 
 // DELETE /api/admin/parent-links/:linkId (admin)

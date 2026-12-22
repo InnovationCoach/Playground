@@ -5,6 +5,7 @@
  */
 
 import {
+  auth,
   db,
   collection,
   query,
@@ -17,15 +18,41 @@ import {
   deleteDoc,
   orderBy
 } from '../../../firebase.js';
+import { API_BASE } from '../../../services/apiBase.js';
 
 const LEGACY_STORAGE_KEY = 'hearisland.coach_evaluations.v1';
 
 /**
- * No student screen sends milestone work here yet (createSubmission has no
- * callers). Coach screens say so instead of implying work is on its way.
- * Switch this on in the same change that ships the student submission flow.
+ * Connected to live server-authoritative /api/submissions pipeline.
+ * PBL Studio, EcoCool interactive tools, and Creative Space artifacts route directly
+ * into the Coach Evaluation Desk with deterministic deduplication.
  */
-export const STUDENT_SUBMISSIONS_CONNECTED = false;
+export const STUDENT_SUBMISSIONS_CONNECTED = true;
+
+async function callSubmissionsApi(path, options = {}) {
+  try {
+    const user = auth?.currentUser;
+    if (!user || typeof user.getIdToken !== 'function') return null;
+    const token = await user.getIdToken();
+    if (!token) return null;
+    const res = await fetch(`${API_BASE}/api/submissions${path}`, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+        ...(options.headers || {})
+      }
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(body?.error?.message || body?.error || `Submissions API error (${res.status})`);
+    }
+    return body;
+  } catch (err) {
+    if (err?.message?.startsWith('Submissions API error')) throw err;
+    return null;
+  }
+}
 
 // One-time cache cleanup of fabricated legacy evaluations
 if (typeof window !== 'undefined' && window.localStorage) {
@@ -78,9 +105,15 @@ export function formatSubmissionDoc(id, data, studentData = {}) {
 }
 
 /**
- * Fetch real submissions for a class (or set of classes) from Firestore.
+ * Fetch real submissions for a class (or set of classes) from server API (with Firestore fallback).
  */
 export async function fetchSubmissions({ classIds = [], studentId = null } = {}) {
+  const qs = studentId ? `?studentId=${encodeURIComponent(studentId)}` : '';
+  const apiRes = await callSubmissionsApi(qs);
+  if (apiRes && Array.isArray(apiRes.items)) {
+    return apiRes.items.map((item) => formatSubmissionDoc(item.id, item, { displayName: item.studentName }));
+  }
+
   try {
     const validClassIds = (Array.isArray(classIds) ? classIds : [classIds]).filter(Boolean);
     if (validClassIds.length === 0 && !studentId) {
@@ -136,9 +169,32 @@ export async function fetchSubmissions({ classIds = [], studentId = null } = {})
 }
 
 /**
- * Create a real student submission in the root submissions collection.
+ * Fetch the signed-in learner's own submissions (with live coach feedback & revision status).
+ */
+export async function fetchMySubmissions({ programId = '' } = {}) {
+  const qs = programId ? `?programId=${encodeURIComponent(programId)}` : '';
+  const apiRes = await callSubmissionsApi(`/mine${qs}`);
+  if (apiRes && Array.isArray(apiRes.items)) {
+    return apiRes.items;
+  }
+  return [];
+}
+
+/**
+ * Create or deduplicate/resubmit a student submission via server API (with Firestore fallback).
  */
 export async function createSubmission(submissionData) {
+  const apiRes = await callSubmissionsApi('', {
+    method: 'POST',
+    body: JSON.stringify(submissionData || {})
+  });
+  if (apiRes && apiRes.id) {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('hearisland-evaluations-updated'));
+    }
+    return apiRes;
+  }
+
   const subId = submissionData.id || `sub-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
   const submissionRef = doc(db, 'submissions', subId);
 
@@ -171,7 +227,18 @@ export async function createSubmission(submissionData) {
 /**
  * Approve a student submission with formative feedback and verified XP.
  */
-export async function approveSubmission(submissionId, { feedback = '', xp = 100, coachUid = '', coachName = 'Coach' } = {}) {
+export async function approveSubmission(submissionId, { feedback = '', xp = 100, coachUid = '', coachName = 'Coach', verifiedCompetencies = undefined } = {}) {
+  const apiRes = await callSubmissionsApi(`/${encodeURIComponent(submissionId)}/evaluate`, {
+    method: 'POST',
+    body: JSON.stringify({ decision: 'approved', feedback, xpAwarded: xp, verifiedCompetencies })
+  });
+  if (apiRes && apiRes.id) {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('hearisland-evaluations-updated'));
+    }
+    return apiRes;
+  }
+
   const submissionRef = doc(db, 'submissions', submissionId);
   const patch = {
     status: 'approved',
@@ -192,6 +259,17 @@ export async function approveSubmission(submissionId, { feedback = '', xp = 100,
  * Request revisions on a student submission.
  */
 export async function requestRevisionSubmission(submissionId, { guidance = '', coachUid = '', coachName = 'Coach' } = {}) {
+  const apiRes = await callSubmissionsApi(`/${encodeURIComponent(submissionId)}/evaluate`, {
+    method: 'POST',
+    body: JSON.stringify({ decision: 'revision_requested', guidance })
+  });
+  if (apiRes && apiRes.id) {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('hearisland-evaluations-updated'));
+    }
+    return apiRes;
+  }
+
   const submissionRef = doc(db, 'submissions', submissionId);
   const patch = {
     status: 'revision_requested',

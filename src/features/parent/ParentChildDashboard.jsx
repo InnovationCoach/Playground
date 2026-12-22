@@ -117,6 +117,19 @@ function Dashboard({ p }) {
       <div className="pd-grid">
         <div className="pd-col">
           <PblSection p={p} name={name} />
+          {Array.isArray(p.verifiedMilestones) && p.verifiedMilestones.length > 0 && (
+            <Section icon={ShieldCheck} tone="green" title="Coach-verified milestones" aside={`${p.verifiedMilestones.length} approved`}>
+              <ul className="pd-list">
+                {p.verifiedMilestones.map((m) => (
+                  <li key={m.id}>
+                    <strong>{m.milestoneTitle}</strong>
+                    <span className="pd-muted"> · {m.projectTitle}{m.stage ? ` (${m.stage})` : ''}</span>
+                    {m.coachSummary && <p style={{ margin: '0.2rem 0 0', fontSize: '0.84rem' }}>{m.coachSummary}</p>}
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          )}
           <GoalsSection goals={p.goals} name={name} ago={ago} />
         </div>
         <div className="pd-col">
