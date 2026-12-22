@@ -310,3 +310,18 @@
   .canva-starter-card { transition: none; }
   .canva-starter-card:hover { transform: none; }
 }
+
+/* Active PBL project launch bridge banner */
+.canva-pbl-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  padding: 0.7rem 1rem;
+  margin-bottom: 1rem;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #003c69, #8250a0);
+  color: #ffffff;
+  font-size: 0.86rem;
+}

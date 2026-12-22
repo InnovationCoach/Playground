@@ -17,6 +17,7 @@ import { SolarCarKitPanel } from './SolarCarKitPanel.jsx';
 import { EngineeringDrawingModal } from './EngineeringDrawingModal.jsx';
 import { combineShapes, ungroupShape } from './combineUtils.js';
 import { SketchTo3DModal } from './SketchTo3DModal.jsx';
+import { getActiveCreativeLaunch, clearCreativeLaunch, saveCreativeArtifact } from '../pbl/creativeBridge.js';
 import './tinkerStudio.css';
 
 /**
@@ -87,6 +88,16 @@ const TEMPLATES = {
     shapes: [
       { id: 'stand', type: 'box', name: 'Stand Base', x: 0, y: 4, z: 0, w: 100, h: 8, d: 35, rotX: 0, rotY: 0, rotZ: 0, color: '#1e293b', isHole: false },
       { id: 'face', type: 'box', name: 'Name Sign', x: 0, y: 22, z: 4, w: 90, h: 30, d: 5, rotX: -15, rotY: 0, rotZ: 0, color: '#f59e0b', isHole: false }
+    ]
+  },
+  ecocool_enclosure: {
+    label: 'EcoCool IP54 Box',
+    name: 'EcoCool Sensor Enclosure',
+    shapes: [
+      { id: 'eco_shell', type: 'box', name: 'IP54 Outer Shell', x: 0, y: 27, z: 0, w: 110, h: 54, d: 85, rotX: 0, rotY: 0, rotZ: 0, color: '#10b981', isHole: false },
+      { id: 'eco_cavity', type: 'box', name: 'Microbit Cavity', x: 0, y: 29, z: 0, w: 104, h: 50, d: 79, rotX: 0, rotY: 0, rotZ: 0, color: '#ffffff', isHole: true },
+      { id: 'eco_drip_lid', type: 'roof', name: 'Angled Drip-Lip Shade Lid', x: 0, y: 62, z: 0, w: 124, h: 16, d: 96, rotX: 0, rotY: 0, rotZ: 0, color: '#06b6d4', isHole: false },
+      { id: 'eco_cable_port', type: 'cylinder', name: 'Bottom Sensor Cable Port', x: 35, y: 8, z: 42, w: 10, h: 16, d: 10, rotX: 90, rotY: 0, rotZ: 0, color: '#ffffff', isHole: true }
     ]
   }
 };
@@ -565,6 +576,47 @@ export function TinkerStudio({ onBack }) {
   const [showSketchModal, setShowSketchModal] = useState(false);
   const [multiSelectedIds, setMultiSelectedIds] = useState(['cup_body']);
   const [liveCode, setLiveCode] = useState('');
+  const [pblLaunch, setPblLaunch] = useState(() => getActiveCreativeLaunch());
+
+  // When launched from a PBL project with a starter template (e.g. EcoCool IP54 Box), preload it cleanly
+  useEffect(() => {
+    if (pblLaunch?.starterTemplate && TEMPLATES[pblLaunch.starterTemplate]) {
+      const tpl = TEMPLATES[pblLaunch.starterTemplate];
+      setShapes(tpl.shapes.map((s) => ({ ...s })));
+      setProjectName(tpl.name);
+      setSelectedId(tpl.shapes[0]?.id || null);
+      setMultiSelectedIds(tpl.shapes[0]?.id ? [tpl.shapes[0].id] : []);
+      setStatusMessage(`Loaded "${tpl.name}" for ${pblLaunch.programTitle}`);
+      setTimeout(() => setStatusMessage(null), 3500);
+    }
+  }, [pblLaunch?.starterTemplate, pblLaunch?.programTitle]);
+
+  const handleSaveAndAttachToPbl = () => {
+    if (!pblLaunch?.programId) return;
+    const report = runLocalMeshDiagnostics(shapes, activeLesson.maxTriangles);
+    setDiagnostics(report);
+    const solidCount = shapes.filter((s) => !s.isHole).length;
+    const holeCount = shapes.filter((s) => s.isHole).length;
+    saveCreativeArtifact({
+      programId: pblLaunch.programId,
+      phaseId: pblLaunch.phaseId || 'prototype',
+      sessionNumber: pblLaunch.sessionNumber || null,
+      toolKind: 'tinker',
+      title: `3D Prototype: ${projectName}`,
+      summary: `${solidCount} solid part(s), ${holeCount} cutout(s) · Mesh Diagnostics ${report.score}/100 (${report.passed ? 'Print & WebGL ready' : `${report.issues.length} issue(s) to review`}).`,
+      link: '#/tinker',
+      metadata: {
+        meshScore: report.score,
+        meshPassed: report.passed,
+        triangleCount: report.triangleCount,
+        shapeCount: shapes.length
+      }
+    });
+    const returnHash = pblLaunch.returnHash;
+    clearCreativeLaunch();
+    setPblLaunch(null);
+    window.location.hash = returnHash;
+  };
 
   const handleSelectShape = (id, isShift = false) => {
     setSelectedId(id);
@@ -1200,6 +1252,50 @@ export function TinkerStudio({ onBack }) {
 
   return (
     <div className={`tks sp-tinker-studio ${isFullscreen ? 'is-fullscreen' : ''}`}>
+      {pblLaunch && (
+        <div
+          role="region"
+          aria-label="Active PBL project bridge"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '0.5rem',
+            padding: '0.45rem 0.9rem',
+            background: 'linear-gradient(90deg, #003c69, #8250a0)',
+            color: '#ffffff',
+            fontSize: '0.82rem'
+          }}
+        >
+          <span>
+            <strong>PBL Project Link:</strong> {pblLaunch.programTitle}
+            {pblLaunch.phaseId ? ` · Stage: ${pblLaunch.phaseId}` : ''}
+          </span>
+          <div style={{ display: 'flex', gap: '0.45rem', alignItems: 'center' }}>
+            <button
+              type="button"
+              className="tks-btn tks-btn--emerald tks-btn--sm"
+              onClick={handleSaveAndAttachToPbl}
+            >
+              <Save size={13} /> Save &amp; Attach to Project Evidence
+            </button>
+            <button
+              type="button"
+              className="tks-btn tks-btn--outline tks-btn--sm"
+              style={{ color: '#ffffff', borderColor: 'rgba(255,255,255,0.45)' }}
+              onClick={() => {
+                const dest = pblLaunch.returnHash;
+                clearCreativeLaunch();
+                setPblLaunch(null);
+                window.location.hash = dest;
+              }}
+            >
+              <ArrowLeft size={13} /> Back to Project
+            </button>
+          </div>
+        </div>
+      )}
       {/* ───── Single-row header ───── */}
       <header className="tks-header">
         <div className="tks-header-left">

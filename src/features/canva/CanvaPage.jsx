@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { apiRequest } from '../../services/api/apiClient.js';
 import { auth } from '../../firebase.js';
+import { getActiveCreativeLaunch, clearCreativeLaunch, saveCreativeArtifact } from '../pbl/creativeBridge.js';
 import './canva.css';
 
 const STARTERS = [
@@ -36,6 +37,24 @@ export function CanvaPage({ uid, role }) {
   const [linkText, setLinkText] = useState('');
   const [linkCheck, setLinkCheck] = useState(null);
   const [copied, setCopied] = useState(false);
+  const [pblLaunch, setPblLaunch] = useState(() => getActiveCreativeLaunch());
+
+  const attachCanvaToPbl = () => {
+    if (!pblLaunch?.programId || !linkCheck?.ok) return;
+    saveCreativeArtifact({
+      programId: pblLaunch.programId,
+      phaseId: pblLaunch.phaseId || 'showcase',
+      sessionNumber: pblLaunch.sessionNumber || null,
+      toolKind: 'canva',
+      title: `Canva Design (${pblLaunch.phaseId || 'Project'})`,
+      summary: `Verified Canva view link created for ${pblLaunch.programTitle}.`,
+      link: linkText.trim()
+    });
+    const dest = pblLaunch.returnHash;
+    clearCreativeLaunch();
+    setPblLaunch(null);
+    window.location.hash = dest;
+  };
 
   useEffect(() => {
     let active = true;
@@ -109,6 +128,30 @@ export function CanvaPage({ uid, role }) {
 
   return (
     <div className="gh-app canva-page">
+      {pblLaunch && (
+        <div
+          role="region"
+          aria-label="Active PBL project bridge"
+          className="canva-pbl-banner"
+        >
+          <span>
+            <strong>Designing for PBL Project:</strong> {pblLaunch.programTitle}
+            {pblLaunch.phaseId ? ` · Stage: ${pblLaunch.phaseId}` : ''}
+          </span>
+          <button
+            type="button"
+            className="canva-btn canva-btn-secondary"
+            onClick={() => {
+              const dest = pblLaunch.returnHash;
+              clearCreativeLaunch();
+              setPblLaunch(null);
+              window.location.hash = dest;
+            }}
+          >
+            Back to Project
+          </button>
+        </div>
+      )}
       <header className="canva-header">
         <span className="canva-eyebrow"><Sparkles size={15} aria-hidden="true" /> Creative tools</span>
         <div className="canva-title-row">
@@ -214,6 +257,11 @@ export function CanvaPage({ uid, role }) {
             <button type="button" className="canva-btn canva-btn-secondary" onClick={copyLink} disabled={!linkCheck?.ok}>
               {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />} {copied ? 'Copied' : 'Copy link'}
             </button>
+            {pblLaunch && linkCheck?.ok && (
+              <button type="button" className="canva-btn canva-btn-primary" onClick={attachCanvaToPbl}>
+                Attach &amp; Return to {pblLaunch.programTitle.split(':')[0]}
+              </button>
+            )}
           </div>
         </form>
         <div role="status" aria-live="polite">

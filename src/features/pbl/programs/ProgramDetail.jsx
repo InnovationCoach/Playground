@@ -30,6 +30,7 @@ import { coverFor } from './programMedia.js';
 import { ProgramPoster } from './ProgramPoster.jsx';
 import { ProgramMediaProvider, MediaGallery, MediaManager, SessionMedia } from './ProgramMediaPanel.jsx';
 import { RichContentRenderer } from './RichContentRenderer.jsx';
+import { InteractiveStagePanel } from './InteractiveStagePanel.jsx';
 import '../../coach/studio/richEditor.css';
 
 const SECTIONS = [
@@ -758,6 +759,21 @@ function TermPlan({ program: p, isCoach, progress, apply, kit, tools, say, selec
           </div>
           <p>{phase.goal || phase.learningGoal}</p>
         </div>
+
+        <InteractiveStagePanel
+          program={p}
+          phase={phase}
+          uid={uid}
+          isCoach={isCoach}
+          say={say}
+          onSaveArtifactToPortfolio={(evItem) => {
+            saveToPortfolio(uid, evItem);
+            const firstSession = (phase.sessions || [])[0];
+            if (apply && firstSession) {
+              apply((prevProg) => setSubmission(prevProg, firstSession.sessionNumber, 'prototype', evItem.link || evItem.title));
+            }
+          }}
+        />
 
         {Array.isArray(phase.contentBlocks) && phase.contentBlocks.length > 0 && (
           <div className="gh-card" style={{ marginBottom: '1rem' }}>
