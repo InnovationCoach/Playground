@@ -158,4 +158,25 @@ describe('Creative Space <-> PBL Bridge & Edmentum Truthful Matching', () => {
     expect(html).toContain('Context-Aware AI Coach');
     expect(html).toContain('Interactive Concept Check');
   });
+
+  it('registers live embedded 3D STEAM labs for EcoCool and Hex-City Thailand and renders safely in SSR', () => {
+    const ecoExplore = getInteractivePhasePack(PROGRAM_ID, 'explore');
+    expect(ecoExplore.embeddedSteamLab?.id).toBe('phase1');
+    const hexExplore = getInteractivePhasePack('hex-city-thailand-2026', 'explore');
+    expect(hexExplore.embeddedSteamLab?.id).toBe('hexgrid');
+
+    globalThis.React = React;
+    const html = renderToString(
+      createElement(InteractiveStagePanel, {
+        program: { id: PROGRAM_ID, title: 'EcoCool: Smart Urban Heat & Community Garden Monitor' },
+        phase: { id: 'explore', title: 'Explore: Microclimates & Soil Physics' },
+        uid: 'learner-bkk-1',
+        kit: toolkitFor(PROGRAM_ID),
+        tools: { data: () => null, save: vi.fn(), readOnly: false }
+      })
+    );
+    expect(html).toContain('3D Urban Heat Island Designer');
+    expect(html).toContain('Save Lab Progress to Portfolio');
+    expect(html).toContain('Open Full Screen');
+  });
 });

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import {
   Sparkles, BookOpen, Wrench, Bot, HelpCircle, CheckCircle2, XCircle,
   RotateCcw, ExternalLink, Compass, Layers, Send, Trash2, Award, SlidersHorizontal,
@@ -12,6 +12,7 @@ import {
 } from './ecocoolInteractive.js';
 import {
   startCreativeLaunch,
+  saveCreativeArtifact,
   getCreativeArtifacts,
   removeCreativeArtifact,
   artifactToPortfolioEvidence
@@ -22,6 +23,14 @@ import { hrefFor } from '../../../app/routes.js';
 import { fetchMySubmissions, createSubmission } from '../../coach/evaluation/evaluationsStore.js';
 import { confettiFrom, buzz } from '../../goals/celebrate.js';
 import './missionCockpit.css';
+
+const STEAM_LAB_KEY = '__steam_lab__';
+const EMBEDDED_STEAM_LABS = {
+  phase1: lazy(() => import('../../activities/urbanHeat/UrbanHeatDesigner.jsx').then((m) => ({ default: m.UrbanHeatDesigner }))),
+  plants: lazy(() => import('../../activities/plantLab/PlantMicroscopeLab.jsx').then((m) => ({ default: m.PlantMicroscopeLab }))),
+  coding: lazy(() => import('../../activities/microbit/MicrobitRobotLab.jsx').then((m) => ({ default: m.MicrobitRobotLab }))),
+  hexgrid: lazy(() => import('../../activities/hexGrid/ProjectHexGrid.jsx').then((m) => ({ default: m.ProjectHexGrid })))
+};
 
 const MODE_STORAGE_KEY = 'spark.pbl.learningMode.v1';
 const EVIDENCE_STORAGE_KEY = 'spark.pbl.evidenceMode.v1';
@@ -183,6 +192,7 @@ export function InteractiveStagePanel({
   const stagePack = resolveInteractiveStagePack(program, phase);
 
   const [activeStep, setActiveStep] = useState(1);
+  const [mounted, setMounted] = useState(false);
   const [learningMode, setLearningMode] = useState(() => readStored(MODE_STORAGE_KEY, 'guided'));
   const [evidenceMode, setEvidenceMode] = useState(() => readStored(EVIDENCE_STORAGE_KEY, 'prototype'));
   const [easyRead, setEasyRead] = useState(() => readStored(EASY_READ_STORAGE_KEY, 'false') === 'true');
@@ -194,11 +204,17 @@ export function InteractiveStagePanel({
 
   const [artifacts, setArtifacts] = useState(() => getCreativeArtifacts(program?.id));
 
-  // Embedded Lab selector (Step 2)
+  // Embedded Lab selector (Step 2) — defaults to live 3D STEAM lab when configured
+  const embeddedSteamLab = stagePack?.embeddedSteamLab && EMBEDDED_STEAM_LABS[stagePack.embeddedSteamLab.id]
+    ? stagePack.embeddedSteamLab
+    : null;
   const phaseToolIds = (kit?.phaseTools?.[phaseId] || []).filter((tid) => kit?.tools?.some((t) => t.id === tid));
   const fallbackToolIds = !phaseToolIds.length && kit?.tools?.length ? [kit.tools[0].id] : [];
   const availableToolIds = phaseToolIds.length ? phaseToolIds : fallbackToolIds;
-  const [selectedToolId, setSelectedToolId] = useState(availableToolIds[0] || null);
+  const defaultLabId = embeddedSteamLab ? STEAM_LAB_KEY : (availableToolIds[0] || null);
+  const [selectedToolId, setSelectedToolId] = useState(defaultLabId);
+
+  useEffect(() => { setMounted(true); }, []);
 
   // Formative concept quiz state (Step 1)
   const [quizAnswers, setQuizAnswers] = useState({});
@@ -236,7 +252,7 @@ export function InteractiveStagePanel({
     setEvNotes('');
     setEvLink('');
     setSubmittedNotice('');
-    setSelectedToolId(availableToolIds[0] || null);
+    setSelectedToolId(defaultLabId);
     if (typeof window !== 'undefined' && window.speechSynthesis) {
       try { window.speechSynthesis.cancel(); } catch { /* ignore */ }
     }
@@ -473,7 +489,7 @@ export function InteractiveStagePanel({
   const quizDoneCount = conceptQuiz.filter((q) => quizSubmitted[q.id]).length;
 
   const step1Done = conceptQuiz.length > 0 && quizDoneCount === conceptQuiz.length;
-  const step2Done = Boolean(availableToolIds.some((tid) => tools?.data?.(tid)));
+  const step2Done = Boolean(availableToolIds.some((tid) => tools?.data?.(tid)) || (embeddedSteamLab && stageArtifacts.some((a) => a.toolKind === embeddedSteamLab.toolKind)));
   const step3Done = stageArtifacts.length > 0;
   const step4Done = stageSubmissions.length > 0 || Boolean(submittedNotice);
 
@@ -709,21 +725,32 @@ export function InteractiveStagePanel({
       {/* ==================== STEP 2: HANDS-ON LAB & STUDY BOOST ==================== */}
       <div role="tabpanel" aria-labelledby="mc-tab-2" hidden={activeStep !== 2}>
         <div className="mc-stage-stack">
-          {kit && tools && availableToolIds.length > 0 ? (
+          {(embeddedSteamLab || (kit && tools && availableToolIds.length > 0)) ? (
             <div className="mc-card">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.65rem' }}>
                 <strong style={{ fontSize: '0.96rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
                   <FlaskConical size={16} aria-hidden="true" /> Hands-On Interactive Simulator
                 </strong>
-                {availableToolIds.length > 1 && (
+                {(embeddedSteamLab ? availableToolIds.length > 0 : availableToolIds.length > 1) && (
                   <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
-                    {availableToolIds.map((tid) => {
+                    {embeddedSteamLab && (
+                      <button
+                        type="button"
+                        className={`gh-btn gh-btn-sm ${selectedToolId === STEAM_LAB_KEY ? 'gh-btn-primary' : 'gh-btn-secondary'}`}
+                        aria-pressed={selectedToolId === STEAM_LAB_KEY}
+                        onClick={() => setSelectedToolId(STEAM_LAB_KEY)}
+                      >
+                        {embeddedSteamLab.label}
+                      </button>
+                    )}
+                    {kit && tools && availableToolIds.map((tid) => {
                       const meta = kit.tools.find((t) => t.id === tid);
                       return (
                         <button
                           key={tid}
                           type="button"
                           className={`gh-btn gh-btn-sm ${selectedToolId === tid ? 'gh-btn-primary' : 'gh-btn-secondary'}`}
+                          aria-pressed={selectedToolId === tid}
                           onClick={() => setSelectedToolId(tid)}
                         >
                           {meta?.emoji} {meta?.title?.split('&')[0]?.trim() || tid}
@@ -733,7 +760,64 @@ export function InteractiveStagePanel({
                   </div>
                 )}
               </div>
-              {selectedToolId && (
+              {selectedToolId === STEAM_LAB_KEY && embeddedSteamLab ? (
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', padding: '0.55rem 0.75rem', marginBottom: '0.65rem', borderRadius: '8px', background: 'rgba(130, 80, 160, 0.08)', border: '1px solid var(--gh-border)' }}>
+                    <span style={{ fontSize: '0.84rem', fontWeight: 600 }}>
+                      {embeddedSteamLab.label} — live inside {program.title.split(':')[0]}
+                    </span>
+                    <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                      {!isCoach && (
+                        <button
+                          type="button"
+                          className="gh-btn gh-btn-primary gh-btn-sm"
+                          onClick={() => {
+                            const saved = saveCreativeArtifact({
+                              programId: program.id,
+                              phaseId,
+                              toolKind: embeddedSteamLab.toolKind,
+                              title: `${embeddedSteamLab.label.replace(/^[^\w]+/, '').trim()} (${phase.title.split(':')[0]})`,
+                              summary: `Saved live 3D simulation progress from ${embeddedSteamLab.label} during ${phase.title}.`,
+                              link: hrefFor.program(program.id, 'plan')
+                            });
+                            setArtifacts(getCreativeArtifacts(program.id));
+                            if (onSaveArtifactToPortfolio) {
+                              onSaveArtifactToPortfolio(artifactToPortfolioEvidence(saved), saved);
+                            }
+                            say?.('Lab progress saved straight to your Mastery Portfolio!');
+                            setSubmittedNotice(`Saved "${saved.title}" to your Mastery Portfolio!`);
+                          }}
+                        >
+                          <Award size={13} aria-hidden="true" /> Save Lab Progress to Portfolio
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="gh-btn gh-btn-secondary gh-btn-sm"
+                        onClick={() => handleLaunchCreativeTool({
+                          toolKind: embeddedSteamLab.toolKind,
+                          actionType: 'phase',
+                          phaseTarget: embeddedSteamLab.phaseTarget
+                        })}
+                      >
+                        <ExternalLink size={13} aria-hidden="true" /> Open Full Screen
+                      </button>
+                    </div>
+                  </div>
+                  <div style={{ borderRadius: '10px', overflow: 'auto', border: '1px solid var(--gh-border)' }}>
+                    {mounted ? (
+                      <Suspense fallback={<p className="pt-hint" style={{ padding: '1rem' }}>Loading 3D interactive lab…</p>}>
+                        {(() => {
+                          const EmbeddedLab = EMBEDDED_STEAM_LABS[embeddedSteamLab.id];
+                          return <EmbeddedLab uid={uid} />;
+                        })()}
+                      </Suspense>
+                    ) : (
+                      <p className="pt-hint" style={{ padding: '1rem' }}>{embeddedSteamLab.label} ready to load.</p>
+                    )}
+                  </div>
+                </div>
+              ) : selectedToolId && kit && tools ? (
                 <KitTool
                   programId={program.id}
                   id={selectedToolId}
@@ -741,7 +825,7 @@ export function InteractiveStagePanel({
                   save={(d) => tools.save(selectedToolId, d)}
                   peek={tools.data}
                 />
-              )}
+              ) : null}
             </div>
           ) : (
             <div className="mc-card">

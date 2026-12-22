@@ -102,6 +102,12 @@ export const CREATIVE_TOOL_CATALOG = [
 
 const ECOCOOL_PHASES = {
   explore: {
+    embeddedSteamLab: {
+      id: 'phase1',
+      label: '🌴 3D Urban Heat Island Designer',
+      phaseTarget: 'phase1',
+      toolKind: 'urbanHeat'
+    },
     introHook: 'Bangkok afternoons push rooftop and community garden beds above 42°C. Before building anything, investigate how heat builds up on different surfaces and why midday watering loses nearly half its water to evaporation.',
     videoSpotlight: {
       title: 'Urban Heat Islands & Microclimate Cooling Explained',
@@ -195,6 +201,12 @@ const ECOCOOL_PHASES = {
     }
   },
   empathise: {
+    embeddedSteamLab: {
+      id: 'phase1',
+      label: '🌴 3D Urban Heat Island Designer',
+      phaseTarget: 'phase1',
+      toolKind: 'urbanHeat'
+    },
     introHook: 'Great engineering solves real human struggles. Community gardeners and school elders in Bangkok face midday heat fatigue and unpredictable plant wilting. Map their real routine before designing your solution.',
     videoSpotlight: {
       title: 'Human-Centred Interviews & Empathy Mapping',
@@ -487,6 +499,12 @@ const ECOCOOL_PHASES = {
     ]
   },
   test: {
+    embeddedSteamLab: {
+      id: 'plants',
+      label: '🔬 Plant Microscope Lab',
+      phaseTarget: 'plants',
+      toolKind: 'plantLab'
+    },
     introHook: 'Real engineers celebrate bugs caught during testing! Deploy your station, log real temperature and water measurements, and quantify whether you hit all four EcoCool impact metrics.',
     videoSpotlight: {
       title: 'Field Benchmarking, Failure Analysis & Impact Ratios',
@@ -626,6 +644,12 @@ const ECOCOOL_PHASES = {
 
 const HEX_CITY_PHASES = {
   explore: {
+    embeddedSteamLab: {
+      id: 'hexgrid',
+      label: '⬡ 3D Hex-Grid Floating City Lab',
+      phaseTarget: 'hexgrid',
+      toolKind: 'hexGrid'
+    },
     introHook: 'Bangkok and the Chao Phraya delta face rising seasonal flooding and monsoon storm surges. Investigate how modular hexagonal floating platforms stay stable, harvest clean energy, and protect urban communities.',
     videoSpotlight: {
       title: 'Why Hexagons? Buoyancy, Tessellation & Resilient Coastal Cities',
@@ -844,6 +868,12 @@ const HEX_CITY_PHASES = {
     ]
   },
   prototype: {
+    embeddedSteamLab: {
+      id: 'hexgrid',
+      label: '⬡ 3D Hex-Grid Floating City Lab',
+      phaseTarget: 'hexgrid',
+      toolKind: 'hexGrid'
+    },
     introHook: 'Build your physical bench-lab prototype and digital 3D twin — whether a buoyancy hull test, solar-to-battery switch, biochar water filter, or 3D-printed connector.',
     selfPacedSteps: {
       guided: [
@@ -1276,6 +1306,12 @@ const LEVEL_UP_BRAIN_PHASES = {
     ]
   },
   prototype: {
+    embeddedSteamLab: {
+      id: 'coding',
+      label: '🤖 Micro:bit Coding Lab',
+      phaseTarget: 'coding',
+      toolKind: 'microbit'
+    },
     introHook: 'Don’t let game companies be the only ones writing algorithms that guide your attention. Open the Micro:bit Coding Lab and code YOUR OWN calm focus-sprint & stretch-break companion!',
     videoSpotlight: {
       title: 'Flip the Script: Code Your Own Attention Companion',
@@ -1351,6 +1387,12 @@ const LEVEL_UP_BRAIN_PHASES = {
     ]
   },
   test: {
+    embeddedSteamLab: {
+      id: 'plants',
+      label: '🔬 Plant Microscope Lab',
+      phaseTarget: 'plants',
+      toolKind: 'plantLab'
+    },
     introHook: 'Real scientists test on real data — never perfection! Run your focus system for 5 days, then explore how plants and resilient cities stay balanced in our STEAM labs to see why rest cycles matter in every living system.',
     videoSpotlight: {
       title: 'Systems Balance: Why Plants, Cities, and 2e Brains All Need Cycles',
@@ -1583,7 +1625,8 @@ export function resolveInteractiveStagePack(program, phase) {
     creativeTools: authored.creativeTools?.length ? authored.creativeTools : (base.creativeTools || []),
     rubricCriteria: authored.rubricCriteria?.length ? authored.rubricCriteria : (base.rubricCriteria || []),
     aiCoachPrompts: authored.aiCoachPrompts?.length ? authored.aiCoachPrompts : (base.aiCoachPrompts || []),
-    conceptCheck: authoredQuiz.length > 0 ? authoredQuiz : (base.conceptCheck || [])
+    conceptCheck: authoredQuiz.length > 0 ? authoredQuiz : (base.conceptCheck || []),
+    embeddedSteamLab: base.embeddedSteamLab || null
   };
 }
 
