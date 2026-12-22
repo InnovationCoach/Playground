@@ -83,10 +83,10 @@ export function buildPersonalizedLearningMap({
   };
 
   const paceNote = safeMode === 'guided'
-    ? 'Short 15-minute visual checkpoints with starter frames (full academic rigour kept).'
+    ? 'Short 15-minute visual checkpoints with starter frames to build momentum.'
     : safeMode === 'stretch'
       ? 'Extended inquiry target with quantitative trade-off analysis and peer critique.'
-      : 'Balanced independent pace with hands-on checkpoints and Socratic AI hints.';
+      : 'Balanced independent pace with hands-on labs and Socratic AI hints.';
 
   const weeklyMission = {
     title: `${focusProgramTitle.split(':')[0]} · Stage: ${currentPhase.charAt(0).toUpperCase() + currentPhase.slice(1)}`,
@@ -118,7 +118,7 @@ export function buildPersonalizedLearningMap({
         id: 'wm-creative',
         pillar: 'Creative Space',
         title: primaryCreative.label,
-        detail: `Create and save your artifact in ${EVIDENCE_MODES.find((m) => m.id === safeEvidence)?.label} format with zero duplicate upload.`,
+        detail: `Create and save your ${EVIDENCE_MODES.find((m) => m.id === safeEvidence)?.label} artifact straight back to your project.`,
         href: primaryCreative.routeHash || hrefFor.tinker(),
         cta: 'Launch Creative Space'
       },

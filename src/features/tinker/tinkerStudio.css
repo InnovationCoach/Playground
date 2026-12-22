@@ -45,6 +45,10 @@
   color-scheme: dark;
 }
 
+.tks.has-pbl-banner {
+  grid-template-rows: auto 48px minmax(0, 1fr) 38px;
+}
+
 .tks *,
 .tks *::before,
 .tks *::after {

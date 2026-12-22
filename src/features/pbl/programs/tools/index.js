@@ -17,6 +17,7 @@ import * as ecocool from './ecocool.js';
 const kit = (m) => ({
   tools: m.TOOLS,
   sessionTools: m.SESSION_TOOLS,
+  phaseTools: m.PHASE_TOOLS || null,
   sessionXp: m.SESSION_XP,
   badges: m.BADGES,
   earnedBadges: m.earnedBadges,

@@ -10,6 +10,7 @@ import { ProgramPoster } from './ProgramPoster.jsx';
 import { coverFor } from './programMedia.js';
 import { useClassPrograms } from './useClassPrograms.js';
 import { hrefFor } from '../../../app/routes.js';
+import { getInteractiveProgramPack } from './ecocoolInteractive.js';
 
 /**
  * The program library: every PBL program Don has written and custom coach units, as cards.
@@ -73,8 +74,18 @@ export function ProgramLibrary({ uid, isCoach, classIds = [] }) {
   }, []);
 
   const q = query.trim().toLowerCase();
-  const shown = useMemo(() => programsList.filter((p) => !isProgramTrashed(p) && (isCoach || p.status !== 'draft') && (!q
-    || [p.title, p.theme, p.category, p.drivingQuestion, p.subtitle, ...(Array.isArray(p.tags) ? p.tags : [])].some((t) => t?.toLowerCase().includes(q)))), [programsList, q, isCoach]);
+  const shown = useMemo(() => {
+    const filtered = programsList.filter((p) => !isProgramTrashed(p) && (isCoach || p.status !== 'draft') && (!q
+      || [p.title, p.theme, p.category, p.drivingQuestion, p.subtitle, ...(Array.isArray(p.tags) ? p.tags : [])].some((t) => t?.toLowerCase().includes(q))));
+    return [...filtered].sort((a, b) => {
+      const aInteractive = getInteractiveProgramPack(a.id) ? 1 : 0;
+      const bInteractive = getInteractiveProgramPack(b.id) ? 1 : 0;
+      if (aInteractive !== bInteractive) return bInteractive - aInteractive;
+      const aEco = a.id === 'ecocool-smart-garden-2026' ? 1 : 0;
+      const bEco = b.id === 'ecocool-smart-garden-2026' ? 1 : 0;
+      return bEco - aEco;
+    });
+  }, [programsList, q, isCoach]);
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const trashed = useMemo(() => (isCoach ? listTrashedPrograms(remoteRaw).filter((t) => canRemoveProgram(t, uid, BUILT_IN_PROGRAM_IDS)) : []), [isCoach, remoteRaw, uid, trashTick, programsList]);
@@ -283,8 +294,15 @@ function ProgramCard({ program: p, uid, isCoach, classNames, cover }) {
   const tone = p.identity?.tone || 'purple';
   const tags = Array.isArray(p.tags) ? p.tags.filter(Boolean).slice(0, 3) : [];
 
+  const phaseSessions = Array.isArray(p.phases)
+    ? p.phases.reduce((sum, ph) => sum + (Array.isArray(ph.sessions) ? ph.sessions.length : 0), 0)
+    : 0;
+  const sessionCount = phaseSessions > 0 ? phaseSessions : sessions.length;
+  const isInteractive = Boolean(getInteractiveProgramPack(p.id));
+  const targetHref = !isCoach && isInteractive ? hrefFor.program(p.id, 'plan') : hrefFor.program(p.id);
+
   return (
-    <a className="pg-card" data-tone={tone} data-assigned={classNames ? true : undefined} href={hrefFor.program(p.id)}>
+    <a className="pg-card" data-tone={tone} data-assigned={classNames ? true : undefined} href={targetHref}>
       <div className="pg-card-cover">
         <ProgramPoster program={p} cover={cover} />
         {p.sharesPhasesWith && <span className="pg-outline-tag">Outline only</span>}
@@ -307,7 +325,7 @@ function ProgramCard({ program: p, uid, isCoach, classNames, cover }) {
         )}
         <ul className="pg-meta" aria-label="Program facts">
           <li><CalendarDays size={14} aria-hidden="true" />{p.durationWeeks || 12} weeks</li>
-          <li><Layers size={14} aria-hidden="true" />{sessions.length} sessions</li>
+          <li><Layers size={14} aria-hidden="true" />{sessionCount} missions</li>
           <li><Users size={14} aria-hidden="true" />{shortAges(p.targetAgeRange || p.ageBand || '11-16')}</li>
         </ul>
       </div>
@@ -315,16 +333,20 @@ function ProgramCard({ program: p, uid, isCoach, classNames, cover }) {
         {prog ? (
           <span className="pg-card-progress">
             <span className="pb-meter" aria-hidden="true"><span style={{ width: `${prog.pct}%` }} /></span>
-            {prog.done} of {prog.total} sessions done
+            {prog.done} of {prog.total} done
           </span>
+        ) : isInteractive ? (
+          <span className="gh-badge gh-badge-active">Interactive Mission</span>
         ) : isCoach && issues.length > 0 ? (
           <span className={`gh-badge ${blocking ? 'gh-badge-suspended' : 'gh-badge-pending'}`}>
             {issues.length} {issues.length === 1 ? 'check' : 'checks'} to review
           </span>
+        ) : p.status === 'published' ? (
+          <span className="gh-badge gh-badge-active">Ready to Start</span>
         ) : (
           <span className="gh-badge gh-badge-pending">Draft</span>
         )}
-        <span className="pg-card-go">Open<ArrowRight size={15} aria-hidden="true" /></span>
+        <span className="pg-card-go">{isInteractive && !isCoach ? 'Start Mission' : 'Open'}<ArrowRight size={15} aria-hidden="true" /></span>
       </div>
     </a>
   );

@@ -214,30 +214,41 @@ export const TOOLS = [
     emoji: '🌡️',
     title: 'Bangkok Urban Heat & Shading Simulator',
     blurb: 'Test asphalt, concrete, and shaded garden soil to find how to keep roots at or below 28°C during a 38°C heatwave.',
-    sessions: [1, 2, 3]
+    sessions: [1]
   },
   {
     id: 'moisture-calibrator',
     emoji: '💧',
     title: 'Soil Moisture & Hysteresis Loop Lab',
     blurb: 'Calibrate analog sensor dry/wet values and tune pump hysteresis to save >=40% water without relay chatter.',
-    sessions: [4, 7, 8, 9, 10, 11]
+    sessions: [2, 3, 4, 10, 11]
   },
   {
     id: 'enclosure-spec',
     emoji: '🧊',
     title: 'IP54 Sensor Housing & Canopy Spec Builder',
     blurb: 'Verify Bambu 3D printer dimensions, wall thickness, and water-electronics separation, then launch straight into 3D TinkerStudio.',
-    sessions: [12, 13, 14, 15, 16, 17]
+    sessions: [5, 6, 7, 12, 13, 14, 15, 16, 17]
   },
   {
     id: 'impact-budget',
     emoji: '🌱',
     title: '14-Day Water Conservation & Community Impact Model',
     blurb: 'Use ratios, percentages, and Bangkok THB component budgeting to prove your prototype impact for the Showcase Expo.',
-    sessions: [18, 19, 20, 21, 22, 23, 24]
+    sessions: [8, 9, 18, 19, 20, 21, 22, 23, 24]
   }
 ];
+
+export const PHASE_TOOLS = {
+  explore: ['heat-mapper', 'moisture-calibrator'],
+  empathise: ['heat-mapper', 'impact-budget'],
+  define: ['moisture-calibrator', 'enclosure-spec'],
+  ideate: ['enclosure-spec', 'heat-mapper'],
+  prototype: ['enclosure-spec', 'moisture-calibrator'],
+  test: ['moisture-calibrator', 'impact-budget'],
+  showcase: ['impact-budget', 'heat-mapper'],
+  share: ['impact-budget', 'heat-mapper']
+};
 
 export const SESSION_TOOLS = sessionToolMap(TOOLS);
 

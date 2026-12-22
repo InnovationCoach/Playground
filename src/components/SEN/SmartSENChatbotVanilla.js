@@ -495,9 +495,9 @@ Answer their question naturally as a supportive learning coach, referencing thei
       style.textContent = `
         .sen-chatbot-fab {
           position: fixed;
-          bottom: 20px;
+          bottom: 84px;
           right: 20px;
-          z-index: 1000;
+          z-index: 990;
         }
 
         .sen-fab-button {

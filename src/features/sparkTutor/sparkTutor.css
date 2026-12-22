@@ -1,5 +1,5 @@
 /* Spark AI Learning Companion. Tokens come from .gh-app (admin.css). */
-.sk-root { position:fixed; right:20px; bottom:20px; z-index:900; background:transparent; line-height:1.5; }
+.sk-root { position:fixed; right:92px; bottom:20px; z-index:900; background:transparent; line-height:1.5; }
 /* .gh-app (admin.css) gives every screen a page-high min-height. On this fixed wrapper that made an invisible,
    click-swallowing column up the right edge (the whole page on a phone), so it is reset here and only the
    launcher and the drawer take pointer events. */

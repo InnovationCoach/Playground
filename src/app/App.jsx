@@ -42,6 +42,7 @@ import { PlantMicroscopeLab } from '../features/activities/plantLab/PlantMicrosc
 import { ProjectHexGrid } from '../features/activities/hexGrid/ProjectHexGrid.jsx';
 import { JuniorExplorers } from '../features/primary/JuniorExplorers.jsx';
 import { PblStudio } from '../features/pbl/PblStudio.jsx';
+import { getActiveCreativeLaunch, clearCreativeLaunch, saveCreativeArtifact } from '../features/pbl/creativeBridge.js';
 import { CommunityFeed } from '../features/community/CommunityFeed.jsx';
 import { MessagesScreen } from '../features/messages/MessagesScreen.jsx';
 import { AdminAuditView } from '../features/messages/AdminAuditView.jsx';
@@ -588,6 +589,69 @@ export function App() {
         </div>
       ) : (
         <>
+          {role === 'student' && view !== 'home' && view !== 'junior' && (() => {
+            const pblLaunch = getActiveCreativeLaunch();
+            if (!pblLaunch) return null;
+            const labTitle = ACTIVITY_NAV.find((a) => a.id === view)?.label || 'Creative Space Lab';
+            return (
+              <div
+                role="region"
+                aria-label="Active PBL project bridge"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: '0.6rem',
+                  padding: '0.55rem 1rem',
+                  background: 'linear-gradient(90deg, #003c69, #8250a0)',
+                  color: '#ffffff',
+                  fontSize: '0.84rem'
+                }}
+              >
+                <span>
+                  <strong>PBL Project Link:</strong> {pblLaunch.programTitle}
+                  {pblLaunch.phaseId ? ` · Stage: ${pblLaunch.phaseId}` : ''}
+                </span>
+                <div style={{ display: 'flex', gap: '0.45rem', alignItems: 'center' }}>
+                  <button
+                    type="button"
+                    className="gh-btn gh-btn-sm"
+                    style={{ background: '#96d700', color: '#102000', fontWeight: 700, border: 'none' }}
+                    onClick={() => {
+                      saveCreativeArtifact({
+                        programId: pblLaunch.programId,
+                        phaseId: pblLaunch.phaseId,
+                        toolKind: pblLaunch.toolKind || view,
+                        title: `${labTitle} Investigation`,
+                        summary: `Completed interactive simulation experiment in ${labTitle} for ${pblLaunch.sessionTitle || pblLaunch.phaseId}.`,
+                        link: pblLaunch.returnHash
+                      });
+                      const dest = pblLaunch.returnHash || hrefFor.program(pblLaunch.programId, 'plan');
+                      clearCreativeLaunch();
+                      setView('home');
+                      setHash(dest);
+                    }}
+                  >
+                    Save Lab Session &amp; Return to Project
+                  </button>
+                  <button
+                    type="button"
+                    className="gh-btn gh-btn-sm"
+                    style={{ background: 'transparent', color: '#ffffff', border: '1px solid rgba(255,255,255,0.5)' }}
+                    onClick={() => {
+                      const dest = pblLaunch.returnHash || hrefFor.program(pblLaunch.programId, 'plan');
+                      clearCreativeLaunch();
+                      setView('home');
+                      setHash(dest);
+                    }}
+                  >
+                    Back to Project
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
           {role === 'student' && view === 'home' && (
             <StudentDashboard profile={profile} uid={user?.uid} onProfileChanged={refreshProfile} />
           )}

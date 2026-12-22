@@ -31,6 +31,7 @@ import { ProgramPoster } from './ProgramPoster.jsx';
 import { ProgramMediaProvider, MediaGallery, MediaManager, SessionMedia } from './ProgramMediaPanel.jsx';
 import { RichContentRenderer } from './RichContentRenderer.jsx';
 import { InteractiveStagePanel } from './InteractiveStagePanel.jsx';
+import { getInteractiveProgramPack } from './ecocoolInteractive.js';
 import { createSubmission } from '../../coach/evaluation/evaluationsStore.js';
 import '../../coach/studio/richEditor.css';
 
@@ -68,6 +69,10 @@ export function ProgramDetail({ programId, section, uid, isCoach, classIds = [] 
         setReloadTick((t) => t + 1);
       }
     });
+  }, [programId]);
+
+  useEffect(() => {
+    try { window.scrollTo(0, 0); } catch { /* jsdom */ }
   }, [programId]);
 
   useEffect(() => {
@@ -153,11 +158,16 @@ function saveToPortfolio(uid, evidenceItem) {
 
 function DetailView({ program: p, section, cover, isCoach = false, progress = null, apply = null, syncState, uid = null, classes = [] }) {
   const kit = toolkitFor(p.id);
-  const sections = SECTIONS.filter((s) => (!s.coach || isCoach) && (!s.kit || kit));
+  const hasInteractivePack = Boolean(getInteractiveProgramPack(p.id));
+  const sections = SECTIONS.filter((s) => (!s.coach || isCoach) && (!s.kit || kit)).map((s) => (
+    !isCoach && s.id === 'plan' ? { ...s, label: 'My Mission' } : s
+  ));
   const resolvedSection = SECTION_ALIASES[section] || section;
   const isKnown = sections.some((s) => s.id === resolvedSection);
-  const active = isKnown ? resolvedSection : 'overview';
+  const defaultSection = !isCoach && (hasInteractivePack || progress?.startedAt) ? 'plan' : 'overview';
+  const active = isKnown ? resolvedSection : defaultSection;
   const unknownSection = Boolean(section && !isKnown);
+  const compactStudentMission = !isCoach && active === 'plan' && hasInteractivePack;
 
   const [selectedPhase, setSelectedPhase] = useState(null);
   const [selectedSessionNum, setSelectedSessionNum] = useState(null);
@@ -260,7 +270,42 @@ function DetailView({ program: p, section, cover, isCoach = false, progress = nu
     <div className="pg-detail">
       <a className="pb-link pg-back" href={hrefFor.pbl('programs')}><ArrowLeft size={15} aria-hidden="true" />All programs</a>
 
-      {/* A <section>, not <header>: index.html still styles every bare `header` for the legacy app. */}
+      {/* Sleek compact Mission Header for students inside an interactive mission so the Cockpit sits above the fold */}
+      {compactStudentMission ? (
+        <section
+          className="pg-hero"
+          data-tone={p.identity?.tone || 'amber'}
+          aria-labelledby="pg-hero-title"
+          style={{ padding: '0.95rem 1.2rem', marginBottom: '0.75rem' }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', width: '100%' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem' }}>
+              <span className="pg-hero-icon"><ProgramIcon name={p.identity?.icon || 'Compass'} size={22} /></span>
+              <div>
+                <h1 id="pg-hero-title" style={{ margin: 0, fontSize: '1.22rem' }}>{p.title}</h1>
+                <span style={{ fontSize: '0.8rem', opacity: 0.9 }}>
+                  {p.theme}{summary ? ` · ${summary.done}/${summary.total} missions done` : ''}
+                </span>
+              </div>
+            </div>
+            {kit && progress?.startedAt && (
+              <div style={{ flex: '1 1 260px', maxWidth: '460px' }}>
+                <KitPanel kit={kit} program={p} progress={progress} />
+              </div>
+            )}
+            {summary && !progress?.startedAt && (
+              <button
+                type="button"
+                className="gh-btn gh-btn-primary gh-btn-sm"
+                onClick={() => apply?.((prev) => startProgram(prev))}
+              >
+                <Rocket size={14} aria-hidden="true" /> Track My XP &amp; Badges
+              </button>
+            )}
+          </div>
+        </section>
+      ) : (
+      /* A <section>, not <header>: index.html still styles every bare `header` for the legacy app. */
       <section className="pg-hero pg-hero-poster" data-tone={p.identity?.tone || 'amber'} aria-labelledby="pg-hero-title">
         <div className="pg-hero-main">
         <div className="pg-hero-top">
@@ -268,7 +313,7 @@ function DetailView({ program: p, section, cover, isCoach = false, progress = nu
           <div className="pb-grow">
             <span className="pb-kicker">
               PBL program · {p.theme}
-              <span className="pb-draft" title="Written for school review; not yet approved">draft for school review</span>
+              {isCoach && <span className="pb-draft" title="Written for school review; not yet approved">draft for school review</span>}
             </span>
             <h1 id="pg-hero-title">{p.title}</h1>
             <p className="pg-hero-sub">{p.subtitle}</p>
@@ -361,6 +406,7 @@ function DetailView({ program: p, section, cover, isCoach = false, progress = nu
         </div>
         <div className="pg-hero-aside"><ProgramPoster program={p} cover={cover} size="hero" /></div>
       </section>
+      )}
 
       {syncState && <SyncNote state={syncState} />}
       {unknownSection && (
@@ -401,6 +447,8 @@ function DetailView({ program: p, section, cover, isCoach = false, progress = nu
           kit={kit}
           tools={tools}
           say={say}
+          classes={classes}
+          hasInteractivePack={hasInteractivePack}
           selectedPhase={selectedPhase}
           selectedSessionNum={selectedSessionNum}
           uid={uid}
@@ -690,7 +738,7 @@ function Overview({ program: p }) {
 
 /* ----------------------------------------------------------------- Term plan */
 
-function TermPlan({ program: p, isCoach, progress, apply, kit, tools, say, selectedPhase, selectedSessionNum, uid, onEditStage }) {
+function TermPlan({ program: p, isCoach, progress, apply, kit, tools, say, classes = [], hasInteractivePack = false, selectedPhase, selectedSessionNum, uid, onEditStage }) {
   const summary = progress ? programProgress(progress, p) : null;
   const phases = Array.isArray(p.phases) && p.phases.length > 0
     ? p.phases
@@ -730,7 +778,7 @@ function TermPlan({ program: p, isCoach, progress, apply, kit, tools, say, selec
                 </span>
                 <span className="pb-step-text">
                   <strong>{ph.title}</strong>
-                  <small>{pp ? `${pp.done}/${pp.total} sessions` : `${weekLabel(ph.weeks)} · ${sessionCount} sessions`}</small>
+                  <small>{pp ? `${pp.done}/${pp.total} ${isCoach ? 'sessions' : 'missions'}` : `${weekLabel(ph.weeks)} · ${sessionCount} ${isCoach ? 'sessions' : 'missions'}`}</small>
                 </span>
               </button>
             </li>
@@ -739,33 +787,39 @@ function TermPlan({ program: p, isCoach, progress, apply, kit, tools, say, selec
       </ol>
 
       <section className="pb-phase" aria-labelledby="pg-phase-title">
-        <div className="pb-phase-head">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.6rem' }}>
-            <div>
-              <span className="pb-kicker">{weekLabel(phase.weeks, 'Week')}{phase.strap ? ` · ${phase.strap}` : ''}</span>
-              <h2 id="pg-phase-title">{phase.title || 'Phase'}</h2>
+        {(isCoach || !hasInteractivePack) && (
+          <div className="pb-phase-head">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.6rem' }}>
+              <div>
+                <span className="pb-kicker">{weekLabel(phase.weeks, 'Week')}{phase.strap ? ` · ${phase.strap}` : ''}</span>
+                <h2 id="pg-phase-title">{phase.title || 'Phase'}</h2>
+              </div>
+              {isCoach && onEditStage && (
+                <button
+                  type="button"
+                  className="gh-btn gh-btn-sm gh-btn-secondary"
+                  onClick={() => {
+                    const idx = phases.findIndex((ph) => (ph.id || ph.phaseId) === (phase.id || phase.phaseId));
+                    onEditStage(idx >= 0 ? idx : 0);
+                  }}
+                >
+                  <Edit3 size={14} aria-hidden="true" /> Edit Stage Details, Videos & AI Materials
+                </button>
+              )}
             </div>
-            {isCoach && onEditStage && (
-              <button
-                type="button"
-                className="gh-btn gh-btn-sm gh-btn-secondary"
-                onClick={() => {
-                  const idx = phases.findIndex((ph) => (ph.id || ph.phaseId) === (phase.id || phase.phaseId));
-                  onEditStage(idx >= 0 ? idx : 0);
-                }}
-              >
-                <Edit3 size={14} aria-hidden="true" /> Edit Stage Details, Videos & AI Materials
-              </button>
-            )}
+            <p>{phase.goal || phase.learningGoal}</p>
           </div>
-          <p>{phase.goal || phase.learningGoal}</p>
-        </div>
+        )}
 
         <InteractiveStagePanel
           program={p}
           phase={phase}
           uid={uid}
           isCoach={isCoach}
+          kit={kit}
+          tools={tools}
+          phases={phases}
+          onSelectPhase={setOpen}
           say={say}
           onSaveArtifactToPortfolio={(evItem, artifact) => {
             saveToPortfolio(uid, evItem);
@@ -827,6 +881,22 @@ function TermPlan({ program: p, isCoach, progress, apply, kit, tools, say, selec
           </div>
         )}
 
+        {!isCoach && hasInteractivePack ? (
+          (phase.sessions || []).length > 0 && (
+            <details className="gh-card" style={{ marginTop: '0.75rem', padding: '0.85rem 1rem' }}>
+              <summary style={{ cursor: 'pointer', fontWeight: 700, fontSize: '0.88rem', color: 'var(--gh-text-1)' }}>
+                Mission Checklists &amp; Individual Sessions ({(phase.sessions || []).length})
+              </summary>
+              <div style={{ marginTop: '0.85rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                {(phase.sessions || []).map((s) => (
+                  <SessionCard key={s.sessionNumber || s.title} program={p} session={s} isCoach={isCoach} progress={progress} apply={apply}
+                               kit={kit} tools={tools} say={say} uid={uid}
+                               defaultOpen={Boolean(selectedSessionNum && selectedSessionNum === s.sessionNumber)} />
+                ))}
+              </div>
+            </details>
+          )
+        ) : (
         <div className="pb-phase-grid">
           <div className="pb-col">
             {(phase.sessions || []).length === 0 && <p className="pb-empty">No sessions are written for this phase yet.</p>}
@@ -837,15 +907,19 @@ function TermPlan({ program: p, isCoach, progress, apply, kit, tools, say, selec
             ))}
           </div>
           <div className="pb-col">
-            <div className="gh-card">
-              <h3 className="pb-h3"><ListChecks size={17} aria-hidden="true" />Phase tasks</h3>
-              <ul className="pb-bullets">{(phase.tasks || phase.deliverables || []).map((t) => <li key={t}>{t}</li>)}</ul>
-            </div>
+            {(phase.tasks || []).length > 0 && (
+              <div className="gh-card">
+                <h3 className="pb-h3"><ListChecks size={17} aria-hidden="true" />Phase tasks</h3>
+                <ul className="pb-bullets">{phase.tasks.map((t) => <li key={t}>{t}</li>)}</ul>
+              </div>
+            )}
             <div className="gh-card">
               <h3 className="pb-h3"><Lightbulb size={17} aria-hidden="true" />Evidence for this phase</h3>
               <ul className="pb-bullets">{(phase.evidence || phase.deliverables || []).map((e) => <li key={e}>{e}</li>)}</ul>
-              <p className="pb-sub">Competencies {isCoach ? 'to look for' : 'your coach looks for'}:</p>
-              <CompetencyChips ids={phase.competencies || []} />
+              {(phase.competencies || []).length > 0 && <>
+                <p className="pb-sub">Competencies {isCoach ? 'to look for' : 'your coach looks for'}:</p>
+                <CompetencyChips ids={phase.competencies} />
+              </>}
               {(phase.stretchCompetencies || []).length > 0 && <>
                 <p className="pb-sub">Stretch (advanced):</p>
                 <CompetencyChips ids={phase.stretchCompetencies} advanced />
@@ -862,6 +936,7 @@ function TermPlan({ program: p, isCoach, progress, apply, kit, tools, say, selec
             )}
           </div>
         </div>
+        )}
       </section>
     </div>
   );
@@ -1116,9 +1191,11 @@ function SessionCard({ program, session: s, isCoach, progress, apply, defaultOpe
             <SessionMedia program={program} sessionNumber={s.sessionNumber} />
           </Stage>
 
-          <Stage icon="✅" title="Session plan">
-            <p className="pg-sub">Read through the plan first. Your coach will introduce the session before you begin.
-              {progress ? ' Tick each step after you finish it; the checklist does not start an activity.' : ' This is an overview of the session activities.'}
+          <Stage icon="✅" title={isCoach ? 'Session plan' : 'Mission checklist'}>
+            <p className="pg-sub">
+              {isCoach
+                ? 'Overview of the session activities for this mission.'
+                : 'Self-paced mission checklist — tick each step as you build, test, and record your results.'}
             </p>
             {progress ? (
               <ul className="pg-todo">

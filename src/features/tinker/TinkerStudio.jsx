@@ -1251,7 +1251,7 @@ export function TinkerStudio({ onBack }) {
   );
 
   return (
-    <div className={`tks sp-tinker-studio ${isFullscreen ? 'is-fullscreen' : ''}`}>
+    <div className={`tks sp-tinker-studio ${isFullscreen ? 'is-fullscreen' : ''} ${pblLaunch ? 'has-pbl-banner' : ''}`}>
       {pblLaunch && (
         <div
           role="region"
