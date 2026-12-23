@@ -69,7 +69,7 @@ function DopamineLoopTool({ data, save }) {
       </div>
 
       <BadgeLine badge={badgeById('badge-brain-dopamine')} earned={res.meetsTarget} auto>
-        Reach >=75 Focus Energy with Low Crash Risk
+        Reach &gt;=75 Focus Energy with Low Crash Risk
       </BadgeLine>
       <Vocab terms={[
         { en: 'Dopamine loop', th: 'วงจรโดพามีน', note: 'Your brain’s anticipation chemical — loves quick surprises and progress bars.' },
