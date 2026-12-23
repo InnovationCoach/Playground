@@ -219,3 +219,14 @@ describe('2e Flagship PBL Program: Level Up Your Brain (ADHD, Dyslexia & Gaming 
     expect(html).toContain('Play a Mission in My Universe');
   });
 });
+
+it('prioritizes revision over transfer, and changes the investigation after review', () => {
+  const programId = 'hex-city-thailand-2026';
+  const base = {courses:[{programId}], learningMode:'guided'};
+  const next = data => buildPersonalizedLearningMap({...base,...data}).weeklyMission.steps[1];
+  expect(next({universeCompletedCount:2}).title).toMatch(/Universe/);
+  expect(next({verifiedCompetencies:['ctps-01']}).title).toMatch(/new situation/);
+  const revision = next({verifiedCompetencies:['ctps-01'], submissions:[{programId, status:'revision_requested', milestoneTitle:'Hull',coachFeedback:'Compare both loads'}]});
+  expect(revision.detail).toBe('Compare both loads');
+  expect(revision.href).toContain(programId);
+});

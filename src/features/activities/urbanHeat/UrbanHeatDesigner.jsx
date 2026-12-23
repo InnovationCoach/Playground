@@ -1,3 +1,4 @@
+import { useImperativeHandle as useTrialHandle } from 'react';
 /**
  * Activity 1 - Townsville Urban Heat Island: City Designer.
  *
@@ -659,10 +660,18 @@ function PitchField({ id, label, starter, value, onChange, rows = 3, place }) {
 // The activity
 // ---------------------------------------------------------------------------
 
-export function UrbanHeatDesigner({ uid }) {
+export function UrbanHeatDesigner({ evidenceRef, uid }) {
   const { state, project, set, chooseScenario, patchProject, resetProject, syncState } = useCityDesign(uid);
   const scenario = scenarioById(state.scenarioId);
   const stage = scenario ? state.stage : 'choose';
+  useTrialHandle(evidenceRef, () => () => {
+    if (!scenario || !project?.plans?.length) return null;
+    const trials = project.plans.map(plan => {
+      const run = evaluateDesign(plan.grid, scenario, 'heatwave');
+      return {grid:plan.grid, temperature:run.heat.focusFeels, water:run.budget.waterKl, cost:run.budget.cost};
+    });
+    return {scenario:state.scenarioId, trials, summary:'Heatwave test · '+trials.map((t,i)=>'Design '+(i+1)+': '+Number(t.temperature).toFixed(1)+' °C feels-like, '+t.water+' kL/day, '+t.cost+' THB').join(' / ')};
+  });
   const goTo = (s) => { set({ stage: s }); window.scrollTo?.({ top: 0, behavior: 'smooth' }); };
 
   const canOpen = (id) => {

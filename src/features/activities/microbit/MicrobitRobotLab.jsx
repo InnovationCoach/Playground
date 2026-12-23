@@ -1,3 +1,4 @@
+import { useImperativeHandle as useTrialHandle } from 'react';
 /**
  * Activity 3: Micro:bit Robot Lab.
  *
@@ -227,8 +228,11 @@ function Coach({ messages, onHint, onMore, canMore, onAsk, busy }) {
 }
 
 // ---------------------------------------------------------------------------
-export function MicrobitRobotLab({ uid }) {
+export function MicrobitRobotLab({ evidenceRef, uid }) {
   const { state: progress, update, syncState } = useActivityProgress(uid, { docId: DOC_ID, emptyState: emptyProgress, hydrate: hydrateProgress, label: 'Micro:bit' });
+  useTrialHandle(evidenceRef, () => () => {
+    return {progress, summary:'Micro:bit trial · '+JSON.stringify(progress).slice(0,450)};
+  });
   const mission = MISSIONS.find((m) => m.id === progress.missionId) || MISSIONS[0];
   const missionIndex = MISSIONS.indexOf(mission);
   const code = progress.code[mission.id] ?? mission.starter;

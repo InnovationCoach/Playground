@@ -49,6 +49,7 @@ async function callSubmissionsApi(path, options = {}) {
     }
     return body;
   } catch (err) {
+    if (options.method && options.method !== 'GET') throw err;
     if (err?.message?.startsWith('Submissions API error')) throw err;
     return null;
   }
@@ -91,6 +92,7 @@ export function formatSubmissionDoc(id, data, studentData = {}) {
       video: data.evidence?.video || (data.evidence?.videoUrl ? { url: data.evidence.videoUrl, title: data.evidence.videoTitle || 'Video Demo' } : null),
       github: data.evidence?.github || (data.evidence?.githubUrl ? { url: data.evidence.githubUrl, repo: data.evidence.repo || '', branch: data.evidence.branch || 'main', commit: data.evidence.commit || '' } : null),
       prototype: data.evidence?.prototype || (data.evidence?.prototypeTag ? { station: data.evidence.station || 'MakerSpace Lab', assetTag: data.evidence.prototypeTag, spec: data.evidence.spec || '', verifiedSafety: Boolean(data.evidence.verifiedSafety) } : null),
+      experiment: data.evidence?.experiment || null,
       reflection: data.reflection || data.evidence?.reflection || '',
       files: Array.isArray(data.evidence?.files) ? data.evidence.files : []
     },
@@ -188,6 +190,7 @@ export async function createSubmission(submissionData) {
     method: 'POST',
     body: JSON.stringify(submissionData || {})
   });
+  if (!apiRes?.id && submissionData.requireReceipt) throw new Error('Missing coach receipt');
   if (apiRes && apiRes.id) {
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('hearisland-evaluations-updated'));

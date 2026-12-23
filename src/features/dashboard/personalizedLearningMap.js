@@ -24,6 +24,7 @@ export function buildPersonalizedLearningMap({
   evidenceMode = 'prototype',
   edmentum = null,
   verifiedCompetencies = [],
+  submissions = [],
   universeCompletedCount = 0
 } = {}) {
   const safeMode = LEARNING_MODES.some((m) => m.id === learningMode) ? learningMode : 'standard';
@@ -42,7 +43,12 @@ export function buildPersonalizedLearningMap({
   }
   focusProgramTitle = String(focusProgramTitle || focusProgramId || 'EcoCool: Smart Urban Heat & Community Garden Monitor');
 
-  const currentPhase = project?.currentPhase || 'explore';
+  const revision = submissions.find(s => s.status === 'revision_requested' && courses.some(c => (c.program?.id || c.programId) === s.programId));
+  if (revision) {
+    focusProgramId = revision.programId;
+    focusProgramTitle = revision.projectTitle || revision.programId;
+  }
+  const currentPhase = revision?.milestoneStage || project?.currentPhase || 'explore';
   const stagePack = getInteractivePhasePack(focusProgramId, currentPhase);
 
   // 2. Compute real competency coverage & highest-leverage competency gaps
@@ -133,6 +139,21 @@ export function buildPersonalizedLearningMap({
     ]
   };
 
+  const reviewed = submissions.filter(s => s.programId === focusProgramId && s.status === 'approved');
+  const next = weeklyMission.steps[1];
+  if (revision) {
+    next.title = 'Revise ' + revision.milestoneTitle;
+    next.detail = revision.coachFeedback || 'Compare your work with the coach’s feedback and explain one change.';
+    next.cta = 'Review feedback';
+  } else if (reviewed.length || verifiedSet.size) {
+    next.title = 'Test your idea in a new situation';
+    next.detail = 'Use a skill your coach verified. Change one constraint and compare the results with your earlier design.';
+  } else if (universeCompletedCount > 0) {
+    next.title = 'Bring a Universe result into your project';
+    next.detail = 'Choose one reviewed mission. Predict whether the same pattern holds here, then test it.';
+  } else {
+    next.title = focusProgramId.includes('hex-city') ? 'Design a city that can support its residents' : focusProgramId.includes('ecocool') ? 'Cool a Bangkok neighbourhood' : next.title;
+  }
   return {
     focusProgramId,
     focusProgramTitle,

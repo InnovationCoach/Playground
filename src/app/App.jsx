@@ -373,7 +373,7 @@ export function App() {
           }}
         >
           <Suspense fallback={<p className="pt-hint">Loading 3D Creative Studio…</p>}>
-            <TinkerStudio onBack={() => setHash(role === 'student' ? hrefFor.dashboard() : hrefFor.spark())} />
+            <TinkerStudio key={user.uid} uid={user.uid} onBack={() => setHash(role === 'student' ? hrefFor.dashboard() : hrefFor.spark())} />
           </Suspense>
         </div>
       </>
@@ -592,14 +592,17 @@ export function App() {
                     className="gh-btn gh-btn-sm"
                     style={{ background: '#96d700', color: '#102000', fontWeight: 700, border: 'none' }}
                     onClick={() => {
-                      saveCreativeArtifact({
+                      if (getActiveCreativeLaunch()?.ownerUid !== pblLaunch.ownerUid || !saveCreativeArtifact({
                         programId: pblLaunch.programId,
                         phaseId: pblLaunch.phaseId,
                         toolKind: 'edmentum',
                         title: `Edmentum Math & Science Practice (${pblLaunch.sessionTitle || pblLaunch.phaseId})`,
-                        summary: `Reviewed academic math/science concepts in Edmentum Hub for ${pblLaunch.programTitle}.`,
+                        summary: `Edmentum workspace opened for ${pblLaunch.programTitle}.`,
                         link: '#/edmentum'
-                      });
+                      })) {
+                        window.alert('Could not save this work. Keep this tab open and check your account and browser storage.');
+                        return;
+                      }
                       const dest = pblLaunch.returnHash || hrefFor.program(pblLaunch.programId, 'plan');
                       clearCreativeLaunch();
                       setHash(dest);
@@ -681,14 +684,17 @@ export function App() {
                     className="gh-btn gh-btn-sm"
                     style={{ background: '#96d700', color: '#102000', fontWeight: 700, border: 'none' }}
                     onClick={() => {
-                      saveCreativeArtifact({
+                      if (getActiveCreativeLaunch()?.ownerUid !== pblLaunch.ownerUid || !saveCreativeArtifact({
                         programId: pblLaunch.programId,
                         phaseId: pblLaunch.phaseId,
                         toolKind: pblLaunch.toolKind || view,
                         title: `${labTitle} Investigation`,
-                        summary: `Completed interactive simulation experiment in ${labTitle} for ${pblLaunch.sessionTitle || pblLaunch.phaseId}.`,
+                        summary: `Simulation workspace opened in ${labTitle} for ${pblLaunch.sessionTitle || pblLaunch.phaseId}.`,
                         link: pblLaunch.returnHash
-                      });
+                      })) {
+                        window.alert('Could not save this work. Keep this tab open and check your account and browser storage.');
+                        return;
+                      }
                       const dest = pblLaunch.returnHash || hrefFor.program(pblLaunch.programId, 'plan');
                       clearCreativeLaunch();
                       setView('home');

@@ -8,8 +8,11 @@
  *   3. Return to their exact PBL project stage and submit the artifact to their Mastery Portfolio.
  */
 
-const ACTIVE_LAUNCH_KEY = 'spark.pbl.creativeLaunch.v1';
-const ARTIFACTS_PREFIX = 'spark.pbl.creativeArtifacts.v1:';
+import { auth } from '../../firebase.js';
+function owner() { return auth?.currentUser?.uid || null; }
+function launchKey() { return 'spark.pbl.creativeLaunch.v2:' + encodeURIComponent(owner()); }
+function artifactKey(programId) { return 'spark.pbl.creativeArtifacts.v2:' + JSON.stringify([owner(), programId]); }
+
 
 function safeSessionStorage() {
   try { return window.sessionStorage; } catch { return null; }
@@ -29,8 +32,9 @@ export function startCreativeLaunch({
   starterTemplate = null,
   returnHash = null
 }) {
-  if (!programId) return null;
+  if (!owner() || !programId) return null;
   const payload = {
+    ownerUid: owner(),
     programId,
     programTitle: programTitle || programId,
     phaseId,
@@ -43,22 +47,22 @@ export function startCreativeLaunch({
   };
   const ss = safeSessionStorage();
   if (ss) {
-    try { ss.setItem(ACTIVE_LAUNCH_KEY, JSON.stringify(payload)); } catch { /* ignore quota */ }
+    try { ss.setItem(launchKey(), JSON.stringify(payload)); } catch { /* ignore quota */ }
   }
   return payload;
 }
 
 export function getActiveCreativeLaunch() {
   const ss = safeSessionStorage();
-  if (!ss) return null;
+  if (!owner() || !ss) return null;
   try {
-    const raw = ss.getItem(ACTIVE_LAUNCH_KEY);
+    const raw = ss.getItem(launchKey());
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object' || !parsed.programId) return null;
+    if (!parsed || parsed.ownerUid !== owner() || typeof parsed !== 'object' || !parsed.programId) return null;
     // Expire stale launch sessions after 6 hours
     if (parsed.launchedAt && Date.now() - parsed.launchedAt > 6 * 60 * 60 * 1000) {
-      ss.removeItem(ACTIVE_LAUNCH_KEY);
+      ss.removeItem(launchKey());
       return null;
     }
     return parsed;
@@ -70,18 +74,18 @@ export function getActiveCreativeLaunch() {
 export function clearCreativeLaunch() {
   const ss = safeSessionStorage();
   if (ss) {
-    try { ss.removeItem(ACTIVE_LAUNCH_KEY); } catch { /* ignore */ }
+    try { ss.removeItem(launchKey()); } catch { /* ignore */ }
   }
 }
 
 export function getCreativeArtifacts(programId) {
-  if (!programId) return [];
+  if (!owner() || !programId) return [];
   const ls = safeLocalStorage();
   if (!ls) return [];
   try {
-    const raw = ls.getItem(`${ARTIFACTS_PREFIX}${programId}`);
+    const raw = ls.getItem(`${artifactKey(programId)}`);
     const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
+    return Array.isArray(parsed) ? parsed.filter(a => a.ownerUid === owner()) : [];
   } catch {
     return [];
   }
@@ -97,8 +101,9 @@ export function saveCreativeArtifact({
   link = '',
   metadata = {}
 }) {
-  if (!programId) return null;
+  if (!owner() || !programId) return null;
   const artifact = {
+    ownerUid: owner(),
     id: `art_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
     programId,
     phaseId,
@@ -114,19 +119,19 @@ export function saveCreativeArtifact({
   const existing = getCreativeArtifacts(programId);
   const next = [artifact, ...existing.filter((a) => a.id !== artifact.id)].slice(0, 25);
   const ls = safeLocalStorage();
-  if (ls) {
-    try { ls.setItem(`${ARTIFACTS_PREFIX}${programId}`, JSON.stringify(next)); } catch { /* ignore quota */ }
-  }
+  if (!ls) return null;
+  try { ls.setItem(artifactKey(programId), JSON.stringify(next)); }
+  catch { return null; }
   return artifact;
 }
 
 export function removeCreativeArtifact(programId, artifactId) {
-  if (!programId || !artifactId) return [];
+  if (!owner() || !programId || !artifactId) return [];
   const existing = getCreativeArtifacts(programId);
   const next = existing.filter((a) => a.id !== artifactId);
   const ls = safeLocalStorage();
   if (ls) {
-    try { ls.setItem(`${ARTIFACTS_PREFIX}${programId}`, JSON.stringify(next)); } catch { /* ignore */ }
+    try { ls.setItem(`${artifactKey(programId)}`, JSON.stringify(next)); } catch { /* ignore */ }
   }
   return next;
 }
@@ -148,7 +153,7 @@ export function artifactToPortfolioEvidence(artifact) {
     title: artifact.title,
     kind: kindMap[artifact.toolKind] || 'media',
     body: artifact.summary || `Created in Creative Space (${artifact.toolKind}) for ${artifact.programId}.`,
-    link: artifact.link || `#/tinker`,
+    link: /^https?:\/\//i.test(artifact.link || '') ? artifact.link : '',
     phase: artifact.phaseId || 'prototype',
     competencies: Array.isArray(artifact.metadata?.competencies) ? artifact.metadata.competencies : []
   };

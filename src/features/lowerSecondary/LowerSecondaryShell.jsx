@@ -128,20 +128,23 @@ function Shell({ uid, orgId = null, profile, classIds = [], isPrimary = false, s
                 className="gh-btn gh-btn-sm"
                 style={{ background: '#96d700', color: '#102000', fontWeight: 700, border: 'none' }}
                 onClick={() => {
-                  saveCreativeArtifact({
+                  if (getActiveCreativeLaunch()?.ownerUid !== pblLaunch.ownerUid || !saveCreativeArtifact({
                     programId: pblLaunch.programId,
                     phaseId: pblLaunch.phaseId,
                     toolKind: 'universe',
                     title: `My Universe & Maths Lab Mission (${pblLaunch.sessionTitle || pblLaunch.phaseId})`,
-                    summary: `Completed active STEM / Maths Lab practice inside My Universe for ${pblLaunch.programTitle}.`,
+                    summary: `Universe workspace opened for ${pblLaunch.programTitle}.`,
                     link: '#/dashboard/universe'
-                  });
+                  })) {
+                    window.alert('Could not save this work. Keep this tab open and check your account and browser storage.');
+                    return;
+                  }
                   const dest = pblLaunch.returnHash || hrefFor.program(pblLaunch.programId, 'plan');
                   clearCreativeLaunch();
                   window.location.hash = dest;
                 }}
               >
-                Save Universe Mission &amp; Return to Project
+                Bookmark &amp; return to project
               </button>
               <button
                 type="button"

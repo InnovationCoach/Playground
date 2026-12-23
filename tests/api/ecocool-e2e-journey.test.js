@@ -110,6 +110,8 @@ describe('E2E 3-Role EcoCool Journey: Student -> Creative Space -> Coach Evaluat
         prototype: { station: '3D TinkerStudio', assetTag: 'EcoCool IP54 Box', verifiedSafety: true }
       }
     };
+    const wrongClass = await env.request('POST', '/api/submissions', {token: studentToken, body: {...subPayload, classId:'cls-other'}});
+    expect(wrongClass.status).toBe(403);
     const firstSubmit = await env.request('POST', '/api/submissions', { token: studentToken, body: subPayload });
     expect(firstSubmit.status).toBe(201);
     expect(firstSubmit.body.deduplicated).toBe(false);
@@ -178,6 +180,8 @@ describe('E2E 3-Role EcoCool Journey: Student -> Creative Space -> Coach Evaluat
     expect(approveRes.body.status).toBe('approved');
     expect(approveRes.body.verifiedCompetencies).toEqual(['ctps-01', 'sdl-01']);
 
+    const overwrite = await env.request('POST','/api/submissions', {token:studentToken,body:{...subPayload,reflection:'Changed after review'}});
+    expect(overwrite.status).toBe(409);
     // 7. Authorized linked parent views verified progress & confirmed competencies (no private reflection leaked!)
     const parentProg = await env.request('GET', `/api/parent/children/${studentUid}/progress`, { token: linkedParentToken });
     expect(parentProg.status).toBe(200);

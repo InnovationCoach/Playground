@@ -180,7 +180,7 @@ function StudentDashboard({ uid, orgId = null, profile, classIds = [], onJoined,
   }
 
   function renderSlide(id) {
-    if (id === 'daily') return <DailyLearningSlide data={data} model={model} plan={plan} project={project} firstName={profile?.displayName?.split(' ')[0]} goalsLoaded={goalsLoaded} goalSync={goalSync} edmentumStatus={edmentumStatus} edmentum={edmentumDashboard}
+    if (id === 'daily') return <DailyLearningSlide uid={uid} learnerInterests={prefs.interests} data={data} model={model} plan={plan} project={project} firstName={profile?.displayName?.split(' ')[0]} goalsLoaded={goalsLoaded} goalSync={goalSync} edmentumStatus={edmentumStatus} edmentum={edmentumDashboard}
       onToggle={(item) => updatePlan((state) => toggleToday(state, item, signals.today))} onOpenActivity={onOpenActivity}
       joinPanel={uid && classIds.length === 0 ? <JoinClassPanel uid={uid} classIds={classIds} onJoined={onJoined} /> : null} />;
     if (id === 'find') return <FindQuestSlide uid={uid} data={data} plan={plan} interests={prefs.interests} started={signals.started} onOpenActivity={onOpenActivity} />;
@@ -225,20 +225,23 @@ function StudentDashboard({ uid, orgId = null, profile, classIds = [], onJoined,
             className="gh-btn gh-btn-sm"
             style={{ background: '#96d700', color: '#102000', fontWeight: 700, border: 'none' }}
             onClick={() => {
-              saveCreativeArtifact({
+              if (getActiveCreativeLaunch()?.ownerUid !== pblLaunch.ownerUid || !saveCreativeArtifact({
                 programId: pblLaunch.programId,
                 phaseId: pblLaunch.phaseId,
                 toolKind: 'universe',
                 title: `My Universe & Maths Lab Mission (${pblLaunch.sessionTitle || pblLaunch.phaseId})`,
-                summary: `Completed active STEM / Maths Lab practice inside My Universe for ${pblLaunch.programTitle}.`,
+                summary: `Universe workspace opened for ${pblLaunch.programTitle}.`,
                 link: '#/dashboard/universe'
-              });
+              })) {
+                window.alert('Could not save this work. Keep this tab open and check your account and browser storage.');
+                return;
+              }
               const dest = pblLaunch.returnHash || hrefFor.program(pblLaunch.programId, 'plan');
               clearCreativeLaunch();
               window.location.hash = dest;
             }}
           >
-            Save Universe Mission &amp; Return to Project
+            Bookmark &amp; return to project
           </button>
           <button
             type="button"

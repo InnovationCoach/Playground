@@ -690,7 +690,6 @@ export function createApp(options = {}) {
 
     try {
       const userId = req.user.uid;
-      const ageBand = resolveAgeBand(req.body?.ageBand);
       const {
         message,
         activityContext = '',
@@ -716,6 +715,8 @@ export function createApp(options = {}) {
       }
       const cleanMessage = rawMessage || 'Please look at this screenshot and help me with it.';
 
+      // Resolve academic context only after safeguarding so a profile outage cannot suppress a referral.
+      let ageBand = resolveAgeBand(req.user?.ageBand);
       // Safeguarding check runs before rate limiting or context injection
       if (isSafeguardingMessage(cleanMessage)) {
         await flagForReview({ uid: userId, reason: 'SAFEGUARDING', prompt: cleanMessage.slice(0, 200), endpoint: 'tutor' }).catch(() => {});
@@ -743,6 +744,8 @@ export function createApp(options = {}) {
         return res.status(429).json({ error: "You're asking very fast! Give me a moment to catch up.", requestId });
       }
 
+      const learnerProfile = (await getFirestore().collection('users').doc(userId).get()).data() || {};
+      ageBand = resolveAgeBand(learnerProfile.ageBand || learnerProfile.cohort || req.user?.ageBand);
       const cleanHistory = sanitizeConversationHistory(history, 8);
       historyCount = cleanHistory.length;
       const activeActivity = dashboardContext?.activity || 'student-dashboard';

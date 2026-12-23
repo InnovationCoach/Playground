@@ -28,23 +28,11 @@ function sanitizeDedupeKey(raw) {
 }
 
 async function coachCanAccessLearner(db, caller, studentId, submissionClassId = '') {
-  if (caller.role === 'admin' || caller.role === 'supervisor') return true;
   if (!STAFF_ROLES.has(caller.role)) return false;
-
-  const callerClassIds = Array.isArray(caller.classIds) ? caller.classIds : [];
-  const callerSchoolIds = Array.isArray(caller.schoolIds) ? caller.schoolIds : [];
-  if (submissionClassId && callerClassIds.includes(submissionClassId)) return true;
-
-  const learnerSnap = await db.collection('users').doc(studentId).get();
-  if (!learnerSnap.exists) return false;
-  const learner = learnerSnap.data() || {};
-  const learnerClassIds = Array.isArray(learner.classIds) ? learner.classIds : [];
-  const learnerSchoolIds = Array.isArray(learner.schoolIds) ? learner.schoolIds : [];
-
-  const sharesClass = learnerClassIds.some((id) => callerClassIds.includes(id));
-  const sharesSchool = learnerSchoolIds.some((id) => callerSchoolIds.includes(id));
-  const sharesOrg = caller.orgId && learner.orgId && caller.orgId === learner.orgId && callerClassIds.length === 0 && callerSchoolIds.length === 0;
-  return sharesClass || sharesSchool || sharesOrg;
+  const learner = (await db.collection('users').doc(studentId).get()).data();
+  if (!learner || !caller.orgId || caller.orgId !== learner.orgId || learner.status === 'suspended') return false;
+  if (caller.role === 'admin' || caller.role === 'supervisor') return true;
+  return (learner.classIds || []).some(id => (!submissionClassId || submissionClassId === id) && caller.classIds?.includes(id));
 }
 
 /**
@@ -68,6 +56,11 @@ router.post('/', requireClaims, async (req, res) => {
     const schoolId = cleanStr(body.schoolId || studentData.schoolIds?.[0] || req.caller.schoolIds?.[0] || 'sch-bkk', 120);
     const orgId = cleanStr(studentData.orgId || req.caller.orgId || 'org-welearn', 120);
 
+    if (!studentData.classIds?.includes(classId) || !studentData.schoolIds?.includes(schoolId) ||
+        !req.caller.orgId || studentData.orgId !== req.caller.orgId ||
+        (isStaffSeeding && !await coachCanAccessLearner(db, req.caller, studentId, classId))) {
+      return sendError(res, 403, 'FORBIDDEN', 'The learner is not assigned to this class or school.');
+    }
     const programId = cleanStr(body.programId || body.activityId || 'pbl-project', 120);
     const milestoneStage = cleanStr(body.milestoneStage || body.phaseId || 'prototype', 80);
     const milestoneTitle = cleanStr(body.milestoneTitle || body.title || 'Project Deliverable', 160);
@@ -89,13 +82,17 @@ router.post('/', requireClaims, async (req, res) => {
     // Deterministic deduplication: reuse existing submission doc if the same learner submits the same artifact/task
     const existingSnap = await db.collection('submissions')
       .where('studentId', '==', studentId)
-      .where('dedupeKey', '==', dedupeKey)
+      .where('studentId', '==', studentId).where('dedupeKey', '==', dedupeKey)
       .limit(1)
       .get();
 
     if (!existingSnap.empty) {
       const existingDoc = existingSnap.docs[0];
       const existing = existingDoc.data() || {};
+      if (existing.classId !== classId || existing.programId !== programId || existing.sourceKey !== sourceKey) {
+        return sendError(res, 409, 'SUBMISSION_CONFLICT', 'The original work belongs to a different assignment.');
+      }
+      if (existing.status === 'approved') return sendError(res, 409, 'ALREADY_APPROVED', 'Create a new version for further work.');
       const wasRevision = existing.status === 'revision_requested';
       const revisionCount = Number(existing.revisionCount || 0) + (wasRevision ? 1 : 0);
 
@@ -222,6 +219,8 @@ router.get('/', requireClaims, async (req, res) => {
 
     const items = snap.docs
       .map((d) => ({ id: d.id, ...d.data() }))
+      .filter(item => item.orgId === req.caller.orgId && (!requestedClassId || item.classId === requestedClassId)
+        && (isAdmin || req.caller.classIds?.includes(item.classId)))
       .sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
 
     return res.json({ items, total: items.length });

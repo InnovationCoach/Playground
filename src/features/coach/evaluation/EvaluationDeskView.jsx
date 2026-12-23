@@ -422,6 +422,10 @@ export function EvaluationDeskView({ coachUser, onOpenStudioWithLearner }) {
                   )}
 
                   {/* 3. Physical MakerSpace Prototype Evidence */}
+                    {typeof subs.experiment?.summary === 'string' && <details className="cp-evidence-box">
+                      <summary>Experiment results</summary><p>{subs.experiment.summary}</p>
+                      <pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{JSON.stringify(subs.experiment, null, 2)}</pre>
+                    </details>}
                   {(subs.prototype?.assetTag || subs.prototype?.station) && (
                     <div className="cp-evidence-box bench-box">
                       <div className="cp-evidence-head">

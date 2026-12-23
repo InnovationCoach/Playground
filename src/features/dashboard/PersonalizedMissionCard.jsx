@@ -1,4 +1,6 @@
-import { useMemo, useState } from 'react';
+import './missionMap.css';
+import { apiRequest } from '../../services/api/apiClient.js';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Compass, Layers, Sparkles, Target, Rocket } from 'lucide-react';
 import { buildPersonalizedLearningMap } from './personalizedLearningMap.js';
 import { LEARNING_MODES } from '../pbl/programs/ecocoolInteractive.js';
@@ -15,10 +17,28 @@ function readStored(key, fallback) {
  * on My Dashboard / My Quests, unifying PBL Studio, Creative Space, Edmentum,
  * My Universe, and Mastery Portfolio without reducing academic rigour.
  */
-export function PersonalizedMissionCard({ project, courses = [], interests = [], edmentum = null }) {
+export function PersonalizedMissionCard({ uid, project, courses = [], interests = [], edmentum = null }) {
   const [learningMode, setLearningMode] = useState(() => readStored(MODE_STORAGE_KEY, 'standard'));
   const evidenceMode = readStored(EVIDENCE_STORAGE_KEY, 'prototype');
 
+  const [challenge, setChallenge] = useState(false);
+  const [history, setHistory] = useState(null);
+  useEffect(() => {
+    if (!uid) return;
+    let active = true;
+    Promise.allSettled([
+      apiRequest('GET', '/api/submissions/mine'),
+      apiRequest('GET', '/api/universe/missions/submissions/mine')
+    ]).then(([work, missions]) => {
+      if (!active) return;
+      const items = work.value?.items || [];
+      setHistory({uid, items, error:work.status === 'rejected',
+        verified:items.filter(s => s.status === 'approved').flatMap(s => s.verifiedCompetencies || []),
+        reviewed:(missions.value?.submissions || []).filter(s => s.reviewedAt).length});
+    });
+    return () => { active = false; };
+  }, [uid]);
+  const records = uid && history?.uid === uid ? history : null;
   const map = useMemo(
     () => buildPersonalizedLearningMap({
       project,
@@ -26,11 +46,14 @@ export function PersonalizedMissionCard({ project, courses = [], interests = [],
       interests,
       learningMode,
       evidenceMode,
+      submissions: records?.items, verifiedCompetencies: records?.verified, universeCompletedCount: records?.reviewed,
       edmentum: edmentum?.data || null
     }),
-    [project, courses, interests, learningMode, evidenceMode, edmentum?.data]
+    [project, courses, interests, learningMode, evidenceMode, edmentum?.data, records]
   );
 
+  const next = map.weeklyMission.steps[1];
+  const city = map.focusProgramId.includes('hex-city');
   const changeMode = (nextMode) => {
     setLearningMode(nextMode);
     try { window.localStorage.setItem(MODE_STORAGE_KEY, nextMode); } catch { /* ignore */ }
@@ -66,7 +89,28 @@ export function PersonalizedMissionCard({ project, courses = [], interests = [],
         </div>
       </div>
 
-      {/* 4-Step Connected Weekly Mission */}
+      <div className="spark-investigation">
+        <div>
+          <span className="spark-kicker">Your next investigation</span>
+          <h3>{next.title}</h3>
+          <p>{next.detail}</p>
+          {records?.error && <p role="status">Review history unavailable. These suggestions may be incomplete.</p>}
+          {challenge && <p>Keep your current support. Test two alternatives with the same budget and defend your choice using measurements.</p>}
+          <div className="spark-actions"><a href={next.href}>{next.cta} →</a>
+            <button type="button" aria-pressed={challenge} onClick={() => setChallenge(!challenge)}>{challenge ? 'Use original challenge' : 'Add a challenge'}</button></div>
+        </div>
+        <svg aria-hidden="true" viewBox="0 0 260 160">
+          <circle cx="178" cy="43" r="29" fill="#ffcf68"/>
+          <path d="M0 104Q54 58 130 97T260 78V160H0Z" fill="#16858a"/>
+          <path d="M0 128Q60 98 131 127T260 107" fill="none" stroke="#75e5d0" strokeWidth="3"/>
+          {[52,125,194].map((x,i)=><g key={x} transform={`translate(${x} ${i===1?108:86})`}>
+            <path d="M-41 0L-20 -14H21L41 0V10L21 23H-20L-41 10Z" fill="#127274"/>
+            <path d="M-41 0L-20 -14H21L41 0L21 14H-20Z" fill="#b9eff0"/>
+            {city || i===1 ? <g><path d="M-15 0V-39L0 -48L16 -39V0L0 7Z" fill="#fff4d7"/><path d="M0 7V-31L16 -39V0Z" fill="#71bbd0"/><path d="M-15 -39L0 -48L16 -39L0 -31Z" fill="#ffc675"/>{[0,1,2].map(j=><rect key={j} x="-10" y={-29+j*10} width="5" height="5" fill="#166368"/>)}</g> : <g><path d="M0 3V-44" stroke="#833e29" strokeWidth="6"/><circle cy="-39" r="22" fill="#72dfae"/><circle cx="-10" cy="-48" r="12" fill="#b7f6b1"/></g>}
+          </g>)}
+        </svg>
+      </div>
+      <details className="spark-plan"><summary>Explore all four paths this week</summary>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.6rem', marginBottom: '0.75rem' }}>
         {map.weeklyMission.steps.map((step, idx) => (
           <div
@@ -96,7 +140,8 @@ export function PersonalizedMissionCard({ project, courses = [], interests = [],
         ))}
       </div>
 
-      {/* Competency Gap Focus + Independent My Universe Bridge */}
+      </details>
+      {records && <p>{new Set(records.verified).size} skills confirmed by your coach · {records.reviewed} recent Universe reviews</p>}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.6rem', paddingTop: '0.55rem', borderTop: '1px dashed var(--gh-border)', fontSize: '0.78rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
           <Target size={14} aria-hidden="true" />

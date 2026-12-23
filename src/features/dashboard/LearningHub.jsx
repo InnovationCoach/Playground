@@ -169,7 +169,7 @@ function AcademicLearning({ status = providerStatus(undefined), edmentum = null 
  * three things close: real progress they can see (Your sky), what they're good at,
  * and a choice when a step feels too big. Everything here comes from their records.
  */
-export function DailyLearningSlide({ data, model, plan, project, firstName, onToggle, goalsLoaded, goalSync, onOpenActivity, joinPanel = null, edmentumStatus, edmentum = null }) {
+export function DailyLearningSlide({ uid, learnerInterests, data, model, plan, project, firstName, onToggle, goalsLoaded, goalSync, onOpenActivity, joinPanel = null, edmentumStatus, edmentum = null }) {
   const [chosenId, setChosenId] = useState(null);
   const [justDone, setJustDone] = useState(false);
   const open = model.today.filter((item) => !model.ticked.has(item.id));
@@ -217,7 +217,7 @@ export function DailyLearningSlide({ data, model, plan, project, firstName, onTo
     <PersonalizedMissionCard
       project={project}
       courses={data?.courses || []}
-      interests={project?.interests || []}
+      uid={uid} interests={learnerInterests?.length ? learnerInterests : project?.interests || []}
       edmentum={edmentum}
     />
     <details className="lh-full-plan">

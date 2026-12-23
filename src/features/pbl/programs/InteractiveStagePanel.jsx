@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState, useRef } from 'react';
 import {
   Sparkles, BookOpen, Wrench, Bot, HelpCircle, CheckCircle2, XCircle,
   RotateCcw, ExternalLink, Compass, Layers, Send, Trash2, Award, SlidersHorizontal,
@@ -191,6 +191,14 @@ export function InteractiveStagePanel({
   const phaseId = phase?.id || phase?.phaseId || 'explore';
   const stagePack = resolveInteractiveStagePack(program, phase);
 
+  const [deliveryError, setDeliveryError] = useState('');
+  const lab = useRef(null);
+  const send = async (item, artifact) => {
+    setDeliveryError('');
+    setSubmittedNotice('');
+    const result = await onSaveArtifactToPortfolio?.(item, artifact);
+    if (!result?.id) throw new Error('Missing delivery receipt');
+  };
   const [activeStep, setActiveStep] = useState(1);
   const [mounted, setMounted] = useState(false);
   const [learningMode, setLearningMode] = useState(() => readStored(MODE_STORAGE_KEY, 'guided'));
@@ -244,6 +252,7 @@ export function InteractiveStagePanel({
 
   useEffect(() => {
     setActiveStep(1);
+    setDeliveryError('');
     setArtifacts(getCreativeArtifacts(program?.id));
     setQuizAnswers({});
     setQuizSubmitted({});
@@ -368,12 +377,14 @@ export function InteractiveStagePanel({
     }
   };
 
-  const handleAttachArtifact = (artifact) => {
+  const handleAttachArtifact = async (artifact) => {
+    if (artifact.ownerUid !== uid) return;
     const ev = artifactToPortfolioEvidence(artifact);
     if (onSaveArtifactToPortfolio) {
-      onSaveArtifactToPortfolio(ev, artifact);
-      say?.(`Submitted "${artifact.title}" directly to your Mastery Portfolio!`);
-      setSubmittedNotice(`Submitted "${artifact.title}" to Mastery Portfolio & Coach Evaluation Desk.`);
+      try { await send(ev, artifact); }
+      catch (err) { setDeliveryError(err.message === 'Coach received your work. Portfolio sync failed.' ? err.message : 'Could not confirm delivery. Your draft is still here. Check your class and connection, then retry.'); return; }
+      say?.(`Your coach received "${artifact.title}".`);
+      setSubmittedNotice(`Coach received "${artifact.title}".`);
     }
   };
 
@@ -402,8 +413,8 @@ export function InteractiveStagePanel({
         link: evLink.trim(),
         competencies: phase.competencies || []
       };
-      if (onSaveArtifactToPortfolio) {
-        onSaveArtifactToPortfolio(evItem, { toolKind: evidenceMode, title: cleanTitle });
+      {
+        await send(evItem, { toolKind: evidenceMode, title: cleanTitle });
       }
       if (uid && !isCoach) {
         const refreshed = await fetchMySubmissions({ programId: program.id }).catch(() => null);
@@ -411,8 +422,10 @@ export function InteractiveStagePanel({
       }
       confettiFrom(e.currentTarget, { big: true });
       buzz([20, 40, 20]);
-      setSubmittedNotice(`"${cleanTitle}" saved to your Mastery Portfolio & sent to your coach!`);
-      say?.('Stage evidence submitted to your Mastery Portfolio & Coach!');
+      setSubmittedNotice(`Coach received "${cleanTitle}".`);
+      say?.('Stage evidence delivered to your coach.');
+    } catch (err) {
+      setDeliveryError(err.message === 'Coach received your work. Portfolio sync failed.' ? err.message : 'Could not confirm delivery. Keep your work here and check your class and connection before retrying.');
     } finally {
       setSubmittingEv(false);
     }
@@ -434,11 +447,7 @@ export function InteractiveStagePanel({
         'Coach using short, warm, neurodivergent-friendly Socratic questions and hints. Never give away final answers or write complete assignments.'
       ].join('\n');
 
-      const res = await apiRequest('POST', '/api/chat', {
-        message: contextualPrompt,
-        context: `pbl:${program.id}:${phaseId}`,
-        ageBand: '12-14'
-      });
+      const res = await apiRequest('POST', '/api/tutor', { body: { message: clean, activityContext: contextualPrompt, action: 'custom_question' } });
       const reply = res?.reply || res?.response || res?.text;
       setAiMessages((prev) => [
         ...prev,
@@ -447,7 +456,7 @@ export function InteractiveStagePanel({
     } catch {
       setAiMessages((prev) => [
         ...prev,
-        { role: 'coach', text: buildSocraticFallbackHint(stagePack, phase.title, clean) }
+        { role: 'coach', text: 'Live coach unavailable. For personal or safety concerns, speak to a trusted adult. Offline project hint: ' + buildSocraticFallbackHint(stagePack, phase.title, clean) }
       ]);
     } finally {
       setAiBusy(false);
@@ -460,7 +469,7 @@ export function InteractiveStagePanel({
     setResubmittingId(sub.id);
     try {
       await createSubmission({
-        studentId: uid,
+        requireReceipt: true, studentId: uid,
         classId: sub.classId,
         programId: program.id,
         projectTitle: program.title,
@@ -476,7 +485,8 @@ export function InteractiveStagePanel({
       const refreshed = await fetchMySubmissions({ programId: program.id });
       setMySubmissions(refreshed);
       say?.('Revision resubmitted to your coach!');
-    } finally {
+    } catch { setDeliveryError('Revision delivery could not be confirmed. Your note is still here.'); }
+    finally {
       setResubmittingId(null);
     }
   };
@@ -508,7 +518,8 @@ export function InteractiveStagePanel({
       className={`mc-cockpit${easyRead ? ' mc-easy-read' : ''}`}
       aria-label="Interactive Self-Paced Stage Experience"
     >
-      {/* Calm Mission Header */}
+      {deliveryError && <p role="alert" className="mc-card">{deliveryError}</p>}
+      {submittedNotice && <p role="status" className="mc-card">{submittedNotice}</p>}
       <div className="mc-head">
         <div>
           <span className="pb-kicker" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', textTransform: 'none', letterSpacing: 'normal', fontSize: '0.82rem' }}>
@@ -772,23 +783,24 @@ export function InteractiveStagePanel({
                           type="button"
                           className="gh-btn gh-btn-primary gh-btn-sm"
                           onClick={() => {
+                            const experiment = lab.current?.();
+                            if (!experiment) { setDeliveryError('Run a trial and save a design in the lab first.'); return; }
                             const saved = saveCreativeArtifact({
                               programId: program.id,
                               phaseId,
                               toolKind: embeddedSteamLab.toolKind,
                               title: `${embeddedSteamLab.label.replace(/^[^\w]+/, '').trim()} (${phase.title.split(':')[0]})`,
-                              summary: `Saved live 3D simulation progress from ${embeddedSteamLab.label} during ${phase.title}.`,
+                              summary: experiment.summary,
+                              metadata: { experiment },
                               link: hrefFor.program(program.id, 'plan')
                             });
+                            if (!saved) { setDeliveryError('Storage unavailable. Keep this experiment open and retry.'); return; }
                             setArtifacts(getCreativeArtifacts(program.id));
-                            if (onSaveArtifactToPortfolio) {
-                              onSaveArtifactToPortfolio(artifactToPortfolioEvidence(saved), saved);
-                            }
-                            say?.('Lab progress saved straight to your Mastery Portfolio!');
-                            setSubmittedNotice(`Saved "${saved.title}" to your Mastery Portfolio!`);
+                            setDeliveryError('');
+                            setSubmittedNotice('Trial saved on this device. Review it in step 3 before sending to your coach.');
                           }}
                         >
-                          <Award size={13} aria-hidden="true" /> Save Lab Progress to Portfolio
+                          <Award size={13} aria-hidden="true" /> Save trial to review
                         </button>
                       )}
                       <button
@@ -809,7 +821,7 @@ export function InteractiveStagePanel({
                       <Suspense fallback={<p className="pt-hint" style={{ padding: '1rem' }}>Loading 3D interactive lab…</p>}>
                         {(() => {
                           const EmbeddedLab = EMBEDDED_STEAM_LABS[embeddedSteamLab.id];
-                          return <EmbeddedLab uid={uid} />;
+                          return <EmbeddedLab uid={uid} evidenceRef={lab} />;
                         })()}
                       </Suspense>
                     ) : (
@@ -1042,12 +1054,6 @@ export function InteractiveStagePanel({
                   ))}
                 </div>
               </div>
-
-              {submittedNotice && (
-                <div role="status" style={{ padding: '0.6rem 0.75rem', borderRadius: '8px', background: 'rgba(22,163,74,0.12)', fontWeight: 600, color: '#166534' }}>
-                  ✓ {submittedNotice}
-                </div>
-              )}
 
               <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', alignItems: 'center', marginTop: '0.2rem' }}>
                 {!isCoach && (

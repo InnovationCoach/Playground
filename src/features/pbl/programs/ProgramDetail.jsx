@@ -15,7 +15,7 @@ import {
 } from './progress.js';
 import { addEvidence, hydrateProject } from '../engine/pblProject.js';
 import { TERM } from '../content/pblModel.js';
-import { db, doc, setDoc } from '../../../firebase.js';
+import { db, doc } from '../../../firebase.js';
 import { subscribeToPblTransfers } from '../../coach/studio/pblTransferService.js';
 import { toolkitFor } from './tools/index.js';
 import { KitTool, KitPanel } from './tools/ToolHost.jsx';
@@ -121,14 +121,14 @@ export function ProgramDetail({ programId, section, uid, isCoach, classIds = [] 
     <ProgramMediaProvider value={{ classes: running, isCoach, uid, reload }}>
       {isCoach
         ? <DetailView program={program} section={section} cover={cover} isCoach classes={running} />
-        : <LearnerDetail program={program} section={section} uid={uid} cover={cover} />}
+        : <LearnerDetail classes={running} program={program} section={section} uid={uid} cover={cover} />}
     </ProgramMediaProvider>
   );
 }
 
-function LearnerDetail({ program, section, uid, cover }) {
+function LearnerDetail({ classes, program, section, uid, cover }) {
   const { progress, apply, syncState } = useProgramProgress(uid, program);
-  return <DetailView program={program} section={section} cover={cover} progress={progress} apply={apply} syncState={syncState} uid={uid} />;
+  return <DetailView classes={classes} program={program} section={section} cover={cover} progress={progress} apply={apply} syncState={syncState} uid={uid} />;
 }
 
 const SECTION_ALIASES = {
@@ -138,22 +138,20 @@ const SECTION_ALIASES = {
   syllabus: 'plan'
 };
 
-function saveToPortfolio(uid, evidenceItem) {
-  try {
-    const termId = TERM.id;
-    const key = `hearisland.pbl.v1:${uid || 'signed-out'}:${termId}`;
-    const raw = localStorage.getItem(key);
-    const proj = raw ? hydrateProject(JSON.parse(raw), termId) : hydrateProject(null, termId);
-    const res = addEvidence(proj, evidenceItem);
-    if (!res.error && res.project) {
-      localStorage.setItem(key, JSON.stringify(res.project));
-      if (uid) {
-        setDoc(doc(db, 'users', `${uid}/activityProgress/pbl-${termId}`), res.project).catch(() => {});
-      }
-    }
-  } catch (err) {
-    console.warn('[PBL] Portfolio save failed:', err);
-  }
+async function saveToPortfolio(uid, evidenceItem) {
+  const termId = TERM.id;
+  const key = `hearisland.pbl.v1:${uid}:${termId}`;
+  const ref = doc(db, 'users', uid, 'activityProgress', 'pbl-' + termId);
+  if (!uid || !db) throw Error('Portfolio unavailable');
+  const project = await db.runTransaction(async tx => {
+    const snapshot = await tx.get(ref);
+    const stored = snapshot.exists ? snapshot.data() : JSON.parse(localStorage.getItem(key) || 'null');
+    const result = addEvidence(hydrateProject(stored, termId), evidenceItem);
+    if (result.error) throw Error(result.error);
+    tx.set(ref, result.project);
+    return result.project;
+  });
+  try { localStorage.setItem(key, JSON.stringify(project)); } catch { /* Cloud write confirmed */ }
 }
 
 function DetailView({ program: p, section, cover, isCoach = false, progress = null, apply = null, syncState, uid = null, classes = [] }) {
@@ -821,34 +819,26 @@ function TermPlan({ program: p, isCoach, progress, apply, kit, tools, say, class
           phases={phases}
           onSelectPhase={setOpen}
           say={say}
-          onSaveArtifactToPortfolio={(evItem, artifact) => {
-            saveToPortfolio(uid, evItem);
+          onSaveArtifactToPortfolio={async (evItem, artifact) => {
+            if (!uid || isCoach || classes.length !== 1 || !classes[0].id) throw new Error('Check the project class with your coach before sending.');
+            const receipt = await createSubmission({
+              requireReceipt: true, studentId: uid, classId: classes[0].id, programId: p.id,
+              activityId: p.id, projectTitle: p.title, milestoneStage: phase.id || phase.phaseId,
+              milestoneTitle: evItem.title, sessionNumber: phase.sessions?.[0]?.sessionNumber || 1,
+              sourceKey: evItem.sourceKey, competencies: evItem.competencies?.length ? evItem.competencies : phase.competencies || [],
+              reflection: evItem.body || '', evidence: {
+                reflection: evItem.body || '', experiment: artifact?.metadata?.experiment || null,
+                ...(artifact?.toolKind === 'tinker' ? { prototype: { station: '3D TinkerStudio', assetTag: evItem.title, spec: evItem.body } } : {}),
+                ...(/^https?:\/\//i.test(evItem.link || '') ? { video: { url: evItem.link, title: evItem.title } } : {})
+              }
+            });
+            try { await saveToPortfolio(uid, evItem); }
+            catch { throw new Error('Coach received your work. Portfolio sync failed.'); }
             const firstSession = (phase.sessions || [])[0];
             if (apply && firstSession) {
               apply((prevProg) => setSubmission(prevProg, firstSession.sessionNumber, 'prototype', evItem.link || evItem.title));
             }
-            if (uid && !isCoach) {
-              createSubmission({
-                studentId: uid,
-                classId: classes?.[0]?.id || '',
-                programId: p.id,
-                activityId: p.id,
-                projectTitle: p.title,
-                milestoneStage: phase.id || phase.phaseId || 'prototype',
-                milestoneTitle: evItem.title,
-                sessionNumber: firstSession?.sessionNumber || 1,
-                sourceKey: evItem.sourceKey || `${p.id}:${phase.id || phase.phaseId}:${evItem.title}`,
-                competencies: (evItem.competencies?.length ? evItem.competencies : phase.competencies) || [],
-                reflection: evItem.body || '',
-                evidence: {
-                  prototype: artifact?.toolKind === 'tinker'
-                    ? { station: '3D TinkerStudio', assetTag: evItem.title, spec: evItem.body, verifiedSafety: Boolean(artifact?.metadata?.meshPassed) }
-                    : undefined,
-                  video: evItem.link && /^https?:\/\//i.test(evItem.link) ? { url: evItem.link, title: evItem.title } : undefined,
-                  reflection: evItem.body || ''
-                }
-              }).catch(() => {});
-            }
+            return receipt;
           }}
         />
 
@@ -1125,7 +1115,7 @@ function SessionCard({ program, session: s, isCoach, progress, apply, defaultOpe
     requestAnimationFrame(() => { const t = reflectRef.current; if (t) { t.focus(); t.setSelectionRange(next.length, next.length); } });
   }
 
-  const submitPortfolioEvidence = (e) => {
+  const submitPortfolioEvidence = async (e) => {
     e.preventDefault();
     const evItem = {
       sourceKey: `${program.id}:${s.phaseId || 'session'}:s${s.sessionNumber}:${portKind}`,
@@ -1136,10 +1126,10 @@ function SessionCard({ program, session: s, isCoach, progress, apply, defaultOpe
       competencies: portComps,
       phase: s.phaseId
     };
-    saveToPortfolio(uid, evItem);
-    apply((p) => setSubmission(p, s.sessionNumber, 'evidence', portLink || portTitle));
-    if (uid && !isCoach) {
-      createSubmission({
+    if (!uid || isCoach) return;
+    try {
+      await createSubmission({
+        requireReceipt: true,
         studentId: uid,
         programId: program.id,
         activityId: program.id,
@@ -1154,8 +1144,11 @@ function SessionCard({ program, session: s, isCoach, progress, apply, defaultOpe
           reflection: portBody,
           ...(portLink && /^https?:\/\//i.test(portLink) ? { video: { url: portLink, title: portTitle } } : {})
         }
-      }).catch(() => {});
-    }
+      });
+    } catch { say?.('Delivery unconfirmed. Keep your draft and retry.'); return; }
+    try { await saveToPortfolio(uid, evItem); }
+    catch { say?.('Coach received your work. Portfolio sync failed.'); return; }
+    apply((p) => setSubmission(p, s.sessionNumber, 'evidence', portLink || portTitle));
     buzz([20, 40]);
     say?.(`Evidence submitted to your Mastery Portfolio & Coach Evaluation Desk! 🎉`);
     setShowPortfolioForm(false);

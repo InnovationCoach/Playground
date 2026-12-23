@@ -27,6 +27,21 @@ import {
 } from '../src/features/pbl/creativeBridge.js';
 import { InteractiveStagePanel } from '../src/features/pbl/programs/InteractiveStagePanel.jsx';
 
+vi.mock('../src/firebase.js', async (original) => ({ ...await original(), auth: { currentUser: { uid: 'synthetic-a' } } }));
+import { auth } from '../src/firebase.js';
+it('isolates shared-device artifacts and fails visibly on exhausted storage', () => {
+  const input = {programId:'shared', title:'Model A'};
+  saveCreativeArtifact(input);
+  startCreativeLaunch(input);
+  auth.currentUser.uid='synthetic-b';
+  try {
+    expect(getCreativeArtifacts('shared')).toEqual([]);
+    expect(getActiveCreativeLaunch()).toBeNull();
+    vi.spyOn(Storage.prototype,'setItem').mockImplementation(() => { throw new Error('quota'); });
+    expect(saveCreativeArtifact(input)).toBeNull();
+  } finally { vi.restoreAllMocks(); auth.currentUser.uid='synthetic-a'; }
+});
+
 describe('EcoCool Interactive PBL Toolkit & Models', () => {
   it('registers EcoCool in the shared PBL toolkit registry without removing existing toolkits', () => {
     const kit = toolkitFor(PROGRAM_ID);
@@ -176,7 +191,7 @@ describe('Creative Space <-> PBL Bridge & Edmentum Truthful Matching', () => {
       })
     );
     expect(html).toContain('3D Urban Heat Island Designer');
-    expect(html).toContain('Save Lab Progress to Portfolio');
+    expect(html).toContain('Save trial to review');
     expect(html).toContain('Open Full Screen');
   });
 });

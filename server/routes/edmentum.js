@@ -130,7 +130,8 @@ export function createEdmentumRouter({ client = edmentumClient } = {}) {
       if (!edmentumUser) {
         const sisLookup = caller.profile?.sisId || caller.uid;
         const usersPayload = await client.getUsers({ sisId: sisLookup, pageSize: 10 }).catch(() => null);
-        edmentumUser = toArray(usersPayload)[0] || null;
+        const matches = toArray(usersPayload).filter(u => String(u.SisId ?? u.SISId ?? u.sisId ?? '') === String(sisLookup));
+        edmentumUser = matches.length === 1 ? matches[0] : null;
       }
 
       const { programs } = await resolveProgram(client, req.query?.programId);
@@ -138,8 +139,8 @@ export function createEdmentumRouter({ client = edmentumClient } = {}) {
       for (const prog of programs.slice(0, 3)) {
         const details = toArray(await client.getProgramClassDetails(prog.ProgramId, { pageSize: 50 }).catch(() => []));
         for (const cls of details) {
-          const isEnrolled = !edmentumUser?.UserId || !Array.isArray(cls.Learners)
-            || cls.Learners.some((l) => Number(l?.UserId ?? l?.LearnerUserId ?? l) === Number(edmentumUser.UserId));
+          const isEnrolled = Boolean(edmentumUser?.UserId) && Array.isArray(cls.Learners)
+            && cls.Learners.some(l => String(l?.UserId ?? l?.LearnerUserId ?? l) === String(edmentumUser.UserId));
           if (isEnrolled) {
             enrolledCourses.push({
               classId: cls.ClassId,

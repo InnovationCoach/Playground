@@ -559,15 +559,28 @@ const RIGHT_TABS = [
   { id: 'solar', label: 'Solar Kit', Icon: Car }
 ];
 
-export function TinkerStudio({ onBack }) {
+import { db, doc, getDoc, auth } from '../../firebase.js';
+export function TinkerStudio({ onBack, uid }) {
+  const storageKey = uid ? 'spark_tinker_project_v2:' + uid : null;
   const [shapes, setShapes] = useState(() => {
-    const saved = localStorage.getItem('spark_tinker_project');
+    let saved;
+    try { saved = storageKey && localStorage.getItem(storageKey); } catch {}
     if (saved) {
       try { return JSON.parse(saved); } catch {}
     }
     return TEMPLATES.pencil_holder.shapes;
   });
 
+  const [versions, setVersions] = useState([]);
+  const [savingVersion, setSavingVersion] = useState(false);
+  const versionRef = () => doc(db,'users',uid,'activityProgress','tinker-versions-v1');
+  useEffect(() => {
+    if (!uid || !db || auth?.currentUser?.uid !== uid) return;
+    let active = true;
+    getDoc(versionRef()).then(snap => { if(active) setVersions(snap.data()?.versions || []); })
+      .catch(() => { if(active) setStatusMessage('Cloud versions unavailable. Local editing still works.'); });
+    return () => { active = false; };
+  }, [uid]);
   const [projectName, setProjectName] = useState('My 3D Creation');
   const [selectedId, setSelectedId] = useState('cup_body');
   const [transformMode, setTransformMode] = useState('translate'); // 'translate' | 'rotate' | 'scale'
@@ -612,7 +625,7 @@ export function TinkerStudio({ onBack }) {
     setDiagnostics(report);
     const solidCount = shapes.filter((s) => !s.isHole).length;
     const holeCount = shapes.filter((s) => s.isHole).length;
-    saveCreativeArtifact({
+    if (getActiveCreativeLaunch()?.ownerUid !== pblLaunch.ownerUid || !saveCreativeArtifact({
       programId: pblLaunch.programId,
       phaseId: pblLaunch.phaseId || 'prototype',
       sessionNumber: pblLaunch.sessionNumber || null,
@@ -624,9 +637,12 @@ export function TinkerStudio({ onBack }) {
         meshScore: report.score,
         meshPassed: report.passed,
         triangleCount: report.triangleCount,
-        shapeCount: shapes.length
+        shapeCount: shapes.length, experiment: {summary: projectName, shapes}
       }
-    });
+    })) {
+      window.alert('Could not save this work. Keep this tab open and check your account and browser storage.');
+      return;
+    }
     const returnHash = pblLaunch.returnHash;
     clearCreativeLaunch();
     setPblLaunch(null);
@@ -749,9 +765,25 @@ export function TinkerStudio({ onBack }) {
   });
 
   // Save project to LocalStorage
-  const handleSaveProject = () => {
-    localStorage.setItem('spark_tinker_project', JSON.stringify(shapes));
-    setStatusMessage('✓ Project saved to your Creative Space!');
+  const handleSaveProject = async () => {
+    if (!storageKey || uid !== auth?.currentUser?.uid) return setStatusMessage('Sign in to save this model.');
+    try { localStorage.setItem(storageKey, JSON.stringify(shapes)); }
+    catch { setStatusMessage('Storage full. Export your model before leaving.'); return; }
+    setStatusMessage('Saved on this device.');
+    if (!db || savingVersion) return;
+    setSavingVersion(true);
+    try {
+      const updated = await db.runTransaction(async tx => {
+        const ref = versionRef();
+        const previous = (await tx.get(ref)).data()?.versions || [];
+        const versions = [{name:projectName, savedAt:Date.now(), model:JSON.stringify(shapes)}, ...previous].slice(0,8);
+        tx.set(ref,{versions});
+        return versions;
+      });
+      setVersions(updated);
+      setStatusMessage('Model saved across devices. The last eight versions are available.');
+    } catch { setStatusMessage('Saved on this device only. Retry to sync across devices.'); }
+    finally { setSavingVersion(false); }
     setTimeout(() => setStatusMessage(null), 3000);
   };
 
@@ -1430,7 +1462,17 @@ export function TinkerStudio({ onBack }) {
           >
             <Ruler size={15} /> <span className="tks-hide-lg">Blueprint</span>
           </button>
-          <button type="button" className="tks-btn" onClick={handleSaveProject} title="Save to your Creative Space">
+           {versions.length > 0 && <select aria-label="Open saved model version" value="" onChange={e => {
+              const version = versions[Number(e.target.value)];
+              if (!version || !e.target.value) return;
+              try { const model = JSON.parse(version.model); if (!Array.isArray(model)) throw Error();
+                setShapes(model); setSelectedId(null); setProjectName(version.name);
+              } catch { setStatusMessage('This version could not be opened.'); }
+            }}>
+              <option value="">Open version…</option>
+              {versions.map((v,i)=><option key={i} value={i}>{v.name} · {new Date(v.savedAt).toLocaleString()}</option>)}
+            </select>}
+            <button type="button" className="tks-btn" onClick={handleSaveProject} title="Save to your Creative Space">
             <Save size={15} /> <span className="tks-hide-lg">Save</span>
           </button>
           <div className="tks-menu-wrap">

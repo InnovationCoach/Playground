@@ -41,7 +41,7 @@ export function CanvaPage({ uid, role }) {
 
   const attachCanvaToPbl = () => {
     if (!pblLaunch?.programId || !linkCheck?.ok) return;
-    saveCreativeArtifact({
+    if (getActiveCreativeLaunch()?.ownerUid !== pblLaunch.ownerUid || !saveCreativeArtifact({
       programId: pblLaunch.programId,
       phaseId: pblLaunch.phaseId || 'showcase',
       sessionNumber: pblLaunch.sessionNumber || null,
@@ -49,7 +49,10 @@ export function CanvaPage({ uid, role }) {
       title: `Canva Design (${pblLaunch.phaseId || 'Project'})`,
       summary: `Verified Canva view link created for ${pblLaunch.programTitle}.`,
       link: linkText.trim()
-    });
+    })) {
+      setStatus({kind:'error', message:'Could not save this design. Keep the link and check your account and browser storage.'});
+      return;
+    }
     const dest = pblLaunch.returnHash;
     clearCreativeLaunch();
     setPblLaunch(null);

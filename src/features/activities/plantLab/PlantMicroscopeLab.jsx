@@ -1,3 +1,4 @@
+import { useImperativeHandle as useTrialHandle } from 'react';
 import { MediaImage } from '../../media/MediaViewer.jsx';
 /**
  * Activity 7 - Plant Microscope Lab.
@@ -534,7 +535,7 @@ function LabBook({ records, onOpen, onDelete, onHome }) {
 
 // ---------------------------------------------------------------------------
 
-export function PlantMicroscopeLab({ uid }) {
+export function PlantMicroscopeLab({ evidenceRef, uid }) {
   const { book, startRecord, updateRecord, deleteRecord, setSetting, syncState } = useLabBook(uid);
   const [screen, setScreen] = useState({ name: 'home' });
   const { readAloud, bigText } = book.settings;
@@ -542,6 +543,9 @@ export function PlantMicroscopeLab({ uid }) {
 
   const record = screen.name === 'record' ? book.records.find((r) => r.id === screen.id) : null;
   const exp = record ? EXPERIMENT_BY_ID.get(record.experimentId) : null;
+  useTrialHandle(evidenceRef, () => () => {
+    return record ? {record, summary:'Microscope observation · '+record.experimentId+' · '+JSON.stringify(record).slice(0,400)} : null;
+  });
   const recordId = record?.id;
   const update = useMemo(() => (fn) => { if (recordId) updateRecord(recordId, fn); }, [recordId, updateRecord]);
 

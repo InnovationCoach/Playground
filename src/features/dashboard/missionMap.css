@@ -1,0 +1,10 @@
+.spark-investigation{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,30%);align-items:center;gap:1rem;background:linear-gradient(120deg,#122747,#104e60);color:#f6fafc;padding:clamp(1rem,3vw,2rem);border-radius:1.15rem}
+.spark-investigation h3{color:white;font-size:clamp(1.25rem,2.5vw,1.9rem);line-height:1.17;margin:.45rem 0}
+.spark-investigation p{color:#e3f4fa;line-height:1.55;max-width:58ch}
+.spark-kicker{color:#99f0d7;font-size:.8rem;font-weight:750;letter-spacing:.08em;text-transform:uppercase}
+.spark-actions{display:flex;gap:.65rem;flex-wrap:wrap}
+.spark-actions :is(a,button){display:inline-flex;align-items:center;padding:.6rem 1rem;min-height:44px;box-sizing:border-box;background:#adf5dd;color:#0d3441;border:1px solid transparent;border-radius:12px;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+.spark-actions button{background:transparent;color:#fff;border-color:#92c3cb}
+.spark-actions :focus-visible{outline:3px solid #ffcf68;outline-offset:4px}
+.spark-plan summary{cursor:pointer;padding:1rem 0;font-weight:650}
+@media(max-width:620px){.spark-investigation{grid-template-columns:1fr}.spark-investigation svg{display:none}}

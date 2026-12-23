@@ -1,3 +1,4 @@
+import { useImperativeHandle as useTrialHandle } from 'react';
 /**
  * Activity 8 - Project Hex-Grid.
  *
@@ -571,12 +572,16 @@ function Sources() {
 // ---------------------------------------------------------------------------
 
 /** `scenario` (an id from scenarios.js) opens a separate project with its own brief, e.g. from a My Universe workstation. */
-export function ProjectHexGrid({ uid, scenario: scenarioId = null, onExit }) {
+export function ProjectHexGrid({ evidenceRef, uid, scenario: scenarioId = null, onExit }) {
   const scenario = scenarioById(scenarioId);
   const seedCity = useMemo(() => (scenario ? scenarioCity(scenario) : null), [scenario]);
   const { project, update, syncState } = useHexGridProject(uid, scenario ? { projectId: scenario.projectId, seedCity } : undefined);
   const [tab, setTab] = useState(project.role ? 'build' : 'mission');
   const sim = useMemo(() => simulate(project.city), [project.city]);
+  useTrialHandle(evidenceRef, () => () => {
+    if (!project.role) return null;
+    return {city:project.city, metrics:sim.metrics, summary:'City test · '+Object.entries(sim.metrics).filter(([,v])=>Number.isFinite(v)).map(([k,v])=>k+' '+Number(v.toFixed(2))).join(' · ')};
+  });
   const go = (t) => { setTab(t); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 
   return (
