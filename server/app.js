@@ -1,3 +1,5 @@
+import {checkSafeguarding} from './lib/spark-tutor/safety.js';
+import {startOrResumeSession, createSparkSupportRequest} from './lib/spark-tutor/service.js';
 import express from 'express';
 import cors from 'cors';
 import { randomUUID } from 'node:crypto';
@@ -468,6 +470,50 @@ export function createApp(options = {}) {
     next();
   }
 
+  // Screen current text before rate limits, persona validation or model calls.
+  async function screenLearningRequest(req, res, next) {
+    const userId = req.user.uid;
+    const startedAt = Date.now();
+    const fields = req.body || {};
+    const text = Object.entries(fields).filter(([key]) =>
+      !['history','image','dashboardContext','activityContext','ageBand'].includes(key))
+      .map(([,value]) => typeof value === 'string' ? value : JSON.stringify(value)).join(' ');
+    const cleanMessage = typeof fields.message === 'string' ? fields.message : text;
+    if (isSafeguardingMessage(cleanMessage) || checkSafeguarding(cleanMessage).flagged) {
+      const requestId = assignRequestId(req,res);
+        // The learner always gets the referral, even if school records are unavailable.
+        let coachAlerted = false;
+        try {
+          if (['student','learner'].includes(req.user.role)) {
+            const profile = (await getFirestore().doc('users/'+userId).get()).data();
+            const schoolIds = req.user.schoolIds.filter(id => profile?.schoolIds?.includes(id));
+            const classIds = req.user.classIds.filter(id => profile?.classIds?.includes(id));
+            const caller = {uid:userId, schoolIds, classIds};
+            const {session} = await startOrResumeSession({caller});
+            if (classIds.includes(session.classId)) {
+              await createSparkSupportRequest({session,caller,question:'Urgent safeguarding disclosure in project coaching. Follow the school safeguarding procedure.',reason:'SAFEGUARDING',priority:'urgent'});
+              coachAlerted = true;
+            }
+          }
+        } catch { console.warn('[Safeguarding] Project referral could not reach the coach queue'); }
+        await flagForReview({ uid: userId, reason: 'SAFEGUARDING', prompt: '[restricted safeguarding referral]', endpoint: req.path }).catch(() => {});
+      const reply = /[ก-๙]/.test(cleanMessage) ? 'โปรดบอกครูหรือผู้ใหญ่ที่คุณไว้ใจทันที' : SAFEGUARDING_REPLY;
+      logTutorAudit({requestId,uid:userId,intent:'safeguarding',contextCategories:['safeguarding_referral'],
+        historyCount:0,model:geminiConfig.modelName,status:'safeguarding_flagged',latencyMs:Date.now()-startedAt});
+      return res.json({reply, review:reply, hint:reply, feedback:reply, explanation:reply,
+        recommendation:reply, brief:reply, steps:[{text:reply,frequency:'once'}], aiGenerated:false,
+        blocked:true, coachAlerted, intent:'safeguarding', contextCategories:['safeguarding_referral'],
+        requestId,timestamp:new Date().toISOString()});
+    }
+    try {
+      const profile = (await getFirestore().doc('users/'+userId).get()).data();
+      req.learnerBand = resolveAgeBand(profile?.ageBand || profile?.cohort || 'primary');
+      return next();
+    } catch {
+      return res.status(503).json({error:'Learning profile unavailable. Please try again.'});
+    }
+  }
+
   function translateTraitsToLearningNeeds(traits) {
     if (!traits) return [];
     const list = Array.isArray(traits) ? traits : String(traits).split(/[,;]/);
@@ -495,12 +541,12 @@ export function createApp(options = {}) {
     return Array.from(needs);
   }
 
-  app.post('/api/design-review', requireAuth, forbidParents, async (req, res) => {
+  app.post('/api/design-review', requireAuth, forbidParents, screenLearningRequest, async (req, res) => {
     const requestId = assignRequestId(req, res);
     const startedAt = Date.now();
     try {
       const userId = req.user.uid;
-      const ageBand = resolveAgeBand(req.body.ageBand);
+      const ageBand = req.learnerBand;
       const { measurements, image } = req.body;
 
       if (!measurements || typeof measurements !== 'string' || !measurements.trim()) {
@@ -545,13 +591,13 @@ export function createApp(options = {}) {
     }
   });
 
-  app.post('/api/hint', requireAuth, forbidParents, async (req, res) => {
+  app.post('/api/hint', requireAuth, forbidParents, screenLearningRequest, async (req, res) => {
     const requestId = assignRequestId(req, res);
     const startedAt = Date.now();
     try {
       const { challengeId, challengeTitle, scenario, difficultyLevel } = req.body;
       const userId = req.user.uid;
-      const ageBand = resolveAgeBand(req.body.ageBand);
+      const ageBand = req.learnerBand;
 
       if (!challengeId || !challengeTitle) return res.status(400).json({ error: 'Missing required fields', requestId });
       if (!checkRateLimit(`${userId}-hints`, 5, 60000)) return res.status(429).json({ error: 'Too many hint requests.', requestId });
@@ -571,13 +617,13 @@ export function createApp(options = {}) {
     }
   });
 
-  app.post('/api/feedback', requireAuth, forbidParents, async (req, res) => {
+  app.post('/api/feedback', requireAuth, forbidParents, screenLearningRequest, async (req, res) => {
     const requestId = assignRequestId(req, res);
     const startedAt = Date.now();
     try {
       const { challengeId, challengeTitle, score, timeSpent, attempts } = req.body;
       const userId = req.user.uid;
-      const ageBand = resolveAgeBand(req.body.ageBand);
+      const ageBand = req.learnerBand;
 
       if (!challengeId || score === undefined) return res.status(400).json({ error: 'Missing required fields', requestId });
       if (!checkRateLimit(`${userId}-feedback`, 20, 60000)) return res.status(429).json({ error: 'Too many requests.', requestId });
@@ -603,13 +649,13 @@ export function createApp(options = {}) {
     }
   });
 
-  app.post('/api/explain', requireAuth, forbidParents, async (req, res) => {
+  app.post('/api/explain', requireAuth, forbidParents, screenLearningRequest, async (req, res) => {
     const requestId = assignRequestId(req, res);
     const startedAt = Date.now();
     try {
       const { concept, context } = req.body;
       const userId = req.user.uid;
-      const ageBand = resolveAgeBand(req.body.ageBand);
+      const ageBand = req.learnerBand;
 
       if (!concept) return res.status(400).json({ error: 'Missing required fields', requestId });
       if (!checkRateLimit(`${userId}-explain`, 15, 60000)) return res.status(429).json({ error: 'Too many requests.', requestId });
@@ -629,13 +675,13 @@ export function createApp(options = {}) {
     }
   });
 
-  app.post('/api/recommendation', requireAuth, forbidParents, async (req, res) => {
+  app.post('/api/recommendation', requireAuth, forbidParents, screenLearningRequest, async (req, res) => {
     const requestId = assignRequestId(req, res);
     const startedAt = Date.now();
     try {
       const { learningPath } = req.body;
       const userId = req.user.uid;
-      const ageBand = resolveAgeBand(req.body.ageBand);
+      const ageBand = req.learnerBand;
 
       if (!learningPath) return res.status(400).json({ error: 'Missing required fields', requestId });
       if (!checkRateLimit(`${userId}-recommend`, 10, 60000)) return res.status(429).json({ error: 'Too many requests.', requestId });
@@ -655,13 +701,13 @@ export function createApp(options = {}) {
     }
   });
 
-  app.post('/api/challenge-brief', requireAuth, forbidParents, async (req, res) => {
+  app.post('/api/challenge-brief', requireAuth, forbidParents, screenLearningRequest, async (req, res) => {
     const requestId = assignRequestId(req, res);
     const startedAt = Date.now();
     try {
       const { learningPath, topic } = req.body;
       const userId = req.user.uid;
-      const ageBand = resolveAgeBand(req.body.ageBand);
+      const ageBand = req.learnerBand;
 
       if (!learningPath || !topic) return res.status(400).json({ error: 'Missing required fields', requestId });
       if (!checkRateLimit(`${userId}-brief`, 10, 60000)) return res.status(429).json({ error: 'Too many requests.', requestId });
@@ -681,7 +727,7 @@ export function createApp(options = {}) {
     }
   });
 
-  app.post('/api/tutor', requireAuth, forbidParents, async (req, res) => {
+  app.post('/api/tutor', requireAuth, forbidParents, screenLearningRequest, async (req, res) => {
     const requestId = assignRequestId(req, res);
     const startedAt = Date.now();
     let detectedIntent = 'unknown';
@@ -715,37 +761,11 @@ export function createApp(options = {}) {
       }
       const cleanMessage = rawMessage || 'Please look at this screenshot and help me with it.';
 
-      // Resolve academic context only after safeguarding so a profile outage cannot suppress a referral.
-      let ageBand = resolveAgeBand(req.user?.ageBand);
-      // Safeguarding check runs before rate limiting or context injection
-      if (isSafeguardingMessage(cleanMessage)) {
-        await flagForReview({ uid: userId, reason: 'SAFEGUARDING', prompt: cleanMessage.slice(0, 200), endpoint: 'tutor' }).catch(() => {});
-        logTutorAudit({
-          requestId,
-          uid: userId,
-          intent: 'safeguarding',
-          contextCategories: ['safeguarding_referral'],
-          historyCount: 0,
-          model: geminiConfig.modelName,
-          status: 'safeguarding_flagged',
-          latencyMs: Date.now() - startedAt
-        });
-        return res.json({
-          reply: SAFEGUARDING_REPLY,
-          ageBand,
-          intent: 'safeguarding',
-          contextCategories: ['safeguarding_referral'],
-          requestId,
-          timestamp: new Date().toISOString()
-        });
-      }
-
       if (!checkRateLimit(`${userId}-tutor`, 20, 60000)) {
         return res.status(429).json({ error: "You're asking very fast! Give me a moment to catch up.", requestId });
       }
 
-      const learnerProfile = (await getFirestore().collection('users').doc(userId).get()).data() || {};
-      ageBand = resolveAgeBand(learnerProfile.ageBand || learnerProfile.cohort || req.user?.ageBand);
+      const ageBand = req.learnerBand;
       const cleanHistory = sanitizeConversationHistory(history, 8);
       historyCount = cleanHistory.length;
       const activeActivity = dashboardContext?.activity || 'student-dashboard';
@@ -824,12 +844,12 @@ export function createApp(options = {}) {
     }
   });
 
-  app.post('/api/goals/suggest', requireAuth, forbidParents, async (req, res) => {
+  app.post('/api/goals/suggest', requireAuth, forbidParents, screenLearningRequest, async (req, res) => {
     const requestId = assignRequestId(req, res);
     const startedAt = Date.now();
     try {
       const userId = req.user.uid;
-      const ageBand = resolveAgeBand(req.body?.ageBand);
+      const ageBand = req.learnerBand;
       const {
         category = 'academic',
         goalType = '',
@@ -943,12 +963,12 @@ export function createApp(options = {}) {
     }
   });
 
-  app.post('/api/roleplay', requireAuth, forbidParents, async (req, res) => {
+  app.post('/api/roleplay', requireAuth, forbidParents, screenLearningRequest, async (req, res) => {
     const requestId = assignRequestId(req, res);
     const startedAt = Date.now();
     try {
       const userId = req.user.uid;
-      const ageBand = resolveAgeBand(req.body.ageBand);
+      const ageBand = req.learnerBand;
       const { personaId, message, history } = req.body;
 
       if (!personaId || !PERSONAS[personaId]) {

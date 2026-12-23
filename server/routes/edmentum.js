@@ -29,6 +29,20 @@ function toArray(payload) {
   return [];
 }
 
+async function verifiedLearner(client, caller) {
+  if (caller.role !== 'student' || !caller.schoolIds.length) return null;
+  const sisId = String(caller.profile?.sisId || caller.uid).trim();
+  if (!sisId) return null;
+  const result = await client.getUsers({sisId,pageSize:10}).catch(() => null);
+  const rows = toArray(result);
+  const matches = rows.filter(u => String(u?.SisId ?? u?.SISId ?? u?.sisId ?? '') === sisId);
+  if (matches.length !== 1 || rows.length >= 10 || Number(result?.TotalCount) > rows.length) return null;
+  const user = matches[0];
+  const explicit = caller.profile?.edmentumUserId;
+  if (!user.UserId || user.IsActive === false || (explicit != null && String(explicit) !== String(user.UserId))) return null;
+  return user;
+}
+
 function defaultStartDateIso(daysBack = 30) {
   const d = new Date(Date.now() - daysBack * 24 * 60 * 60 * 1000);
   return d.toISOString().slice(0, 10);
@@ -71,37 +85,27 @@ export function createEdmentumRouter({ client = edmentumClient } = {}) {
   const router = Router();
   router.use(requireClaims);
 
-  async function assertCoachEdmentumWriteScope(caller, { edmentumUserId = null } = {}) {
+  async function mappedClasses(caller) {
+    const classes = await Promise.all(caller.classIds.map(id => getFirestore().doc('classes/'+id).get()));
+    return new Map(classes.flatMap(doc => {
+      const data = doc.data();
+      if (!data?.edmentumClassId || !caller.schoolIds.includes(data.schoolId) || data.status === 'archived') return [];
+      return [[String(data.edmentumClassId), doc.id]];
+    }));
+  }
+
+  async function assertCoachEdmentumWriteScope(caller, { classId, edmentumUserId = null } = {}) {
     if (caller.role === 'admin') return;
-    if (!staff(caller)) {
-      fail(403, 'FORBIDDEN', 'Coach or administrator access required.');
-    }
-    const hasAssignedScope = (Array.isArray(caller.classIds) && caller.classIds.length > 0)
-      || (Array.isArray(caller.schoolIds) && caller.schoolIds.length > 0)
-      || (Array.isArray(caller.cohortIds) && caller.cohortIds.length > 0);
-    if (!hasAssignedScope) {
-      fail(403, 'FORBIDDEN', 'You must be assigned to an active WeLearn class or school to manage Edmentum courses.');
-    }
-    if (edmentumUserId !== null && edmentumUserId !== undefined) {
-      try {
-        const db = getFirestore();
-        const snap = await db.collection('users')
-          .where('edmentumUserId', '==', Number(edmentumUserId) || String(edmentumUserId))
-          .limit(1)
-          .get();
-        if (!snap.empty) {
-          const learner = snap.docs[0].data() || {};
-          const sharesClass = Array.isArray(learner.classIds) && learner.classIds.some((id) => caller.classIds.includes(id));
-          const sharesSchool = Array.isArray(learner.schoolIds) && learner.schoolIds.some((id) => caller.schoolIds.includes(id));
-          const sharesCohort = (learner.cohortId && caller.cohortIds.includes(learner.cohortId))
-            || (Array.isArray(learner.cohortIds) && learner.cohortIds.some((id) => caller.cohortIds.includes(id)));
-          if (!sharesClass && !sharesSchool && !sharesCohort) {
-            fail(403, 'FORBIDDEN', 'This learner is outside your assigned WeLearn class or cohort.');
-          }
-        }
-      } catch (err) {
-        if (err?.status) throw err;
-      }
+    if (!staff(caller)) fail(403,'FORBIDDEN','Staff access required.');
+    const localId = (await mappedClasses(caller)).get(String(classId));
+    if (!localId) fail(403,'FORBIDDEN','No assigned Edmentum class mapping.');
+    if (edmentumUserId != null) {
+      const ids = [String(edmentumUserId)];
+      if (Number.isSafeInteger(Number(edmentumUserId))) ids.push(Number(edmentumUserId));
+      const matches = await getFirestore().collection('users').where('edmentumUserId','in',ids).limit(2).get();
+      const learner = matches.docs[0]?.data();
+      if (matches.size !== 1 || !learner.classIds?.includes(localId) || learner.status === 'suspended')
+        fail(403,'FORBIDDEN','No unique learner mapping in the assigned class.');
     }
   }
 
@@ -123,24 +127,16 @@ export function createEdmentumRouter({ client = edmentumClient } = {}) {
         });
       }
 
-      const explicitUserId = caller.profile?.edmentumUserId || null;
-      let edmentumUser = explicitUserId
-        ? await client.getUserById(explicitUserId).catch(() => null)
-        : null;
-      if (!edmentumUser) {
-        const sisLookup = caller.profile?.sisId || caller.uid;
-        const usersPayload = await client.getUsers({ sisId: sisLookup, pageSize: 10 }).catch(() => null);
-        const matches = toArray(usersPayload).filter(u => String(u.SisId ?? u.SISId ?? u.sisId ?? '') === String(sisLookup));
-        edmentumUser = matches.length === 1 ? matches[0] : null;
-      }
+      const edmentumUser = await verifiedLearner(client, caller);
+      if (!edmentumUser) return res.json({providerStatus:'not_connected',fallbackMode:'coach_managed',edmentumLinked:false,enrolledCourses:[]});
 
       const { programs } = await resolveProgram(client, req.query?.programId);
       const enrolledCourses = [];
       for (const prog of programs.slice(0, 3)) {
         const details = toArray(await client.getProgramClassDetails(prog.ProgramId, { pageSize: 50 }).catch(() => []));
         for (const cls of details) {
-          const isEnrolled = Boolean(edmentumUser?.UserId) && Array.isArray(cls.Learners)
-            && cls.Learners.some(l => String(l?.UserId ?? l?.LearnerUserId ?? l) === String(edmentumUser.UserId));
+          const isEnrolled = cls.IsActive !== false && Boolean(edmentumUser?.UserId) && Array.isArray(cls.Learners)
+            && cls.Learners.some(l => l?.IsActive !== false && String(l?.UserId ?? l?.LearnerUserId ?? l) === String(edmentumUser.UserId));
           if (isEnrolled) {
             enrolledCourses.push({
               classId: cls.ClassId,
@@ -194,35 +190,8 @@ export function createEdmentumRouter({ client = edmentumClient } = {}) {
         );
       }
 
-      const isStaffOrAdmin = staff(caller) || caller.role === 'admin';
-      const requestedUserId = isStaffOrAdmin ? req.query?.edmentumUserId : null;
-      const requestedSisId = isStaffOrAdmin ? req.query?.sisId : null;
-      const cacheKey = `student:${requestedUserId || requestedSisId || caller.uid}:${req.query?.programId || ''}:${req.query?.classId || ''}`;
-      const cached = getCached(cacheKey);
-      if (cached) return res.json(cached);
-
-      let edmentumUser = null;
-      const explicitUserId = requestedUserId || caller.profile?.edmentumUserId;
-      if (explicitUserId) {
-        edmentumUser = await client.getUserById(explicitUserId).catch(() => null);
-      }
-      if (!edmentumUser) {
-        const sisLookup = requestedSisId || caller.profile?.sisId || caller.uid;
-        const usersPayload = await client.getUsers({ sisId: sisLookup, pageSize: 10 }).catch(() => null);
-        const matches = toArray(usersPayload);
-        edmentumUser = matches[0] || null;
-      }
-      if (!edmentumUser) {
-        const email = String(caller.profile?.email || '').trim().toLowerCase();
-        const plato = String(caller.profile?.edmentumPlatoName || '').trim().toLowerCase();
-        if (email || plato) {
-          const allUsers = toArray(await client.getUsers({ pageSize: 200 }).catch(() => []));
-          edmentumUser = allUsers.find((u) =>
-            (email && String(u.EmailAddress || '').trim().toLowerCase() === email) ||
-            (plato && String(u.PlatoName || '').trim().toLowerCase() === plato)
-          ) || null;
-        }
-      }
+      const edmentumUser = await verifiedLearner(client, caller);
+      if (!edmentumUser) return res.json(emptyStudentDashboardVariables('not_connected'));
 
       const { programs } = await resolveProgram(client, req.query?.programId);
       const targetPrograms = req.query?.programId
@@ -250,7 +219,7 @@ export function createEdmentumRouter({ client = edmentumClient } = {}) {
       if (edmentumUser?.UserId != null) {
         classes = classes.filter((cls) => {
           if (!Array.isArray(cls.Learners)) return true;
-          return cls.Learners.some((l) => Number(getLearnerId(l)) === Number(edmentumUser.UserId));
+          return cls.Learners.some((l) => String(getLearnerId(l)) === String(edmentumUser.UserId));
         });
       }
 
@@ -267,10 +236,10 @@ export function createEdmentumRouter({ client = edmentumClient } = {}) {
           ? cls.Learners
           : toArray(await client.getClassUsers(cid).catch(() => []));
         const assignment = edmentumUser?.UserId != null
-          ? learnersList.find((u) => Number(getLearnerId(u)) === Number(edmentumUser.UserId))
+          ? learnersList.find((u) => String(getLearnerId(u)) === String(edmentumUser.UserId))
           : null;
 
-        if (edmentumUser?.UserId != null && learnersList.length > 0 && !assignment) {
+        if (!assignment || assignment.IsActive === false || cls.IsActive === false) {
           continue;
         }
 
@@ -294,7 +263,7 @@ export function createEdmentumRouter({ client = edmentumClient } = {}) {
         activityScoresByClass[cid] = scores;
       }
 
-      return res.json(setCached(cacheKey, {
+      return res.json({
         edmentumPortalUrl: process.env.EDMENTUM_PORTAL_URL || 'https://f1.apps.elf.edmentum.com/courseware',
         ...mapStudentDashboardVariables({
           user: edmentumUser,
@@ -305,7 +274,7 @@ export function createEdmentumRouter({ client = edmentumClient } = {}) {
           activitiesByClass,
           activityScoresByClass
         })
-      }));
+      });
     } catch (err) {
       if (err.code?.startsWith('EDMENTUM_')) {
         return res.json(
@@ -336,7 +305,9 @@ export function createEdmentumRouter({ client = edmentumClient } = {}) {
         );
       }
 
-      const coachCacheKey = `coach:${req.query?.programId || 'auto'}:${req.query?.classId || 'all'}:${req.query?.startDate || '30d'}`;
+      const assigned = caller.role === 'admin' ? null : await mappedClasses(caller);
+      if (assigned?.size === 0) return res.json(emptyCoachDashboardVariables('not_connected'));
+      const coachCacheKey = `coach:${JSON.stringify([...(assigned?.keys() || [])])}:${caller.uid}:${JSON.stringify(caller.classIds)}:${req.query?.programId || 'auto'}:${req.query?.classId || 'all'}:${req.query?.startDate || '30d'}`;
       if (req.query?.refresh !== '1') {
         const cached = getCached(coachCacheKey);
         if (cached) return res.json(cached);
@@ -363,7 +334,7 @@ export function createEdmentumRouter({ client = edmentumClient } = {}) {
         const details = toArray(
           await client.getProgramClassDetails(prog.ProgramId, { pageSize: 100 }).catch(() => [])
         );
-        classDetails.push(...details);
+        classDetails.push(...details.filter(c => !assigned || assigned.has(String(c.ClassId))));
       }
 
       const targetClassId = req.query?.classId || client.defaultClassId;
@@ -531,6 +502,7 @@ export function createEdmentumRouter({ client = edmentumClient } = {}) {
         fail(403, 'FORBIDDEN', 'Coach or administrator access required.');
       }
       const { classId } = req.params;
+      await assertCoachEdmentumWriteScope(caller,{classId});
       const status = client.getConfigStatus();
       if (!status.configured) {
         return res.json({ providerStatus: 'not_connected', classId, missingVariables: status.missingVariables });
@@ -599,7 +571,7 @@ export function createEdmentumRouter({ client = edmentumClient } = {}) {
   router.put('/classes/:classId/resourcenodes/:resourceNodeId/status', async (req, res) => {
     try {
       const caller = await schoolCaller(req);
-      await assertCoachEdmentumWriteScope(caller);
+      await assertCoachEdmentumWriteScope(caller,{classId:req.params.classId});
       if (typeof req.body?.isLocked !== 'boolean') {
         fail(400, 'INVALID_ARGUMENT', 'Boolean isLocked is required.');
       }
@@ -628,7 +600,7 @@ export function createEdmentumRouter({ client = edmentumClient } = {}) {
     try {
       const caller = await schoolCaller(req);
       const { classId, userId, resourceNodeId } = req.params;
-      await assertCoachEdmentumWriteScope(caller, { edmentumUserId: userId });
+      await assertCoachEdmentumWriteScope(caller, { classId:req.params.classId, edmentumUserId: userId });
       if (typeof req.body?.isLocked !== 'boolean') {
         fail(400, 'INVALID_ARGUMENT', 'Boolean isLocked is required.');
       }
@@ -659,6 +631,7 @@ export function createEdmentumRouter({ client = edmentumClient } = {}) {
       if (!staff(caller) && caller.role !== 'admin') {
         fail(403, 'FORBIDDEN', 'Coach or administrator access required.');
       }
+      adminOnly(caller);
       const users = toArray(
         await client.getEnrollableUsers(req.params.classId, {
           pageSize: Number(req.query?.pageSize) || 100,
@@ -679,7 +652,7 @@ export function createEdmentumRouter({ client = edmentumClient } = {}) {
     try {
       const caller = await schoolCaller(req);
       const { classId, userId } = req.params;
-      await assertCoachEdmentumWriteScope(caller, { edmentumUserId: userId });
+      await assertCoachEdmentumWriteScope(caller, { classId:req.params.classId, edmentumUserId: userId });
       const result = await client.enrollUserInClass(classId, userId, {
         startDate: req.body?.startDate,
         endDate: req.body?.endDate
@@ -699,7 +672,7 @@ export function createEdmentumRouter({ client = edmentumClient } = {}) {
     try {
       const caller = await schoolCaller(req);
       const { classId, userId } = req.params;
-      await assertCoachEdmentumWriteScope(caller, { edmentumUserId: userId });
+      await assertCoachEdmentumWriteScope(caller, { classId:req.params.classId, edmentumUserId: userId });
       const result = await client.updateClassUserDates(classId, userId, {
         startDate: req.body?.startDate,
         endDate: req.body?.endDate
@@ -719,7 +692,7 @@ export function createEdmentumRouter({ client = edmentumClient } = {}) {
     try {
       const caller = await schoolCaller(req);
       const { classId, userId } = req.params;
-      await assertCoachEdmentumWriteScope(caller, { edmentumUserId: userId });
+      await assertCoachEdmentumWriteScope(caller, { classId:req.params.classId, edmentumUserId: userId });
       const result = await client.withdrawUserFromClass(classId, userId);
       clearEdmentumCache();
       return res.json({ ok: true, classId, userId, result });
@@ -736,10 +709,11 @@ export function createEdmentumRouter({ client = edmentumClient } = {}) {
     try {
       const caller = await schoolCaller(req);
       const { learnerUserId, sourceClassroomId } = req.body || {};
-      await assertCoachEdmentumWriteScope(caller, { edmentumUserId: learnerUserId });
+      await assertCoachEdmentumWriteScope(caller, { classId:req.params.classId, edmentumUserId: learnerUserId });
       if (!learnerUserId || !sourceClassroomId) {
         fail(400, 'INVALID_ARGUMENT', 'learnerUserId and sourceClassroomId are required.');
       }
+      await assertCoachEdmentumWriteScope(caller,{classId:sourceClassroomId,edmentumUserId:learnerUserId});
       const result = await client.transferClassUser(req.params.classId, {
         learnerUserId,
         sourceClassroomId

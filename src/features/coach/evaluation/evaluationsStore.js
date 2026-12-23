@@ -85,6 +85,7 @@ export function formatSubmissionDoc(id, data, studentData = {}) {
     sessionNumber: data.sessionNumber || data.milestoneNumber || 1,
     milestoneStage: data.milestoneStage || data.stage || 'Submission',
     milestoneTitle: data.milestoneTitle || data.title || 'Milestone Deliverable',
+    updatedAt: data.updatedAt,
     submittedAt: data.createdAt || data.submittedAt || Date.now(),
     status: data.status || 'pending', // 'pending' | 'approved' | 'revision_requested'
     competencies: Array.isArray(data.competencies) ? data.competencies : [],
@@ -230,10 +231,10 @@ export async function createSubmission(submissionData) {
 /**
  * Approve a student submission with formative feedback and verified XP.
  */
-export async function approveSubmission(submissionId, { feedback = '', xp = 100, coachUid = '', coachName = 'Coach', verifiedCompetencies = undefined } = {}) {
+export async function approveSubmission(submissionId, { feedback = '', xp = 100, coachUid = '', coachName = 'Coach', expectedUpdatedAt, verifiedCompetencies = undefined } = {}) {
   const apiRes = await callSubmissionsApi(`/${encodeURIComponent(submissionId)}/evaluate`, {
     method: 'POST',
-    body: JSON.stringify({ decision: 'approved', feedback, xpAwarded: xp, verifiedCompetencies })
+    body: JSON.stringify({ decision: 'approved', expectedUpdatedAt, feedback, xpAwarded: xp, verifiedCompetencies })
   });
   if (apiRes && apiRes.id) {
     if (typeof window !== 'undefined') {
@@ -242,29 +243,16 @@ export async function approveSubmission(submissionId, { feedback = '', xp = 100,
     return apiRes;
   }
 
-  const submissionRef = doc(db, 'submissions', submissionId);
-  const patch = {
-    status: 'approved',
-    coachFeedback: feedback || 'Milestone verified and approved! Excellent craftsmanship and technical evidence.',
-    xpAwarded: Number(xp) || 100,
-    evaluatedBy: coachUid || coachName,
-    evaluatedAt: Date.now()
-  };
-
-  await updateDoc(submissionRef, patch);
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('hearisland-evaluations-updated'));
-  }
-  return patch;
+  throw new Error('Coach decision was not confirmed by the server.');
 }
 
 /**
  * Request revisions on a student submission.
  */
-export async function requestRevisionSubmission(submissionId, { guidance = '', coachUid = '', coachName = 'Coach' } = {}) {
+export async function requestRevisionSubmission(submissionId, { guidance = '', coachUid = '', coachName = 'Coach', expectedUpdatedAt } = {}) {
   const apiRes = await callSubmissionsApi(`/${encodeURIComponent(submissionId)}/evaluate`, {
     method: 'POST',
-    body: JSON.stringify({ decision: 'revision_requested', guidance })
+    body: JSON.stringify({ decision: 'revision_requested', expectedUpdatedAt, guidance })
   });
   if (apiRes && apiRes.id) {
     if (typeof window !== 'undefined') {
@@ -273,19 +261,7 @@ export async function requestRevisionSubmission(submissionId, { guidance = '', c
     return apiRes;
   }
 
-  const submissionRef = doc(db, 'submissions', submissionId);
-  const patch = {
-    status: 'revision_requested',
-    coachFeedback: guidance || 'Please clarify your design documentation or update your technical evidence before approval.',
-    evaluatedBy: coachUid || coachName,
-    evaluatedAt: Date.now()
-  };
-
-  await updateDoc(submissionRef, patch);
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('hearisland-evaluations-updated'));
-  }
-  return patch;
+  throw new Error('Coach decision was not confirmed by the server.');
 }
 
 /**

@@ -170,7 +170,7 @@ export function createSparkTutorRouter(options = {}) {
       await createSparkSupportRequest({
         session,
         caller: req.schoolCaller,
-        question: `[SAFEGUARDING ALERT] Learner disclosed concerning statement: "${message.slice(0, 100)}"`,
+        question: '[SAFEGUARDING ALERT] Urgent learner disclosure. Follow the school safeguarding procedure.',
         reason: 'SAFEGUARDING',
         priority: 'urgent'
       });

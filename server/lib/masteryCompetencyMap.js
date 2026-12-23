@@ -1,3 +1,4 @@
+import { competencyById } from '../../src/features/pbl/content/competencies.js';
 /**
  * Mastery Transcript Consortium (MTC) Competency Framework Mapping
  * Model: WeLearn Academy MCA Model (ID: 11) in Sandbox School 15
@@ -118,6 +119,14 @@ export function resolveMasteryCredit(query) {
   if (!query) return null;
   const str = String(query).trim();
   if (!str) return null;
+
+  // School numbering has duplicates. Require both the title and code for local IDs.
+  const local = competencyById(str);
+  if (local) {
+    const title = (local.code + ' ' + local.title).toLowerCase();
+    const matches = MASTERY_CREDITS_CATALOG.filter(c => c.title.toLowerCase() === title);
+    return matches.length === 1 ? matches[0] : null;
+  }
 
   // 1. Numeric ID
   const asNum = Number(str);

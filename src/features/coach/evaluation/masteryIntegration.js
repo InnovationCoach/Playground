@@ -23,18 +23,7 @@ export async function checkCompetencyMapping(competency) {
     }
     return await res.json();
   } catch (err) {
-    // Fallback heuristic for offline / test environments
-    const isGoalSetting = String(competency).includes('1.1.1') || String(competency).toLowerCase().includes('goal setting');
-    if (isGoalSetting) {
-      return {
-        canRecord: true,
-        credit: { id: 1372, title: '1.1.1 Goal Setting', area: 'Self-directed Learning', type: 'FOUNDATIONAL' }
-      };
-    }
-    return {
-      canRecord: false,
-      reason: `No verified Mastery credit mapping found for competency "${competency}". Ordinary approval is available.`
-    };
+    return {canRecord:false, reason:'Could not verify the Mastery mapping. Ordinary approval is available.'};
   }
 }
 
@@ -55,7 +44,7 @@ export async function recordToMasteryTranscript(submissionId, { feedback = '', c
   const data = await res.json().catch(() => ({}));
 
   if (!res.ok) {
-    const err = new Error(data.error || data.reason || `Mastery API error (${res.status})`);
+    const err = new Error(data.error?.message || data.error || data.reason || `Mastery API error (${res.status})`);
     err.status = res.status;
     err.code = data.code || 'MASTERY_RECORDING_ERROR';
     err.canRecord = data.canRecord;
@@ -66,5 +55,8 @@ export async function recordToMasteryTranscript(submissionId, { feedback = '', c
     throw err;
   }
 
+  if (data.mastery?.status === 'partial') {
+    throw new Error('Mastery sync is incomplete. Retry to finish the evidence or feedback.');
+  }
   return data;
 }

@@ -187,6 +187,7 @@ export function InteractiveStagePanel({
   tools = null,
   phases = [],
   onSelectPhase = null,
+  deliveryReady = true,
   onSaveArtifactToPortfolio = null,
   say = null
 }) {
@@ -234,6 +235,8 @@ export function InteractiveStagePanel({
   const [edmentumState, setEdmentumState] = useState({ loading: false, providerStatus: 'unknown', enrolledCourses: [] });
 
   // Direct Stage Evidence submission state (Step 4)
+  const draftKey = uid && !isCoach && program?.id ? 'spark.stageDraft.v1:' + JSON.stringify([uid,program.id,phaseId]) : null;
+  const [draftWarning, setDraftWarning] = useState('');
   const [evTitle, setEvTitle] = useState(() => `${phase?.title || 'Stage'} Evidence`);
   const [evNotes, setEvNotes] = useState('');
   const [evLink, setEvLink] = useState('');
@@ -260,16 +263,20 @@ export function InteractiveStagePanel({
     setQuizAnswers({});
     setQuizSubmitted({});
     setAiMessages([]);
-    setEvTitle(`${phase?.title || 'Stage'} Evidence`);
-    setEvNotes('');
-    setEvLink('');
+    let draft;
+    try { if (draftKey) draft = JSON.parse(sessionStorage.getItem(draftKey)); } catch { /* private window */ }
+    setEvTitle(typeof draft?.title === 'string' ? draft.title : `${phase?.title || 'Stage'} Evidence`);
+    setEvNotes(typeof draft?.notes === 'string' ? draft.notes : '');
+    setEvLink(typeof draft?.link === 'string' ? draft.link : '');
+    setConfidence(draft?.confidence || 3);
+    setDraftWarning(draft ? 'Draft restored from this tab. Check it before sending.' : '');
     setSubmittedNotice('');
     setSelectedToolId(defaultLabId);
     if (typeof window !== 'undefined' && window.speechSynthesis) {
       try { window.speechSynthesis.cancel(); } catch { /* ignore */ }
     }
     setSpeaking(false);
-  }, [program?.id, phaseId]);
+  }, [program?.id, phaseId, draftKey]);
 
   useEffect(() => {
     if (!timerRunning) return undefined;
@@ -396,6 +403,16 @@ export function InteractiveStagePanel({
     setArtifacts(removeCreativeArtifact(program.id, artifactId));
   };
 
+  function storeDraft(change) {
+    if (!draftKey) return;
+    try {
+      const draft = {title:evTitle,notes:evNotes,link:evLink,confidence,...change};
+      if (!draft.notes && !draft.link) sessionStorage.removeItem(draftKey);
+      else sessionStorage.setItem(draftKey, JSON.stringify(draft));
+      setDraftWarning('');
+    } catch { setDraftWarning('This tab cannot save a draft. Copy your work before leaving.'); }
+  }
+
   const handleDirectStageSubmit = async (e) => {
     e.preventDefault();
     if (submittingEv) return;
@@ -428,6 +445,7 @@ export function InteractiveStagePanel({
         const refreshed = await fetchMySubmissions({ programId: program.id }).catch(() => null);
         if (Array.isArray(refreshed)) setMySubmissions(refreshed);
       }
+      storeDraft({notes:'',link:''});
       confettiFrom(e.currentTarget, { big: true });
       buzz([20, 40, 20]);
       setSubmittedNotice(`Coach received "${cleanTitle}".`);
@@ -970,7 +988,7 @@ export function InteractiveStagePanel({
                       <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
                         {!canSubmit(art) && <span>Bookmark only. Add measurements or a reflection in step 4.</span>}
                         {!isCoach && canSubmit(art) && onSaveArtifactToPortfolio && (
-                          <button type="button" className="gh-btn gh-btn-primary gh-btn-sm" onClick={() => handleAttachArtifact(art)}>
+                          <button type="button" className="gh-btn gh-btn-primary gh-btn-sm" disabled={!deliveryReady} onClick={() => handleAttachArtifact(art)}>
                             <Award size={13} aria-hidden="true" /> Submit to Mastery Portfolio
                           </button>
                         )}
@@ -999,6 +1017,8 @@ export function InteractiveStagePanel({
       {/* ==================== STEP 4: SUBMIT EVIDENCE & LEVEL UP ==================== */}
       <div role="tabpanel" aria-labelledby="mc-tab-4" hidden={activeStep !== 4}>
         <div className="mc-stage-stack">
+          {!isCoach && !deliveryReady && <p role="status">Waiting for a project class. If several classes are listed, choose one before sending.</p>}
+          {draftWarning && <p role="status">{draftWarning}</p>}
           <form onSubmit={handleDirectStageSubmit} className="mc-card">
             <strong style={{ fontSize: '0.96rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.35rem' }}>
               <Rocket size={16} aria-hidden="true" /> Submit Stage Evidence to Portfolio &amp; Coach
@@ -1017,7 +1037,7 @@ export function InteractiveStagePanel({
                   type="text"
                   className="gh-input"
                   value={evTitle}
-                  onChange={(e) => setEvTitle(e.target.value)}
+                  onChange={(e) => { setEvTitle(e.target.value); storeDraft({title:e.target.value}); }}
                   required
                 />
               </div>
@@ -1033,7 +1053,7 @@ export function InteractiveStagePanel({
                       type="button"
                       className="gh-btn gh-btn-ghost gh-btn-sm"
                       style={{ border: '1px solid var(--gh-border)' }}
-                      onClick={() => setEvNotes((cur) => `${cur}${cur ? ' ' : ''}${st}`)}
+                      onClick={() => { const notes = (evNotes ? evNotes+' ' : '')+st; setEvNotes(notes); storeDraft({notes}); }}
                     >
                       + {st.trim()}
                     </button>
@@ -1046,7 +1066,7 @@ export function InteractiveStagePanel({
                   style={{ width: '100%' }}
                   placeholder="What did you build, test, or discover?"
                   value={evNotes}
-                  onChange={(e) => setEvNotes(e.target.value)}
+                  onChange={(e) => { setEvNotes(e.target.value); storeDraft({notes:e.target.value}); }}
                 />
               </div>
 
@@ -1060,7 +1080,7 @@ export function InteractiveStagePanel({
                   className="gh-input"
                   placeholder="https://"
                   value={evLink}
-                  onChange={(e) => setEvLink(e.target.value)}
+                  onChange={(e) => { setEvLink(e.target.value); storeDraft({link:e.target.value}); }}
                 />
               </div>
 
@@ -1072,7 +1092,7 @@ export function InteractiveStagePanel({
                       key={c.n}
                       type="button"
                       className={`gh-btn gh-btn-sm ${confidence === c.n ? 'gh-btn-primary' : 'gh-btn-secondary'}`}
-                      onClick={() => setConfidence(c.n)}
+                      onClick={() => { setConfidence(c.n); storeDraft({confidence:c.n}); }}
                     >
                       {c.face} {c.label}
                     </button>
@@ -1082,7 +1102,7 @@ export function InteractiveStagePanel({
 
               <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', alignItems: 'center', marginTop: '0.2rem' }}>
                 {!isCoach && (
-                  <button type="submit" className="gh-btn gh-btn-primary" style={{ whiteSpace: 'normal', maxWidth: '100%' }} disabled={submittingEv}>
+                  <button type="submit" className="gh-btn gh-btn-primary" style={{ whiteSpace: 'normal', maxWidth: '100%' }} disabled={submittingEv || !deliveryReady || !onSaveArtifactToPortfolio}>
                     <Award size={15} aria-hidden="true" /> {submittingEv ? 'Submitting…' : 'Submit Stage Evidence to Portfolio & Coach'}
                   </button>
                 )}
@@ -1107,6 +1127,9 @@ export function InteractiveStagePanel({
                         {sub.status === 'approved' ? 'Approved ✓' : sub.status === 'revision_requested' ? 'Revision Requested' : 'Pending Coach Review'}
                       </span>
                     </div>
+                    {sub.reflection && <p>{sub.reflection}</p>}
+                    {sub.status === 'approved' && <p>{sub.mastery?.status === 'recorded'
+                      ? 'Mastery transcript recorded' : 'Coach approval saved in SPARK. External transcript recording is unconfirmed.'}</p>}
                     {sub.coachFeedback && (
                       <p style={{ margin: '0.3rem 0 0.4rem', color: 'var(--gh-text-2)' }}>
                         <strong>Coach feedback:</strong> {sub.coachFeedback}

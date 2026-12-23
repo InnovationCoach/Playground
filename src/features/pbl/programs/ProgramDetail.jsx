@@ -840,6 +840,7 @@ function TermPlan({ program: p, isCoach, progress, apply, kit, tools, say, class
           phases={phases}
           onSelectPhase={setOpen}
           say={say}
+          deliveryReady={Boolean(deliveryClass)}
           onSaveArtifactToPortfolio={async (evItem, artifact) => {
             if (!uid || isCoach || !deliveryClass) throw new Error('Check the project class with your coach before sending.');
             const receipt = await createSubmission({

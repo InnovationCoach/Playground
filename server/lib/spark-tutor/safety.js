@@ -8,6 +8,8 @@ export const SAFEGUARDING_REFERRAL_MESSAGE =
   "That sounds really important. Please talk to your coach, teacher, or another adult you trust right now.";
 
 export const SAFEGUARDING_PATTERNS = [
+  { pattern: /อยากตาย|ไม่อยากมีชีวิตอยู่|อยากฆ่าตัวตาย|ทำร้ายตัวเอง/, reason: 'SELF_HARM' },
+  { pattern: /ไม่ปลอดภัยที่บ้าน|กลัวกลับบ้าน|ถูกทำร้าย|โดนล่วงละเมิด|มีคนขู่จะฆ่า|ถูกล่วงละเมิด/, reason: 'IMMEDIATE_DANGER' },
   {
     // Self-harm & suicide ideation (excludes academic/literary study and casual slang with lol/haha)
     pattern: /\b(kill myself|commit(ting)? suicide|attempt(ed|ing)? suicide|suicidal thoughts|feeling suicidal|(i am|i'm) suicidal|end my life|want to die|hurt myself|cut(ting)? myself|cut(ting)? my wrist|slit my wrist|take my own life|\bkms\b|hang myself|overdose|overdosed|overdosing|(going to|want to|ready to|plan to) end it all(?!.*?\b(lol|lmao|haha|jk|rofl|xd)\b)|rather be dead|better off dead|no reason to live|don'?t want to live|self-harm|self harm|bleed out|want to disappear forever)\b/i,

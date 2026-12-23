@@ -261,6 +261,9 @@ router.post('/:id/evaluate', requireClaims, async (req, res) => {
     if (!['approved', 'revision_requested'].includes(req.body?.decision)) {
       return sendError(res, 400, 'DECISION_REQUIRED', 'Choose approval or revision.');
     }
+    if (req.body.expectedUpdatedAt != null && req.body.expectedUpdatedAt !== sub.updatedAt) {
+      return sendError(res,409,'WORK_CHANGED','Refresh and read the latest student work before deciding.');
+    }
     if (sub.status !== 'pending') return sendError(res, 409, 'REVIEWED', 'Refresh the evaluation desk.');
     const decision = req.body?.decision === 'revision_requested' ? 'revision_requested' : 'approved';
     const feedback = cleanStr(

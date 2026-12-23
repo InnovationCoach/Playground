@@ -65,6 +65,7 @@ export async function getAuthorizedCompetenciesForSubmission(db, sub) {
       const actSnap = await db.collection('activities').doc(sub.activityId).get();
       if (actSnap.exists) {
         const actData = actSnap.data() || {};
+        if (actData.schoolId && actData.schoolId !== sub.schoolId) return [];
         const comps = actData.competencies || actData.targetCompetencies || [];
         comps.forEach(c => {
           if (typeof c === 'string') allowed.add(c);
@@ -85,6 +86,9 @@ export async function getAuthorizedCompetenciesForSubmission(db, sub) {
       const progSnap = await db.collection('pbl_programs').doc(progId).get();
       if (progSnap.exists) {
         const progData = progSnap.data() || {};
+        if (progData.schoolId && progData.schoolId !== sub.schoolId) return [];
+        const phase = progData.phases?.find?.(p => (p.id || p.phaseId) === sub.milestoneStage);
+        if (Array.isArray(phase?.competencies)) return phase.competencies.map(c => c?.id || c).filter(c => typeof c === 'string');
         const comps = progData.competencies || progData.targetCompetencies || [];
         comps.forEach(c => {
           if (typeof c === 'string') allowed.add(c);
@@ -95,7 +99,7 @@ export async function getAuthorizedCompetenciesForSubmission(db, sub) {
 
         if (Array.isArray(progData.milestones)) {
           progData.milestones.forEach(m => {
-            if (m.sessionNumber === sub.sessionNumber || m.id === sub.milestoneId || !sub.milestoneId) {
+            if ((sub.sessionNumber && m.sessionNumber === sub.sessionNumber) || (sub.milestoneId && m.id === sub.milestoneId)) {
               const mComps = m.competencies || [];
               mComps.forEach(c => {
                 if (typeof c === 'string') allowed.add(c);
@@ -145,7 +149,7 @@ function isCompetencyAuthorized(requestedName, credit, allowedList) {
   return allowedList.some(item => {
     const norm = String(item).toLowerCase().trim();
     if (norm === reqNorm || norm === creditTitleNorm) return true;
-    if (creditCode && norm.startsWith(creditCode)) return true;
+    if (creditCode && norm === creditCode) return true;
     return false;
   });
 }
@@ -307,16 +311,29 @@ router.post('/evaluations/:submissionId/record', route(async (req, res, caller) 
     const m = currentData.mastery || {};
     const now = Date.now();
 
+    if (currentData.status !== 'approved' || !currentData.evaluatedBy ||
+        !Array.isArray(currentData.verifiedCompetencies) || !currentData.verifiedCompetencies.includes(targetCompName)) {
+      throw {status:409, code:'APPROVAL_REQUIRED', message:'A coach must approve this competency before recording.'};
+    }
+    if (currentData.studentId !== studentId || currentData.schoolId !== rawSchoolId ||
+        currentData.classId !== classId || currentData.activityId !== sub.activityId || currentData.programId !== sub.programId) {
+      throw {status:409, code:'WORK_CHANGED', message:'Refresh the submission before recording.'};
+    }
+    // Active Lease Check: Reject concurrent operation
+    if (['in_progress','feedback_in_progress'].includes(m.status) && m.leaseExpiresAt && now < m.leaseExpiresAt) {
+      return { state: 'locked', mastery: m };
+    }
+
     const creditDone = (m.creditAwarded === true || m.creditStatus === 'EARNED') && m.creditId === credit.id;
     const commentDone = m.commentPosted === true || !coachFeedback;
 
     // Idempotency: Completely recorded already
-    if (creditDone && commentDone && m.status === 'recorded') {
+    if (creditDone && m.evidenceApproved && commentDone && m.status === 'recorded') {
       return { state: 'already_recorded', mastery: m };
     }
 
     // Feedback-Only Retry Path: Credit is earned, but comment failed or is new
-    if (creditDone && !commentDone) {
+    if (creditDone && m.evidenceApproved && !commentDone) {
       const fenceToken = (m.fenceToken || 0) + 1;
       const lockId = randomUUID();
       tx.set(subRef, {
@@ -331,11 +348,6 @@ router.post('/evaluations/:submissionId/record', route(async (req, res, caller) 
         }
       }, { merge: true });
       return { state: 'feedback_retry', mastery: m, fenceToken, lockId };
-    }
-
-    // Active Lease Check: Reject concurrent operation
-    if (m.status === 'in_progress' && m.leaseExpiresAt && now < m.leaseExpiresAt) {
-      return { state: 'locked', mastery: m };
     }
 
     // Acquire new lease with monotonic fenceToken
@@ -577,9 +589,10 @@ router.post('/evaluations/:submissionId/record', route(async (req, res, caller) 
   }
 
   // 8. Associate Credit & Award Competency
-  let creditAwarded = false;
+  let creditAwarded = existingMastery.creditAwarded === true && existingMastery.creditId === credit.id;
   let evidenceApproved = existingMastery.evidenceApproved || false;
   try {
+    if (!creditAwarded) {
     await masteryClient.attachCompetenciesToEvidence(evidenceId, [
       { id: credit.id, status: 'IN_PROGRESS' }
     ]);
@@ -588,6 +601,7 @@ router.post('/evaluations/:submissionId/record', route(async (req, res, caller) 
       status: 'EARNED'
     });
     creditAwarded = true;
+    }
 
     // 8b. Auto-Approve Evidence in Mastery (transitions DRAFT -> APPROVED)
     // As confirmed by Mastery.org, because work is reviewed in Spark prior to transmission,
@@ -626,7 +640,7 @@ router.post('/evaluations/:submissionId/record', route(async (req, res, caller) 
       });
     }
 
-    const finalStatus = (!coachFeedback || commentPosted) ? 'recorded' : 'partial';
+    const finalStatus = evidenceApproved && (!coachFeedback || commentPosted) ? 'recorded' : 'partial';
     const masteryRecord = {
       status: finalStatus,
       creditStatus: 'EARNED',

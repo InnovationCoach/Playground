@@ -118,7 +118,7 @@ describe('API: Mastery Recording Route & Controlled Failure Adapter', () => {
         schoolId: SCHOOL_ID,
         classId: CLASS_ID,
         activityId: 'act-mars-habitability',
-        status: 'pending'
+        status: 'approved', evaluatedBy: COACH_UID, verifiedCompetencies:['1.1.1 Goal Setting']
       });
 
       // Mock vendor getLearner returning a record that belongs to someone else
@@ -187,7 +187,7 @@ describe('API: Mastery Recording Route & Controlled Failure Adapter', () => {
         schoolId: SCHOOL_ID,
         classId: CLASS_ID,
         activityId: 'nonexistent-activity-id',
-        status: 'pending'
+        status: 'approved', evaluatedBy: COACH_UID, verifiedCompetencies:['1.1.1 Goal Setting']
       });
 
       const res = await env.request('POST', `/api/mastery/evaluations/${subNoActivity}/record`, {
@@ -207,7 +207,7 @@ describe('API: Mastery Recording Route & Controlled Failure Adapter', () => {
         schoolId: SCHOOL_ID,
         classId: CLASS_ID,
         activityId: 'act-mars-habitability', // Authorized: 1.1.1 and 5.1.3
-        status: 'pending'
+        status: 'approved', evaluatedBy: COACH_UID, verifiedCompetencies:['1.1.1 Goal Setting']
       });
 
       // 4.1.1 Public Speaking is a valid MCA competency, but NOT authorized for Mars Life Support!
@@ -232,8 +232,19 @@ describe('API: Mastery Recording Route & Controlled Failure Adapter', () => {
         classId: CLASS_ID,
         activityId: 'act-mars-habitability',
         projectTitle: 'Mars Telemetry Habitat',
-        status: 'pending'
+        status: 'approved', evaluatedBy: COACH_UID, verifiedCompetencies:['1.1.1 Goal Setting']
       });
+    });
+
+    it('requires completed human approval before vendor recording', async () => {
+      const ref = env.db.collection('submissions').doc(subE2E);
+      await ref.update({status:'pending'});
+      try {
+        const result = await env.request('POST', '/api/mastery/evaluations/'+subE2E+'/record',
+          {token:coachToken,body:{competency:'1.1.1 Goal Setting'}});
+        expect(result.status).toBe(409);
+        expect(result.body.error.code).toBe('APPROVAL_REQUIRED');
+      } finally { await ref.update({status:'approved'}); }
     });
 
     it('rejects parallel recording operations while a lease is active with 409 RECORDING_IN_PROGRESS', async () => {

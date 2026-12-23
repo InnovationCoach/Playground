@@ -41,3 +41,22 @@ python3 -m http.server 5793 --bind 127.0.0.1 --directory "$preview"
 ```
 
 Run `node tests/january-preview/check.mjs` in a second terminal. The default browser is macOS Chrome. Override with CHROME_PATH where necessary.
+
+## Authenticated classroom rehearsal and vendor checks
+
+The classroom uses real ProgramDetail, EvaluationDeskView, SparkReviewDesk, the SPARK API, Firebase Auth and Firestore emulators. Local role links issue synthetic identities. Real school sign-in, vendor keys and normal model generation are outside this rehearsal. Use synthetic data only. The reviewed student and safety alert are demonstration records. Sam is available for another submission. The test requires fresh emulators and runs once per classroom.
+
+From the repository root with dependencies installed, build and start the classroom. Use another terminal for the Chrome test.
+
+```sh
+VITE_API_MODE=live VITE_API_URL="" node_modules/.bin/vite build --config tests/journey-preview/vite.config.js tests/journey-preview --outDir /tmp/spark-journey-ui
+firebase emulators:exec --config firebase.journey.json --only firestore,auth --project demo-spark-rehearsal 'node tests/journey-preview/server.mjs'
+```
+
+Run `node tests/journey-preview/check.mjs`. Open http://127.0.0.1:5796/?practice for the fresh learner.
+
+* Chrome passed interrupted submission, restored tab draft after switching accounts, resubmission, coach re-draft request, learner revision, coach approval and learner read-back. Thai project disclosure produced an urgent alert for the assigned coach without the original words on the card. The peer account did not show Alex’s work.
+* Mastery development school 15 returned seven areas, 85 credits and ten courses. One approved synthetic assignment ran through SPARK and the sandbox with no email. Vendor read-back confirmed one approved evidence record, one comment and earned Goal Setting credit 1372. These records may persist. This was a separate controlled exercise, not EcoCool credit approval. Confirm actual school, class, coursework and learner mappings before enabling recording.
+* Edmentum checks used simulated responses. No vendor credentials were available in the named worktree. The local status endpoint required authentication. Both student pages now require a unique SIS match and roster evidence. Staff class operations require an assigned school class with edmentumClassId. Validate mappings, real progress and entitlement in an approved sandbox.
+* Nine student AI routes screen current text and use server profile age. Selected English and Thai examples passed with the tutor feature enabled. Alert delivery depends on verified membership, enabled review service and working storage. Live model behavior, disabled-service escalation, human acknowledgement and coverage across languages and images remain unverified.
+* Earlier staging, rollback, large roster, accessibility, cross-device and external tool acceptance work remains open. Release remains on hold.

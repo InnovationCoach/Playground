@@ -1,3 +1,4 @@
+import { competencyById } from '../../pbl/content/competencies.js';
 import { useState, useEffect, useCallback } from 'react';
 import {
   Video, GitBranch, Box, FileText, CheckCircle2, Clock, Sparkles,
@@ -120,6 +121,7 @@ export function EvaluationDeskView({ coachUser, onOpenStudioWithLearner }) {
       await approveSubmission(item.id, {
         feedback: text,
         xp: 100,
+        expectedUpdatedAt: item.updatedAt,
         coachUid: coachUser?.uid || '',
         coachName: coachUser?.displayName || 'Coach'
       });
@@ -235,6 +237,7 @@ export function EvaluationDeskView({ coachUser, onOpenStudioWithLearner }) {
     try {
       await requestRevisionSubmission(item.id, {
         guidance: text,
+        expectedUpdatedAt: item.updatedAt,
         coachUid: coachUser?.uid || '',
         coachName: coachUser?.displayName || 'Coach'
       });
@@ -375,7 +378,7 @@ export function EvaluationDeskView({ coachUser, onOpenStudioWithLearner }) {
                       </span>
                     ) : (
                       <span className="cp-eval-pending-badge">
-                        <Clock size={14} /> Awaiting Review
+                        <Clock size={14} /> {item.status === 'revision_requested' ? 'Revision requested' : 'Awaiting Review'}
                       </span>
                     )}
                   </div>
@@ -458,7 +461,7 @@ export function EvaluationDeskView({ coachUser, onOpenStudioWithLearner }) {
                   <div className="cp-competencies-row">
                     <span className="cp-comp-label">Target Competencies:</span>
                     {item.competencies.map((c) => (
-                      <span key={c} className="cp-comp-pill">{c}</span>
+                      <span key={c} className="cp-comp-pill">{competencyById(c)?.title || c}</span>
                     ))}
                   </div>
                 )}
@@ -474,7 +477,8 @@ export function EvaluationDeskView({ coachUser, onOpenStudioWithLearner }) {
                     </div>
                   )}
 
-                  {!isApproved && (
+                  {item.status === 'revision_requested' && <p role="status">Waiting for the learner’s revision. {item.coachFeedback}</p>}
+                  {item.status === 'pending' && (
                     <div className="cp-eval-feedback-input-wrap">
                       <textarea
                         className="cp-eval-feedback-input"
@@ -488,7 +492,7 @@ export function EvaluationDeskView({ coachUser, onOpenStudioWithLearner }) {
                       {(() => {
                         const targetComp = item.competencies?.[0];
                         const mapping = competencyMappings[item.id];
-                        const isUnavailable = mapping && !mapping.canRecord;
+                        const isUnavailable = !mapping?.canRecord;
 
                         return (
                           <div
@@ -513,12 +517,12 @@ export function EvaluationDeskView({ coachUser, onOpenStudioWithLearner }) {
                             </label>
 
                             {isUnavailable ? (
-                              <p style={{ margin: '0.25rem 0 0 1.4rem', fontSize: '0.78rem', color: '#f59e0b' }}>
-                                ⚠️ {mapping.reason || 'Competency mapping not available.'} Ordinary approval is available.
+                              <p style={{ margin: '0.25rem 0 0 1.4rem', fontSize: '0.78rem', color: 'var(--cp-warning-text, #975300)' }}>
+                                ⚠️ {mapping?.reason || 'Competency mapping not available. Ordinary approval is available.'}
                               </p>
                             ) : recordToMastery[item.id] ? (
                               <div style={{ margin: '0.25rem 0 0 1.4rem', fontSize: '0.8rem', color: '#38bdf8' }}>
-                                <strong>Competency:</strong> {mapping?.credit?.title || targetComp || '1.1.1 Goal Setting'} · <strong>MCA Credit:</strong> {mapping?.credit?.id || '1372'} · <span style={{ color: '#4ade80' }}>Status: EARNED</span>
+                                <strong>Competency:</strong> {mapping?.credit?.title || targetComp} · <strong>MCA Credit:</strong> {mapping?.credit?.id || 'Unavailable'} · <span style={{ color: '#4ade80' }}>Pending coach approval</span>
                                 <p style={{ margin: '0.15rem 0 0', fontSize: '0.74rem', opacity: 0.85 }}>
                                   Will create an evidence container in Mastery Sandbox and award competency credit to the learner.
                                 </p>
@@ -586,14 +590,14 @@ export function EvaluationDeskView({ coachUser, onOpenStudioWithLearner }) {
                       {(item.mastery?.status === 'recorded' || masteryStatus[item.id]?.status === 'recorded') && (
                         <div className="cp-mastery-confirmed-badge" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: 'rgba(34, 197, 94, 0.12)', border: '1px solid rgba(34, 197, 94, 0.3)', color: '#4ade80', borderRadius: 6, padding: '0.35rem 0.65rem', fontSize: '0.8rem', fontWeight: 600 }}>
                           <CheckCircle2 size={14} />
-                          <span>Recorded to Mastery Transcript (MCA Credit: {item.mastery?.creditId || masteryStatus[item.id]?.creditId || 1372} · EARNED · Sandbox ID: {item.mastery?.learnerId || masteryStatus[item.id]?.learnerId})</span>
+                          <span>Recorded to Mastery Transcript (MCA Credit: {item.mastery?.creditId || masteryStatus[item.id]?.creditId} · EARNED · Sandbox ID: {item.mastery?.learnerId || masteryStatus[item.id]?.learnerId})</span>
                         </div>
                       )}
 
-                      {(item.mastery?.status === 'failed' || masteryStatus[item.id]?.status === 'failed') && (
+                      {(['failed','partial'].includes(item.mastery?.status) || masteryStatus[item.id]?.status === 'failed') && (
                         <div style={{ background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: 6, padding: '0.5rem 0.75rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
                           <span style={{ color: '#f87171', fontSize: '0.8rem' }}>
-                            ⚠️ Mastery record failed: {item.mastery?.error || masteryStatus[item.id]?.error}
+                            ⚠️ Mastery record failed: {item.mastery?.error || masteryStatus[item.id]?.error || 'Sync incomplete'}
                           </span>
                           <button
                             type="button"
