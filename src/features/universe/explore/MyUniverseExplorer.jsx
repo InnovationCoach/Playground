@@ -1024,6 +1024,9 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
         )}
         {enablePlayground ? (
           <>
+            <button type="button" className="mx-zone" onClick={() => setOriginComicOpen(true)} title="Watch the 2060 Earth origin comic, explore all 7 crew roles, and arm the SPARK Pathfinder">
+              <PlayCircle size={15} aria-hidden="true" />2060 Story
+            </button>
             <button type="button" className="mx-zone" onClick={() => setCrewDeck({})} title="Galaxy hub and team missions: pick a galaxy, your explorer and your crew">
               <Users size={15} aria-hidden="true" />Crew Deck
             </button>
@@ -1036,6 +1039,7 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
               <CloudLightning size={15} aria-hidden="true" />Hazard Test
             </button>
             <ToolsMenu items={[
+              { id: 'origin-story', label: '2060 Story & Role Guide', icon: PlayCircle, onSelect: () => setOriginComicOpen(true) },
               { id: 'playground', label: `Playground (Forge & Maths Lab) · ${playgroundState.credits} Cr`, icon: Sparkles, className: 'upg-toggle-btn', pressed: playgroundOpen, onSelect: togglePlayground },
               { id: 'comfort', label: '2e Comfort & Focus', icon: Settings2 },
               { id: 'guide', label: 'Guide', icon: PlayCircle, onSelect: () => setIntroOpen(true) },

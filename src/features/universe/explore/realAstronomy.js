@@ -16,6 +16,34 @@ export const DATA_MODES = {
 const num = (v) => typeof v === 'number' && Number.isFinite(v);
 const fmt = (v, digits = 2) => (num(v) ? Number(v.toFixed(digits)).toLocaleString('en-US') : null);
 
+/**
+ * Planets whose NASA mass is only an upper limit (pl_bmasselim = 1 in PSCompPars, checked
+ * 2026-12-15). Their surface gravity is therefore "at most", never a measured value.
+ * The catalog's own flag is used as well; this list covers planets it misses.
+ */
+export const MASS_UPPER_LIMIT_PLANETS = new Set(['Kepler-22 b', 'Kepler-62 b', 'Kepler-62 e', 'Kepler-62 f']);
+export const massIsUpperLimit = (astro) =>
+  astro?.surfaceProfile?.weather?.massIsUpperLimit === true || MASS_UPPER_LIMIT_PLANETS.has(astro?.nasaPlanet || astro?.realName);
+
+/** A catalog planet with its mass and gravity text worded as limits where NASA gives only a limit. */
+export function withMassLimits(planet) {
+  const astro = planet?.astronomy;
+  if (!massIsUpperLimit(astro)) return planet;
+  const profile = astro.surfaceProfile;
+  return {
+    ...planet,
+    facts: (planet.facts || []).map((f) => (typeof f?.text === 'string' ? { ...f, text: f.text.replace(/mass ~(?=\d)/, 'mass at most ') } : f)),
+    astronomy: !profile ? astro : {
+      ...astro,
+      surfaceProfile: {
+        ...profile,
+        ...(typeof profile.terrainLabel === 'string' ? { terrainLabel: profile.terrainLabel.replace(/\((?=[\d.]+ g\))/, '(up to ') } : {}),
+        weather: { ...(profile.weather || {}), massIsUpperLimit: true }
+      }
+    }
+  };
+}
+
 /** Badge for a planet or galaxy astronomy block, or null when there is none (or the mode is unknown). */
 export function dataBadge(astro) {
   const mode = astro && DATA_MODES[astro.dataMode];
@@ -50,10 +78,11 @@ export function telemetryChips(astro) {
     chips.push({ id: 'distance', label: 'Distance', value: v, detail: null, speech: `Distance from Earth: ${astro.distanceLy.toLocaleString('en-US')} light years.` });
   }
   if (num(astro.radiusEarth)) {
-    const mass = num(astro.massEarth) ? ` · ${fmt(astro.massEarth)} M⊕` : '';
-    const g = num(astro.surfaceGravityG) ? `gravity ~${fmt(astro.surfaceGravityG)} g` : null;
+    const limit = massIsUpperLimit(astro);
+    const mass = num(astro.massEarth) ? ` · ${limit ? '≤ ' : ''}${fmt(astro.massEarth)} M⊕` : '';
+    const g = num(astro.surfaceGravityG) ? `gravity ${limit ? 'at most ' : '~'}${fmt(astro.surfaceGravityG)} g` : null;
     chips.push({ id: 'size', label: 'Size', value: `${fmt(astro.radiusEarth)} R⊕${mass}`, detail: g,
-      speech: `Size: ${fmt(astro.radiusEarth)} times Earth's width${num(astro.massEarth) ? `, ${fmt(astro.massEarth)} times Earth's mass` : ''}${g ? `, gravity about ${fmt(astro.surfaceGravityG)} times Earth's` : ''}.` });
+      speech: `Size: ${fmt(astro.radiusEarth)} times Earth's width${num(astro.massEarth) ? `, ${limit ? 'at most ' : ''}${fmt(astro.massEarth)} times Earth's mass` : ''}${g ? `, gravity ${limit ? 'at most' : 'about'} ${fmt(astro.surfaceGravityG)} times Earth's` : ''}.` });
   }
   if (num(astro.orbitalPeriodDays)) {
     const au = num(astro.semiMajorAxisAu) ? `${fmt(astro.semiMajorAxisAu, 3)} AU` : null;

@@ -51,7 +51,7 @@ describe('Real Cosmos astronomy helpers', () => {
     expect(chips.map((c) => c.id)).toEqual(['distance', 'size', 'year', 'temp', 'starlight', 'discovered']);
     const by = Object.fromEntries(chips.map((c) => [c.id, c]));
     expect(by.distance.value).toBe('635 ly');
-    expect(by.size).toMatchObject({ value: '2.1 R⊕ · 9.1 M⊕', detail: 'gravity ~2.06 g' });
+    expect(by.size).toMatchObject({ value: '2.1 R⊕ · ≤ 9.1 M⊕', detail: 'gravity at most 2.06 g' });
     expect(by.year).toMatchObject({ value: '289.86 Earth days', detail: '0.812 AU' });
     expect(by.temp).toMatchObject({ value: '279 K', detail: '6 °C' });
     expect(by.starlight.value).toBe('1.01× Earth');

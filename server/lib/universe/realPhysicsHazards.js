@@ -171,9 +171,20 @@ export function derivePlanetPhysics(planetId) {
       ? 'elevated'
       : 'moderate';
 
+  const massIsUpperLimit = rec.massIsUpperLimit === true || rec.massLimitFlag === 1;
+  const massIsEstimatedFromRadius =
+    rec.massIsEstimatedFromRadius === true ||
+    (typeof rec.massProvenance === 'string' && rec.massProvenance.trim().toLowerCase() === 'm-r relationship');
+
   const healthAlerts = [];
   if (traits.includes('high-gravity')) {
-    healthAlerts.push(`Surface gravity ~${rec.surfaceGravityG} g: limit carry loads and monitor cardiovascular strain.`);
+    if (massIsUpperLimit) {
+      healthAlerts.push(`Surface gravity up to ${rec.surfaceGravityG} g (NASA upper mass limit): plan carry loads and monitor cardiovascular strain.`);
+    } else if (massIsEstimatedFromRadius) {
+      healthAlerts.push(`Surface gravity ~${rec.surfaceGravityG} g (mass estimated from planet size): limit carry loads and monitor cardiovascular strain.`);
+    } else {
+      healthAlerts.push(`Surface gravity ~${rec.surfaceGravityG} g: limit carry loads and monitor cardiovascular strain.`);
+    }
   }
   if (traits.includes('m-dwarf-flares')) {
     healthAlerts.push(`M-dwarf host (${rec.starTeffK} K): track cumulative radiation dose (mSv) behind water/shield walls.`);
@@ -201,6 +212,10 @@ export function derivePlanetPhysics(planetId) {
     starRadiusSolar: rec.starRadiusSolar ?? null,
     starAngularDeg: rec.starAngularDeg ?? null,
     densityGcm3: rec.densityGcm3 ?? null,
+    massLimitFlag: rec.massLimitFlag ?? null,
+    massIsUpperLimit,
+    massProvenance: rec.massProvenance ?? null,
+    massIsEstimatedFromRadius,
     surfaceGravityG: rec.surfaceGravityG,
     eqTempK: rec.eqTempK,
     insolationEarth: rec.insolationEarth,

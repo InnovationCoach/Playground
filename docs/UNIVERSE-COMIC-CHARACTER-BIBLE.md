@@ -51,6 +51,7 @@ WebP, quality about 80. Total art per mission under 2 MB.
 | Designer | #f472b6 pink | #fbcfe8 |
 | Navigator | #60a5fa blue | #bfdbfe |
 | Community Envoy | #a78bfa violet | #ddd6fe |
+| Health Officer | #f43f5e rose | #fecdd3 |
 | Mission Control | #38bdf8 sky | #bae6fd |
 
 ## The cast
@@ -91,6 +92,15 @@ Each character is an AI crewmate: a friendly holographic helper with a human loo
   four-point star badge on the chest (an original emblem, not a franchise one).
 - **Personality:** warm and fair, makes sure nobody is left out. Says "Who haven't we asked?"
 
+### Nira, AI Health Officer (medic)
+Added 2026-12-13 for the 7th role. **Draft for Mani's approval.**
+- **Look:** short curly copper-red hair in a high puff, medium-tan skin with light freckles,
+  rose-and-white padded work suit with a soft collar, a glowing rose wrist band that projects a
+  simple heartbeat line of light (no letters or numbers), a clear water flask clipped at the hip.
+- **Personality:** gentle and alert, checks on everyone first. Says "Water, rest, then work."
+- **Never:** needles, blood, wounds or hospital scenes. No cross emblem of any colour (the red cross
+  is a protected symbol): health is shown with the heartbeat line and the water flask.
+
 ### Thalassa Control (control, the mission's radio voice)
 - **Look:** short dark-blue hair, light skin, silver-and-white uniform, a glowing earpiece with a
   thin microphone, shown inside a round hologram frame. An adult (the only one in the cast) because
@@ -99,7 +109,7 @@ Each character is an AI crewmate: a friendly holographic helper with a human loo
 
 ## Character sheets
 
-For each of the six AI crew and Control, generate one sheet on the Pro image model: a turnaround
+For each of the seven AI crew and Control, generate one sheet on the Pro image model: a turnaround
 (front, side, back) and four expressions (happy, focused, surprised, encouraging), on a plain light
 background. Generate up to five tries each, pick the best, and record it in the manifest with
 `kind: "sheet"`. Mani approves one sheet per character before any panel is made. Portraits that do not

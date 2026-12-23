@@ -163,7 +163,7 @@ function OriginSceneArt({ art, motion, roleName = null }) {
             <path d="M-19 -6 Q0 -15 19 -2" stroke="#bae6fd" strokeWidth="4" strokeLinecap="round" fill="none" opacity="0.7" />
             <path d="M-15 9 Q4 2 21 9" stroke="#5eead4" strokeWidth="3.5" strokeLinecap="round" fill="none" opacity="0.8" />
             <text x="0" y="52" textAnchor="middle" className="oc-map-tag">KEPLER-22 b · 635 LY</text>
-            <text x="0" y="66" textAnchor="middle" className="oc-chip-lbl">2.06 g OCEAN WORLD</text>
+            <text x="0" y="66" textAnchor="middle" className="oc-chip-lbl">UP TO 2.06 g</text>
           </g>
         </>
       )}
@@ -194,7 +194,7 @@ function OriginSceneArt({ art, motion, roleName = null }) {
           <text x="320" y="234" textAnchor="middle" className="oc-chip-lbl">LAND ON THALASSA</text>
           {/* Right HUD readout */}
           <rect x="420" y="200" width="142" height="44" rx="6" fill="#061229" stroke="#f59e0b" strokeWidth="1.5" />
-          <text x="491" y="217" textAnchor="middle" className="oc-chip-lbl">GRAVITY: 2.06 g</text>
+          <text x="491" y="217" textAnchor="middle" className="oc-chip-lbl">GRAVITY: UP TO 2.06 g</text>
           <text x="491" y="233" textAnchor="middle" className="oc-year-sub">STORM INCOMING</text>
         </>
       )}

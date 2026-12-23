@@ -68,6 +68,8 @@ const SELECT_COLUMNS = [
   'st_spectype',
   'pl_rade',
   'pl_bmasse',
+  'pl_bmasselim',
+  'pl_bmassprov',
   'pl_dens',
   'pl_orbper',
   'pl_orbsmax',
@@ -102,6 +104,14 @@ export function normalizeNasaRow(row, spec) {
   const starRadiusSolar = roundNum(row.st_rad, 3);
   const radiusEarth = roundNum(row.pl_rade, 2);
   const massEarth = roundNum(row.pl_bmasse, 2);
+  const massLimitFlag =
+    row.pl_bmasselim !== null && row.pl_bmasselim !== undefined && Number.isFinite(Number(row.pl_bmasselim))
+      ? Number(row.pl_bmasselim)
+      : null;
+  const massIsUpperLimit = massLimitFlag === 1;
+  const massProvenance = row.pl_bmassprov ? String(row.pl_bmassprov).trim() : null;
+  const massIsEstimatedFromRadius =
+    typeof massProvenance === 'string' && massProvenance.toLowerCase() === 'm-r relationship';
   const densityGcm3 = roundNum(row.pl_dens, 2);
   const orbitalPeriodDays = roundNum(row.pl_orbper, 2);
   const semiMajorAxisAu = roundNum(row.pl_orbsmax, 4);
@@ -132,6 +142,10 @@ export function normalizeNasaRow(row, spec) {
     starSpecType: row.st_spectype ? String(row.st_spectype).trim() : null,
     radiusEarth,
     massEarth,
+    massLimitFlag,
+    massIsUpperLimit,
+    massProvenance,
+    massIsEstimatedFromRadius,
     densityGcm3,
     surfaceGravityG,
     orbitalPeriodDays,
@@ -180,7 +194,7 @@ export async function fetchNasaSnapshot({ fetchImpl = globalThis.fetch } = {}) {
   }
 
   return {
-    snapshotVersion: '1.1.0',
+    snapshotVersion: '1.2.0',
     source: NASA_CITATION,
     tapEndpoint: NASA_TAP_ENDPOINT,
     table: 'pscomppars',
@@ -200,7 +214,9 @@ if (isMain) {
     fs.writeFileSync(OUTPUT_PATH, `${JSON.stringify(snapshot, null, 2)}\n`, 'utf8');
     console.log(`[sync-nasa-exoplanets] Wrote ${snapshot.planetCount} verified NASA exoplanet records to ${path.relative(REPO_ROOT, OUTPUT_PATH)}`);
     for (const [pid, rec] of Object.entries(snapshot.planets)) {
-      console.log(`  - ${pid.padEnd(15)} -> ${rec.plName.padEnd(22)} | ${String(rec.distanceLy).padStart(6)} ly | R=${rec.radiusEarth ?? '?'} R⊕ | M=${rec.massEarth ?? '?'} M⊕ | P=${rec.orbitalPeriodDays} d | T=${rec.eqTempK ?? '?'} K | S=${rec.insolationEarth ?? '?'} S⊕`);
+      const massPrefix = rec.massIsUpperLimit ? '<=' : '';
+      const provTag = rec.massProvenance ? ` [${rec.massProvenance}]` : '';
+      console.log(`  - ${pid.padEnd(15)} -> ${rec.plName.padEnd(22)} | ${String(rec.distanceLy).padStart(6)} ly | R=${rec.radiusEarth ?? '?'} R⊕ | M=${massPrefix}${rec.massEarth ?? '?'} M⊕${provTag} | g=${rec.surfaceGravityG ?? '?'} g`);
     }
   } catch (err) {
     console.error('[sync-nasa-exoplanets] Failed:', err.message);

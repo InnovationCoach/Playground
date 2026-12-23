@@ -7,6 +7,8 @@
  * reasons rather than half-rendered, so a learner never sees a universe with
  * dangling destinations.
  */
+import { withMassLimits } from './realAstronomy.js';
+
 export const CATALOG_URL = '/cosmos/v1/catalog.json';
 
 export const KINDS = ['ocean', 'basalt', 'ice'];
@@ -116,7 +118,7 @@ export function buildCosmos(raw) {
   const errors = validateCatalog(raw);
   if (errors.length) { const err = new Error(`Catalog is not valid (${errors.length} problem${errors.length > 1 ? 's' : ''})`); err.problems = errors; throw err; }
   const index = (list) => new Map(list.map((x) => [x.id, x]));
-  const planets = raw.planets.map((p) => ({ ...p, facts: p.facts.map(normalizeFact) }));
+  const planets = raw.planets.map((p) => withMassLimits({ ...p, facts: p.facts.map(normalizeFact) }));
   const g = index(raw.galaxies), s = index(raw.systems), p = index(planets), e = index(raw.environments);
   return Object.freeze({
     version: raw.catalogVersion,

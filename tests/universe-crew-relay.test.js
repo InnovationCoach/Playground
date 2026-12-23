@@ -594,7 +594,7 @@ describe('My Universe Crew Relay Backend (Firestore Emulator)', () => {
     expect(res.body.galaxies).toContainEqual(expect.objectContaining({
       id: 'helix-rift',
       name: 'Centaurus A · Helix Rift',
-      realName: 'Centaurus A',
+      realName: 'Centaurus A (NGC 5128)',
       planetCount: 2,
       stewardCount: 0
     }));

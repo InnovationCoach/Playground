@@ -1,7 +1,7 @@
 {
   "snapshotVersion": "1.0.0",
   "source": "NASA Image & Video Library (images-api.nasa.gov) & NASA DONKI Space Weather",
-  "fetchedAt": "2026-12-10T04:58:21.114Z",
+  "fetchedAt": "2026-12-13T06:28:22.155Z",
   "analogs": {
     "magma": {
       "terrainType": "magma",

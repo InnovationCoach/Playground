@@ -69,7 +69,7 @@ export const CREW_MISSIONS = [
         c('Science', 'You test three rain filters on the same mix of rain and sea spray, with the same amount of water and the same time. Drinking water must have under 0.5 g of salt per litre. Use the table. Which filter makes safe water?', ['Filter A', 'Filter B', 'Filter C'], 1, 'Only Filter B (0.4 g/L) is under 0.5 g/L. The test is fair because only the filter changed.')
       ],
       medic: [
-        n('Human Health', 'Thalassa’s gravity is 2.06 times Earth’s, so every load feels 2.06 times heavier. A settler should not carry more than what 15 kg feels like on Earth. What is the largest mass they should carry, to the nearest kg?', 7, '15 ÷ 2.06 ≈ 7.28, so about 7 kg. Mass stays the same, but its weight is 2.06 times bigger.', { unit: 'kg', slip: { answer: 31, working: '15 × 2.06 ≈ 31 kg.' } }),
+        n('Human Health', 'Scientists do not know Thalassa’s exact gravity. NASA’s data says it is at most 2.06 times Earth’s, so your crew plans for that: every load could feel 2.06 times heavier. A settler should not carry more than what 15 kg feels like on Earth. What is the largest mass they should carry, to the nearest kg?', 7, '15 ÷ 2.06 ≈ 7.28, so about 7 kg. Mass stays the same, but its weight could be up to 2.06 times bigger. Planning for the highest gravity keeps everyone safe.', { unit: 'kg', slip: { answer: 31, working: '15 × 2.06 ≈ 31 kg.' } }),
         n('Human Health', 'In the 72-hour storm lockdown, each settler needs 3 litres of water a day to stay healthy. How many litres do all 24 settlers need for the whole lockdown?', 216, '72 hours = 3 days. 24 × 3 L × 3 days = 216 L.', { unit: 'L', slip: { answer: 72, working: '24 settlers × 3 L = 72 L.' } })
       ],
       technologist: [
@@ -363,7 +363,7 @@ export const CREW_HINTS = {
     'engineer-2': ['How many times faster is 60 km/h than 30 km/h?', 'With F ∝ v², twice the speed gives 2 × 2 times the force.'],
     'scientist-1': ['Kelvin and °C have the same size steps; only the zero is different.', '°C = K − 273.'],
     'scientist-2': ['Find the safe line in the table: under 0.5 g/L.', 'Which filter is the only one below that line?'],
-    'medic-1': ['On Thalassa, 1 kg feels like 2.06 kg does on Earth.', 'How many kg feel like 15 kg? Work out 15 ÷ 2.06, then round.'],
+    'medic-1': ['At the highest gravity Thalassa could have, 1 kg feels like 2.06 kg does on Earth.', 'How many kg feel like 15 kg? Work out 15 ÷ 2.06, then round.'],
     'medic-2': ['How many days is 72 hours?', 'Litres = settlers × litres a day × days.'],
     'technologist-1': ['Try each rule with 59, 60 and 61 km/h.', 'At exactly 60 km/h the alarm must ring.'],
     'technologist-2': ['How many minutes are in 2 hours?', 'How many 15-minute steps fit in 120 minutes? The first reading is at 15 minutes.'],
@@ -435,7 +435,7 @@ export const TASK_VISUALS = {
     'engineer-2': { type: 'physicsCurve', title: 'Wind force on the wall (F ∝ v²)', x: { label: 'Wind speed', unit: 'km/h', min: 10, max: 70, step: 20, start: 30 }, y: { label: 'Force', unit: 'N', max: 1200 }, curve: 'windForce', caption: 'Slide the wind speed. Watch the force grow faster than the speed.' },
     'scientist-2': { type: 'dataTable', title: 'Filter test (same water, same time)', columns: [{ key: 'filter', label: 'Filter' }, { key: 'water', label: 'Water in', unit: 'L' }, { key: 'minutes', label: 'Time', unit: 'min' }, { key: 'salt', label: 'Salt after', unit: 'g/L' }],
       rows: [{ filter: 'A', water: 5, minutes: 30, salt: 3.2 }, { filter: 'B', water: 5, minutes: 30, salt: 0.4 }, { filter: 'C', water: 5, minutes: 30, salt: 1.1 }], limit: { key: 'salt', below: 0.5, label: 'Safe to drink: under 0.5 g/L' } },
-    'medic-1': { type: 'healthGauge', title: 'Carry load at 2.06 g', input: { label: 'Mass carried', unit: 'kg', min: 2, max: 14, step: 2, start: 4 }, reading: { label: 'Feels like on Earth', unit: 'kg', digits: 1 }, gauge: 'carryLoad', zones: [{ upTo: 15, label: 'Safe' }, { upTo: Infinity, label: 'Too heavy' }] },
+    'medic-1': { type: 'healthGauge', title: 'Carry load at 2.06 g (the highest it could be)', input: { label: 'Mass carried', unit: 'kg', min: 2, max: 14, step: 2, start: 4 }, reading: { label: 'Feels like on Earth', unit: 'kg', digits: 1 }, gauge: 'carryLoad', zones: [{ upTo: 15, label: 'Safe' }, { upTo: Infinity, label: 'Too heavy' }] },
     'medic-2': { type: 'healthGauge', title: 'Daily water for one settler', input: { label: 'Water drunk', unit: 'L/day', min: 1, max: 5, step: 0.5, start: 1.5 }, reading: { label: 'Body water status', unit: 'L/day', digits: 1 }, gauge: 'identity', zones: [{ upTo: 2, label: 'Dehydration risk' }, { upTo: 2.99, label: 'Caution' }, { upTo: Infinity, label: 'Healthy' }], caption: 'Find the healthy daily amount, then scale it up for the whole crew and lockdown.' },
     'technologist-1': { type: 'logicTester', variable: 'wind', unit: 'km/h', readings: [59, 60, 61], action: 'alarm rings', elseAction: 'alarm stays silent', rules: ['gt60', 'gte60', 'lt60'] },
     'technologist-2': { type: 'groups', total: 120, size: 15, item: 'reading', unit: 'min', caption: '2 hours = 120 minutes. One reading every 15 minutes.' },

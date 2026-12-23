@@ -1,7 +1,7 @@
 {
-  "catalogVersion": "2.5.0-real-cosmos-surfaces",
-  "generatedAt": "2026-12-10T04:53:57.447Z",
-  "note": "My Universe Real Cosmos catalog: 4 real galaxies (Milky Way Cygnus–Lyra, Messier 87, Andromeda M31, Centaurus A), 7 star systems, and 17 NASA Exoplanet Archive-backed worlds with fact-driven 3D landing surface profiles.",
+  "catalogVersion": "2.6.0-real-cosmos-nasa-ned",
+  "generatedAt": "2026-12-15T05:22:28.189Z",
+  "note": "My Universe Real Cosmos catalog: 4 real NASA/IPAC NED galaxies (Milky Way, Messier 87, Andromeda M31, Centaurus A), 7 star systems, and 17 NASA Exoplanet Archive-backed worlds with fact-driven 3D landing surface profiles.",
   "galaxies": [
     {
       "id": "lyra-spiral",
@@ -18,21 +18,41 @@
         "arm": "#b98ee0",
         "dust": "#e0589c"
       },
-      "summary": "Deep inside our Milky Way’s Cygnus–Lyra arm (600–1,140 ly from Earth), where NASA’s Kepler telescope confirmed thousands of real exoplanets.",
+      "summary": "Our home barred-spiral galaxy — exploring the Cygnus–Lyra arm (600–1,140 ly from Earth), where NASA’s Kepler telescope confirmed real exoplanets.",
       "systems": [
         "lyra-prime",
         "lyra-beacon"
       ],
       "uncharted": 2,
       "astronomy": {
-        "realName": "Milky Way (Deep Cygnus–Lyra Arm)",
+        "realName": "Milky Way (Cygnus–Lyra Arm)",
         "catalogDesignation": "Milky Way · Kepler Field",
         "morphology": "Barred spiral (SBbc)",
         "distanceLy": 635,
-        "distanceDisplay": "600–1,140 ly from Earth (~26,500 ly from Galactic Center)",
+        "distanceDisplay": "600–1,140 ly from Earth (~26,670 ly to Galactic Center)",
         "dataMode": "confirmed-milky-way",
-        "highlight": "Confirmed NASA Exoplanet Archive worlds far from Earth (outside our Solar System).",
-        "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table"
+        "highlight": "Confirmed NASA Exoplanet Archive worlds in the Milky Way (600–1,140 ly from Earth).",
+        "source": "NASA Exoplanet Archive (Caltech/IPAC) & NASA Image Library",
+        "nedPreferredName": "Milky Way (Cygnus–Lyra Arm)",
+        "objType": "G",
+        "raDeg": 266.4168,
+        "decDeg": -29.0078,
+        "redshift": null,
+        "redshiftUncertainty": null,
+        "medianDistanceMpc": null,
+        "meanDistanceMpc": null,
+        "medianDistanceModulus": null,
+        "positionRefCode": null,
+        "redshiftRefCode": null,
+        "nasaImage": {
+          "nasaId": "PIA13932",
+          "title": "Stars Gather in Downtown Milky Way",
+          "center": "JPL",
+          "dateCreated": "2011-03-18",
+          "credit": "NASA/JPL-Caltech",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA13932/PIA13932~medium.jpg",
+          "nasaPageUrl": "https://images.nasa.gov/details/PIA13932"
+        }
       }
     },
     {
@@ -50,7 +70,7 @@
         "arm": "#e8c37a",
         "dust": "#ffd9a0"
       },
-      "summary": "A supergiant golden elliptical galaxy 53.5 million light-years away in the Virgo Cluster, home to the EHT black hole M87* and ancient star halos.",
+      "summary": "A supergiant elliptical galaxy in the Virgo Cluster, home to supermassive black hole M87* and a relativistic plasma jet.",
       "systems": [
         "aurora-core",
         "aurora-halo"
@@ -60,11 +80,32 @@
         "realName": "Messier 87 (Virgo A)",
         "catalogDesignation": "M87 / NGC 4486",
         "morphology": "Supergiant elliptical (E0p)",
-        "distanceLy": 53500000,
-        "distanceDisplay": "~53.5 million ly (Virgo Cluster)",
+        "distanceLy": 53489584,
+        "distanceDisplay": "~53.5 million ly, 16.4 Mpc · Virgo Cluster",
         "dataMode": "extragalactic-analog",
         "highlight": "Famous for supermassive black hole M87* and its relativistic plasma jet; worlds here are NASA Exoplanet Archive physical analogs.",
-        "source": "NASA/ESA Hubble, Spitzer & Event Horizon Telescope (EHT) observations"
+        "source": "NASA/IPAC Extragalactic Database (NED, Caltech/JPL) & NASA Image Library",
+        "nedPreferredName": "Messier 087",
+        "objType": "G",
+        "raDeg": 187.7059,
+        "decDeg": 12.3911,
+        "redshift": 0.004283,
+        "redshiftUncertainty": 0.000017,
+        "medianDistanceMpc": 16.4,
+        "meanDistanceMpc": 16.757,
+        "medianDistanceModulus": 31.09,
+        "positionRefCode": "2017ApJS..233....3T",
+        "redshiftRefCode": "2026ApJ..1000..281G",
+        "nedUrl": "https://ned.ipac.caltech.edu/byname?objname=M87",
+        "nasaImage": {
+          "nasaId": "PIA23122",
+          "title": "Spitzer Captures Messier 87",
+          "center": "JPL",
+          "dateCreated": "2019-04-25",
+          "credit": "NASA/JPL-Caltech/IPAC/Event Horizon Telescope Collaboration",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA23122/PIA23122~medium.jpg",
+          "nasaPageUrl": "https://images.nasa.gov/details/PIA23122"
+        }
       }
     },
     {
@@ -82,21 +123,42 @@
         "arm": "#5cc8d7",
         "dust": "#96d700"
       },
-      "summary": "Our giant spiral neighbor 2.5 million light-years away — a trillion stars, bright star-forming dust rings, and extragalactic microlensing candidate PA-99-N2.",
+      "summary": "Our nearest major spiral neighbor in the Local Group — home to a trillion stars, bright star-forming dust rings, and extragalactic microlensing candidate PA-99-N2.",
       "systems": [
         "cygnus-alpha",
         "cygnus-beta"
       ],
       "uncharted": 3,
       "astronomy": {
-        "realName": "Andromeda Galaxy",
+        "realName": "Andromeda Galaxy (M31 / NGC 224)",
         "catalogDesignation": "M31 / NGC 224",
-        "morphology": "Grand spiral (SAB(s)b)",
-        "distanceLy": 2500000,
-        "distanceDisplay": "~2.5 million ly (Local Group)",
+        "morphology": "Grand spiral (SA(s)b)",
+        "distanceLy": 2540755,
+        "distanceDisplay": "~2.5 million ly, 0.779 Mpc · Local Group",
         "dataMode": "extragalactic-analog",
-        "highlight": "Hosts unconfirmed microlensing candidate PA-99-N2; explorable worlds here are NASA Exoplanet Archive physical analogs.",
-        "source": "NASA/ESA Hubble, Spitzer & Event Horizon Telescope (EHT) observations"
+        "highlight": "Nearest grand spiral neighbor (blueshifted toward the Milky Way); worlds here are NASA Exoplanet Archive physical analogs.",
+        "source": "NASA/IPAC Extragalactic Database (NED, Caltech/JPL) & NASA Image Library",
+        "nedPreferredName": "Messier 031",
+        "objType": "G",
+        "raDeg": 10.6848,
+        "decDeg": 41.2691,
+        "redshift": -0.000991,
+        "redshiftUncertainty": 0.000003,
+        "medianDistanceMpc": 0.779,
+        "meanDistanceMpc": 0.784,
+        "medianDistanceModulus": 24.45,
+        "positionRefCode": "2010ApJS..189...37E",
+        "redshiftRefCode": "2000UZC...C......0F",
+        "nedUrl": "https://ned.ipac.caltech.edu/byname?objname=M31",
+        "nasaImage": {
+          "nasaId": "PIA08787",
+          "title": "Amazing Andromeda Galaxy",
+          "center": "JPL",
+          "dateCreated": "2006-09-28",
+          "credit": "NASA/JPL-Caltech",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA08787/PIA08787~medium.jpg",
+          "nasaPageUrl": "https://images.nasa.gov/details/PIA08787"
+        }
       }
     },
     {
@@ -114,20 +176,41 @@
         "arm": "#ff6f91",
         "dust": "#7a5cff"
       },
-      "summary": "The closest active radio galaxy (~12 million light-years away), forged by a galaxy collision with a dark equatorial dust lane and relativistic jets.",
+      "summary": "The closest active radio galaxy to Earth, forged by a galaxy merger with a dark equatorial dust lane and powerful relativistic jets.",
       "systems": [
         "helix-forge"
       ],
       "uncharted": 4,
       "astronomy": {
-        "realName": "Centaurus A",
+        "realName": "Centaurus A (NGC 5128)",
         "catalogDesignation": "NGC 5128 / Cen A",
-        "morphology": "Peculiar elliptical merger (E/S0 pec)",
-        "distanceLy": 12000000,
-        "distanceDisplay": "~12 million ly (Centaurus Group)",
+        "morphology": "Peculiar elliptical merger (S0 pec)",
+        "distanceLy": 11937310,
+        "distanceDisplay": "~11.9 million ly, 3.66 Mpc · Centaurus Group",
         "dataMode": "extragalactic-analog",
-        "highlight": "Active galactic nucleus with dramatic dust lane and jets; extreme frontier worlds here are NASA Exoplanet Archive physical analogs.",
-        "source": "NASA/ESA Hubble, Spitzer & Event Horizon Telescope (EHT) observations"
+        "highlight": "Active galactic nucleus with dramatic equatorial dust lane and relativistic jets; worlds here are NASA Exoplanet Archive physical analogs.",
+        "source": "NASA/IPAC Extragalactic Database (NED, Caltech/JPL) & NASA Image Library",
+        "nedPreferredName": "NGC 5128",
+        "objType": "G",
+        "raDeg": 201.3651,
+        "decDeg": -43.0191,
+        "redshift": 0.001825,
+        "redshiftUncertainty": 0.000017,
+        "medianDistanceMpc": 3.66,
+        "meanDistanceMpc": 3.812,
+        "medianDistanceModulus": 27.82,
+        "positionRefCode": "2021AJ....162..121H",
+        "redshiftRefCode": "2026ApJ..1000..281G",
+        "nedUrl": "https://ned.ipac.caltech.edu/byname?objname=NGC%205128",
+        "nasaImage": {
+          "nasaId": "PIA07912",
+          "title": "NGC 5128 Centaurus-A",
+          "center": "JPL",
+          "dateCreated": "2005-05-05",
+          "credit": "NASA/JPL-Caltech/SSC",
+          "thumbUrl": "https://images-assets.nasa.gov/image/PIA07912/PIA07912~small.jpg",
+          "nasaPageUrl": "https://images.nasa.gov/details/PIA07912"
+        }
       }
     }
   ],
@@ -308,7 +391,7 @@
           "annotation": "nasa-archive-orbit"
         },
         {
-          "text": "NASA PSCompPars telemetry for Kepler-22 b: radius 2.1× Earth, mass ~9.1× Earth, equilibrium temperature ~279 K (6 °C), stellar flux 1.01× Earth. Discovered in 2011 via Transit (Kepler).",
+          "text": "NASA PSCompPars telemetry for Kepler-22 b: radius 2.1× Earth, mass at most 9.1× Earth (gravity at most 2.06 g), equilibrium temperature ~279 K (6 °C), stellar flux 1.01× Earth. Discovered in 2011 via Transit (Kepler).",
           "tag": "real-science",
           "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
           "annotation": "nasa-archive-telemetry"
@@ -346,6 +429,10 @@
         "starSpecType": "G5 V",
         "radiusEarth": 2.1,
         "massEarth": 9.1,
+        "massLimitFlag": 1,
+        "massIsUpperLimit": true,
+        "massProvenance": "Mass",
+        "massIsEstimatedFromRadius": false,
         "densityGcm3": 5.2,
         "surfaceGravityG": 2.06,
         "orbitalPeriodDays": 289.86,
@@ -362,7 +449,7 @@
         ],
         "surfaceProfile": {
           "terrainType": "ocean",
-          "terrainLabel": "High-Gravity Super-Earth Ocean (2.06 g)",
+          "terrainLabel": "Temperate Super-Earth Ocean (up to 2.06 g)",
           "sky": {
             "top": "#2a66a3",
             "horizon": "#cbe6f2",
@@ -400,9 +487,10 @@
           },
           "weather": {
             "precipitationType": "rain",
-            "gravityFallMultiplier": 1.44,
+            "gravityFallMultiplier": 1.22,
             "windShearLevel": "moderate",
-            "massIsUpperLimit": false
+            "massIsUpperLimit": true,
+            "massIsEstimatedFromRadius": false
           },
           "modelHonestyNote": "Visualized procedurally from NASA Exoplanet Archive measurements (star temperature, radius, orbit, equilibrium temperature, and gravity). No telescope can directly photograph exoplanet surfaces."
         },
@@ -482,6 +570,10 @@
         "starSpecType": null,
         "radiusEarth": 1.47,
         "massEarth": 3.24,
+        "massLimitFlag": 0,
+        "massIsUpperLimit": false,
+        "massProvenance": "Mass",
+        "massIsEstimatedFromRadius": false,
         "densityGcm3": 5.54,
         "surfaceGravityG": 1.5,
         "orbitalPeriodDays": 0.84,
@@ -539,7 +631,8 @@
             "precipitationType": "embers",
             "gravityFallMultiplier": 1.22,
             "windShearLevel": "extreme",
-            "massIsUpperLimit": false
+            "massIsUpperLimit": false,
+            "massIsEstimatedFromRadius": false
           },
           "modelHonestyNote": "Visualized procedurally from NASA Exoplanet Archive measurements (star temperature, radius, orbit, equilibrium temperature, and gravity). No telescope can directly photograph exoplanet surfaces."
         },
@@ -582,7 +675,7 @@
           "annotation": "nasa-archive-orbit"
         },
         {
-          "text": "NASA PSCompPars telemetry for Kepler-421 b: radius 4.16× Earth, mass ~16.1× Earth, equilibrium temperature ~185 K (-88 °C), stellar flux 0.2× Earth. Discovered in 2014 via Transit (Kepler).",
+          "text": "NASA PSCompPars telemetry for Kepler-421 b: radius 4.16× Earth, mass ~16.1× Earth (estimated from planet size), equilibrium temperature ~185 K (-88 °C), stellar flux 0.2× Earth. Discovered in 2014 via Transit (Kepler).",
           "tag": "real-science",
           "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
           "annotation": "nasa-archive-telemetry"
@@ -615,6 +708,10 @@
         "starSpecType": "G9/K0",
         "radiusEarth": 4.16,
         "massEarth": 16.1,
+        "massLimitFlag": 0,
+        "massIsUpperLimit": false,
+        "massProvenance": "M-R relationship",
+        "massIsEstimatedFromRadius": true,
         "densityGcm3": 1.23,
         "surfaceGravityG": 0.93,
         "orbitalPeriodDays": 704.2,
@@ -671,7 +768,8 @@
             "precipitationType": "snow",
             "gravityFallMultiplier": 0.96,
             "windShearLevel": "high",
-            "massIsUpperLimit": false
+            "massIsUpperLimit": false,
+            "massIsEstimatedFromRadius": true
           },
           "modelHonestyNote": "Visualized procedurally from NASA Exoplanet Archive measurements (star temperature, radius, orbit, equilibrium temperature, and gravity). No telescope can directly photograph exoplanet surfaces."
         },
@@ -713,7 +811,7 @@
           "annotation": "nasa-archive-orbit"
         },
         {
-          "text": "NASA PSCompPars telemetry for Kepler-62 e: radius 1.61× Earth, mass ~36× Earth, equilibrium temperature ~270 K (-3 °C), stellar flux 1.35× Earth. Discovered in 2013 via Transit (Kepler).",
+          "text": "NASA PSCompPars telemetry for Kepler-62 e: radius 1.61× Earth, mass at most 36× Earth (gravity at most 13.89 g), equilibrium temperature ~270 K (-3 °C), stellar flux 1.35× Earth. Discovered in 2013 via Transit (Kepler).",
           "tag": "real-science",
           "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
           "annotation": "nasa-archive-telemetry"
@@ -746,6 +844,10 @@
         "starSpecType": "K2 V",
         "radiusEarth": 1.61,
         "massEarth": 36,
+        "massLimitFlag": 1,
+        "massIsUpperLimit": true,
+        "massProvenance": "Mass",
+        "massIsEstimatedFromRadius": false,
         "densityGcm3": null,
         "surfaceGravityG": 13.89,
         "orbitalPeriodDays": 122.39,
@@ -762,7 +864,7 @@
         ],
         "surfaceProfile": {
           "terrainType": "ocean",
-          "terrainLabel": "Temperate Super-Earth Ocean",
+          "terrainLabel": "Temperate Super-Earth Ocean (up to 13.89 g)",
           "sky": {
             "top": "#2c4a75",
             "horizon": "#f2cba0",
@@ -802,7 +904,8 @@
             "precipitationType": "rain",
             "gravityFallMultiplier": 1.22,
             "windShearLevel": "moderate",
-            "massIsUpperLimit": true
+            "massIsUpperLimit": true,
+            "massIsEstimatedFromRadius": false
           },
           "modelHonestyNote": "Visualized procedurally from NASA Exoplanet Archive measurements (star temperature, radius, orbit, equilibrium temperature, and gravity). No telescope can directly photograph exoplanet surfaces."
         },
@@ -844,7 +947,7 @@
           "annotation": "nasa-archive-orbit"
         },
         {
-          "text": "NASA PSCompPars telemetry for Kepler-62 b: radius 1.31× Earth, mass ~9× Earth, equilibrium temperature ~750 K (477 °C), stellar flux 80.33× Earth. Discovered in 2013 via Transit (Kepler).",
+          "text": "NASA PSCompPars telemetry for Kepler-62 b: radius 1.31× Earth, mass at most 9× Earth (gravity at most 5.24 g), equilibrium temperature ~750 K (477 °C), stellar flux 80.33× Earth. Discovered in 2013 via Transit (Kepler).",
           "tag": "real-science",
           "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
           "annotation": "nasa-archive-telemetry"
@@ -877,6 +980,10 @@
         "starSpecType": "K2 V",
         "radiusEarth": 1.31,
         "massEarth": 9,
+        "massLimitFlag": 1,
+        "massIsUpperLimit": true,
+        "massProvenance": "Mass",
+        "massIsEstimatedFromRadius": false,
         "densityGcm3": null,
         "surfaceGravityG": 5.24,
         "orbitalPeriodDays": 5.71,
@@ -935,7 +1042,8 @@
             "precipitationType": "dust",
             "gravityFallMultiplier": 1.22,
             "windShearLevel": "high",
-            "massIsUpperLimit": true
+            "massIsUpperLimit": true,
+            "massIsEstimatedFromRadius": false
           },
           "modelHonestyNote": "Visualized procedurally from NASA Exoplanet Archive measurements (star temperature, radius, orbit, equilibrium temperature, and gravity). No telescope can directly photograph exoplanet surfaces."
         },
@@ -979,7 +1087,7 @@
           "annotation": "nasa-archive-orbit"
         },
         {
-          "text": "NASA PSCompPars telemetry for Kepler-452 b: radius 1.63× Earth, mass ~3.29× Earth, equilibrium temperature ~265 K (-8 °C), stellar flux 1.1× Earth. Discovered in 2015 via Transit (Kepler).",
+          "text": "NASA PSCompPars telemetry for Kepler-452 b: radius 1.63× Earth, mass ~3.29× Earth (estimated from planet size), equilibrium temperature ~265 K (-8 °C), stellar flux 1.1× Earth. Discovered in 2015 via Transit (Kepler).",
           "tag": "real-science",
           "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
           "annotation": "nasa-archive-telemetry"
@@ -1018,6 +1126,10 @@
         "starSpecType": "G2",
         "radiusEarth": 1.63,
         "massEarth": 3.29,
+        "massLimitFlag": 0,
+        "massIsUpperLimit": false,
+        "massProvenance": "M-R relationship",
+        "massIsEstimatedFromRadius": true,
         "densityGcm3": 4.17,
         "surfaceGravityG": 1.24,
         "orbitalPeriodDays": 384.84,
@@ -1072,7 +1184,8 @@
             "precipitationType": "rain",
             "gravityFallMultiplier": 1.11,
             "windShearLevel": "moderate",
-            "massIsUpperLimit": false
+            "massIsUpperLimit": false,
+            "massIsEstimatedFromRadius": true
           },
           "modelHonestyNote": "Visualized procedurally from NASA Exoplanet Archive measurements (star temperature, radius, orbit, equilibrium temperature, and gravity). No telescope can directly photograph exoplanet surfaces."
         },
@@ -1153,6 +1266,10 @@
         "starSpecType": null,
         "radiusEarth": 2.21,
         "massEarth": 5.5,
+        "massLimitFlag": 0,
+        "massIsUpperLimit": false,
+        "massProvenance": "Mass",
+        "massIsEstimatedFromRadius": false,
         "densityGcm3": 2.8,
         "surfaceGravityG": 1.13,
         "orbitalPeriodDays": 3285,
@@ -1207,7 +1324,8 @@
             "precipitationType": "snow",
             "gravityFallMultiplier": 1.06,
             "windShearLevel": "high",
-            "massIsUpperLimit": false
+            "massIsUpperLimit": false,
+            "massIsEstimatedFromRadius": false
           },
           "modelHonestyNote": "Visualized procedurally from NASA Exoplanet Archive measurements (star temperature, radius, orbit, equilibrium temperature, and gravity). No telescope can directly photograph exoplanet surfaces."
         },
@@ -1289,6 +1407,10 @@
         "starSpecType": "G9 V",
         "radiusEarth": 1.68,
         "massEarth": 4.08,
+        "massLimitFlag": 0,
+        "massIsUpperLimit": false,
+        "massProvenance": "Mass",
+        "massIsEstimatedFromRadius": false,
         "densityGcm3": 9.36,
         "surfaceGravityG": 1.45,
         "orbitalPeriodDays": 0.85,
@@ -1346,7 +1468,8 @@
             "precipitationType": "embers",
             "gravityFallMultiplier": 1.2,
             "windShearLevel": "extreme",
-            "massIsUpperLimit": false
+            "massIsUpperLimit": false,
+            "massIsEstimatedFromRadius": false
           },
           "modelHonestyNote": "Visualized procedurally from NASA Exoplanet Archive measurements (star temperature, radius, orbit, equilibrium temperature, and gravity). No telescope can directly photograph exoplanet surfaces."
         },
@@ -1389,7 +1512,7 @@
           "annotation": "nasa-archive-orbit"
         },
         {
-          "text": "NASA PSCompPars telemetry for Kepler-186 b: radius 1.07× Earth, mass ~1.24× Earth, equilibrium temperature ~571 K (298 °C), stellar flux 37.37× Earth. Discovered in 2014 via Transit (Kepler).",
+          "text": "NASA PSCompPars telemetry for Kepler-186 b: radius 1.07× Earth, mass ~1.24× Earth (estimated from planet size), equilibrium temperature ~571 K (298 °C), stellar flux 37.37× Earth. Discovered in 2014 via Transit (Kepler).",
           "tag": "real-science",
           "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
           "annotation": "nasa-archive-telemetry"
@@ -1428,6 +1551,10 @@
         "starSpecType": "M1",
         "radiusEarth": 1.07,
         "massEarth": 1.24,
+        "massLimitFlag": 0,
+        "massIsUpperLimit": false,
+        "massProvenance": "M-R relationship",
+        "massIsEstimatedFromRadius": true,
         "densityGcm3": 5.56,
         "surfaceGravityG": 1.08,
         "orbitalPeriodDays": 3.89,
@@ -1485,7 +1612,8 @@
             "precipitationType": "dust",
             "gravityFallMultiplier": 1.04,
             "windShearLevel": "high",
-            "massIsUpperLimit": false
+            "massIsUpperLimit": false,
+            "massIsEstimatedFromRadius": true
           },
           "modelHonestyNote": "Visualized procedurally from NASA Exoplanet Archive measurements (star temperature, radius, orbit, equilibrium temperature, and gravity). No telescope can directly photograph exoplanet surfaces."
         },
@@ -1528,7 +1656,7 @@
           "annotation": "nasa-archive-orbit"
         },
         {
-          "text": "NASA PSCompPars telemetry for Kepler-186 f: radius 1.17× Earth, mass ~1.71× Earth, equilibrium temperature ~177 K (-96 °C), stellar flux 0.3× Earth. Discovered in 2014 via Transit (Kepler).",
+          "text": "NASA PSCompPars telemetry for Kepler-186 f: radius 1.17× Earth, mass ~1.71× Earth (estimated from planet size), equilibrium temperature ~177 K (-96 °C), stellar flux 0.3× Earth. Discovered in 2014 via Transit (Kepler).",
           "tag": "real-science",
           "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
           "annotation": "nasa-archive-telemetry"
@@ -1567,6 +1695,10 @@
         "starSpecType": "M1",
         "radiusEarth": 1.17,
         "massEarth": 1.71,
+        "massLimitFlag": 0,
+        "massIsUpperLimit": false,
+        "massProvenance": "M-R relationship",
+        "massIsEstimatedFromRadius": true,
         "densityGcm3": 5.87,
         "surfaceGravityG": 1.25,
         "orbitalPeriodDays": 129.94,
@@ -1624,7 +1756,8 @@
             "precipitationType": "snow",
             "gravityFallMultiplier": 1.12,
             "windShearLevel": "high",
-            "massIsUpperLimit": false
+            "massIsUpperLimit": false,
+            "massIsEstimatedFromRadius": true
           },
           "modelHonestyNote": "Visualized procedurally from NASA Exoplanet Archive measurements (star temperature, radius, orbit, equilibrium temperature, and gravity). No telescope can directly photograph exoplanet surfaces."
         },
@@ -1674,7 +1807,7 @@
           "annotation": "nasa-archive-telemetry"
         },
         {
-          "text": "Honest astronomy note: all ~5,800+ confirmed exoplanets live inside the Milky Way; astronomers use worlds like Kepler-16 b as physical analogs to model planets in Andromeda Galaxy.",
+          "text": "Honest astronomy note: all ~5,800+ confirmed exoplanets live inside the Milky Way; astronomers use worlds like Kepler-16 b as physical analogs to model planets in Andromeda Galaxy (M31 / NGC 224).",
           "tag": "real-science",
           "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
           "annotation": "nasa-archive-analog-note"
@@ -1707,6 +1840,10 @@
         "starSpecType": null,
         "radiusEarth": 8.45,
         "massEarth": 105.83,
+        "massLimitFlag": 0,
+        "massIsUpperLimit": false,
+        "massProvenance": "Mass",
+        "massIsEstimatedFromRadius": false,
         "densityGcm3": 0.96,
         "surfaceGravityG": 1.48,
         "orbitalPeriodDays": 228.78,
@@ -1763,7 +1900,8 @@
             "precipitationType": "snow",
             "gravityFallMultiplier": 1.22,
             "windShearLevel": "high",
-            "massIsUpperLimit": false
+            "massIsUpperLimit": false,
+            "massIsEstimatedFromRadius": false
           },
           "modelHonestyNote": "Visualized procedurally from NASA Exoplanet Archive measurements (star temperature, radius, orbit, equilibrium temperature, and gravity). No telescope can directly photograph exoplanet surfaces."
         },
@@ -1779,7 +1917,7 @@
           "thumbUrl": "https://images-assets.nasa.gov/image/PIA01406/PIA01406~thumb.jpg",
           "nasaPageUrl": "https://images.nasa.gov/details/PIA01406"
         },
-        "analogNote": "Physical analog modeled on confirmed Milky Way exoplanet Kepler-16 b (245 ly from Earth) to represent worlds in Andromeda Galaxy."
+        "analogNote": "Physical analog modeled on confirmed Milky Way exoplanet Kepler-16 b (245 ly from Earth) to represent worlds in Andromeda Galaxy (M31 / NGC 224)."
       }
     },
     {
@@ -1806,13 +1944,13 @@
           "annotation": "nasa-archive-orbit"
         },
         {
-          "text": "NASA PSCompPars telemetry for Kepler-442 b: radius 1.34× Earth, mass ~2.36× Earth, equilibrium temperature ~241 K (-32 °C), stellar flux 0.66× Earth. Discovered in 2015 via Transit (Kepler).",
+          "text": "NASA PSCompPars telemetry for Kepler-442 b: radius 1.34× Earth, mass ~2.36× Earth (estimated from planet size), equilibrium temperature ~241 K (-32 °C), stellar flux 0.66× Earth. Discovered in 2015 via Transit (Kepler).",
           "tag": "real-science",
           "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
           "annotation": "nasa-archive-telemetry"
         },
         {
-          "text": "Honest astronomy note: all ~5,800+ confirmed exoplanets live inside the Milky Way; astronomers use worlds like Kepler-442 b as physical analogs to model planets in Andromeda Galaxy.",
+          "text": "Honest astronomy note: all ~5,800+ confirmed exoplanets live inside the Milky Way; astronomers use worlds like Kepler-442 b as physical analogs to model planets in Andromeda Galaxy (M31 / NGC 224).",
           "tag": "real-science",
           "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
           "annotation": "nasa-archive-analog-note"
@@ -1845,6 +1983,10 @@
         "starSpecType": null,
         "radiusEarth": 1.34,
         "massEarth": 2.36,
+        "massLimitFlag": 0,
+        "massIsUpperLimit": false,
+        "massProvenance": "M-R relationship",
+        "massIsEstimatedFromRadius": true,
         "densityGcm3": 5.39,
         "surfaceGravityG": 1.31,
         "orbitalPeriodDays": 112.31,
@@ -1899,7 +2041,8 @@
             "precipitationType": "rain",
             "gravityFallMultiplier": 1.14,
             "windShearLevel": "moderate",
-            "massIsUpperLimit": false
+            "massIsUpperLimit": false,
+            "massIsEstimatedFromRadius": true
           },
           "modelHonestyNote": "Visualized procedurally from NASA Exoplanet Archive measurements (star temperature, radius, orbit, equilibrium temperature, and gravity). No telescope can directly photograph exoplanet surfaces."
         },
@@ -1915,7 +2058,7 @@
           "thumbUrl": "https://images-assets.nasa.gov/image/PIA17897/PIA17897~medium.jpg",
           "nasaPageUrl": "https://images.nasa.gov/details/PIA17897"
         },
-        "analogNote": "Physical analog modeled on confirmed Milky Way exoplanet Kepler-442 b (1,194 ly from Earth) to represent worlds in Andromeda Galaxy."
+        "analogNote": "Physical analog modeled on confirmed Milky Way exoplanet Kepler-442 b (1,194 ly from Earth) to represent worlds in Andromeda Galaxy (M31 / NGC 224)."
       }
     },
     {
@@ -1941,13 +2084,13 @@
           "annotation": "nasa-archive-orbit"
         },
         {
-          "text": "NASA PSCompPars telemetry for Kepler-62 f: radius 1.41× Earth, mass ~35× Earth, equilibrium temperature ~208 K (-65 °C), stellar flux 0.5× Earth. Discovered in 2013 via Transit (Kepler).",
+          "text": "NASA PSCompPars telemetry for Kepler-62 f: radius 1.41× Earth, mass at most 35× Earth (gravity at most 17.6 g), equilibrium temperature ~208 K (-65 °C), stellar flux 0.5× Earth. Discovered in 2013 via Transit (Kepler).",
           "tag": "real-science",
           "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
           "annotation": "nasa-archive-telemetry"
         },
         {
-          "text": "Honest astronomy note: all ~5,800+ confirmed exoplanets live inside the Milky Way; astronomers use worlds like Kepler-62 f as physical analogs to model planets in Andromeda Galaxy.",
+          "text": "Honest astronomy note: all ~5,800+ confirmed exoplanets live inside the Milky Way; astronomers use worlds like Kepler-62 f as physical analogs to model planets in Andromeda Galaxy (M31 / NGC 224).",
           "tag": "real-science",
           "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
           "annotation": "nasa-archive-analog-note"
@@ -1980,6 +2123,10 @@
         "starSpecType": "K2 V",
         "radiusEarth": 1.41,
         "massEarth": 35,
+        "massLimitFlag": 1,
+        "massIsUpperLimit": true,
+        "massProvenance": "Mass",
+        "massIsEstimatedFromRadius": false,
         "densityGcm3": null,
         "surfaceGravityG": 17.6,
         "orbitalPeriodDays": 267.29,
@@ -2036,7 +2183,8 @@
             "precipitationType": "snow",
             "gravityFallMultiplier": 1.22,
             "windShearLevel": "high",
-            "massIsUpperLimit": true
+            "massIsUpperLimit": true,
+            "massIsEstimatedFromRadius": false
           },
           "modelHonestyNote": "Visualized procedurally from NASA Exoplanet Archive measurements (star temperature, radius, orbit, equilibrium temperature, and gravity). No telescope can directly photograph exoplanet surfaces."
         },
@@ -2052,7 +2200,7 @@
           "thumbUrl": "https://images-assets.nasa.gov/image/PIA01406/PIA01406~thumb.jpg",
           "nasaPageUrl": "https://images.nasa.gov/details/PIA01406"
         },
-        "analogNote": "Physical analog modeled on confirmed Milky Way exoplanet Kepler-62 f (981 ly from Earth) to represent worlds in Andromeda Galaxy."
+        "analogNote": "Physical analog modeled on confirmed Milky Way exoplanet Kepler-62 f (981 ly from Earth) to represent worlds in Andromeda Galaxy (M31 / NGC 224)."
       }
     },
     {
@@ -2085,7 +2233,7 @@
           "annotation": "nasa-archive-telemetry"
         },
         {
-          "text": "Honest astronomy note: all ~5,800+ confirmed exoplanets live inside the Milky Way; astronomers use worlds like Kepler-47 c as physical analogs to model planets in Andromeda Galaxy.",
+          "text": "Honest astronomy note: all ~5,800+ confirmed exoplanets live inside the Milky Way; astronomers use worlds like Kepler-47 c as physical analogs to model planets in Andromeda Galaxy (M31 / NGC 224).",
           "tag": "real-science",
           "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
           "annotation": "nasa-archive-analog-note"
@@ -2118,6 +2266,10 @@
         "starSpecType": null,
         "radiusEarth": 4.65,
         "massEarth": 3.17,
+        "massLimitFlag": 0,
+        "massIsUpperLimit": false,
+        "massProvenance": "Mass",
+        "massIsEstimatedFromRadius": false,
         "densityGcm3": 0.17,
         "surfaceGravityG": 0.15,
         "orbitalPeriodDays": 303.23,
@@ -2172,7 +2324,8 @@
             "precipitationType": "rain",
             "gravityFallMultiplier": 0.55,
             "windShearLevel": "moderate",
-            "massIsUpperLimit": false
+            "massIsUpperLimit": false,
+            "massIsEstimatedFromRadius": false
           },
           "modelHonestyNote": "Visualized procedurally from NASA Exoplanet Archive measurements (star temperature, radius, orbit, equilibrium temperature, and gravity). No telescope can directly photograph exoplanet surfaces."
         },
@@ -2188,7 +2341,7 @@
           "thumbUrl": "https://images-assets.nasa.gov/image/PIA17897/PIA17897~medium.jpg",
           "nasaPageUrl": "https://images.nasa.gov/details/PIA17897"
         },
-        "analogNote": "Physical analog modeled on confirmed Milky Way exoplanet Kepler-47 c (3,343 ly from Earth) to represent worlds in Andromeda Galaxy."
+        "analogNote": "Physical analog modeled on confirmed Milky Way exoplanet Kepler-47 c (3,343 ly from Earth) to represent worlds in Andromeda Galaxy (M31 / NGC 224)."
       }
     },
     {
@@ -2221,7 +2374,7 @@
           "annotation": "nasa-archive-telemetry"
         },
         {
-          "text": "Honest astronomy note: all ~5,800+ confirmed exoplanets live inside the Milky Way; astronomers use worlds like Kepler-47 b as physical analogs to model planets in Andromeda Galaxy.",
+          "text": "Honest astronomy note: all ~5,800+ confirmed exoplanets live inside the Milky Way; astronomers use worlds like Kepler-47 b as physical analogs to model planets in Andromeda Galaxy (M31 / NGC 224).",
           "tag": "real-science",
           "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
           "annotation": "nasa-archive-analog-note"
@@ -2254,6 +2407,10 @@
         "starSpecType": null,
         "radiusEarth": 3.05,
         "massEarth": 2.07,
+        "massLimitFlag": 0,
+        "massIsUpperLimit": false,
+        "massProvenance": "Mass",
+        "massIsEstimatedFromRadius": false,
         "densityGcm3": 0.4,
         "surfaceGravityG": 0.22,
         "orbitalPeriodDays": 49.46,
@@ -2308,7 +2465,8 @@
             "precipitationType": "dust",
             "gravityFallMultiplier": 0.55,
             "windShearLevel": "high",
-            "massIsUpperLimit": false
+            "massIsUpperLimit": false,
+            "massIsEstimatedFromRadius": false
           },
           "modelHonestyNote": "Visualized procedurally from NASA Exoplanet Archive measurements (star temperature, radius, orbit, equilibrium temperature, and gravity). No telescope can directly photograph exoplanet surfaces."
         },
@@ -2324,7 +2482,7 @@
           "thumbUrl": "https://images-assets.nasa.gov/image/PIA23239/PIA23239~medium.jpg",
           "nasaPageUrl": "https://images.nasa.gov/details/PIA23239"
         },
-        "analogNote": "Physical analog modeled on confirmed Milky Way exoplanet Kepler-47 b (3,343 ly from Earth) to represent worlds in Andromeda Galaxy."
+        "analogNote": "Physical analog modeled on confirmed Milky Way exoplanet Kepler-47 b (3,343 ly from Earth) to represent worlds in Andromeda Galaxy (M31 / NGC 224)."
       }
     },
     {
@@ -2357,7 +2515,7 @@
           "annotation": "nasa-archive-telemetry"
         },
         {
-          "text": "Honest astronomy note: all ~5,800+ confirmed exoplanets live inside the Milky Way; astronomers use worlds like K2-18 b as physical analogs to model planets in Centaurus A.",
+          "text": "Honest astronomy note: all ~5,800+ confirmed exoplanets live inside the Milky Way; astronomers use worlds like K2-18 b as physical analogs to model planets in Centaurus A (NGC 5128).",
           "tag": "real-science",
           "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
           "annotation": "nasa-archive-analog-note"
@@ -2390,6 +2548,10 @@
         "starSpecType": "M2.5 V",
         "radiusEarth": 2.37,
         "massEarth": 8.92,
+        "massLimitFlag": 0,
+        "massIsUpperLimit": false,
+        "massProvenance": "Mass",
+        "massIsEstimatedFromRadius": false,
         "densityGcm3": 4.11,
         "surfaceGravityG": 1.59,
         "orbitalPeriodDays": 32.94,
@@ -2446,7 +2608,8 @@
             "precipitationType": "rain",
             "gravityFallMultiplier": 1.26,
             "windShearLevel": "extreme",
-            "massIsUpperLimit": false
+            "massIsUpperLimit": false,
+            "massIsEstimatedFromRadius": false
           },
           "modelHonestyNote": "Visualized procedurally from NASA Exoplanet Archive measurements (star temperature, radius, orbit, equilibrium temperature, and gravity). No telescope can directly photograph exoplanet surfaces."
         },
@@ -2462,7 +2625,7 @@
           "thumbUrl": "https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e000704/GSFC_20171208_Archive_e000704~medium.jpg",
           "nasaPageUrl": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000704"
         },
-        "analogNote": "Physical analog modeled on confirmed Milky Way exoplanet K2-18 b (124 ly from Earth) to represent worlds in Centaurus A."
+        "analogNote": "Physical analog modeled on confirmed Milky Way exoplanet K2-18 b (124 ly from Earth) to represent worlds in Centaurus A (NGC 5128)."
       }
     },
     {
@@ -2495,7 +2658,7 @@
           "annotation": "nasa-archive-telemetry"
         },
         {
-          "text": "Honest astronomy note: all ~5,800+ confirmed exoplanets live inside the Milky Way; astronomers use worlds like Kepler-91 b as physical analogs to model planets in Centaurus A.",
+          "text": "Honest astronomy note: all ~5,800+ confirmed exoplanets live inside the Milky Way; astronomers use worlds like Kepler-91 b as physical analogs to model planets in Centaurus A (NGC 5128).",
           "tag": "real-science",
           "source": "NASA Exoplanet Archive (Caltech/IPAC), PSCompPars table",
           "annotation": "nasa-archive-analog-note"
@@ -2528,6 +2691,10 @@
         "starSpecType": "K3",
         "radiusEarth": 15.32,
         "massEarth": 257.44,
+        "massLimitFlag": 0,
+        "massIsUpperLimit": false,
+        "massProvenance": "Mass",
+        "massIsEstimatedFromRadius": false,
         "densityGcm3": 0.4,
         "surfaceGravityG": 1.1,
         "orbitalPeriodDays": 6.25,
@@ -2585,7 +2752,8 @@
             "precipitationType": "embers",
             "gravityFallMultiplier": 1.05,
             "windShearLevel": "extreme",
-            "massIsUpperLimit": false
+            "massIsUpperLimit": false,
+            "massIsEstimatedFromRadius": false
           },
           "modelHonestyNote": "Visualized procedurally from NASA Exoplanet Archive measurements (star temperature, radius, orbit, equilibrium temperature, and gravity). No telescope can directly photograph exoplanet surfaces."
         },
@@ -2601,7 +2769,7 @@
           "thumbUrl": "https://images-assets.nasa.gov/image/PIA09968/PIA09968~thumb.jpg",
           "nasaPageUrl": "https://images.nasa.gov/details/PIA09968"
         },
-        "analogNote": "Physical analog modeled on confirmed Milky Way exoplanet Kepler-91 b (4,223 ly from Earth) to represent worlds in Centaurus A."
+        "analogNote": "Physical analog modeled on confirmed Milky Way exoplanet Kepler-91 b (4,223 ly from Earth) to represent worlds in Centaurus A (NGC 5128)."
       }
     }
   ],
@@ -4023,8 +4191,10 @@
   "astronomySource": {
     "source": "NASA Exoplanet Archive (Caltech/IPAC), Planetary Systems Composite Parameters (PSCompPars) table",
     "table": "pscomppars",
-    "fetchedAt": "2026-12-10T04:53:57.447Z",
-    "snapshotVersion": "1.1.0",
+    "fetchedAt": "2026-12-15T05:22:28.189Z",
+    "snapshotVersion": "1.2.0",
+    "galaxiesSource": "NASA/IPAC Extragalactic Database (NED, Caltech/JPL) & NASA Image Library",
+    "galaxiesFetchedAt": "2026-12-13T06:33:47.032Z",
     "surfaceAnalogsSource": "NASA Image & Video Library (images-api.nasa.gov) & NASA DONKI Space Weather"
   }
 }

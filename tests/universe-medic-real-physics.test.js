@@ -113,9 +113,18 @@ describe('My Universe 7th crew role (medic) & Real-NASA physics bulletin', () =>
     expect(thalassa).not.toBeNull();
     expect(thalassa.nasaPlanet).toBe('Kepler-22 b');
     expect(thalassa.dataMode).toBe('confirmed-milky-way');
+    expect(thalassa.massIsUpperLimit).toBe(true);
     expect(thalassa.traits).toContain('high-gravity');
-    expect(thalassa.healthAlerts.some((a) => /gravity/i.test(a))).toBe(true);
+    expect(thalassa.healthAlerts.some((a) => /Surface gravity up to 2\.06 g/i.test(a))).toBe(true);
+    expect(thalassa.healthAlerts.some((a) => /gravity ~/i.test(a))).toBe(false);
     expect(thalassa.source).toContain('NASA Exoplanet Archive');
+
+    for (const pid of ['pelagos', 'cinder', 'frostholm']) {
+      const phys = derivePlanetPhysics(pid);
+      expect(phys.massIsUpperLimit).toBe(true);
+      expect(phys.healthAlerts.some((a) => /Surface gravity up to /i.test(a))).toBe(true);
+      expect(phys.healthAlerts.some((a) => /gravity ~/i.test(a))).toBe(false);
+    }
 
     const ignis = derivePlanetPhysics('ignis');
     expect(ignis.nasaPlanet).toBe('Kepler-10 b');
