@@ -60,9 +60,12 @@ export function createSparkTutorRouter(options = {}) {
   // 1. Authentication
   router.use(requireClaims);
 
-  // 2. Validate Feature Toggle
+  // 2. Validate Feature Toggle (always keep safeguarding coach summaries & acknowledgement reachable)
   router.use((req, res, next) => {
-    if (!isSparkTutorEnabled()) {
+    const isSafeguardingRoute =
+      (req.method === 'GET' && req.path === '/coach/summaries') ||
+      (req.method === 'POST' && req.path === '/coach/actions/acknowledge');
+    if (!isSparkTutorEnabled() && !isSafeguardingRoute) {
       return sendError(res, 503, 'FEATURE_DISABLED', 'WeLearn Spark AI Tutor is currently disabled by administrator policy.');
     }
     next();
@@ -537,8 +540,9 @@ export function createSparkTutorRouter(options = {}) {
       return sendError(res, 403, 'FORBIDDEN', 'Only assigned coaches and staff can view summaries.');
     }
 
-    const summaries = await getCoachSummariesForCaller(req.schoolCaller);
-    res.json({ items: summaries });
+    const tutorEnabled = isSparkTutorEnabled();
+    const summaries = await getCoachSummariesForCaller(req.schoolCaller, { safeguardingOnly: !tutorEnabled });
+    res.json({ items: summaries, tutorEnabled, ...(tutorEnabled ? {} : { safeguardingAlertsOnly: true }) });
   }));
 
   /**
@@ -588,7 +592,9 @@ export function createSparkTutorRouter(options = {}) {
     if (!requestId) return sendError(res, 400, 'VALIDATION', 'requestId is required.');
     const schoolId = req.schoolCaller.schoolIds?.[0];
     if (!schoolId) return sendError(res, 403, 'FORBIDDEN', 'No verified school membership.');
-    const result = await acknowledgeSupportRequest(schoolId, requestId, req.schoolCaller);
+    const result = await acknowledgeSupportRequest(schoolId, requestId, req.schoolCaller, {
+      safeguardingOnly: !isSparkTutorEnabled()
+    });
     res.json(result);
   }));
 

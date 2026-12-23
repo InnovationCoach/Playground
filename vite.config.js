@@ -46,6 +46,9 @@ export default defineConfig({
           if (id.includes('src/features/coach/studio/')) {
             return 'coach-pbl-studio';
           }
+          if (id.includes('src/features/pbl/programs/pblInteractivePacks')) {
+            return 'pbl-interactive-packs';
+          }
           if (id.includes('src/features/pbl/programs/tools/')) {
             return 'pbl-tools';
           }

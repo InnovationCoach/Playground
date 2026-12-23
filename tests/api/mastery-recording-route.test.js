@@ -33,8 +33,11 @@ describe('API: Mastery Recording Route & Controlled Failure Adapter', () => {
 
   let coachToken;
   let studentToken;
+  let originalMasteryEnabled;
 
   beforeAll(async () => {
+    originalMasteryEnabled = process.env.MASTERY_RECORDING_ENABLED;
+    process.env.MASTERY_RECORDING_ENABLED = 'true';
     env = await setupApiTestEnv();
 
     // 1. Seed School & Class
@@ -86,8 +89,43 @@ describe('API: Mastery Recording Route & Controlled Failure Adapter', () => {
   });
 
   afterAll(async () => {
+    if (originalMasteryEnabled === undefined) delete process.env.MASTERY_RECORDING_ENABLED;
+    else process.env.MASTERY_RECORDING_ENABLED = originalMasteryEnabled;
     vi.restoreAllMocks();
     await env.teardown();
+  });
+
+  describe('Production Fail-Closed Gate (MASTERY_RECORDING_ENABLED)', () => {
+    it('returns canRecord: false and 503 MASTERY_RECORDING_DISABLED when disabled', async () => {
+      const prev = process.env.MASTERY_RECORDING_ENABLED;
+      const vendorSpy = vi.spyOn(masteryClient, 'getLearner');
+      try {
+        process.env.MASTERY_RECORDING_ENABLED = 'false';
+        const checkRes = await env.request('GET', '/api/mastery/check-competency?competency=1.1.1%20Goal%20Setting', {
+          token: coachToken
+        });
+        expect(checkRes.status).toBe(200);
+        expect(checkRes.body).toMatchObject({
+          canRecord: false,
+          code: 'MASTERY_RECORDING_DISABLED',
+          ordinaryApprovalAvailable: true
+        });
+
+        const recRes = await env.request('POST', '/api/mastery/evaluations/nonexistent-sub/record', {
+          token: coachToken,
+          body: { competency: '1.1.1 Goal Setting', feedback: 'Great work' }
+        });
+        expect(recRes.status).toBe(503);
+        expect(recRes.body).toMatchObject({
+          success: false,
+          code: 'MASTERY_RECORDING_DISABLED',
+          ordinaryApprovalAvailable: true
+        });
+        expect(vendorSpy).not.toHaveBeenCalled();
+      } finally {
+        process.env.MASTERY_RECORDING_ENABLED = prev;
+      }
+    });
   });
 
   describe('Finding 1: Server-Owned, Collision-Resistant Identity & Ownership Verification', () => {

@@ -170,10 +170,22 @@ const route = (fn) => async (req, res, next) => {
   }
 };
 
+export function isMasteryRecordingEnabled() {
+  return process.env.MASTERY_RECORDING_ENABLED === 'true';
+}
+
 /**
  * GET /api/mastery/check-competency?competency=...
  */
 router.get('/check-competency', route(async (req, res) => {
+  if (!isMasteryRecordingEnabled()) {
+    return res.json({
+      canRecord: false,
+      code: 'MASTERY_RECORDING_DISABLED',
+      reason: 'Mastery transcript credit recording is disabled until school, class, coursework, and learner mappings are confirmed. Ordinary SPARK approval is available.',
+      ordinaryApprovalAvailable: true
+    });
+  }
   const comp = req.query.competency;
   const evaluation = evaluateCompetencyMapping(comp);
   res.json(evaluation);
@@ -217,6 +229,14 @@ router.get('/evaluations/:submissionId/status', route(async (req, res, caller) =
  * POST /api/mastery/evaluations/:submissionId/record
  */
 router.post('/evaluations/:submissionId/record', route(async (req, res, caller) => {
+  if (!isMasteryRecordingEnabled()) {
+    return res.status(503).json({
+      success: false,
+      code: 'MASTERY_RECORDING_DISABLED',
+      error: 'Mastery transcript credit recording is disabled until school, class, coursework, and learner mappings are confirmed.',
+      ordinaryApprovalAvailable: true
+    });
+  }
   const submissionId = requireId(req.params.submissionId);
   const body = req.body || {};
   const requestedCompetency = body.competency || null;

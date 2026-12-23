@@ -489,7 +489,7 @@ export function createApp(options = {}) {
             const schoolIds = req.user.schoolIds.filter(id => profile?.schoolIds?.includes(id));
             const classIds = req.user.classIds.filter(id => profile?.classIds?.includes(id));
             const caller = {uid:userId, schoolIds, classIds};
-            const {session} = await startOrResumeSession({caller});
+            const {session} = await startOrResumeSession({caller, allowSafeguardingEscalation: true});
             if (classIds.includes(session.classId)) {
               await createSparkSupportRequest({session,caller,question:'Urgent safeguarding disclosure in project coaching. Follow the school safeguarding procedure.',reason:'SAFEGUARDING',priority:'urgent'});
               coachAlerted = true;

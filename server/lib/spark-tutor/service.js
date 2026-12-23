@@ -26,8 +26,8 @@ function getDb() {
 /**
  * Creates or resumes an active tutoring session for an authenticated learner.
  */
-export async function startOrResumeSession({ caller, mode = 'pbl_mentor', projectContext = null }) {
-  if (!isSparkTutorEnabled()) {
+export async function startOrResumeSession({ caller, mode = 'pbl_mentor', projectContext = null, allowSafeguardingEscalation = false }) {
+  if (!isSparkTutorEnabled() && !allowSafeguardingEscalation) {
     fail(503, 'FEATURE_DISABLED', 'WeLearn Spark AI Tutor is currently disabled by administrator policy.');
   }
 
@@ -345,7 +345,7 @@ export async function createSparkSupportRequest({ session, caller, question, rea
 /**
  * Retrieves coach summaries for assigned classes, reading directly from session records (0 extra subqueries).
  */
-export async function getCoachSummariesForCaller(caller) {
+export async function getCoachSummariesForCaller(caller, { safeguardingOnly = false } = {}) {
   const schoolId = caller.schoolIds?.[0];
   const classIds = caller.classIds || [];
 
@@ -372,6 +372,16 @@ export async function getCoachSummariesForCaller(caller) {
   for (const doc of snap.docs) {
     const s = doc.data();
     const sessionId = doc.id;
+
+    if (safeguardingOnly) {
+      const details = s.supportDetails || null;
+      const isSafeguarding = details && (
+        details.reason === 'SAFEGUARDING' ||
+        details.category === 'safeguarding' ||
+        details.priority === 'urgent'
+      );
+      if (!isSafeguarding) continue;
+    }
 
     // Direct read from session document — 0 extra subqueries per session!
     const stats = s.practiceStats || { totalAttempts: 0, correctCount: 0, passRate: null };
@@ -533,13 +543,20 @@ export async function updateTutoringSettings(schoolId, scopeId = 'default', upda
  * Coach action: acknowledge a support request.
  * Non-admin coaches must be assigned to the class associated with the request.
  */
-export async function acknowledgeSupportRequest(schoolId, requestId, caller) {
+export async function acknowledgeSupportRequest(schoolId, requestId, caller, { safeguardingOnly = false } = {}) {
   const db = getDb();
   const reqRef = db.collection('schools').doc(schoolId).collection('supportRequests').doc(requestId);
   const snap = await reqRef.get();
   if (!snap.exists) fail(404, 'NOT_FOUND', 'Support request not found.');
 
   const requestData = snap.data();
+
+  if (safeguardingOnly) {
+    const isSafeguarding = requestData.reason === 'SAFEGUARDING' || requestData.category === 'safeguarding' || requestData.priority === 'urgent';
+    if (!isSafeguarding) {
+      fail(503, 'FEATURE_DISABLED', 'WeLearn Spark AI Tutor is currently disabled by administrator policy.');
+    }
+  }
 
   // Authorization check: non-admin coach must teach the class
   if (caller.role !== 'admin') {
