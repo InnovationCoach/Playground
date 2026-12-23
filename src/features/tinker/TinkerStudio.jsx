@@ -625,6 +625,11 @@ export function TinkerStudio({ onBack, uid }) {
     setDiagnostics(report);
     const solidCount = shapes.filter((s) => !s.isHole).length;
     const holeCount = shapes.filter((s) => s.isHole).length;
+    const model = JSON.stringify(shapes);
+    if (new TextEncoder().encode(model).length > 350000) {
+      setStatusMessage('Model too large to attach. Export a copy before simplifying it.');
+      return;
+    }
     if (getActiveCreativeLaunch()?.ownerUid !== pblLaunch.ownerUid || !saveCreativeArtifact({
       programId: pblLaunch.programId,
       phaseId: pblLaunch.phaseId || 'prototype',
@@ -637,7 +642,7 @@ export function TinkerStudio({ onBack, uid }) {
         meshScore: report.score,
         meshPassed: report.passed,
         triangleCount: report.triangleCount,
-        shapeCount: shapes.length, experiment: {summary: projectName, shapes}
+        shapeCount: shapes.length, experiment: {summary: projectName, model}
       }
     })) {
       window.alert('Could not save this work. Keep this tab open and check your account and browser storage.');
@@ -777,6 +782,9 @@ export function TinkerStudio({ onBack, uid }) {
         const ref = versionRef();
         const previous = (await tx.get(ref)).data()?.versions || [];
         const versions = [{name:projectName, savedAt:Date.now(), model:JSON.stringify(shapes)}, ...previous].slice(0,8);
+        if (new TextEncoder().encode(JSON.stringify(versions)).length > 900000) {
+          throw new Error('Version archive too large');
+        }
         tx.set(ref,{versions});
         return versions;
       });
@@ -1466,7 +1474,7 @@ export function TinkerStudio({ onBack, uid }) {
               const version = versions[Number(e.target.value)];
               if (!version || !e.target.value) return;
               try { const model = JSON.parse(version.model); if (!Array.isArray(model)) throw Error();
-                setShapes(model); setSelectedId(null); setProjectName(version.name);
+                setShapes(model); setSelectedId(null); setMultiSelectedIds([]); setDiagnostics(null); setProjectName(version.name);
               } catch { setStatusMessage('This version could not be opened.'); }
             }}>
               <option value="">Open version…</option>

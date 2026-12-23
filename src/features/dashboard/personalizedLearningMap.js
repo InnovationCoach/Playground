@@ -48,7 +48,7 @@ export function buildPersonalizedLearningMap({
     focusProgramId = revision.programId;
     focusProgramTitle = revision.projectTitle || revision.programId;
   }
-  const currentPhase = revision?.milestoneStage || project?.currentPhase || 'explore';
+  const currentPhase = revision?.milestoneStage || courses?.[0]?.summary?.next?.phaseId || project?.currentPhase || 'explore';
   const stagePack = getInteractivePhasePack(focusProgramId, currentPhase);
 
   // 2. Compute real competency coverage & highest-leverage competency gaps
@@ -89,7 +89,7 @@ export function buildPersonalizedLearningMap({
   };
 
   const paceNote = safeMode === 'guided'
-    ? 'Short 15-minute visual checkpoints with starter frames to build momentum.'
+    ? 'Start with a picture and one small step. Pause after 15 minutes if you like.'
     : safeMode === 'stretch'
       ? 'Extended inquiry target with quantitative trade-off analysis and peer critique.'
       : 'Balanced independent pace with hands-on labs and Socratic AI hints.';
@@ -117,7 +117,7 @@ export function buildPersonalizedLearningMap({
         pillar: 'Interactive PBL Studio',
         title: `Complete ${currentPhase} interactive lab & Concept Check`,
         detail: `Work independently in ${focusProgramTitle} using your ${LEARNING_MODES.find((m) => m.id === safeMode)?.label} guide.`,
-        href: hrefFor.program(focusProgramId, 'plan'),
+        href: hrefFor.program(focusProgramId, 'plan') + '/' + encodeURIComponent(currentPhase),
         cta: 'Open Project Stage'
       },
       {

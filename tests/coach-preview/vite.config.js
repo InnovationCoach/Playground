@@ -9,6 +9,9 @@ export default defineConfig({
     name: 'coach-preview-fixtures',
     enforce: 'pre',
     resolveId(source, importer) {
+      if (importer?.endsWith('/CoachWorkspace.jsx') && source.endsWith('/apiClient.js')) {
+        return fileURLToPath(new URL('./fixtureQueue.js', import.meta.url));
+      }
       if (importer?.endsWith('/StudentInviteDialog.jsx') && source === '../../services/api/apiClient.js') {
         return fileURLToPath(new URL('./fixtureInviteApi.js', import.meta.url));
       }

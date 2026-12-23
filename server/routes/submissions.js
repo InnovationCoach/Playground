@@ -12,6 +12,7 @@
  * - Privacy-safe notifications to learners and active linked parents
  */
 
+import { createHash } from 'node:crypto';
 import { Router } from 'express';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { requireClaims } from '../middleware/auth.js';
@@ -52,6 +53,9 @@ router.post('/', requireClaims, async (req, res) => {
 
     const studentSnap = await db.collection('users').doc(studentId).get();
     const studentData = studentSnap.exists ? (studentSnap.data() || {}) : {};
+    if (!body.classId && studentData.classIds?.length > 1) {
+      return sendError(res, 400, 'CLASS_REQUIRED', 'Choose a class for this work.');
+    }
     const classId = cleanStr(body.classId || studentData.classIds?.[0] || req.caller.classIds?.[0] || 'class-general', 120);
     const schoolId = cleanStr(body.schoolId || studentData.schoolIds?.[0] || req.caller.schoolIds?.[0] || 'sch-bkk', 120);
     const orgId = cleanStr(studentData.orgId || req.caller.orgId || 'org-welearn', 120);
@@ -79,80 +83,81 @@ router.post('/', requireClaims, async (req, res) => {
     const dedupeKey = sanitizeDedupeKey(`${studentId}::${sourceKey}`);
     const now = Date.now();
 
-    // Deterministic deduplication: reuse existing submission doc if the same learner submits the same artifact/task
-    const existingSnap = await db.collection('submissions')
-      .where('studentId', '==', studentId)
-      .where('studentId', '==', studentId).where('dedupeKey', '==', dedupeKey)
-      .limit(1)
-      .get();
+    // Preserve existing receipt IDs. Concurrent first deliveries share one document.
+    const submissions = db.collection('submissions');
+    const prior = await submissions.where('studentId', '==', studentId)
+      .where('dedupeKey', '==', dedupeKey).limit(1).get();
+    const subRef = prior.docs[0]?.ref || submissions.doc(createHash('sha256')
+      .update(JSON.stringify([studentId, dedupeKey])).digest('hex'));
+    const receipt = await db.runTransaction(async tx => {
+      const existingDoc = await tx.get(subRef);
+      if (existingDoc.exists) {
+        const existing = existingDoc.data() || {};
+        if (existing.classId !== classId || existing.programId !== programId || existing.sourceKey !== sourceKey) {
+          throw Object.assign(new Error('The original work belongs to a different assignment.'), {status:409, code:'SUBMISSION_CONFLICT'});
+        }
+        if (existing.status === 'approved') throw Object.assign(new Error('Create a new version for further work.'), {status:409, code:'ALREADY_APPROVED'});
+        const wasRevision = existing.status === 'revision_requested';
+        const revisionCount = Number(existing.revisionCount || 0) + (wasRevision ? 1 : 0);
 
-    if (!existingSnap.empty) {
-      const existingDoc = existingSnap.docs[0];
-      const existing = existingDoc.data() || {};
-      if (existing.classId !== classId || existing.programId !== programId || existing.sourceKey !== sourceKey) {
-        return sendError(res, 409, 'SUBMISSION_CONFLICT', 'The original work belongs to a different assignment.');
+        const updated = {
+          ...existing,
+          projectTitle,
+          programId,
+          activityId: programId,
+          milestoneStage,
+          milestoneTitle,
+          sessionNumber,
+          evidence,
+          reflection: reflection || existing.reflection || '',
+          competencies: competencies.length > 0 ? competencies : (existing.competencies || []),
+          status: 'pending',
+          revisionCount,
+          updatedAt: now
+        };
+
+        tx.set(subRef, updated);
+        return {
+          id: existingDoc.id,
+          deduplicated: true,
+          resubmitted: wasRevision,
+          ...updated
+        };
       }
-      if (existing.status === 'approved') return sendError(res, 409, 'ALREADY_APPROVED', 'Create a new version for further work.');
-      const wasRevision = existing.status === 'revision_requested';
-      const revisionCount = Number(existing.revisionCount || 0) + (wasRevision ? 1 : 0);
 
-      const updated = {
-        ...existing,
-        projectTitle,
+      const payload = {
+        id: subRef.id,
+        dedupeKey,
+        sourceKey,
+        studentId,
+        studentName: studentData.displayName || req.caller.displayName || 'Learner',
+        classId,
+        schoolId,
+        orgId,
         programId,
         activityId: programId,
+        projectTitle,
         milestoneStage,
         milestoneTitle,
         sessionNumber,
         evidence,
-        reflection: reflection || existing.reflection || '',
-        competencies: competencies.length > 0 ? competencies : (existing.competencies || []),
-        status: existing.status === 'approved' && !body.forceResubmit ? 'approved' : 'pending',
-        revisionCount,
+        reflection,
+        competencies,
+        verifiedCompetencies: [],
+        status: 'pending',
+        revisionCount: 0,
+        coachFeedback: '',
+        xpAwarded: 0,
+        evaluatedBy: null,
+        evaluatedAt: null,
+        createdAt: now,
         updatedAt: now
       };
 
-      await existingDoc.ref.set(updated, { merge: true });
-      return res.status(200).json({
-        id: existingDoc.id,
-        deduplicated: true,
-        resubmitted: wasRevision,
-        ...updated
-      });
-    }
-
-    const subRef = db.collection('submissions').doc();
-    const payload = {
-      id: subRef.id,
-      dedupeKey,
-      sourceKey,
-      studentId,
-      studentName: studentData.displayName || req.caller.displayName || 'Learner',
-      classId,
-      schoolId,
-      orgId,
-      programId,
-      activityId: programId,
-      projectTitle,
-      milestoneStage,
-      milestoneTitle,
-      sessionNumber,
-      evidence,
-      reflection,
-      competencies,
-      verifiedCompetencies: [],
-      status: 'pending',
-      revisionCount: 0,
-      coachFeedback: '',
-      xpAwarded: 0,
-      evaluatedBy: null,
-      evaluatedAt: null,
-      createdAt: now,
-      updatedAt: now
-    };
-
-    await subRef.set(payload);
-    return res.status(201).json({ deduplicated: false, resubmitted: false, ...payload });
+      tx.create(subRef, payload);
+      return { deduplicated: false, resubmitted: false, ...payload };
+    });
+    return res.status(receipt.deduplicated ? 200 : 201).json(receipt);
   } catch (err) {
     return sendError(res, err.status || 500, err.code || 'INTERNAL', err.message || 'Could not submit deliverable.');
   }
@@ -253,6 +258,10 @@ router.post('/:id/evaluate', requireClaims, async (req, res) => {
       return sendError(res, 403, 'FORBIDDEN', 'This learner is outside your assigned school/class scope.');
     }
 
+    if (!['approved', 'revision_requested'].includes(req.body?.decision)) {
+      return sendError(res, 400, 'DECISION_REQUIRED', 'Choose approval or revision.');
+    }
+    if (sub.status !== 'pending') return sendError(res, 409, 'REVIEWED', 'Refresh the evaluation desk.');
     const decision = req.body?.decision === 'revision_requested' ? 'revision_requested' : 'approved';
     const feedback = cleanStr(
       req.body?.feedback || req.body?.guidance || (
@@ -282,7 +291,12 @@ router.post('/:id/evaluate', requireClaims, async (req, res) => {
       updatedAt: now
     };
 
-    await subRef.update(patch);
+    try {
+      await subRef.update(patch, { lastUpdateTime: subSnap.updateTime });
+    } catch (err) {
+      if (err.code === 9) return sendError(res, 409, 'WORK_CHANGED', 'The work changed. Review the latest submission.');
+      throw err;
+    }
 
     // Notify student so feedback & revision requests appear immediately
     const studentNotifRef = db.collection('users').doc(sub.studentId).collection('notifications').doc();

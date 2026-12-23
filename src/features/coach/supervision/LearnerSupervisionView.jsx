@@ -45,7 +45,7 @@ export function LearnerSupervisionView({
             <Clock size={20} />
           </div>
           <div className="cp-metric-info">
-            <span className="cp-metric-val">{pendingEvals}</span>
+            <span className="cp-metric-val">{submissions === null ? '—' : pendingEvals}</span>
             <span className="cp-metric-lbl">Submissions Awaiting Review</span>
           </div>
           {pendingEvals > 0 && (
@@ -133,7 +133,7 @@ export function LearnerSupervisionView({
                       <span className="cp-learner-grade">{[learner.grade || learner.yearLevel, diagnosisSummary].filter(Boolean).join(' • ')}</span>
                     </div>
                     <span className={`cp-status-pill ${hasPending ? 'status-pending' : 'status-active'}`}>
-                      {hasPending ? 'Submission Pending' : 'Active'}
+                      {submissions === null ? 'Review status unavailable' : hasPending ? 'Submission Pending' : 'Active'}
                     </span>
                   </div>
 

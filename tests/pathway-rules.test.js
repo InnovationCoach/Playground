@@ -7,7 +7,7 @@ describe('Pathway assessments remain API-only', () => {
   let env;
   beforeAll(async () => {
     env = await initializeTestEnvironment({ projectId: 'demo-hearisland-pathway-rules', firestore: {
-      host: '127.0.0.1', port: 8088, rules: readFileSync('firestore.rules', 'utf8')
+      host: '127.0.0.1', port: Number(process.env.FIRESTORE_EMULATOR_HOST?.split(':').pop() || 8088), rules: readFileSync('firestore.rules', 'utf8')
     } });
   });
   afterAll(async () => env?.cleanup());

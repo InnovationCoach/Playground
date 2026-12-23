@@ -11,8 +11,8 @@ describe('Dashboard and Feature Storage rules', () => {
   beforeAll(async () => {
     env = await initializeTestEnvironment({
       projectId,
-      firestore: { host: '127.0.0.1', port: 8088 },
-      storage: { host: '127.0.0.1', port: 9199, rules: readFileSync('storage.rules', 'utf8') },
+      firestore: { host: '127.0.0.1', port: Number(process.env.FIRESTORE_EMULATOR_HOST?.split(':').pop() || 8088) },
+      storage: { host: '127.0.0.1', port: Number(process.env.FIREBASE_STORAGE_EMULATOR_HOST?.split(':').pop() || 9199), rules: readFileSync('storage.rules', 'utf8') },
     });
 
     await env.withSecurityRulesDisabled(async (context) => {

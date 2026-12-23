@@ -1,3 +1,4 @@
+import { HeatComparison } from './HeatComparison.jsx';
 import { lazy, Suspense, useEffect, useState, useRef } from 'react';
 import {
   Sparkles, BookOpen, Wrench, Bot, HelpCircle, CheckCircle2, XCircle,
@@ -136,6 +137,7 @@ function VisualBriefDiagram({ programId, phaseId }) {
       </svg>
     );
   }
+  if (programId === 'ecocool-smart-garden-2026' && ['explore','empathise'].includes(phaseId)) return <HeatComparison />;
   const showMoisture = phaseId === 'define' || phaseId === 'prototype' || phaseId === 'test';
   if (showMoisture) {
     return (
@@ -201,9 +203,9 @@ export function InteractiveStagePanel({
   };
   const [activeStep, setActiveStep] = useState(1);
   const [mounted, setMounted] = useState(false);
-  const [learningMode, setLearningMode] = useState(() => readStored(MODE_STORAGE_KEY, 'guided'));
-  const [evidenceMode, setEvidenceMode] = useState(() => readStored(EVIDENCE_STORAGE_KEY, 'prototype'));
-  const [easyRead, setEasyRead] = useState(() => readStored(EASY_READ_STORAGE_KEY, 'false') === 'true');
+  const [learningMode, setLearningMode] = useState(() => readStored(MODE_STORAGE_KEY + ':' + uid, 'guided'));
+  const [evidenceMode, setEvidenceMode] = useState(() => readStored(EVIDENCE_STORAGE_KEY + ':' + uid, 'prototype'));
+  const [easyRead, setEasyRead] = useState(() => readStored(EASY_READ_STORAGE_KEY + ':' + uid, 'false') === 'true');
   const [speaking, setSpeaking] = useState(false);
 
   // ADHD 5-Minute Micro-Sprint Timer
@@ -237,6 +239,7 @@ export function InteractiveStagePanel({
   const [evLink, setEvLink] = useState('');
   const [confidence, setConfidence] = useState(3);
   const [submittingEv, setSubmittingEv] = useState(false);
+  const [localNotice, setLocalNotice] = useState('');
   const [submittedNotice, setSubmittedNotice] = useState('');
 
   // Contextual Socratic AI Coach state
@@ -320,7 +323,7 @@ export function InteractiveStagePanel({
   const toggleEasyRead = () => {
     setEasyRead((prev) => {
       const next = !prev;
-      try { window.localStorage.setItem(EASY_READ_STORAGE_KEY, String(next)); } catch { /* ignore */ }
+      try { window.localStorage.setItem(EASY_READ_STORAGE_KEY + ':' + uid, String(next)); } catch { /* ignore */ }
       return next;
     });
   };
@@ -352,24 +355,25 @@ export function InteractiveStagePanel({
 
   const chooseLearningMode = (modeId) => {
     setLearningMode(modeId);
-    try { window.localStorage.setItem(MODE_STORAGE_KEY, modeId); } catch { /* ignore */ }
+    try { window.localStorage.setItem(MODE_STORAGE_KEY + ':' + uid, modeId); } catch { /* ignore */ }
   };
 
   const chooseEvidenceMode = (modeId) => {
     setEvidenceMode(modeId);
-    try { window.localStorage.setItem(EVIDENCE_STORAGE_KEY, modeId); } catch { /* ignore */ }
+    try { window.localStorage.setItem(EVIDENCE_STORAGE_KEY + ':' + uid, modeId); } catch { /* ignore */ }
   };
 
   const handleLaunchCreativeTool = (tool) => {
-    startCreativeLaunch({
+    const launch = startCreativeLaunch({
       programId: program.id,
       programTitle: program.title,
       phaseId,
       sessionTitle: phase.title,
       toolKind: tool.toolKind,
       starterTemplate: tool.starterTemplate || null,
-      returnHash: hrefFor.program(program.id, 'plan')
+      returnHash: hrefFor.program(program.id, 'plan') + '/' + encodeURIComponent(phaseId)
     });
+    if (!launch) { setDeliveryError('Could not save your return path. Check browser storage and retry.'); return; }
     if (tool.actionType === 'phase' && typeof window.switchPhase === 'function') {
       window.switchPhase(tool.phaseTarget);
     } else if (tool.routeHash) {
@@ -378,7 +382,7 @@ export function InteractiveStagePanel({
   };
 
   const handleAttachArtifact = async (artifact) => {
-    if (artifact.ownerUid !== uid) return;
+    if (artifact.ownerUid !== uid || !canSubmit(artifact)) return;
     const ev = artifactToPortfolioEvidence(artifact);
     if (onSaveArtifactToPortfolio) {
       try { await send(ev, artifact); }
@@ -395,6 +399,10 @@ export function InteractiveStagePanel({
   const handleDirectStageSubmit = async (e) => {
     e.preventDefault();
     if (submittingEv) return;
+    if (evLink.trim() && !/^https?:\/\/[^\s]+$/i.test(evLink.trim())) {
+      setDeliveryError('Use a complete web link or leave it blank.');
+      return;
+    }
     const cleanNotes = evNotes.trim();
     const cleanTitle = evTitle.trim() || `${phase.title} Evidence`;
     if (!cleanNotes && !evLink.trim()) {
@@ -443,7 +451,6 @@ export function InteractiveStagePanel({
         `Project: ${program.title}`,
         `Current Stage: ${phase.title} (${phaseId})`,
         `Learning Mode: ${learningMode}`,
-        `Student Question: ${clean}`,
         'Coach using short, warm, neurodivergent-friendly Socratic questions and hints. Never give away final answers or write complete assignments.'
       ].join('\n');
 
@@ -499,9 +506,13 @@ export function InteractiveStagePanel({
   const quizDoneCount = conceptQuiz.filter((q) => quizSubmitted[q.id]).length;
 
   const step1Done = conceptQuiz.length > 0 && quizDoneCount === conceptQuiz.length;
-  const step2Done = Boolean(availableToolIds.some((tid) => tools?.data?.(tid)) || (embeddedSteamLab && stageArtifacts.some((a) => a.toolKind === embeddedSteamLab.toolKind)));
-  const step3Done = stageArtifacts.length > 0;
-  const step4Done = stageSubmissions.length > 0 || Boolean(submittedNotice);
+  const canSubmit = a => Boolean(a.metadata?.experiment || (a.toolKind === 'canva' && /^https:\/\//i.test(a.link)));
+  const step2Done = Boolean(availableToolIds.some((tid) => tools?.data?.(tid)) || (embeddedSteamLab && stageArtifacts.some((a) => canSubmit(a) && a.toolKind === embeddedSteamLab.toolKind)));
+  const cityTrials = stageArtifacts.map(a => a.metadata?.experiment).filter(e => Array.isArray(e?.readings));
+  const latest = cityTrials[0];
+  const earlier = cityTrials.slice(1).find(e => e.role === latest.role);
+  const step3Done = stageArtifacts.some(canSubmit);
+  const step4Done = stageSubmissions.some(s=>s.status === 'pending' || s.status === 'approved') || Boolean(submittedNotice);
 
   const currentPhaseIdx = phases.findIndex((ph) => (ph.id || ph.phaseId) === phaseId);
   const nextPhase = currentPhaseIdx >= 0 && currentPhaseIdx < phases.length - 1 ? phases[currentPhaseIdx + 1] : null;
@@ -519,6 +530,7 @@ export function InteractiveStagePanel({
       aria-label="Interactive Self-Paced Stage Experience"
     >
       {deliveryError && <p role="alert" className="mc-card">{deliveryError}</p>}
+      {localNotice && !submittedNotice && <p role="status" className="mc-card">{localNotice}</p>}
       {submittedNotice && <p role="status" className="mc-card">{submittedNotice}</p>}
       <div className="mc-head">
         <div>
@@ -797,7 +809,7 @@ export function InteractiveStagePanel({
                             if (!saved) { setDeliveryError('Storage unavailable. Keep this experiment open and retry.'); return; }
                             setArtifacts(getCreativeArtifacts(program.id));
                             setDeliveryError('');
-                            setSubmittedNotice('Trial saved on this device. Review it in step 3 before sending to your coach.');
+                            setLocalNotice('Trial saved on this device. Review it in step 3 before sending to your coach.');
                           }}
                         >
                           <Award size={13} aria-hidden="true" /> Save trial to review
@@ -930,6 +942,18 @@ export function InteractiveStagePanel({
               ))}
             </div>
 
+            {earlier && <section className="mc-card">
+              <h3>How did your city change?</h3>
+              <table style={{width:'100%',textAlign:'left',overflowWrap:'anywhere'}}>
+                <thead><tr><th>Measure</th><th>Previous</th><th>Latest</th></tr></thead>
+                <tbody>{latest.readings.map(r => <tr key={r.id}>
+                  <th scope="row">{r.label}</th>
+                  <td>{earlier.readings.find(other=>other.id===r.id)?.value ?? '—'}</td>
+                  <td>{r.value}</td>
+                </tr>)}</tbody>
+              </table>
+              <p>What improved? What did it cost your residents? Use one number to defend your next change.</p>
+            </section>}
             {stageArtifacts.length > 0 && (
               <div style={{ marginTop: '0.9rem', paddingTop: '0.75rem', borderTop: '1px dashed var(--gh-border)' }}>
                 <strong style={{ fontSize: '0.88rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', marginBottom: '0.5rem' }}>
@@ -944,7 +968,8 @@ export function InteractiveStagePanel({
                       </div>
                       {art.summary && <p style={{ margin: '0.25rem 0 0.5rem', color: 'var(--gh-text-2)', fontSize: '0.85rem' }}>{art.summary}</p>}
                       <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-                        {!isCoach && onSaveArtifactToPortfolio && (
+                        {!canSubmit(art) && <span>Bookmark only. Add measurements or a reflection in step 4.</span>}
+                        {!isCoach && canSubmit(art) && onSaveArtifactToPortfolio && (
                           <button type="button" className="gh-btn gh-btn-primary gh-btn-sm" onClick={() => handleAttachArtifact(art)}>
                             <Award size={13} aria-hidden="true" /> Submit to Mastery Portfolio
                           </button>

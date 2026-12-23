@@ -168,6 +168,16 @@ function DetailView({ program: p, section, cover, isCoach = false, progress = nu
   const compactStudentMission = !isCoach && active === 'plan' && hasInteractivePack;
 
   const [selectedPhase, setSelectedPhase] = useState(null);
+  useEffect(() => {
+    function readStage() {
+      const requested = p.phases?.find(ph => window.location.hash ===
+        hrefFor.program(p.id, 'plan') + '/' + encodeURIComponent(ph.id || ph.phaseId));
+      if (requested) setSelectedPhase(requested.id || requested.phaseId);
+    }
+    readStage();
+    window.addEventListener('hashchange', readStage);
+    return () => window.removeEventListener('hashchange', readStage);
+  }, [p.id, p.phases]);
   const [selectedSessionNum, setSelectedSessionNum] = useState(null);
 
   const [isEditingStage, setIsEditingStage] = useState(false);
@@ -743,6 +753,8 @@ function TermPlan({ program: p, isCoach, progress, apply, kit, tools, say, class
     : [{ id: 'phase-1', phaseId: 'phase-1', title: 'Phase 1', weeks: [1, 1], sessions: [], tasks: [], evidence: [], competencies: [], stretchCompetencies: [] }];
   const startPhase = summary?.next?.phaseId || phases[0]?.id || phases[0]?.phaseId || 'phase-1';
   const [open, setOpen] = useState(selectedPhase || startPhase);
+  const [chosenClass, chooseClass] = useState('');
+  const deliveryClass = classes.length === 1 ? classes[0].id : classes.find(c => c.id === chosenClass)?.id;
 
   useEffect(() => {
     if (selectedPhase) setOpen(selectedPhase);
@@ -809,7 +821,16 @@ function TermPlan({ program: p, isCoach, progress, apply, kit, tools, say, class
           </div>
         )}
 
+        {!isCoach && classes.length > 1 && (
+          <label className="pb-form">Send evidence to
+            <select value={deliveryClass || ''} onChange={event => chooseClass(event.target.value)}>
+              <option value="">Choose a project class</option>
+              {classes.map(c => <option key={c.id} value={c.id}>{c.name || c.id}</option>)}
+            </select>
+          </label>
+        )}
         <InteractiveStagePanel
+          key={JSON.stringify([uid,p.id,phase.id || phase.phaseId])}
           program={p}
           phase={phase}
           uid={uid}
@@ -820,9 +841,9 @@ function TermPlan({ program: p, isCoach, progress, apply, kit, tools, say, class
           onSelectPhase={setOpen}
           say={say}
           onSaveArtifactToPortfolio={async (evItem, artifact) => {
-            if (!uid || isCoach || classes.length !== 1 || !classes[0].id) throw new Error('Check the project class with your coach before sending.');
+            if (!uid || isCoach || !deliveryClass) throw new Error('Check the project class with your coach before sending.');
             const receipt = await createSubmission({
-              requireReceipt: true, studentId: uid, classId: classes[0].id, programId: p.id,
+              requireReceipt: true, studentId: uid, classId: deliveryClass, programId: p.id,
               activityId: p.id, projectTitle: p.title, milestoneStage: phase.id || phase.phaseId,
               milestoneTitle: evItem.title, sessionNumber: phase.sessions?.[0]?.sessionNumber || 1,
               sourceKey: evItem.sourceKey, competencies: evItem.competencies?.length ? evItem.competencies : phase.competencies || [],
@@ -879,7 +900,7 @@ function TermPlan({ program: p, isCoach, progress, apply, kit, tools, say, class
               </summary>
               <div style={{ marginTop: '0.85rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                 {(phase.sessions || []).map((s) => (
-                  <SessionCard key={s.sessionNumber || s.title} program={p} session={s} isCoach={isCoach} progress={progress} apply={apply}
+                  <SessionCard deliveryClass={deliveryClass} key={JSON.stringify([uid,p.id,open,s.sessionNumber || s.title])} program={p} session={s} isCoach={isCoach} progress={progress} apply={apply}
                                kit={kit} tools={tools} say={say} uid={uid}
                                defaultOpen={Boolean(selectedSessionNum && selectedSessionNum === s.sessionNumber)} />
                 ))}
@@ -891,7 +912,7 @@ function TermPlan({ program: p, isCoach, progress, apply, kit, tools, say, class
           <div className="pb-col">
             {(phase.sessions || []).length === 0 && <p className="pb-empty">No sessions are written for this phase yet.</p>}
             {(phase.sessions || []).map((s) => (
-              <SessionCard key={s.sessionNumber || s.title} program={p} session={s} isCoach={isCoach} progress={progress} apply={apply}
+              <SessionCard deliveryClass={deliveryClass} key={JSON.stringify([uid,p.id,open,s.sessionNumber || s.title])} program={p} session={s} isCoach={isCoach} progress={progress} apply={apply}
                            kit={kit} tools={tools} say={say} uid={uid}
                            defaultOpen={selectedSessionNum ? selectedSessionNum === s.sessionNumber : (summary ? summary.next?.sessionNumber === s.sessionNumber : false)} />
             ))}
@@ -1079,7 +1100,7 @@ function Stage({ icon, title, children }) {
  * (if the program has one), evidence and a reflection with sentence starters
  * and a confidence check. Coaches see the same mission read-only.
  */
-function SessionCard({ program, session: s, isCoach, progress, apply, defaultOpen, kit, tools, say, uid }) {
+function SessionCard({ deliveryClass, program, session: s, isCoach, progress, apply, defaultOpen, kit, tools, say, uid }) {
   const [expanded, setExpanded] = useState(defaultOpen);
   const entry = progress?.sessions[s.sessionNumber];
   const done = isSessionDone(entry, s);
@@ -1127,8 +1148,10 @@ function SessionCard({ program, session: s, isCoach, progress, apply, defaultOpe
       phase: s.phaseId
     };
     if (!uid || isCoach) return;
+    if (!deliveryClass) { say?.('Choose a project class before sending.'); return; }
     try {
       await createSubmission({
+        classId: deliveryClass,
         requireReceipt: true,
         studentId: uid,
         programId: program.id,

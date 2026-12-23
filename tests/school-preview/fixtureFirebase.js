@@ -26,3 +26,10 @@ export const signInWithEmailAndPassword=addDoc;
 export const signOut=async()=>{};
 export const onAuthStateChanged=()=>()=>{};
 export const registerStudentAccount=addDoc;
+export const getMicrosoftOAuthProvider = () => { throw new Error('Offline preview'); };
+
+export const onIdTokenChanged = () => { throw new Error('Unavailable in offline preview'); };
+
+export const getDevStoredUser = () => { throw new Error('Unavailable in offline preview'); };
+
+export const runTransaction = () => { throw new Error('Unavailable in offline preview'); };

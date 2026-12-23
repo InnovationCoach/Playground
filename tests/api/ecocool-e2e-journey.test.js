@@ -112,7 +112,11 @@ describe('E2E 3-Role EcoCool Journey: Student -> Creative Space -> Coach Evaluat
     };
     const wrongClass = await env.request('POST', '/api/submissions', {token: studentToken, body: {...subPayload, classId:'cls-other'}});
     expect(wrongClass.status).toBe(403);
-    const firstSubmit = await env.request('POST', '/api/submissions', { token: studentToken, body: subPayload });
+    const attempts = await Promise.all([1,2].map(() =>
+      env.request('POST', '/api/submissions', { token: studentToken, body: subPayload })));
+    expect(attempts.map(a => a.status).sort()).toEqual([200,201]);
+    expect(attempts[0].body.id).toBe(attempts[1].body.id);
+    const firstSubmit = attempts.find(a => a.status === 201);
     expect(firstSubmit.status).toBe(201);
     expect(firstSubmit.body.deduplicated).toBe(false);
     const subId = firstSubmit.body.id;

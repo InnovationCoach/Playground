@@ -214,7 +214,7 @@ export function DailyLearningSlide({ uid, learnerInterests, data, model, plan, p
       </div>
     </div>
     {joinPanel}
-    <PersonalizedMissionCard
+    <PersonalizedMissionCard key={uid}
       project={project}
       courses={data?.courses || []}
       uid={uid} interests={learnerInterests?.length ? learnerInterests : project?.interests || []}

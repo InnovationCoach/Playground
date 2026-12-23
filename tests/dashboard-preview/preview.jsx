@@ -8,7 +8,7 @@ import { GoalsPage } from '../../src/features/goals/GoalsPage.jsx';
 import { ThemeProvider } from '../../src/app/theme/ThemeProvider.jsx';
 const uid = new URLSearchParams(location.search).get('learner') || 'preview-student';
 const page = (load, render) => React.lazy(() => load().then((m) => ({ default: () => render(m) })));
-const PAGES = {
+const PAGES = { lab: page(() => import('./lab.jsx'), m => <m.Lab />),
   search: page(() => import('../../src/features/home/HomeSearch.jsx'), (m) => <m.HomeSearch uid={uid} displayName="Alex Rivera" onOpenActivity={() => {}} classIds={['fixture-class']} />),
   courses: page(() => import('../../src/features/courses/MyCourses.jsx'), (m) => <div className="gh-app"><m.MyCourses onOpenActivity={() => {}} displayName="Alex Rivera" uid={uid} classIds={['fixture-class']} /></div>),
   discover: page(() => import('../../src/features/courses/LiveCourseDiscovery.jsx'), (m) => <m.LiveCourseDiscovery uid={uid} classIds={['fixture-class']} name="Alex Rivera" onOpenActivity={() => {}} />),

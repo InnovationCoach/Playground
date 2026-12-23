@@ -1,3 +1,4 @@
+import { schoolRequest } from '../../services/api/apiClient.js';
 import { LearnerFeedback } from './LearnerFeedback.jsx';
 import { StudentSetupLink } from './StudentInviteDialog.jsx';
 import { MediaImage } from '../media/MediaViewer.jsx';
@@ -177,7 +178,23 @@ export function CoachWorkspace({ coachUser, onAddStudent, rosterVersion = 0, ini
   const spark = useSparkSummaries(sparkTutorUiEnabled);
   const scope = COHORT_SCOPES.includes(classId) || data.classes.some(c => c.id === classId) ? classId : 'all';
   const classLearners = data.learners.filter(l => scope === 'all' || (scope.startsWith('cohort:') ? learnerCohortId(l) === scope.slice(7) : l.classIds?.includes(scope)));
-  const learners = classLearners.filter(l => `${l.displayName || ''} ${l.email || ''}`.toLowerCase().includes(search.trim().toLowerCase()));
+  const [queue, setQueue] = useState(null);
+  const queueKey = JSON.stringify([coachUser?.uid, data.updatedAt, scope]);
+  useEffect(() => {
+    if (data.state !== 'ready') return;
+    let active = true;
+    const query = scope === 'all' || scope.startsWith('cohort:') ? {} : { classId: scope };
+    schoolRequest('GET', '/api/submissions', { query }).then(result => {
+      if (!Array.isArray(result?.items)) throw new Error('Missing review queue');
+      if (active) setQueue({key:queueKey, items:result.items, limited:(!query.classId && data.classes.length > 10) || result.items.length >= (query.classId ? 100 : 150)});
+    }).catch(() => { if (active) setQueue({key:queueKey, error:true}); });
+    return () => { active = false; };
+  }, [queueKey, data.state, scope]);
+  const currentQueue = queue?.key === queueKey ? queue : null;
+  const reviews = currentQueue?.items?.filter(s => classLearners.some(l => l.uid === s.studentId && l.classIds?.includes(s.classId)));
+  const queueStatus = !currentQueue ? 'Loading reviews…' : currentQueue.error ? 'Reviews unavailable. Refresh records to retry.' :
+    (currentQueue.limited ? 'Partial list · ' : '') + reviews.filter(s=>s.status === 'pending').length + ' awaiting review';
+  const learners = classLearners.filter(l => search === 'Setup pending' ? l.status === 'pending' : `${l.displayName || ''} ${l.email || ''}`.toLowerCase().includes(search.trim().toLowerCase()));
   const selected = learners.find(l => l.uid === selectedId);
   const projects = classLearners.map(l => !l.recordError && projectProgress(l.records)).filter(Boolean);
   const unavailable = classLearners.filter(l => l.recordError).length;
@@ -198,9 +215,10 @@ export function CoachWorkspace({ coachUser, onAddStudent, rosterVersion = 0, ini
     {section === 'spark' && <SparkReviewDesk summaries={spark} classes={data.classes} scope={scope} />}
     {section === 'supervision' && (
       <div style={{ marginTop: '1rem' }}>
+        <p role="status">{queueStatus}</p>
         <LearnerSupervisionView
           learners={classLearners}
-          submissions={[]}
+          submissions={reviews ?? null}
           onSelectLearnerForStudio={learnerId => {
             window.location.hash = `#/spark?learner=${encodeURIComponent(learnerId)}`;
           }}
@@ -218,7 +236,7 @@ export function CoachWorkspace({ coachUser, onAddStudent, rosterVersion = 0, ini
           <div className="cw-today-card">
             <div>
               <h3><Clock size={16} /> Pending Reviews & Setup</h3>
-              <p>Learners with onboarding setup pending or awaiting review.</p>
+              <p>{queueStatus}</p>
               <div className="cw-today-stat">
                 <strong>{pendingSetup}</strong>
                 <span>{pendingSetup === 1 ? 'learner setup pending' : 'learners setup pending'}</span>
@@ -239,11 +257,11 @@ export function CoachWorkspace({ coachUser, onAddStudent, rosterVersion = 0, ini
 
           <div className="cw-today-card">
             <div>
-              <h3><Sparkles size={16} /> At-Risk Pacing</h3>
-              <p>Learners in this class scope without a current-term PBL project record.</p>
+              <h3><Sparkles size={16} /> Project check-ins</h3>
+              <p>No legacy portfolio on file. Check the learner’s current program before following up.</p>
               <div className="cw-today-stat">
                 <strong>{atRisk}</strong>
-                <span>{atRisk === 1 ? 'learner needs check-in' : 'learners need check-in'}</span>
+                <span>{atRisk === 1 ? 'learner' : 'learners'}</span>
               </div>
             </div>
             <div>

@@ -46,9 +46,8 @@ export function startCreativeLaunch({
     launchedAt: Date.now()
   };
   const ss = safeSessionStorage();
-  if (ss) {
-    try { ss.setItem(launchKey(), JSON.stringify(payload)); } catch { /* ignore quota */ }
-  }
+  if (!ss) return null;
+  try { ss.setItem(launchKey(), JSON.stringify(payload)); } catch { return null; }
   return payload;
 }
 

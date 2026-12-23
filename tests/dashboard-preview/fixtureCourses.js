@@ -9,3 +9,4 @@ export async function loadDashboardCourses() {
     summary: { pct: 25, done: 6, total: 24, next: { title: 'Meet your garden’s hidden water needs', sessionNumber: 7, phaseId: 'define', activities: ['Compare the moisture needs of two garden plants'], evidenceToCollect: { prompt: 'A labelled sketch showing where your moisture sensor will go' } }, byPhase: { explore: {done:4,total:4,complete:true}, define: {done:2,total:4,complete:false}, make: {done:0,total:16,complete:false} } }, progressUnavailable: mode === 'stale'
   }] };
 }
+export const readLocalAddedPrograms = () => [];

@@ -19,3 +19,25 @@ Development checkpoint based on 0d72e25. Production hold. The original feature b
 Use synthetic learners A and B, assigned and unrelated coaches, and linked and unlinked parents in a dedicated test environment. A predicts a heatwave result, saves two different urban plans, compares temperature and water costs, then sends a trial. Verify the coach receives the actual measurements. Request a revision, check the recommendation changes, revise and approve. Check linked parent summary and confidentiality. Switch to B on the same browser and verify no A work appears. Repeat with a Hex-City design changing housing and energy constraints. Check guided support with an advanced challenge, keyboard-only navigation, reduced motion, high contrast, tablet portrait, laptop and interrupted saves. Record environment, revision and redacted observations.
 
 Unit suite 68 files and 1,021 tests passed. Local Auth and Firestore emulator API suite 25 files and 282 tests passed. Vite build passed with chunk-size warnings. These runs do not establish the previously reported 1,856 checks or hosted service behavior.
+
+## Second development checkpoint
+
+Production remains on hold. Superseding local results from the feature checkout include 1,021 unit checks, 37 additional coach and learning UI checks, 282 emulator API checks, 156 database rules checks and 18 storage checks. Application build completed with large bundle and existing FocusSuperpowerTools JSX warnings. These checks do not certify external services.
+
+Chrome exercised real components with synthetic adapters and blocked external requests at 1280 and 390 pixels. The dashboard opened the challenge and four paths. EcoCool compared no canopy with reflective shade at 38°C air, giving modelled root temperatures of 35°C and 23.3°C. Hex-City changed an animal growth assumption. Protein coverage moved from 13.7% to 17.9% and the comparison persisted through reload. Coach supervision showed a pending review and the Today roster opened Mia’s sample interview evidence. This is a legacy portfolio sample. The API separately tested concurrent delivery, revision, approval and linked parent access. No browser-to-browser delivery was demonstrated.
+
+Class selection, per-learner preferences, local-only trial labels, bookmark exclusion, transaction receipts and controlled submission updates are implemented. Outstanding release gates include authenticated shared-device and network-interruption rehearsals, queue completeness for large classes, cross-device model recovery, all AI age and safeguarding paths, external Edmentum, Mastery, Blender and Canva checks, accessibility and learner observation, base reconciliation, clean staging build and rollback rehearsal. Do not release based on these local runs alone.
+
+### Repeat the local preview
+
+From the repository root with dependencies installed, use a fresh temporary directory and run the following. The fixture pages support only the practice routes on the index. Use the browser Back button between routes. The Chrome check uses a separate process while the static server runs.
+
+```sh
+preview=$(mktemp -d)
+cp tests/january-preview/index.html "$preview/"
+node_modules/.bin/vite build --config tests/dashboard-preview/vite.config.js --outDir "$preview/student" --base ./
+node_modules/.bin/vite build --config tests/coach-preview/vite.config.js tests/coach-preview --outDir "$preview/coach" --base ./
+python3 -m http.server 5793 --bind 127.0.0.1 --directory "$preview"
+```
+
+Run `node tests/january-preview/check.mjs` in a second terminal. The default browser is macOS Chrome. Override with CHROME_PATH where necessary.

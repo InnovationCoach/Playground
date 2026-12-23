@@ -24,6 +24,7 @@ let host, root;
 const snapshot = values => ({docs:values.map(([id,value])=>({id,data:()=>value}))});
 beforeEach(() => {
   vi.resetAllMocks();
+  schoolRequest.mockResolvedValue({items:[]});
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   host = document.createElement('div'); document.body.append(host); root = createRoot(host);
   auth.currentUser.getIdTokenResult.mockResolvedValue({claims:{role:'teacher',classIds:['class-1']}});
@@ -145,7 +146,7 @@ describe('coach workspace pilot fixes', () => {
     expect(payload.rating).toBe(4);
     expect(host.textContent).toContain('Rating saved (4 of 5)');
   });
-  it('delivers unified Today home with pending reviews, at-risk pacing, messages, and no legacy management tools', async () => {
+  it('delivers unified Today home with pending reviews, project check-ins, messages, and no legacy management tools', async () => {
     getDocs
       .mockResolvedValueOnce(snapshot([['learner-1', { role: 'student', displayName: 'Alex', classIds: ['class-1'], status: 'pending' }]]))
       .mockResolvedValueOnce(snapshot([])); // activityProgress
@@ -153,12 +154,14 @@ describe('coach workspace pilot fixes', () => {
     // Verify Today section is active
     expect(host.textContent).toContain('Today');
     expect(host.textContent).toContain('Pending Reviews & Setup');
-    expect(host.textContent).toContain('At-Risk Pacing');
+    expect(host.textContent).toContain('Project check-ins');
+    expect(host.textContent).toContain('0 awaiting review');
     expect(host.textContent).toContain('Learner Messages');
     // Verify legacy Management tools button is retired
     expect(host.textContent).not.toContain('Management tools');
   });
   it('renders Studio Supervision section with 8-stage PBL cycle tracking', async () => {
+    schoolRequest.mockResolvedValue({items:[{classId:'class-1',studentId:'learner-1',status:'pending'}]});
     getDocs
       .mockResolvedValueOnce(snapshot([['learner-1', { role: 'student', displayName: 'Maya', classIds: ['class-1'], status: 'active', currentStageIndex: 2 }]]))
       .mockResolvedValueOnce(snapshot([]));
@@ -171,5 +174,6 @@ describe('coach workspace pilot fixes', () => {
     expect(host.textContent).toContain('Learner Progress & 8-Stage PBL Cycle');
     expect(host.textContent).toContain('Maya');
     expect(host.textContent).toContain('Ideation');
+    expect(host.textContent).toContain('Submission Pending');
   });
 });

@@ -8,7 +8,7 @@ describe('Learning resource Storage rules',()=>{
   const projectId='demo-hearisland-local',school='storage-media-school',offering='storage-media-program',cls='storage-media-class';
   const types=['application/pdf','application/vnd.ms-powerpoint','application/vnd.openxmlformats-officedocument.presentationml.presentation'];
   beforeAll(async()=>{
-    env=await initializeTestEnvironment({projectId,firestore:{host:'127.0.0.1',port:8088},storage:{host:'127.0.0.1',port:9199,rules:readFileSync('storage.rules','utf8')}});
+    env=await initializeTestEnvironment({projectId,firestore:{host:'127.0.0.1',port: Number(process.env.FIRESTORE_EMULATOR_HOST?.split(':').pop() || 8088)},storage:{host:'127.0.0.1',port: Number(process.env.FIREBASE_STORAGE_EMULATOR_HOST?.split(':').pop() || 9199),rules:readFileSync('storage.rules','utf8')}});
     await env.withSecurityRulesDisabled(async context=>{
       const db=context.firestore();
       await setDoc(doc(db,'schools',school),{status:'active'});

@@ -222,3 +222,5 @@
 .hx-scenario-challenges small { color: var(--text-muted); }
 .hx-scenario-measure { font-size: 0.85rem; color: var(--text-muted); }
 .hx-scenario details summary { cursor: pointer; color: var(--hx); }
+
+.hx .hx-hero p {color:#d0ecfa}

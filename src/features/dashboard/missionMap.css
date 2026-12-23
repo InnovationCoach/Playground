@@ -8,3 +8,5 @@
 .spark-actions :focus-visible{outline:3px solid #ffcf68;outline-offset:4px}
 .spark-plan summary{cursor:pointer;padding:1rem 0;font-weight:650}
 @media(max-width:620px){.spark-investigation{grid-template-columns:1fr}.spark-investigation svg{display:none}}
+
+.gh-card .spark-investigation h3 {color:#fff !important}

@@ -580,7 +580,12 @@ export function ProjectHexGrid({ evidenceRef, uid, scenario: scenarioId = null, 
   const sim = useMemo(() => simulate(project.city), [project.city]);
   useTrialHandle(evidenceRef, () => () => {
     if (!project.role) return null;
-    return {city:project.city, metrics:sim.metrics, summary:'City test · '+Object.entries(sim.metrics).filter(([,v])=>Number.isFinite(v)).map(([k,v])=>k+' '+Number(v.toFixed(2))).join(' · ')};
+    const readings = ROLES[project.role].metrics.map(id => ({
+      id, label: METRICS[id].label, value: showMetric(id, sim.metrics[id])
+    }));
+    return {city:project.city, role:project.role, metrics:sim.metrics, readings,
+      summary:'City test · '+readings.map(r=>r.label+' '+r.value).join(' · ')};
+
   });
   const go = (t) => { setTab(t); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 

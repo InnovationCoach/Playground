@@ -14,9 +14,9 @@ const project = {
   evidence: [{ id: 'preview-evidence', phase: 'empathise', kind: 'note', title: 'What we heard in the courtyard', body: 'We interviewed three classmates. They avoid the courtyard after lunch because the benches are too hot. We will compare shaded and unshaded seating.', link: '', competencies: [], createdAt: now - 86400000 }]
 };
 const learners = [
-  { uid: 'preview-mia', role: 'student', displayName: 'Mia Chen', email: 'mia@example.test', classIds: ['class-preview-a'], groupName: 'Climate Studio · Year 9' },
-  { uid: 'preview-arun', role: 'student', displayName: 'Arun Patel', email: 'arun@example.test', classIds: ['class-preview-a'], groupName: 'Climate Studio · Year 9' },
-  { uid: 'preview-sofia', role: 'student', displayName: 'Sofia Wang', email: 'sofia@example.test', classIds: ['class-preview-b'], groupName: 'Engineering Studio · Year 12' }
+  { uid: 'preview-mia', role: 'student', displayName: 'Mia Chen', email: 'mia@example.invalid', classIds: ['class-preview-a'], groupName: 'Climate Studio · Year 9' },
+  { uid: 'preview-arun', role: 'student', displayName: 'Arun Patel', email: 'arun@example.invalid', classIds: ['class-preview-a'], groupName: 'Climate Studio · Year 9' },
+  { uid: 'preview-sofia', role: 'student', displayName: 'Sofia Wang', email: 'sofia@example.invalid', classIds: ['class-preview-b'], groupName: 'Engineering Studio · Year 12' }
 ];
 const records = {
   'preview-mia': { [`pbl-${TERM.id}`]: project, 'solar-car': { version: 2, teamName: 'Sun Sprinters', runs: [{ id: 'r1', seconds: '4.8' }, { id: 'r2', seconds: '4.5' }, { id: 'r3', seconds: '' }], parts: [{ id: 'p1', name: 'Chassis', grams: 92 }], reflection: 'The lighter chassis improved our time. Next we will keep the panel angle fixed to make the comparison fair.', updatedAt: now } },
@@ -32,3 +32,5 @@ export async function getDocs(request) {
   if (typeof request === 'object') return snapshot(scenario === 'empty' ? [] : learners.filter(l => l.classIds.some(id => request.filter.value.includes(id))).map(l => [l.uid, l]));
   return snapshot(Object.entries(records[request.split('/')[1]] || {}));
 }
+
+export const usingEmulators = true;

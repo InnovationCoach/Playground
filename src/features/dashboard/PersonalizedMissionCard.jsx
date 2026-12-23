@@ -18,8 +18,8 @@ function readStored(key, fallback) {
  * My Universe, and Mastery Portfolio without reducing academic rigour.
  */
 export function PersonalizedMissionCard({ uid, project, courses = [], interests = [], edmentum = null }) {
-  const [learningMode, setLearningMode] = useState(() => readStored(MODE_STORAGE_KEY, 'standard'));
-  const evidenceMode = readStored(EVIDENCE_STORAGE_KEY, 'prototype');
+  const [learningMode, setLearningMode] = useState(() => readStored(MODE_STORAGE_KEY + ':' + uid, 'guided'));
+  const evidenceMode = readStored(EVIDENCE_STORAGE_KEY + ':' + uid, 'prototype');
 
   const [challenge, setChallenge] = useState(false);
   const [history, setHistory] = useState(null);
@@ -56,7 +56,7 @@ export function PersonalizedMissionCard({ uid, project, courses = [], interests 
   const city = map.focusProgramId.includes('hex-city');
   const changeMode = (nextMode) => {
     setLearningMode(nextMode);
-    try { window.localStorage.setItem(MODE_STORAGE_KEY, nextMode); } catch { /* ignore */ }
+    try { window.localStorage.setItem(MODE_STORAGE_KEY + ':' + uid, nextMode); } catch { /* ignore */ }
   };
 
   return (

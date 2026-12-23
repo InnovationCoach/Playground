@@ -10,3 +10,7 @@ export const changePassword = async () => {};
 export const updateUserProfile = async () => {};
 export const saveLocale = async () => {};
 export const saveThemePreference = async () => {};
+
+export const saveUserProfile = () => { throw new Error('Unavailable in offline preview'); };
+
+export const linkWithMicrosoft = () => { throw new Error('Unavailable in offline preview'); };

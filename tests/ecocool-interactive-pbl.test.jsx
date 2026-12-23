@@ -39,6 +39,7 @@ it('isolates shared-device artifacts and fails visibly on exhausted storage', ()
     expect(getActiveCreativeLaunch()).toBeNull();
     vi.spyOn(Storage.prototype,'setItem').mockImplementation(() => { throw new Error('quota'); });
     expect(saveCreativeArtifact(input)).toBeNull();
+    expect(startCreativeLaunch(input)).toBeNull();
   } finally { vi.restoreAllMocks(); auth.currentUser.uid='synthetic-a'; }
 });
 
