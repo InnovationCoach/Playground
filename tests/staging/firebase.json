@@ -1,0 +1,5 @@
+{"hosting":{"site":"welearn-spark-stg-jan7-2027","public":"site","headers":[{"source":"**","headers":[
+{"key":"X-Robots-Tag","value":"noindex, nofollow, noarchive"},
+{"key":"Content-Security-Policy","value":"default-src 'self'; connect-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; frame-ancestors 'none'; form-action 'none'; object-src 'none'; base-uri 'none'"},
+{"key":"Referrer-Policy","value":"no-referrer"},
+{"key":"Cache-Control","value":"no-store"}]}]}}
