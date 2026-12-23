@@ -1,0 +1,30 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  match /rooms/{room}/work/{id} {
+   function isRole(role) {
+    return room in ['qa','review'] && request.auth != null && request.auth.uid == room + '-' + role;
+   }
+   function valid() {
+    let d = request.resource.data;
+    return d.keys().hasOnly(['programId','milestoneStage','milestoneTitle','reflection','coachFeedback','status','updatedAt','experiment'])
+      && d.programId in ['ecocool-smart-garden-2026','hex-city-thailand-2026']
+      && d.milestoneStage is string && d.milestoneStage.size() <= 60
+      && d.milestoneTitle is string && d.milestoneTitle.size() <= 200
+      && d.reflection is string && d.reflection.size() <= 6000
+      && d.experiment is string && d.experiment.size() <= 12000
+      && d.coachFeedback is string && d.coachFeedback.size() <= 2000
+      && d.updatedAt == request.time;
+   }
+   allow read: if isRole('student') || isRole('coach');
+   allow create: if isRole('student') && valid() && request.resource.data.status == 'pending' && request.resource.data.coachFeedback == '';
+   allow update: if valid() && (
+    (isRole('coach') && resource.data.status == 'pending'
+     && request.resource.data.status in ['approved','revision_requested']
+     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','coachFeedback','updatedAt']))
+    || (isRole('student') && resource.data.status == 'revision_requested'
+     && request.resource.data.status == 'pending'
+     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','reflection','updatedAt'])));
+  }
+ }
+}
