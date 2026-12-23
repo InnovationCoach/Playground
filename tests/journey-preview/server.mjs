@@ -12,13 +12,13 @@ const server=express(), auth=getAuth(), db=getFirestore();
 await db.doc('schools/school-wls-pbl').set({status:'active',name:'Synthetic school'});
 const shared={classIds:['garden','city'],schoolIds:['school-wls-pbl'],orgId:'org-welearn'};
 for(const [id,programId] of [['garden','ecocool-smart-garden-2026'],['city','hex-city-thailand-2026']]){
- await db.doc('classes/'+id).set({programId,name:id,schoolId:shared.schoolIds[0],orgId:shared.orgId,coachIds:['demo-coach']});
+ await db.doc('classes/'+id).set({programId,name:id,schoolId:shared.schoolIds[0],orgId:shared.orgId,coachIds:['demo-coach'],learnerIds:['demo-practice','demo-peer','demo-student']});
 }
 for(const [uid,displayName,role] of [['demo-student','Alex','student'],['demo-peer','Bee','student'],['demo-practice','Sam','student'],['demo-coach','Coach Ploy','coach']]){
  const claims={...shared,role};
  await auth.createUser({uid,email:uid+'@example.invalid',displayName});
  await auth.setCustomUserClaims(uid,claims);
- await db.doc('users/'+uid).set({...claims,uid,displayName,status:'active',ageBand:'11-13'});
+ await db.doc('users/'+uid).set({...claims,uid,displayName,cohort:'Garden',status:'active',ageBand:'11-13'});
 }
 server.use((req,res,next)=>{
  if(req.headers.host!=='127.0.0.1:5796'||(req.headers.origin && req.headers.origin!=='http://127.0.0.1:5796'))return res.sendStatus(403);

@@ -60,3 +60,13 @@ Run `node tests/journey-preview/check.mjs`. Open http://127.0.0.1:5796/?practice
 * Edmentum checks used simulated responses. No vendor credentials were available in the named worktree. The local status endpoint required authentication. Both student pages now require a unique SIS match and roster evidence. Staff class operations require an assigned school class with edmentumClassId. Validate mappings, real progress and entitlement in an approved sandbox.
 * Nine student AI routes screen current text and use server profile age. Selected English and Thai examples passed with the tutor feature enabled. Alert delivery depends on verified membership, enabled review service and working storage. Live model behavior, disabled-service escalation, human acknowledgement and coverage across languages and images remain unverified.
 * Earlier staging, rollback, large roster, accessibility, cross-device and external tool acceptance work remains open. Release remains on hold.
+
+## Full application rehearsal on local emulators
+
+Open http://127.0.0.1:5796/?full&practice#/dashboard and http://127.0.0.1:5796/?full&coach#/coach/dashboard after starting the classroom above. The full mode loads the React entry point with synthetic accounts. Remote services remain blocked. The legacy activity shell and hosted login are outside this rehearsal.
+
+Chrome opened EcoCool from the student dashboard and displayed goals, portfolio, private space, Tinker, Canva, Edmentum, Universe and the coach dashboard. The class roster now includes the synthetic learners required by Universe. Opening a page does not verify its external provider.
+
+* Run `node tests/journey-preview/model.mjs` to save a model and recover its object count in a clean Chrome profile.
+* Run `node tests/journey-preview/courses.mjs` to verify separate student and coach screens. Students no longer see LTI setup or record an opened page as progress. The disconnected tracker offers no vendor launch.
+* Gemini confirmed it had no verified hosted staging or Edmentum test connection. Require isolated hosting, authentication, data and API plus a vendor test tenant and mapped test learner before release.

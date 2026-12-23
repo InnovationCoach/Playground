@@ -13,6 +13,14 @@ async function start() {
   firebase.firestore().useEmulator('127.0.0.1',dbPort);
   await firebase.auth().setPersistence(firebase.auth.Auth.Persistence.NONE);
   await firebase.auth().signInWithCustomToken(token);
-  await import('./screen.jsx');
+  if (new URLSearchParams(location.search).has('full')) {
+    document.body.classList.add('full');
+    document.querySelector('body>nav').remove();
+    document.querySelector('body>p').remove();
+    const root=document.getElementById('root');
+    root.id='react-root';
+    root.replaceChildren();
+    await import('../../src/main.jsx');
+  } else await import('./screen.jsx');
 }
-start().catch(()=>document.getElementById('root').textContent='Local classroom unavailable.');
+start().catch(()=>document.querySelector('main').textContent='Local classroom unavailable.');

@@ -56,7 +56,7 @@ export function StudentEdmentumCards({ params = {}, edmentum = null } = {}) {
         </h3>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
           <StatusBadge status={data?.providerStatus} loading={loading} />
-          <a
+          {!loading && data?.providerStatus === 'connected' && subjects.length > 0 && <a
             className="edm-refresh-btn"
             href={data?.edmentumPortalUrl || DEFAULT_EDMENTUM_PORTAL_URL}
             target="_blank"
@@ -70,7 +70,7 @@ export function StudentEdmentumCards({ params = {}, edmentum = null } = {}) {
             style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}
           >
             Open in Edmentum <ExternalLink size={12} aria-hidden="true" />
-          </a>
+          </a>}
           <button type="button" className="edm-refresh-btn" onClick={refresh} disabled={loading}>
             <RefreshCw size={12} style={{ marginRight: 4, verticalAlign: '-1px' }} aria-hidden="true" />
             Refresh
@@ -78,6 +78,9 @@ export function StudentEdmentumCards({ params = {}, edmentum = null } = {}) {
         </div>
       </div>
 
+      {!loading && data?.providerStatus !== 'connected' && (
+        <p role="status">Your course progress is unavailable. Ask your coach to check your account link. You can keep working on your project.</p>
+      )}
       <div className="edm-cards-grid">
         <article className="edm-card">
           <div className="edm-card-head">

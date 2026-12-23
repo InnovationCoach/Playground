@@ -29,6 +29,7 @@ import { LiveCourseDiscovery } from '../features/courses/LiveCourseDiscovery.jsx
 import { CoachDashboardHost } from '../features/coach/CoachDashboardHost.jsx';
 import { CoachPblStudio } from '../features/coach/studio/CoachPblStudio.jsx';
 import { CanvaPage } from '../features/canva/CanvaPage.jsx';
+import { StudentEdmentumCards } from '../features/edmentum/EdmentumDashboardCards.jsx';
 import { EdmentumIntegrationConsole } from '../features/edmentum/EdmentumIntegrationConsole.jsx';
 import { StudentOnboardingModal } from '../components/Onboarding/StudentOnboardingModal.jsx';
 import { showActivity, hideAllActivities, isLegacyActivity, isReactActivity, trackActivityOpen, ACTIVITY_NAV } from '../features/activities/activityHost.js';
@@ -590,29 +591,6 @@ export function App() {
                   <button
                     type="button"
                     className="gh-btn gh-btn-sm"
-                    style={{ background: '#96d700', color: '#102000', fontWeight: 700, border: 'none' }}
-                    onClick={() => {
-                      if (getActiveCreativeLaunch()?.ownerUid !== pblLaunch.ownerUid || !saveCreativeArtifact({
-                        programId: pblLaunch.programId,
-                        phaseId: pblLaunch.phaseId,
-                        toolKind: 'edmentum',
-                        title: `Edmentum Math & Science Practice (${pblLaunch.sessionTitle || pblLaunch.phaseId})`,
-                        summary: `Edmentum workspace opened for ${pblLaunch.programTitle}.`,
-                        link: '#/edmentum'
-                      })) {
-                        window.alert('Could not save this work. Keep this tab open and check your account and browser storage.');
-                        return;
-                      }
-                      const dest = pblLaunch.returnHash || hrefFor.program(pblLaunch.programId, 'plan');
-                      clearCreativeLaunch();
-                      setHash(dest);
-                    }}
-                  >
-                    Save Study Progress &amp; Return to Project
-                  </button>
-                  <button
-                    type="button"
-                    className="gh-btn gh-btn-sm"
                     style={{ background: 'transparent', color: '#ffffff', border: '1px solid rgba(255,255,255,0.5)' }}
                     onClick={() => {
                       const dest = pblLaunch.returnHash || hrefFor.program(pblLaunch.programId, 'plan');
@@ -626,6 +604,13 @@ export function App() {
               </div>
             );
           })()}
+          {role === 'student' ? (
+            <main style={{maxWidth: 1060, margin: 'auto', padding: '1rem'}}>
+              <a className="gh-btn" href={hrefFor.dashboard()}>Back to my dashboard</a>
+              <h1>My Edmentum courses</h1>
+              <StudentEdmentumCards />
+            </main>
+          ) : isCoachRole || role === 'admin' ? (
           <EdmentumIntegrationConsole
             coachUser={{
               uid: user?.uid,
@@ -634,6 +619,7 @@ export function App() {
               role
             }}
           />
+          ) : <p>Course setup is for school staff.</p>}
         </div>
       ) : route?.screen === 'canva' ? (
         <div className="gh-app">
