@@ -166,6 +166,16 @@ export const TOOLS = [
   { id: 'rulebook', emoji: '📜', title: 'New Planet Rulebook Workshop', blurb: 'Build your 7-section rulebook, one fair rule at a time.', sessions: weekSessions(4, 10) },
   { id: 'crisis-sim', emoji: '🛡️', title: 'Space Emergency Game', blurb: '6 emergency cards. Answer each on your model and watch the ship recover.', sessions: weekSessions(9) }
 ];
+export const PHASE_TOOLS = {
+  explore: ['eclss-engine'],
+  empathise: ['eclss-engine'],
+  define: ['eclss-engine', 'rulebook'],
+  ideate: ['eclss-engine', 'rulebook'],
+  prototype: ['eclss-engine', 'crisis-sim'],
+  test: ['crisis-sim', 'rulebook'],
+  share: ['rulebook', 'crisis-sim'],
+  showcase: ['rulebook', 'crisis-sim']
+};
 export const SESSION_TOOLS = sessionToolMap(TOOLS);
 
 export const VOCAB = [

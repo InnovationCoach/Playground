@@ -178,6 +178,16 @@ export const TOOLS = [
   { id: 'pump-bench', emoji: '⚙️', title: 'Pulsatile Pump & Valve Bench', blurb: 'Set the pump rate and stroke, swap valves, and watch the backflow.', sessions: weekSessions(4, 5) },
   { id: 'stress-test', emoji: '⏱️', title: '60-Second Perfusion Stress Test', blurb: 'Time a 60-second run, log what you measured, and compare V1 with V2.', sessions: weekSessions(10, 11) }
 ];
+export const PHASE_TOOLS = {
+  explore: ['pressure-inspector'],
+  empathise: ['pressure-inspector'],
+  define: ['pressure-inspector', 'pump-bench'],
+  ideate: ['pump-bench', 'pressure-inspector'],
+  prototype: ['pump-bench', 'stress-test'],
+  test: ['stress-test', 'pressure-inspector'],
+  share: ['stress-test', 'pump-bench'],
+  showcase: ['stress-test', 'pump-bench']
+};
 export const SESSION_TOOLS = sessionToolMap(TOOLS);
 
 export const VOCAB = [

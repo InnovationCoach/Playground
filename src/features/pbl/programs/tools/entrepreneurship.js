@@ -226,6 +226,17 @@ export function founderLevel(xp) {
   return { ...cur, next, pct: next ? Math.round(((xp - cur.minXp) / (next.minXp - cur.minXp)) * 100) : 100 };
 }
 
+export const PHASE_TOOLS = {
+  explore: ['friction-log'],
+  empathise: ['unbiased-listener', 'friction-log'],
+  define: ['unbiased-listener', 'friction-log'],
+  ideate: ['crazy-8s'],
+  prototype: ['crazy-8s', 'unit-economics'],
+  test: ['unit-economics'],
+  share: ['pitch-timer', 'unit-economics'],
+  showcase: ['pitch-timer', 'unit-economics']
+};
+
 /** Which tool belongs in which session. */
 export const SESSION_TOOLS = {
   1: 'friction-log',

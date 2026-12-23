@@ -19,7 +19,8 @@ const SCREENS = {
   'kinetic-smart-energy-2026': load(() => import('./KineticEnergyTools.jsx')),
   'interstellar-ark-horizon-2026': load(() => import('./ExodusTools.jsx')),
   'ecocool-smart-garden-2026': load(() => import('./EcoCoolTools.jsx')),
-  'level-up-your-brain-2026': load(() => import('./FocusSuperpowerTools.jsx'))
+  'level-up-your-brain-2026': load(() => import('./FocusSuperpowerTools.jsx')),
+  'neo-bangkok-2040-2026': load(() => import('./NeoBangkokTools.jsx'))
 };
 
 /** `peek(toolId)` lets a tool read a sibling tool's saved state (read-only). */

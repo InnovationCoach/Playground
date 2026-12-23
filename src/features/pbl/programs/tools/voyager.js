@@ -174,6 +174,16 @@ export const TOOLS = [
   { id: 'solar-bay', emoji: '☀️', title: 'Solar Bay Angle & Clearance', blurb: 'Tilt the roof toward the sun and check the truck has 5 cm of space on every side.', sessions: weekSessions(3, 4, 11) },
   { id: 'shell-checker', emoji: '🧊', title: '3D Shell & Slicing Checker', blurb: 'Does the shell fit the 220 mm bed? Are the walls, infill and loops on spec?', sessions: weekSessions(5, 6) }
 ];
+export const PHASE_TOOLS = {
+  explore: ['role-log', 'solar-bay'],
+  empathise: ['role-log', 'shell-checker'],
+  define: ['solar-bay', 'shell-checker'],
+  ideate: ['shell-checker', 'solar-bay'],
+  prototype: ['role-log', 'shell-checker'],
+  test: ['solar-bay', 'role-log'],
+  share: ['role-log', 'solar-bay'],
+  showcase: ['role-log', 'solar-bay']
+};
 export const SESSION_TOOLS = sessionToolMap(TOOLS);
 
 export const VOCAB = [

@@ -1,5 +1,7 @@
+import { EXTRA_INTERACTIVE_PROGRAM_PACKS } from './pblInteractivePacks.js';
+
 /**
- * Interactive Self-Paced Stage Enrichment Pack for EcoCool (ecocool-smart-garden-2026).
+ * Interactive Self-Paced Stage Enrichment Pack for EcoCool and all PBL programs.
  *
  * Reusable architecture: any existing PBL program can register an interactive pack
  * in INTERACTIVE_PROGRAM_PACKS below without duplicating program content or overwriting
@@ -1552,11 +1554,18 @@ export const INTERACTIVE_PROGRAM_PACKS = {
     featured: true,
     bangkokContext: 'WeLearn Academy Bangkok — Modular Resilient Floating City Experience',
     phases: HEX_CITY_PHASES
-  }
+  },
+  ...EXTRA_INTERACTIVE_PROGRAM_PACKS
 };
 
 export function getInteractiveProgramPack(programId) {
   return INTERACTIVE_PROGRAM_PACKS[programId] || null;
+}
+
+export function hasInteractiveExperience(program) {
+  if (!program) return false;
+  if (getInteractiveProgramPack(program.id)) return true;
+  return Array.isArray(program.phases) && program.phases.length > 0;
 }
 
 export function getInteractivePhasePack(programId, phaseId) {
@@ -1565,17 +1574,105 @@ export function getInteractivePhasePack(programId, phaseId) {
   const key = String(phaseId).toLowerCase();
   if (pack.phases[key]) return pack.phases[key];
   if (key === 'share' && pack.phases.showcase) return pack.phases.showcase;
-  if (key === 'reflect' && pack.phases.showcase) return pack.phases.showcase;
+  if (key === 'showcase' && pack.phases.share) return pack.phases.share;
+  if (key === 'reflect' && (pack.phases.showcase || pack.phases.share)) {
+    return pack.phases.showcase || pack.phases.share;
+  }
   // Match partial phase keys (e.g. 'phase-1-explore' -> 'explore')
   const matchedKey = Object.keys(pack.phases).find((k) => key.includes(k));
   return matchedKey ? pack.phases[matchedKey] : null;
 }
 
 /**
+ * Synthesizes a clean EcoCool-style Mission Cockpit pack for any custom
+ * coach-authored PBL stage that does not yet have a built-in pack or
+ * custom `phase.interactive` config.
+ */
+function buildDefaultInteractiveStagePack(program, phase) {
+  const phaseTitle = phase.title || 'This Stage';
+  const goal = (phase.learningGoal || phase.goal || phase.instructions || '').trim();
+  const tasks = Array.isArray(phase.tasks) ? phase.tasks.filter(Boolean) : [];
+  const sessionTitles = Array.isArray(phase.sessions)
+    ? phase.sessions.map((s) => s?.title || s?.sessionTitle).filter(Boolean)
+    : [];
+  const deliverables = Array.isArray(phase.evidence) && phase.evidence.length
+    ? phase.evidence.filter(Boolean)
+    : (Array.isArray(phase.deliverables) ? phase.deliverables.filter(Boolean) : []);
+  const starters = Array.isArray(phase.aiPromptStarters) ? phase.aiPromptStarters.filter(Boolean) : [];
+
+  const baseSteps = tasks.length
+    ? tasks.slice(0, 4)
+    : (sessionTitles.length
+      ? sessionTitles.slice(0, 4).map((t) => `Work through: ${t}.`)
+      : [
+          `Explore the core question for ${phaseTitle}.`,
+          'Build or test a quick idea using one SPARK Quest Tool in Step 3.',
+          'Capture one clear piece of evidence or reflection in Step 4.'
+        ]);
+
+  const defaultTools = ['canva', 'tinker', 'universe', 'edmentum']
+    .map((k) => CREATIVE_TOOL_CATALOG.find((t) => t.toolKind === k))
+    .filter(Boolean);
+
+  return {
+    introHook: goal || `Work through ${phaseTitle} for ${program.title || 'this project'} one calm step at a time.`,
+    videoSpotlight: {
+      title: `${phaseTitle} — Quick Mission Brief`,
+      duration: 'Visual guide',
+      keyTakeaways: [
+        goal || `Focus on the main outcome for ${phaseTitle}.`,
+        deliverables[0] ? `Target evidence: ${deliverables[0]}` : 'Test one small idea and record what actually happened.',
+        'Share your work in Step 4 so your coach can confirm mastery and give feedback.'
+      ]
+    },
+    selfPacedSteps: {
+      guided: baseSteps,
+      standard: baseSteps,
+      stretch: [
+        ...baseSteps.slice(0, 2),
+        'Add a measurable comparison (before vs. after) and justify your trade-offs clearly.'
+      ]
+    },
+    academicConnections: [
+      {
+        subject: program.theme || 'Project Inquiry',
+        topic: phaseTitle,
+        edmentumKeywords: ['science', 'math', 'english', 'writing'],
+        coachFallbackGuide: goal || 'Connect your hands-on build to real evidence, numbers, and clear reasoning.'
+      }
+    ],
+    creativeTools: defaultTools,
+    conceptCheck: [],
+    rubricCriteria: deliverables.length
+      ? deliverables.slice(0, 2).map((d, i) => ({
+          pillar: i === 0 ? 'project' : 'knowledge',
+          criterion: d,
+          target: 'Submitted clearly with a brief learner reflection.'
+        }))
+      : [
+          { pillar: 'project', criterion: 'Stage Evidence', target: 'Includes concrete output, link, or test note.' },
+          { pillar: 'independence', criterion: 'Clear Reflection', target: 'Explains what worked and one next step.' }
+        ],
+    aiCoachPrompts: starters.length
+      ? starters
+      : [
+          `What is one quick 5-minute starter step for ${phaseTitle}?`,
+          `What evidence should I include to show my learning in ${phaseTitle}?`
+        ],
+    universeLink: {
+      title: 'Connect to My Universe',
+      description: 'Reinforce science, maths, and teamwork skills in a live crew mission.'
+    },
+    embeddedSteamLab: null
+  };
+}
+
+/**
  * Reusable Interactive Stage Resolver:
- * Works for ANY PBL program (EcoCool, Hex-City Thailand, or any custom coach-authored
+ * Works for ANY PBL program (all 13 built-in programs AND any custom coach-authored
  * Program Maker unit!). Coach-authored `phase.interactive` fields take priority and
- * merge cleanly over built-in packs, preserving all coach videos, quizzes, and rubrics.
+ * merge cleanly over built-in or synthesized default packs, preserving all coach
+ * videos, quizzes, and rubrics.
  */
 export function resolveInteractiveStagePack(program, phase) {
   if (!program || !phase) return null;
@@ -1584,18 +1681,10 @@ export function resolveInteractiveStagePack(program, phase) {
   const authored = phase.interactive && typeof phase.interactive === 'object' ? phase.interactive : null;
 
   if (!builtIn && !authored) {
-    return null;
+    return buildDefaultInteractiveStagePack(program, phase);
   }
 
-  const base = builtIn || {
-    introHook: phase.learningGoal || phase.goal || phase.instructions || '',
-    selfPacedSteps: { guided: [], standard: [], stretch: [] },
-    academicConnections: [],
-    creativeTools: [],
-    conceptCheck: [],
-    rubricCriteria: [],
-    aiCoachPrompts: []
-  };
+  const base = builtIn || buildDefaultInteractiveStagePack(program, phase);
 
   if (!authored) return base;
 

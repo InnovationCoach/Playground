@@ -278,6 +278,16 @@ export const TOOLS = [
   { id: 'pet-brain', emoji: '💗', title: 'Virtual Pet Brain', blurb: 'Hunger, Happiness and Energy drive 5 moods. Then test the alarm dismiss rule.', sessions: weekSessions(8, 9) },
   { id: 'benchmark', emoji: '✅', title: '40-Point Benchmark Scorecard', blurb: '20 walking, 10 alarm and 10 sensor-care trials. 32 passes is the target.', sessions: weekSessions(10) }
 ];
+export const PHASE_TOOLS = {
+  explore: ['pinout-inspector'],
+  empathise: ['pinout-inspector'],
+  define: ['pet-brain', 'pinout-inspector'],
+  ideate: ['pinout-inspector', 'gait-lab'],
+  prototype: ['gait-lab', 'pet-brain'],
+  test: ['benchmark', 'gait-lab'],
+  share: ['benchmark', 'pet-brain'],
+  showcase: ['benchmark', 'pet-brain']
+};
 export const SESSION_TOOLS = sessionToolMap(TOOLS);
 
 export const VOCAB = [

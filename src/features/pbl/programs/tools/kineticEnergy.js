@@ -203,6 +203,16 @@ export const TOOLS = [
   { id: 'deflection-checker', emoji: '📏', title: 'Tile Deflection Checker', blurb: 'Is your tile trip-free? Check the measured dip against the under-5 mm limit.', sessions: weekSessions(7, 8) },
   { id: 'roi-calculator', emoji: '📊', title: 'Stress Test & Honest ROI', blurb: 'Log the 1,000-footstep test, then see what the energy is really worth.', sessions: weekSessions(10, 11) }
 ];
+export const PHASE_TOOLS = {
+  explore: ['rectifier-bench'],
+  empathise: ['rectifier-bench', 'roi-calculator'],
+  define: ['rectifier-bench'],
+  ideate: ['deflection-checker', 'rectifier-bench'],
+  prototype: ['deflection-checker', 'rectifier-bench'],
+  test: ['roi-calculator', 'deflection-checker'],
+  share: ['roi-calculator'],
+  showcase: ['roi-calculator']
+};
 export const SESSION_TOOLS = sessionToolMap(TOOLS);
 
 export const VOCAB = [

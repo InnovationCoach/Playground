@@ -31,7 +31,7 @@ import { ProgramPoster } from './ProgramPoster.jsx';
 import { ProgramMediaProvider, MediaGallery, MediaManager, SessionMedia } from './ProgramMediaPanel.jsx';
 import { RichContentRenderer } from './RichContentRenderer.jsx';
 import { InteractiveStagePanel } from './InteractiveStagePanel.jsx';
-import { getInteractiveProgramPack } from './ecocoolInteractive.js';
+import { hasInteractiveExperience } from './ecocoolInteractive.js';
 import { createSubmission } from '../../coach/evaluation/evaluationsStore.js';
 import '../../coach/studio/richEditor.css';
 
@@ -156,7 +156,7 @@ async function saveToPortfolio(uid, evidenceItem) {
 
 function DetailView({ program: p, section, cover, isCoach = false, progress = null, apply = null, syncState, uid = null, classes = [] }) {
   const kit = toolkitFor(p.id);
-  const hasInteractivePack = Boolean(getInteractiveProgramPack(p.id));
+  const hasInteractivePack = hasInteractiveExperience(p);
   const sections = SECTIONS.filter((s) => (!s.coach || isCoach) && (!s.kit || kit)).map((s) => (
     !isCoach && s.id === 'plan' ? { ...s, label: 'My Mission' } : s
   ));

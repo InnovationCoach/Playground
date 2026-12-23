@@ -6,8 +6,11 @@ import { PblMilestoneSchema } from '../shared/pblUnitSchema.js';
 import {
   resolveInteractiveStagePack,
   getInteractiveProgramPack,
+  hasInteractiveExperience,
+  INTERACTIVE_PROGRAM_PACKS,
   CREATIVE_TOOL_CATALOG
 } from '../src/features/pbl/programs/ecocoolInteractive.js';
+import { PROGRAMS } from '../src/features/pbl/programs/catalog.js';
 import {
   PROGRAM_ID as BRAIN_PROGRAM_ID,
   evaluateDopamineLab,
@@ -16,6 +19,16 @@ import {
   evaluateFlowTracker,
   earnedBadges as brainEarnedBadges
 } from '../src/features/pbl/programs/tools/focusSuperpower.js';
+import {
+  PROGRAM_ID as NEO_BANGKOK_ID,
+  evaluateCityPulse,
+  evaluateCitizenDilemmas,
+  evaluatePodBuilder,
+  evaluateBossGauntlet,
+  earnedBadges as neoBangkokEarnedBadges
+} from '../src/features/pbl/programs/tools/neoBangkok.js';
+import { LIBRARY_PROGRAMS } from '../src/features/pbl/programs/libraryProgramsData.js';
+import { competencyById } from '../src/features/pbl/content/competencies.js';
 import { toolkitFor } from '../src/features/pbl/programs/tools/index.js';
 import { InteractiveStagePanel } from '../src/features/pbl/programs/InteractiveStagePanel.jsx';
 import { buildPersonalizedLearningMap } from '../src/features/dashboard/personalizedLearningMap.js';
@@ -229,4 +242,198 @@ it('prioritizes revision over transfer, and changes the investigation after revi
   const revision = next({verifiedCompetencies:['ctps-01'], submissions:[{programId, status:'revision_requested', milestoneTitle:'Hull',coachFeedback:'Compare both loads'}]});
   expect(revision.detail).toBe('Compare both loads');
   expect(revision.href).toContain(programId);
+});
+
+describe('All built-in PBL programs share the EcoCool Mission Cockpit structure', () => {
+  it('registers complete 7-phase interactive packs and phaseTools for all 12 DonPBL programs + Level Up Your Brain', () => {
+    const allBuiltIn = [
+      ...PROGRAMS,
+      {
+        id: BRAIN_PROGRAM_ID,
+        title: 'Level Up Your Brain',
+        phases: ['explore', 'empathise', 'define', 'ideate', 'prototype', 'test', 'showcase'].map((id) => ({ id, title: id }))
+      }
+    ];
+    expect(allBuiltIn).toHaveLength(13);
+
+    const seenQuizIds = new Set();
+    for (const p of allBuiltIn) {
+      expect(getInteractiveProgramPack(p.id), `pack for ${p.id}`).toBeTruthy();
+      expect(hasInteractiveExperience(p), `interactive flag for ${p.id}`).toBe(true);
+
+      const kit = toolkitFor(p.id);
+      if (kit) {
+        expect(kit.phaseTools, `phaseTools for ${p.id}`).toBeTruthy();
+      }
+
+      for (const ph of p.phases) {
+        const phId = ph.id || ph.phaseId;
+        const resolved = resolveInteractiveStagePack(p, ph);
+        expect(resolved, `resolved ${p.id}:${phId}`).toBeTruthy();
+        expect(resolved.introHook.length, `introHook ${p.id}:${phId}`).toBeGreaterThan(10);
+        expect(resolved.selfPacedSteps?.guided?.length, `guided ${p.id}:${phId}`).toBeGreaterThanOrEqual(1);
+        expect(resolved.selfPacedSteps?.standard?.length, `standard ${p.id}:${phId}`).toBeGreaterThanOrEqual(1);
+        expect(resolved.selfPacedSteps?.stretch?.length, `stretch ${p.id}:${phId}`).toBeGreaterThanOrEqual(1);
+        expect(resolved.academicConnections?.length, `academicConnections ${p.id}:${phId}`).toBeGreaterThanOrEqual(1);
+        expect(resolved.creativeTools?.length, `creativeTools ${p.id}:${phId}`).toBeGreaterThanOrEqual(1);
+        expect(resolved.aiCoachPrompts?.length, `aiCoachPrompts ${p.id}:${phId}`).toBeGreaterThanOrEqual(1);
+        if (!['ecocool-smart-garden-2026', 'hex-city-thailand-2026', BRAIN_PROGRAM_ID].includes(p.id)) {
+          expect(resolved.videoSpotlight?.keyTakeaways?.length, `videoSpotlight ${p.id}:${phId}`).toBeGreaterThanOrEqual(3);
+          expect(resolved.selfPacedSteps?.guided?.length, `guided ${p.id}:${phId}`).toBeGreaterThanOrEqual(3);
+          expect(resolved.selfPacedSteps?.standard?.length, `standard ${p.id}:${phId}`).toBeGreaterThanOrEqual(3);
+          expect(resolved.selfPacedSteps?.stretch?.length, `stretch ${p.id}:${phId}`).toBeGreaterThanOrEqual(3);
+          expect(resolved.creativeTools?.length, `creativeTools ${p.id}:${phId}`).toBeGreaterThanOrEqual(2);
+          expect(resolved.rubricCriteria?.length, `rubricCriteria ${p.id}:${phId}`).toBeGreaterThanOrEqual(2);
+          expect(resolved.aiCoachPrompts?.length, `aiCoachPrompts ${p.id}:${phId}`).toBeGreaterThanOrEqual(2);
+        }
+
+        for (const q of resolved.conceptCheck || []) {
+          expect(seenQuizIds.has(q.id), `duplicate quiz id ${q.id}`).toBe(false);
+          seenQuizIds.add(q.id);
+        }
+
+        if (kit) {
+          expect(kit.phaseTools[phId]?.length, `kit.phaseTools ${p.id}:${phId}`).toBeGreaterThanOrEqual(1);
+        }
+      }
+    }
+    expect(Object.keys(INTERACTIVE_PROGRAM_PACKS).length).toBeGreaterThanOrEqual(14);
+  });
+
+  it('renders InteractiveStagePanel for newly upgraded programs without leaking EcoCool diagrams', () => {
+    globalThis.React = React;
+    const cases = [
+      { id: 'robo-buddy-companion-2026', title: 'Robo-Buddy Companion', phase: { id: 'explore', title: 'Explore: Bipedal Balance' }, expectText: '90° Centered' },
+      { id: 'entrepreneurship-product-creation-2026', title: 'Entrepreneurship: Creating a Product', phase: { id: 'test', title: 'Test: Unit Economics' }, expectText: 'Break-Even' },
+      { id: 'interstellar-ark-horizon-2026', title: 'Project Exodus', phase: { id: 'define', title: 'Define: Closed-Loop Farming' }, expectText: 'ECLSS' },
+      { id: 'storytelling-genesis-2026', title: 'Project Genesis Engine', phase: { id: 'prototype', title: 'Prototype: Storyboards' }, expectText: '30+ Frames' }
+    ];
+    for (const c of cases) {
+      const html = renderToString(
+        createElement(InteractiveStagePanel, {
+          program: { id: c.id, title: c.title },
+          phase: c.phase,
+          uid: 'learner-test-1',
+          kit: toolkitFor(c.id),
+          tools: { data: () => null, save: () => {}, readOnly: false }
+        })
+      );
+      expect(html, `cockpit for ${c.id}`).toContain('Discover &amp; Check');
+      expect(html, `cockpit for ${c.id}`).toContain('Hands-On Lab');
+      expect(html, `cockpit for ${c.id}`).toContain('SPARK Quest Tools');
+      expect(html, `cockpit for ${c.id}`).toContain('Submit &amp; Level Up');
+      expect(html, `diagram for ${c.id}`).toContain(c.expectText);
+      expect(html, `no EcoCool bleed for ${c.id}`).not.toContain('Bare Asphalt');
+    }
+  });
+
+  it('synthesizes a valid Mission Cockpit pack for custom programs with no phase.interactive', () => {
+    const customProgram = { id: 'custom-solar-boat-99', title: 'Solar Boat Challenge', theme: 'Clean Marine Tech', phases: [{ id: 'explore', title: 'Explore: Hull Buoyancy' }] };
+    const resolved = resolveInteractiveStagePack(customProgram, customProgram.phases[0]);
+    expect(resolved).toBeTruthy();
+    expect(resolved.selfPacedSteps.guided.length).toBeGreaterThanOrEqual(3);
+    expect(resolved.creativeTools.length).toBeGreaterThanOrEqual(2);
+    expect(hasInteractiveExperience(customProgram)).toBe(true);
+
+    globalThis.React = React;
+    const html = renderToString(
+      createElement(InteractiveStagePanel, {
+        program: customProgram,
+        phase: customProgram.phases[0],
+        uid: 'learner-custom-1'
+      })
+    );
+    expect(html).toContain('4-Step Mission Flow');
+    expect(html).not.toContain('Bare Asphalt');
+  });
+});
+
+describe('Neo-Bangkok 2040: 14-Week Gamified Future City Architects (ages 12–16)', () => {
+  it('registers the 14-week, 14-challenge course at the end of LIBRARY_PROGRAMS with valid competencies', () => {
+    const prog = LIBRARY_PROGRAMS.find((p) => p.id === NEO_BANGKOK_ID);
+    expect(prog).toBeTruthy();
+    expect(LIBRARY_PROGRAMS[0].id).toBe(BRAIN_PROGRAM_ID);
+    expect(prog.durationWeeks).toBe(14);
+    expect(prog.ageBand).toBe('12-16');
+    expect(prog.phases).toHaveLength(7);
+    expect(prog.sessions).toHaveLength(14);
+    for (const ph of prog.phases) {
+      for (const cid of ph.competencies || []) {
+        expect(competencyById(cid), `competency ${cid}`).not.toBeNull();
+      }
+    }
+  });
+
+  it('evaluates all 4 gamified simulators and unlocks all 4 auto-earned badges', () => {
+    const kit = toolkitFor(NEO_BANGKOK_ID);
+    expect(kit).toBeTruthy();
+    expect(kit.tools).toHaveLength(4);
+    expect(kit.badges).toHaveLength(4);
+    expect(kit.levels).toHaveLength(5);
+
+    const pulseState = { shadeTreePct: 45, solarRoofPct: 60, spongeParkPct: 30, urbanFarmPct: 20, nightCooling: true };
+    const pulse = evaluateCityPulse(pulseState);
+    expect(pulse.meetsTarget).toBe(true);
+    expect(pulse.districtTempC).toBeLessThanOrEqual(30);
+    expect(pulse.budgetUsedPct).toBeLessThanOrEqual(100);
+
+    const dilemmaState = { choices: { 'night-vendor': 'b', 'commuter-teen': 'b', 'elder-canal': 'a', 'gamer-maker': 'a' } };
+    const dilemma = evaluateCitizenDilemmas(dilemmaState);
+    expect(dilemma.meetsTarget).toBe(true);
+    expect(dilemma.trustScore).toBeGreaterThanOrEqual(70);
+    expect(dilemma.budgetUsedPct).toBeLessThanOrEqual(100);
+
+    const podState = { footprintMm: 150, stiltHeightMm: 30, wallMm: 2.6, coolRoof: true, rainCatcher: true, solarCanopy: true, wheelchairRamp: true };
+    expect(evaluatePodBuilder(podState).readyFor3d).toBe(true);
+
+    const bossState = { heatDefense: 'smart', floodDefense: 'smart', gridDefense: 'smart', backupBatteryPct: 65, emergencySpongePct: 60 };
+    const boss = evaluateBossGauntlet(bossState);
+    expect(boss.roundsWon).toBe(3);
+    expect(boss.meetsTarget).toBe(true);
+
+    const badges = neoBangkokEarnedBadges({
+      tools: {
+        'city-pulse': pulseState,
+        'citizen-dilemma': dilemmaState,
+        'pod-builder': podState,
+        'boss-gauntlet': bossState
+      }
+    });
+    expect(badges).toHaveLength(4);
+  });
+
+  it('wires all 7 Mission Cockpit stages, embedded 3D labs, and Neo-Bangkok SVG with zero EcoCool bleed', () => {
+    const pack = getInteractiveProgramPack(NEO_BANGKOK_ID);
+    expect(pack).toBeTruthy();
+    const prog = LIBRARY_PROGRAMS.find((p) => p.id === NEO_BANGKOK_ID);
+    const kit = toolkitFor(NEO_BANGKOK_ID);
+    const seen = new Set();
+
+    for (const ph of prog.phases) {
+      const resolved = resolveInteractiveStagePack(prog, ph);
+      expect(resolved, `stage ${ph.phaseId}`).toBeTruthy();
+      expect(kit.phaseTools[ph.phaseId]?.length, `phaseTools ${ph.phaseId}`).toBeGreaterThanOrEqual(1);
+      for (const q of resolved.conceptCheck || []) {
+        expect(seen.has(q.id)).toBe(false);
+        seen.add(q.id);
+      }
+    }
+    expect(resolveInteractiveStagePack(prog, prog.phases[0]).embeddedSteamLab?.id).toBe('phase1');
+    expect(resolveInteractiveStagePack(prog, prog.phases[2]).embeddedSteamLab?.id).toBe('hexgrid');
+    expect(resolveInteractiveStagePack(prog, prog.phases[4]).embeddedSteamLab?.id).toBe('coding');
+
+    globalThis.React = React;
+    const html = renderToString(
+      createElement(InteractiveStagePanel, {
+        program: prog,
+        phase: prog.phases[0],
+        uid: 'learner-nb-1',
+        kit,
+        tools: { data: () => null, save: () => {}, readOnly: false }
+      })
+    );
+    expect(html).toContain('14 Weeks · 14 Challenges · 4 Badges · 5 XP Levels');
+    expect(html).toContain('3D Urban Heat Island Designer');
+    expect(html).not.toContain('Bare Asphalt');
+  });
 });

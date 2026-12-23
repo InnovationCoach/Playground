@@ -367,7 +367,7 @@ export function MyCourses({ onOpenActivity, isPrimary, displayName, uid, classId
       {!isPrimary && !searching && (
         <section className="gh-section" aria-labelledby="mc-programs">
           <SectionHead id="mc-programs" icon={Compass} bg="var(--gh-purple-50)" fg="var(--gh-purple)"
-                       title={t('courses.programsTitle')} count={PROGRAMS.length} />
+                       title={t('courses.programsTitle')} count={catalog.filter((c) => c.source === 'program').length} />
           <ul className="gh-course-grid">
             {catalog.filter((c) => c.source === 'program').map((c) => <CatalogCard key={c.key} item={c} {...cardProps} />)}
           </ul>

@@ -10,7 +10,7 @@ import { ProgramPoster } from './ProgramPoster.jsx';
 import { coverFor } from './programMedia.js';
 import { useClassPrograms } from './useClassPrograms.js';
 import { hrefFor } from '../../../app/routes.js';
-import { getInteractiveProgramPack } from './ecocoolInteractive.js';
+import { getInteractiveProgramPack, hasInteractiveExperience } from './ecocoolInteractive.js';
 
 /**
  * The program library: every PBL program Don has written and custom coach units, as cards.
@@ -78,6 +78,7 @@ export function ProgramLibrary({ uid, isCoach, classIds = [] }) {
     const filtered = programsList.filter((p) => !isProgramTrashed(p) && (isCoach || p.status !== 'draft') && (!q
       || [p.title, p.theme, p.category, p.drivingQuestion, p.subtitle, ...(Array.isArray(p.tags) ? p.tags : [])].some((t) => t?.toLowerCase().includes(q))));
     const PRIORITY = {
+      'neo-bangkok-2040-2026': 4,
       'level-up-your-brain-2026': 3,
       'ecocool-smart-garden-2026': 2,
       'hex-city-thailand-2026': 1
@@ -300,7 +301,7 @@ function ProgramCard({ program: p, uid, isCoach, classNames, cover }) {
     ? p.phases.reduce((sum, ph) => sum + (Array.isArray(ph.sessions) ? ph.sessions.length : 0), 0)
     : 0;
   const sessionCount = phaseSessions > 0 ? phaseSessions : sessions.length;
-  const isInteractive = Boolean(getInteractiveProgramPack(p.id));
+  const isInteractive = hasInteractiveExperience(p);
   const targetHref = !isCoach && isInteractive ? hrefFor.program(p.id, 'plan') : hrefFor.program(p.id);
 
   return (

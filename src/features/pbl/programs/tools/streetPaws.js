@@ -249,6 +249,16 @@ export const TOOLS = [
   { id: 'app-prototype', emoji: '📱', title: '4-Pillar App Prototype', blurb: 'A phone mock-up of the 4 pillars: food maths, feeding map, SOS and adoption.', sessions: weekSessions(5, 7, 8) },
   { id: 'pitch-script', emoji: '🎤', title: 'Showcase Pitch Script', blurb: '8 slides, 4 speakers and 10 minutes, with fill-in-the-blank lines and a rehearsal timer.', sessions: weekSessions(11, 12) }
 ];
+export const PHASE_TOOLS = {
+  explore: ['persona-builder'],
+  empathise: ['persona-builder'],
+  define: ['persona-builder'],
+  ideate: ['app-prototype', 'persona-builder'],
+  prototype: ['app-prototype'],
+  test: ['app-prototype', 'pitch-script'],
+  share: ['pitch-script', 'app-prototype'],
+  showcase: ['pitch-script', 'app-prototype']
+};
 export const SESSION_TOOLS = sessionToolMap(TOOLS);
 
 export const VOCAB = [

@@ -1211,6 +1211,232 @@ export const LIBRARY_PROGRAMS = [
     createdAt: 1729000000000,
     updatedAt: 1729000000000,
     publishedAt: 1729000000000
+  },
+  {
+    id: 'neo-bangkok-2040-2026',
+    slug: 'neo-bangkok-2040-2026',
+    title: 'Neo-Bangkok 2040: Future City Architects',
+    subtitle: '14-week gamified quest: beat heatwaves, floods & blackouts using 3D labs, CAD, coding, and boss battles.',
+    drivingQuestion: 'How can we redesign a real Bangkok block for 2040 so it stays cool, flood-safe, powered by clean energy, and fun for everyone?',
+    theme: 'Gamified Future Cities, 3D Design & Clean Tech',
+    impact: {
+      people: 'Gives teens hands-on power to redesign real Bangkok streets for shade, safe commuting, clean energy, and resident voice.',
+      environment: 'Combines cooling canopies, sponge parks, rainwater capture, and solar microgrids to shrink extreme urban heat and flood runoff.'
+    },
+    frameworkId: 'welearn-dt',
+    frameworkVersion: 1,
+    ageBand: '12-16',
+    durationWeeks: 14,
+    authorId: 'system-library',
+    source: 'library',
+    status: 'published',
+    visibility: 'centre',
+    tags: ['future-city', 'gamified', '14-weeks', 'bangkok', '3d-design', 'microbit', 'climate', 'clean-energy', 'challenges'],
+    phases: [
+      {
+        phaseId: 'explore',
+        title: 'Stage 1 (Wks 1–2): Heatwave Recon & City Pulse',
+        weeks: [1, 2],
+        learningGoal: 'Scout a hot Bangkok block in 3D, cut peak heat by 4°C+, and unlock your Grid Balancer badge.',
+        sessions: [
+          {
+            title: 'Challenge 1 · 3D Heatwave Recon',
+            minutes: 45,
+            activities: [
+              'Launch the 3D Urban Heat Island Designer and spot the hottest surface.',
+              'Test ONE cooling upgrade (trees, cool roofs, or shade) and note the °C drop.',
+              'Save your trial to Step 3 review.'
+            ]
+          },
+          {
+            title: 'Challenge 2 · City Pulse Speedrun',
+            minutes: 45,
+            activities: [
+              'Open City Pulse Sandbox and balance trees, solar roofs, sponge parks & farms.',
+              'Hit >=80 Livability, <=30°C heat, and <=100% budget to win Grid Balancer!',
+              'Post your winning block recipe.'
+            ]
+          }
+        ],
+        tools: ['3D Urban Heat Island Designer', 'City Pulse Sandbox'],
+        deliverables: ['3D heat-drop trial', 'City Pulse balanced score'],
+        competencies: ['ctps-01', 'sdl-01'],
+        coachCue: 'Keep it playful like a city-builder game — celebrate fast experimentation over long notes.'
+      },
+      {
+        phaseId: 'empathise',
+        title: 'Stage 2 (Wks 3–4): Citizen Dilemma Showdown',
+        weeks: [3, 4],
+        learningGoal: 'Solve 4 tough Bangkok resident trade-offs without losing trust or blowing your budget.',
+        sessions: [
+          {
+            title: 'Challenge 3 · 4-Card Dilemma Sprint',
+            minutes: 45,
+            activities: [
+              'Play all 4 Citizen Dilemma cards (Vendor, Teen Cyclist, Elder, Maker Club).',
+              'Hit >=70% Trust and <=100% Budget to unlock Voice of the Block.',
+              'Pick the hardest dilemma and explain your choice in 1 line.'
+            ]
+          },
+          {
+            title: 'Challenge 4 · Block Needs Poster',
+            minutes: 45,
+            activities: [
+              'Build a crisp 1-page visual Block Needs Card in Canva using icons.',
+              'Swap cards with a classmate and trade 1 quick thumbs-up + 1 tweak.'
+            ]
+          }
+        ],
+        tools: ['Citizen Dilemma Cards', 'Canva Studio'],
+        deliverables: ['Dilemma Trust score', 'Visual Block Needs Card'],
+        competencies: ['sea-01', 'ec-01'],
+        coachCue: 'Debate real trade-offs fast: every resident choice helps someone and costs budget.'
+      },
+      {
+        phaseId: 'define',
+        title: 'Stage 3 (Wks 5–6): Floating District & THB Budget',
+        weeks: [5, 6],
+        learningGoal: 'Test flood-safe hex zoning in 3D and lock your block’s winning ratios and budget.',
+        sessions: [
+          {
+            title: 'Challenge 5 · Hex-Grid Flood Lab',
+            minutes: 60,
+            activities: [
+              'Open the Hex-Grid Floating City Lab and place power, food & housing modules.',
+              'Test how flood surge hits your layout and save your best district setup.'
+            ]
+          },
+          {
+            title: 'Challenge 6 · District Ratio Quest',
+            minutes: 45,
+            activities: [
+              'Use City Pulse + Edmentum ratios to verify budget split (100% total).',
+              'Write your 1-sentence 2040 Block Mission Goal.'
+            ]
+          }
+        ],
+        tools: ['Hex-Grid Floating City Lab', 'City Pulse Sandbox', 'Edmentum Hub'],
+        deliverables: ['Saved Hex-Grid district trial', '2040 Block Mission Goal'],
+        competencies: ['ctps-02', 'ent-01'],
+        coachCue: 'Treat the 100% budget cap like game mana — smart trade-offs beat maxing everything.'
+      },
+      {
+        phaseId: 'ideate',
+        title: 'Stage 4 (Wks 7–8): 3D Smart Pod & Solar Challenge',
+        weeks: [7, 8],
+        learningGoal: 'Pass all 7 Smart Community Pod specs and sculpt your modular 2040 shelter in 3D TinkerStudio.',
+        sessions: [
+          {
+            title: 'Challenge 7 · Spec Check Speedrun',
+            minutes: 45,
+            activities: [
+              'Open Smart Pod 3D Spec Builder and tune stilts, walls, roof, rain, solar & ramp.',
+              'Pass 7/7 checks to unlock the 3D Pod Maker badge!'
+            ]
+          },
+          {
+            title: 'Challenge 8 · 3D TinkerStudio Build',
+            minutes: 60,
+            activities: [
+              'Launch 3D TinkerStudio and model your flood-safe Community Pod.',
+              'Run Mesh Check, then compare solar tilt ideas in Solar Car Lab.'
+            ]
+          }
+        ],
+        tools: ['Smart Pod 3D Spec Builder', '3D TinkerStudio', 'Solar Car Lab'],
+        deliverables: ['7/7 Pod spec check', '3D TinkerStudio Pod model'],
+        competencies: ['ct-01', 'ct-02'],
+        coachCue: 'Encourage wild silhouettes as long as flood stilts, ramp & print-ready walls pass.'
+      },
+      {
+        phaseId: 'prototype',
+        title: 'Stage 5 (Wks 9–10): Code the City Bot & Bio-Wall',
+        weeks: [9, 10],
+        learningGoal: 'Program a smart heat/flood alert bot in Micro:bit Lab and test living green walls in Plant Lab.',
+        sessions: [
+          {
+            title: 'Challenge 9 · Smart Alert Bot Code',
+            minutes: 60,
+            activities: [
+              'Open Micro:bit & Coding Lab and code an auto heat/flood LED alert loop.',
+              'Save your working bot script back to Step 3.'
+            ]
+          },
+          {
+            title: 'Challenge 10 · Living Bio-Wall Lab',
+            minutes: 45,
+            activities: [
+              'Jump into Plant Biology Lab to test water + shade stress on urban crops.',
+              'Pick your toughest plant teammate for a rooftop farm wall.'
+            ]
+          }
+        ],
+        tools: ['Micro:bit & Coding Lab', 'Plant Biology Lab', '3D TinkerStudio'],
+        deliverables: ['Working Micro:bit alert bot', 'Bio-Wall plant choice proof'],
+        competencies: ['ctps-03', 'lc-01'],
+        coachCue: 'Frame coding as giving your city a nervous system that reacts before people feel danger.'
+      },
+      {
+        phaseId: 'test',
+        title: 'Stage 6 (Wks 11–12): The 2040 Triple-Crisis Boss Battle',
+        weeks: [11, 12],
+        learningGoal: 'Beat all 3 boss rounds — 44°C Heat Dome, Monsoon Surge & 6-Hour Blackout — with >=75% resilience.',
+        sessions: [
+          {
+            title: 'Challenge 11 · Triple-Crisis Boss Gauntlet',
+            minutes: 60,
+            activities: [
+              'Open 2040 Triple-Crisis Boss Battle and tune defenses, battery & sponge reserves.',
+              'Beat all 3 bosses (>=75% each) to claim 2040 Boss Survivor!'
+            ]
+          },
+          {
+            title: 'Challenge 12 · V2.0 Upgrade Card',
+            minutes: 45,
+            activities: [
+              'Pick your weakest boss score and ship ONE upgrade to harden your design.',
+              'Snap a crisp Before/After Boss Card in Canva.'
+            ]
+          }
+        ],
+        tools: ['2040 Triple-Crisis Boss Battle', 'City Pulse Sandbox', 'Canva Studio'],
+        deliverables: ['3/3 Boss Battle victory score', 'V2.0 Before/After card'],
+        competencies: ['ctps-04', 'sdl-03'],
+        coachCue: 'Run it like a live tournament round — teams cheer when a city clears all 3 bosses!'
+      },
+      {
+        phaseId: 'showcase',
+        title: 'Stage 7 (Wks 13–14): City Council Expo & Level-Up Pitch',
+        weeks: [13, 14],
+        learningGoal: 'Pitch your 2040 block in 3 crisp visual slides and celebrate your unlocked badges with the community.',
+        sessions: [
+          {
+            title: 'Challenge 13 · 3-Slide Mayor Pitch Deck',
+            minutes: 60,
+            activities: [
+              'Open Canva and drop your 3D Pod, heat drop, Boss score & Dilemma trust onto 3 slides.',
+              'Time a snappy 90-second practice pitch!'
+            ]
+          },
+          {
+            title: 'Challenge 14 · Expo Day & Universe Quest',
+            minutes: 60,
+            activities: [
+              'Demo your Neo-Bangkok 2040 block live for coaches, peers & parents.',
+              'Submit final proof for coach validation, then celebrate in My Universe!'
+            ]
+          }
+        ],
+        tools: ['Canva Studio', 'My Universe', 'Mastery Portfolio'],
+        deliverables: ['3-slide Mayor Pitch Deck', 'Coach-verified 2040 Showcase'],
+        competencies: ['ec-02', 'sdl-04'],
+        coachCue: 'Keep slides visual — 1 big number + 1 bold picture per slide beats paragraphs every time.'
+      }
+    ],
+    searchTokens: [],
+    createdAt: 1734912000000,
+    updatedAt: 1734912000000,
+    publishedAt: 1734912000000
   }
 ];
 

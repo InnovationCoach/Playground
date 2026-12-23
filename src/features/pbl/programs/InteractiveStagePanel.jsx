@@ -95,6 +95,36 @@ function buildSocraticFallbackHint(stagePack, phaseTitle, question) {
   if (q.includes('budget') || q.includes('ratio') || q.includes('scale') || q.includes('water') || q.includes('thb') || q.includes('cut') || q.includes('%')) {
     return 'Socratic Hint: Start with the difference (Old − New), divide by the Old number, and multiply by 100 to get the percentage drop. Then multiply your weekly hours saved by 52 weeks to see your yearly total!';
   }
+  if (q.includes('servo') || q.includes('gait') || q.includes('biped') || q.includes('robo-buddy') || q.includes('horn') || q.includes('trim')) {
+    return 'Socratic Hint: Pre-center every servo horn to 90° BEFORE tightening screws, power all 4 servos from the external 4×AA pack (shared GND), and keep software trim within ±5°. Which single foot shifts weight first when lifting the left leg?';
+  }
+  if (q.includes('wireframe') || q.includes('persona') || q.includes('streetpaws') || q.includes('rescue') || q.includes('3-click') || q.includes('donation')) {
+    return 'Socratic Hint: Check the 3-Click Rule from Home to your target action. What single real quote from a helper or feeder proves this screen solves their frustration — and what proof badge builds donor trust?';
+  }
+  if (q.includes('voyager') || q.includes('rc ') || q.includes('truck') || q.includes('wheel well') || q.includes('solar bay') || q.includes('no-go')) {
+    return 'Socratic Hint: Check your No-Go Zones at full steering lock and full bump compression before finalizing CAD. Remember +5 cm clearance on front AND back adds 10 cm total to the bay length!';
+  }
+  if (q.includes('pump') || q.includes('valve') || q.includes('capillary') || q.includes('backflow') || q.includes('artery') || q.includes('perfusion') || q.includes('aneurysm')) {
+    return 'Socratic Hint: Flow rate = Stroke Volume × BPM. Bleed out trapped air pockets first (air compresses, water does not), and check which one-way valve closes during refill so fluid keeps heading toward the fingers and toes.';
+  }
+  if (q.includes('piezo') || q.includes('rectifier') || q.includes('schottky') || q.includes('diode') || q.includes('deflection') || q.includes('roi') || q.includes('footstep')) {
+    return 'Socratic Hint: Compare forward drop across two diodes (silicon ~1.4 V vs. Schottky ~0.5 V) and remember 1 kWh = 3,600,000 Joules. Keep tile deflection under 5 mm — and highlight real co-benefits like footfall counts or safety lighting!';
+  }
+  if (q.includes('eclss') || q.includes('exodus') || q.includes('ark') || q.includes('hydroponic') || q.includes('algae') || q.includes('rulebook') || q.includes('goldilocks')) {
+    return 'Socratic Hint: Close every loop (CO₂ → plants/algae → O₂ + food, greywater → clean water) with backup reserve margin for blight or power dips. Which single rule keeps sharing fair when supplies suddenly get tight?';
+  }
+  if (q.includes('cogs') || q.includes('margin') || q.includes('break-even') || q.includes('markup') || q.includes('silent rule') || q.includes('customer') || q.includes('pitch')) {
+    return 'Socratic Hint: Profit per unit = Selling Price − Unit Floor Cost (COGS). Break-Even Units = Startup Costs ÷ Profit per Unit (always round UP). Remember to test silently so real user stumbles stay visible!';
+  }
+  if (q.includes('script') || q.includes('subtext') || q.includes('storyboard') || q.includes('foley') || q.includes('ducking') || q.includes('world rule') || q.includes('flaw')) {
+    return 'Socratic Hint: Replace "and then" with "THEREFORE" or "BUT". Show feelings through filmable physical actions instead of narration — and remember limits on powers make scenes far more suspenseful!';
+  }
+  if (q.includes('gear') || q.includes('torque') || q.includes('fmea') || q.includes('watchdog') || q.includes('square-cube') || q.includes('millis') || q.includes('h-bridge')) {
+    return 'Socratic Hint: Compound gear ratio multiplies each stage (e.g., 3:1 × 3:1 = 9:1 torque!). Replace delay() with millis() so sensors stay alert, and fix the highest FMEA risk score (S × L × D) first.';
+  }
+  if (q.includes('neo-bangkok') || q.includes('livability') || q.includes('dilemma') || q.includes('sponge') || q.includes('boss') || q.includes('blackout') || q.includes('pod')) {
+    return 'Socratic Hint: Balance beats maxing one stat! Keep your budget <=100%, pair green fixes with real resident win-wins, and boost your lowest Boss gauge (Heat, Flood, or Blackout) until all 3 hold >=75%.';
+  }
   if (q.includes('buoyancy') || q.includes('hex') || q.includes('float') || q.includes('flood')) {
     return 'Socratic Hint: Compare the downward weight of your deck (kg) against the upward buoyant force of the water displaced by your pontoons. What happens to stability if one corner holds a heavy solar battery?';
   }
@@ -105,7 +135,27 @@ function buildSocraticFallbackHint(stagePack, phaseTitle, question) {
 }
 
 /** Accessible inline SVG visual concept diagram tailored to each program. */
-function VisualBriefDiagram({ programId, phaseId }) {
+function VisualBriefDiagram({ programId, phaseId, program }) {
+  if (programId === 'neo-bangkok-2040-2026') {
+    return (
+      <svg viewBox="0 0 340 112" role="img" style={{ width: '100%', maxWidth: '380px', height: 'auto', borderRadius: '10px', background: 'linear-gradient(135deg, #0c4a6e 0%, #0369a1 52%, #059669 100%)', border: '1px solid var(--gh-border)' }}>
+        <title>Neo-Bangkok 2040 14-week challenge roadmap</title>
+        <rect x="14" y="24" width="72" height="48" rx="8" fill="#0ea5e9" />
+        <text x="50" y="45" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#fff">Heat 3D</text>
+        <text x="50" y="59" textAnchor="middle" fontSize="7.5" fill="#e0f2fe">Wks 1–2</text>
+        <rect x="94" y="24" width="72" height="48" rx="8" fill="#8b5cf6" />
+        <text x="130" y="45" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#fff">Dilemmas</text>
+        <text x="130" y="59" textAnchor="middle" fontSize="7.5" fill="#ede9fe">Wks 3–6</text>
+        <rect x="174" y="24" width="72" height="48" rx="8" fill="#10b981" />
+        <text x="210" y="45" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#fff">Pod + Bot</text>
+        <text x="210" y="59" textAnchor="middle" fontSize="7.5" fill="#d1fae5">Wks 7–10</text>
+        <rect x="254" y="24" width="72" height="48" rx="8" fill="#f59e0b" />
+        <text x="290" y="45" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#fff">2040 Boss</text>
+        <text x="290" y="59" textAnchor="middle" fontSize="7.5" fill="#fef3c7">Wks 11–14</text>
+        <text x="170" y="96" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#f0f9ff">14 Weeks · 14 Challenges · 4 Badges · 5 XP Levels</text>
+      </svg>
+    );
+  }
   if (programId === 'level-up-your-brain-2026') {
     return (
       <svg viewBox="0 0 340 112" role="img" style={{ width: '100%', maxWidth: '380px', height: 'auto', borderRadius: '10px', background: 'linear-gradient(135deg, #f5f3ff 0%, #ede9fe 52%, #ecfdf5 100%)', border: '1px solid var(--gh-border)' }}>
@@ -137,36 +187,225 @@ function VisualBriefDiagram({ programId, phaseId }) {
       </svg>
     );
   }
-  if (programId === 'ecocool-smart-garden-2026' && ['explore','empathise'].includes(phaseId)) return <HeatComparison />;
-  const showMoisture = phaseId === 'define' || phaseId === 'prototype' || phaseId === 'test';
-  if (showMoisture) {
+  if (programId === 'ecocool-smart-garden-2026') {
+    if (['explore', 'empathise'].includes(phaseId)) return <HeatComparison />;
+    const showMoisture = phaseId === 'define' || phaseId === 'prototype' || phaseId === 'test';
+    if (showMoisture) {
+      return (
+        <svg viewBox="0 0 320 110" role="img" style={{ width: '100%', maxWidth: '360px', height: 'auto', borderRadius: '10px', background: 'linear-gradient(180deg, #ecfeff 0%, #cffafe 52%, #78350f 52%, #451a03 100%)', border: '1px solid var(--gh-border)' }}>
+          <title>Smart drip hysteresis loop diagram</title>
+          <rect x="24" y="20" width="84" height="28" rx="6" fill="#003c69" />
+          <text x="66" y="37" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#fff">Sensor &lt; 35%</text>
+          <path d="M108 34 L134 34" stroke="#0284c7" strokeWidth="2.5" />
+          <rect x="134" y="20" width="82" height="28" rx="6" fill="#059669" />
+          <text x="175" y="37" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#fff">Drip ON 17:00</text>
+          <path d="M216 34 L240 34" stroke="#0284c7" strokeWidth="2.5" />
+          <rect x="240" y="20" width="64" height="28" rx="6" fill="#7c3aed" />
+          <text x="272" y="37" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#fff">OFF ≥ 55%</text>
+          <text x="160" y="82" textAnchor="middle" fontSize="10" fontWeight="700" fill="#fef3c7">Root-Zone Soil · Hysteresis stops pump chatter (-40%+ water)</text>
+        </svg>
+      );
+    }
     return (
-      <svg viewBox="0 0 320 110" role="img" style={{ width: '100%', maxWidth: '360px', height: 'auto', borderRadius: '10px', background: 'linear-gradient(180deg, #ecfeff 0%, #cffafe 52%, #78350f 52%, #451a03 100%)', border: '1px solid var(--gh-border)' }}>
-        <title>Smart drip hysteresis loop diagram</title>
-        <rect x="24" y="20" width="84" height="28" rx="6" fill="#003c69" />
-        <text x="66" y="37" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#fff">Sensor &lt; 35%</text>
-        <path d="M108 34 L134 34" stroke="#0284c7" strokeWidth="2.5" />
-        <rect x="134" y="20" width="82" height="28" rx="6" fill="#059669" />
-        <text x="175" y="37" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#fff">Drip ON 17:00</text>
-        <path d="M216 34 L240 34" stroke="#0284c7" strokeWidth="2.5" />
-        <rect x="240" y="20" width="64" height="28" rx="6" fill="#7c3aed" />
-        <text x="272" y="37" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#fff">OFF ≥ 55%</text>
-        <text x="160" y="82" textAnchor="middle" fontSize="10" fontWeight="700" fill="#fef3c7">Root-Zone Soil · Hysteresis stops pump chatter (-40%+ water)</text>
+      <svg viewBox="0 0 320 110" role="img" style={{ width: '100%', maxWidth: '360px', height: 'auto', borderRadius: '10px', background: 'linear-gradient(180deg, #fef9c3 0%, #fde68a 58%, #334155 58%, #1e293b 100%)', border: '1px solid var(--gh-border)' }}>
+        <title>Bangkok microclimate heat shielding diagram</title>
+        <circle cx="40" cy="24" r="12" fill="#f59e0b" />
+        <text x="62" y="27" fontSize="9.5" fontWeight="700" fill="#92400e">Bangkok Sun: 38°C Air</text>
+        <rect x="22" y="64" width="118" height="32" rx="5" fill="#dc2626" opacity="0.88" />
+        <text x="81" y="79" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#fff">Bare Asphalt: 52°C</text>
+        <text x="81" y="91" textAnchor="middle" fontSize="8.5" fill="#fee2e2">High heat stress</text>
+        <polygon points="172,44 294,36 298,44 176,52" fill="#0ea5e9" stroke="#003c69" strokeWidth="1.5" />
+        <rect x="174" y="64" width="124" height="32" rx="5" fill="#15803d" />
+        <text x="236" y="79" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#fff">Shaded Mulch: ≤28°C</text>
+        <text x="236" y="91" textAnchor="middle" fontSize="8.5" fill="#dcfce7">Target met (-12°C+)</text>
       </svg>
     );
   }
+  if (programId === 'robo-buddy-companion-2026') {
+    return (
+      <svg viewBox="0 0 340 112" role="img" style={{ width: '100%', maxWidth: '380px', height: 'auto', borderRadius: '10px', background: 'linear-gradient(135deg, #f3e8ff 0%, #e0e7ff 100%)', border: '1px solid var(--gh-border)' }}>
+        <title>Robo-Buddy 4-servo bipedal walking desk pet architecture</title>
+        <rect x="18" y="22" width="110" height="68" rx="10" fill="#ffffff" stroke="#7c3aed" strokeWidth="1.8" />
+        <circle cx="52" cy="48" r="8" fill="#0ea5e9" />
+        <circle cx="94" cy="48" r="8" fill="#0ea5e9" />
+        <path d="M56 68 Q73 78 90 68" fill="none" stroke="#7c3aed" strokeWidth="2.5" strokeLinecap="round" />
+        <text x="73" y="34" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#5b21b6">90° Centered</text>
+        <rect x="148" y="18" width="174" height="34" rx="8" fill="#4c1d95" />
+        <text x="235" y="34" textAnchor="middle" fontSize="9" fontWeight="700" fill="#fff">4×AA External Servo Rail</text>
+        <text x="235" y="45" textAnchor="middle" fontSize="8" fill="#ddd6fe">Shared GND with Controller</text>
+        <rect x="148" y="60" width="174" height="34" rx="8" fill="#059669" />
+        <text x="235" y="76" textAnchor="middle" fontSize="9" fontWeight="700" fill="#fff">5-Mood Pet Brain</text>
+        <text x="235" y="87" textAnchor="middle" fontSize="8" fill="#d1fae5">Trim ±5° · 32/40 Reliability</text>
+      </svg>
+    );
+  }
+  if (programId === 'streetpaws-animal-rescue-2026') {
+    return (
+      <svg viewBox="0 0 340 112" role="img" style={{ width: '100%', maxWidth: '380px', height: 'auto', borderRadius: '10px', background: 'linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%)', border: '1px solid var(--gh-border)' }}>
+        <title>StreetPaws 4-pillar rescue app flow</title>
+        <rect x="14" y="20" width="70" height="54" rx="8" fill="#f59e0b" />
+        <text x="49" y="44" textAnchor="middle" fontSize="9" fontWeight="700" fill="#fff">Food</text>
+        <text x="49" y="57" textAnchor="middle" fontSize="7.5" fill="#fef3c7">THB Meals</text>
+        <rect x="94" y="20" width="70" height="54" rx="8" fill="#0284c7" />
+        <text x="129" y="44" textAnchor="middle" fontSize="9" fontWeight="700" fill="#fff">Map</text>
+        <text x="129" y="57" textAnchor="middle" fontSize="7.5" fill="#e0f2fe">Volunteers</text>
+        <rect x="174" y="20" width="70" height="54" rx="8" fill="#dc2626" />
+        <text x="209" y="44" textAnchor="middle" fontSize="9" fontWeight="700" fill="#fff">SOS</text>
+        <text x="209" y="57" textAnchor="middle" fontSize="7.5" fill="#fee2e2">Vet Help</text>
+        <rect x="254" y="20" width="72" height="54" rx="8" fill="#059669" />
+        <text x="290" y="44" textAnchor="middle" fontSize="9" fontWeight="700" fill="#fff">Adopt</text>
+        <text x="290" y="57" textAnchor="middle" fontSize="7.5" fill="#d1fae5">Safe Homes</text>
+        <text x="170" y="96" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#92400e">3-Click Rule · QR Feeding Station · 5-User Tested</text>
+      </svg>
+    );
+  }
+  if (programId === 'project-voyager-rc-solar-2026') {
+    return (
+      <svg viewBox="0 0 340 112" role="img" style={{ width: '100%', maxWidth: '380px', height: 'auto', borderRadius: '10px', background: 'linear-gradient(180deg, #e0f2fe 0%, #bae6fd 56%, #334155 56%, #1e293b 100%)', border: '1px solid var(--gh-border)' }}>
+        <title>Project Voyager solar charging bay and 3D RC truck</title>
+        <polygon points="36,36 164,20 168,28 40,44" fill="#0284c7" stroke="#003c69" strokeWidth="1.5" />
+        <text x="102" y="16" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#003c69">Solar Bay · 15°–30° Tilt (+5 cm margin)</text>
+        <rect x="188" y="46" width="124" height="32" rx="7" fill="#f97316" stroke="#7c2d12" strokeWidth="1.5" />
+        <circle cx="212" cy="80" r="12" fill="#0f172a" stroke="#94a3b8" strokeWidth="2" />
+        <circle cx="288" cy="80" r="12" fill="#0f172a" stroke="#94a3b8" strokeWidth="2" />
+        <text x="250" y="66" textAnchor="middle" fontSize="9" fontWeight="700" fill="#fff">3D Shell (2.5–3 mm)</text>
+        <text x="102" y="88" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#e2e8f0">220×220 Bed Split · RC Safety Switch</text>
+      </svg>
+    );
+  }
+  if (programId === 'project-vital-flow-2026') {
+    return (
+      <svg viewBox="0 0 340 112" role="img" style={{ width: '100%', maxWidth: '380px', height: 'auto', borderRadius: '10px', background: 'linear-gradient(135deg, #fdf2f8 0%, #eff6ff 100%)', border: '1px solid var(--gh-border)' }}>
+        <title>Project Vital Flow closed-loop circulatory diagram</title>
+        <rect x="16" y="34" width="68" height="38" rx="8" fill="#e11d48" />
+        <text x="50" y="57" textAnchor="middle" fontSize="9" fontWeight="700" fill="#fff">Pump</text>
+        <path d="M84 53 L114 53" stroke="#e11d48" strokeWidth="3" />
+        <rect x="114" y="34" width="68" height="38" rx="8" fill="#7c3aed" />
+        <text x="148" y="57" textAnchor="middle" fontSize="9" fontWeight="700" fill="#fff">Valves</text>
+        <path d="M182 53 L210 53" stroke="#0284c7" strokeWidth="3" />
+        <rect x="210" y="34" width="114" height="38" rx="8" fill="#0284c7" />
+        <text x="267" y="52" textAnchor="middle" fontSize="9" fontWeight="700" fill="#fff">Fingers &amp; Toes</text>
+        <text x="267" y="64" textAnchor="middle" fontSize="7.5" fill="#e0f2fe">Capillary Beds</text>
+        <path d="M267 72 L267 90 L50 90 L50 72" fill="none" stroke="#059669" strokeWidth="2.5" strokeDasharray="5,3" />
+        <text x="158" y="103" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#065f46">Closed Loop → Lung O₂ Station → Zero Backflow</text>
+      </svg>
+    );
+  }
+  if (programId === 'kinetic-smart-energy-2026') {
+    return (
+      <svg viewBox="0 0 340 112" role="img" style={{ width: '100%', maxWidth: '380px', height: 'auto', borderRadius: '10px', background: 'linear-gradient(135deg, #ecfdf5 0%, #e0f2fe 100%)', border: '1px solid var(--gh-border)' }}>
+        <title>Kinetic smart tile energy harvesting flow</title>
+        <rect x="14" y="28" width="76" height="44" rx="8" fill="#059669" />
+        <text x="52" y="48" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#fff">Footstep</text>
+        <text x="52" y="61" textAnchor="middle" fontSize="7.5" fill="#d1fae5">&lt;5 mm dip</text>
+        <path d="M90 50 L114 50" stroke="#0f766e" strokeWidth="2.5" />
+        <rect x="114" y="28" width="96" height="44" rx="8" fill="#0284c7" />
+        <text x="162" y="48" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#fff">Schottky Bridge</text>
+        <text x="162" y="61" textAnchor="middle" fontSize="7.5" fill="#e0f2fe">1N5819 Low Drop</text>
+        <path d="M210 50 L234 50" stroke="#0f766e" strokeWidth="2.5" />
+        <rect x="234" y="28" width="92" height="44" rx="8" fill="#0f172a" />
+        <text x="280" y="48" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#fff">1000 µF Cap</text>
+        <text x="280" y="61" textAnchor="middle" fontSize="7.5" fill="#bae6fd">E = ½CV²</text>
+        <text x="170" y="96" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#065f46">1,000-Step Test · Honest THB ROI &amp; Co-Benefits</text>
+      </svg>
+    );
+  }
+  if (programId === 'interstellar-ark-horizon-2026') {
+    return (
+      <svg viewBox="0 0 340 112" role="img" style={{ width: '100%', maxWidth: '380px', height: 'auto', borderRadius: '10px', background: 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%)', border: '1px solid var(--gh-border)' }}>
+        <title>Project Exodus closed-loop ark ecosystem</title>
+        <circle cx="95" cy="54" r="34" fill="none" stroke="#38bdf8" strokeWidth="3" strokeDasharray="6,4" />
+        <circle cx="95" cy="54" r="18" fill="#0284c7" />
+        <text x="95" y="57" textAnchor="middle" fontSize="8" fontWeight="700" fill="#fff">ARK</text>
+        <text x="95" y="102" textAnchor="middle" fontSize="8" fontWeight="700" fill="#bae6fd">Spin Gravity + Water Shield</text>
+        <rect x="160" y="20" width="160" height="30" rx="7" fill="#065f46" />
+        <text x="240" y="39" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#ecfdf5">500-Person ECLSS Loop (O₂/Food)</text>
+        <rect x="160" y="60" width="160" height="30" rx="7" fill="#7c3aed" />
+        <text x="240" y="79" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#f5f3ff">7-Part Fair Planet Rulebook</text>
+      </svg>
+    );
+  }
+  if (programId === 'entrepreneurship-product-creation-2026') {
+    return (
+      <svg viewBox="0 0 340 112" role="img" style={{ width: '100%', maxWidth: '380px', height: 'auto', borderRadius: '10px', background: 'linear-gradient(135deg, #fffbeb 0%, #ffedd5 100%)', border: '1px solid var(--gh-border)' }}>
+        <title>Entrepreneurship MVP and Thai Baht unit economics</title>
+        <rect x="14" y="24" width="96" height="50" rx="8" fill="#f59e0b" />
+        <text x="62" y="47" textAnchor="middle" fontSize="9" fontWeight="700" fill="#fff">3/5 Rule</text>
+        <text x="62" y="61" textAnchor="middle" fontSize="7.5" fill="#fef3c7">Real Pain Proof</text>
+        <rect x="122" y="24" width="96" height="50" rx="8" fill="#ea580c" />
+        <text x="170" y="47" textAnchor="middle" fontSize="9" fontWeight="700" fill="#fff">Silent Rule</text>
+        <text x="170" y="61" textAnchor="middle" fontSize="7.5" fill="#ffedd5">MVP V1.1 Test</text>
+        <rect x="230" y="24" width="96" height="50" rx="8" fill="#059669" />
+        <text x="278" y="47" textAnchor="middle" fontSize="9" fontWeight="700" fill="#fff">THB Math</text>
+        <text x="278" y="61" textAnchor="middle" fontSize="7.5" fill="#d1fae5">Margin + Break-Even</text>
+        <text x="170" y="96" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#9a3412">First 25 Customers · 3-Min Sales Pitch</text>
+      </svg>
+    );
+  }
+  if (programId === 'storytelling-genesis-2026') {
+    return (
+      <svg viewBox="0 0 340 112" role="img" style={{ width: '100%', maxWidth: '380px', height: 'auto', borderRadius: '10px', background: 'linear-gradient(135deg, #fdf2f8 0%, #f5f3ff 100%)', border: '1px solid var(--gh-border)' }}>
+        <title>Genesis Engine movie universe production pipeline</title>
+        <rect x="14" y="24" width="72" height="50" rx="8" fill="#be185d" />
+        <text x="50" y="47" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#fff">Bible</text>
+        <text x="50" y="60" textAnchor="middle" fontSize="7.5" fill="#fce7f3">Flaw &amp; Rules</text>
+        <rect x="94" y="24" width="72" height="50" rx="8" fill="#7c3aed" />
+        <text x="130" y="47" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#fff">Script</text>
+        <text x="130" y="60" textAnchor="middle" fontSize="7.5" fill="#ede9fe">3 Scenes</text>
+        <rect x="174" y="24" width="72" height="50" rx="8" fill="#0284c7" />
+        <text x="210" y="47" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#fff">Boards</text>
+        <text x="210" y="60" textAnchor="middle" fontSize="7.5" fill="#e0f2fe">30+ Frames</text>
+        <rect x="254" y="24" width="72" height="50" rx="8" fill="#0f172a" />
+        <text x="290" y="47" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#fff">Trailer</text>
+        <text x="290" y="60" textAnchor="middle" fontSize="7.5" fill="#cbd5e1">Foley + Mix</text>
+        <text x="170" y="96" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#831843">Therefore / But Pacing · 5-Min Grand Showcase</text>
+      </svg>
+    );
+  }
+  if (programId === 'passion-project-blueprint-2026') {
+    return (
+      <svg viewBox="0 0 340 112" role="img" style={{ width: '100%', maxWidth: '380px', height: 'auto', borderRadius: '10px', background: 'linear-gradient(135deg, #f5f3ff 0%, #fef9c3 100%)', border: '1px solid var(--gh-border)' }}>
+        <title>Passion Project Blueprint 80/20 toolkit flow</title>
+        <rect x="16" y="24" width="144" height="52" rx="10" fill="#7c3aed" />
+        <text x="88" y="47" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#fff">80% Strengths</text>
+        <text x="88" y="61" textAnchor="middle" fontSize="8" fill="#ede9fe">Spark + Momentum</text>
+        <rect x="178" y="24" width="144" height="52" rx="10" fill="#059669" />
+        <text x="250" y="47" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#fff">20% New Stretch</text>
+        <text x="250" y="61" textAnchor="middle" fontSize="8" fill="#d1fae5">Custom Brain Scaffolds</text>
+        <text x="170" y="96" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#5b21b6">15-Min Ugly Draft → Dream Audience → 3-Min Pitch</text>
+      </svg>
+    );
+  }
+  if (programId === 'biomechanics-robotics-2026') {
+    return (
+      <svg viewBox="0 0 340 112" role="img" style={{ width: '100%', maxWidth: '380px', height: 'auto', borderRadius: '10px', background: 'linear-gradient(135deg, #eff6ff 0%, #ecfeff 100%)', border: '1px solid var(--gh-border)' }}>
+        <title>Biomechanics gear torque and control loop diagram</title>
+        <rect x="14" y="24" width="96" height="50" rx="8" fill="#1e3a8a" />
+        <text x="62" y="47" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#fff">Biomimicry</text>
+        <text x="62" y="60" textAnchor="middle" fontSize="7.5" fill="#bfdbfe">L² vs L³ Scaling</text>
+        <rect x="122" y="24" width="96" height="50" rx="8" fill="#0369a1" />
+        <text x="170" y="47" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#fff">Torque Gears</text>
+        <text x="170" y="60" textAnchor="middle" fontSize="7.5" fill="#bae6fd">τ·ω = P_mech</text>
+        <rect x="230" y="24" width="96" height="50" rx="8" fill="#0f766e" />
+        <text x="278" y="47" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#fff">P/PD Control</text>
+        <text x="278" y="60" textAnchor="middle" fontSize="7.5" fill="#ccfbf1">millis() + FMEA</text>
+        <text x="170" y="96" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#0f172a">Runs 1–5 → Reinforce &amp; Watchdog → Runs 6–10</text>
+      </svg>
+    );
+  }
+  const label = (program?.theme || 'Design Thinking').slice(0, 34);
   return (
-    <svg viewBox="0 0 320 110" role="img" style={{ width: '100%', maxWidth: '360px', height: 'auto', borderRadius: '10px', background: 'linear-gradient(180deg, #fef9c3 0%, #fde68a 58%, #334155 58%, #1e293b 100%)', border: '1px solid var(--gh-border)' }}>
-      <title>Bangkok microclimate heat shielding diagram</title>
-      <circle cx="40" cy="24" r="12" fill="#f59e0b" />
-      <text x="62" y="27" fontSize="9.5" fontWeight="700" fill="#92400e">Bangkok Sun: 38°C Air</text>
-      <rect x="22" y="64" width="118" height="32" rx="5" fill="#dc2626" opacity="0.88" />
-      <text x="81" y="79" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#fff">Bare Asphalt: 52°C</text>
-      <text x="81" y="91" textAnchor="middle" fontSize="8.5" fill="#fee2e2">High heat stress</text>
-      <polygon points="172,44 294,36 298,44 176,52" fill="#0ea5e9" stroke="#003c69" strokeWidth="1.5" />
-      <rect x="174" y="64" width="124" height="32" rx="5" fill="#15803d" />
-      <text x="236" y="79" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#fff">Shaded Mulch: ≤28°C</text>
-      <text x="236" y="91" textAnchor="middle" fontSize="8.5" fill="#dcfce7">Target met (-12°C+)</text>
+    <svg viewBox="0 0 340 112" role="img" style={{ width: '100%', maxWidth: '380px', height: 'auto', borderRadius: '10px', background: 'linear-gradient(135deg, #f5f3ff 0%, #eff6ff 100%)', border: '1px solid var(--gh-border)' }}>
+      <title>{`Four-step project mission flow for ${label}`}</title>
+      <rect x="14" y="26" width="72" height="44" rx="8" fill="#7c3aed" />
+      <text x="50" y="51" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#fff">1. Discover</text>
+      <rect x="94" y="26" width="72" height="44" rx="8" fill="#0284c7" />
+      <text x="130" y="51" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#fff">2. Test Lab</text>
+      <rect x="174" y="26" width="72" height="44" rx="8" fill="#059669" />
+      <text x="210" y="51" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#fff">3. Build</text>
+      <rect x="254" y="26" width="72" height="44" rx="8" fill="#d97706" />
+      <text x="290" y="51" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#fff">4. Submit</text>
+      <text x="170" y="94" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#334155">{label} · 4-Step Mission Flow</text>
     </svg>
   );
 }
@@ -677,7 +916,7 @@ export function InteractiveStagePanel({
                 <span className="gh-badge">Visual Brief</span>
               </div>
               <div style={{ marginBottom: '0.65rem' }}>
-                <VisualBriefDiagram programId={program.id} phaseId={phaseId} />
+                <VisualBriefDiagram programId={program.id} phaseId={phaseId} program={program} />
               </div>
               <ul className="pb-bullets" style={{ margin: 0 }}>
                 {stagePack.videoSpotlight.keyTakeaways.map((kt) => <li key={kt} style={{ marginBottom: '0.25rem' }}>{kt}</li>)}
