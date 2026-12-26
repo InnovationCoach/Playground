@@ -1,3 +1,4 @@
+import { avatarText } from '../LearnerBadge.jsx';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Sparkles, BookOpen, Award, Wrench, Leaf, Upload, FileText, CheckCircle2,
@@ -1003,7 +1004,7 @@ export function CoachPblStudio({ coachUser, navigate, initialTab = 'supervision'
                   >
                     {availableLearners.map((p) => (
                       <option key={p.id || p.uid} value={p.id || p.uid}>
-                        {p.avatar || '👤'} {p.name || p.displayName} {p.isUniversal ? '(Open Catalog)' : ''}
+                        {avatarText(p.avatar)} {p.name || p.displayName} {p.isUniversal ? '(Open Catalog)' : ''}
                       </option>
                     ))}
                   </select>

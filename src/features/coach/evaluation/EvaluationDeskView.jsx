@@ -1,3 +1,4 @@
+import { LearnerBadge } from '../LearnerBadge.jsx';
 import { competencyById } from '../../pbl/content/competencies.js';
 import { useState, useEffect, useCallback } from 'react';
 import {
@@ -356,7 +357,7 @@ export function EvaluationDeskView({ coachUser, onOpenStudioWithLearner }) {
                 {/* Header: Student Profile & Milestone Context */}
                 <div className="cp-eval-card-header">
                   <div className="cp-eval-student-info">
-                    <span className="cp-avatar-badge">{item.avatar}</span>
+                    <span className="cp-avatar-badge"><LearnerBadge avatar={item.avatar} name={item.studentName} /></span>
                     <div>
                       <div className="cp-eval-name-line">
                         <span className="cp-eval-student-name">{item.studentName}</span>

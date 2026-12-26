@@ -163,7 +163,7 @@ describe('coach workspace pilot fixes', () => {
   it('renders Studio Supervision section with 8-stage PBL cycle tracking', async () => {
     schoolRequest.mockResolvedValue({items:[{classId:'class-1',studentId:'learner-1',status:'pending'}]});
     getDocs
-      .mockResolvedValueOnce(snapshot([['learner-1', { role: 'student', displayName: 'Maya', classIds: ['class-1'], status: 'active', currentStageIndex: 2 }]]))
+      .mockResolvedValueOnce(snapshot([['learner-1', { role: 'student', displayName: 'Maya', classIds: ['class-1'], status: 'active', currentStageIndex: 2, avatar: {mode:'character', character:'fox', eyes:'happy'} }]]))
       .mockResolvedValueOnce(snapshot([]));
     await render(<CoachWorkspace coachUser={{ uid: 'coach-1' }} />);
     const supervisionBtn = Array.from(host.querySelectorAll('nav.cw-sections button')).find(b => b.textContent.includes('Studio Supervision'));

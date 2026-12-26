@@ -1,3 +1,4 @@
+import { LearnerBadge } from '../LearnerBadge.jsx';
 import { useState } from 'react';
 import {
   Users, CheckCircle2, Clock, AlertTriangle, ArrowRight, Sparkles,
@@ -120,7 +121,7 @@ export function LearnerSupervisionView({
               return (
                 <div key={learnerId} className="cp-learner-card">
                   <div className="cp-learner-head">
-                    <div className="cp-avatar-badge">{learner.avatar || '👤'}</div>
+                    <div className="cp-avatar-badge"><LearnerBadge avatar={learner.avatar} name={learner.name || learner.displayName} /></div>
                     <div className="cp-learner-name-block">
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                         <h3 className="cp-learner-name">{learner.name || learner.displayName}</h3>

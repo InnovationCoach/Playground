@@ -56,7 +56,7 @@ describe('Evaluation Desk Mastery Transcript Integration', () => {
     submissionId: 'sub-mars-1',
     studentId: 'student-377',
     studentName: 'Sparky Tester',
-    avatar: '🚀',
+    avatar: {mode:'icon', icon:'rocket'},
     classId: 'class-wls-pbl',
     schoolId: '15',
     projectTitle: 'Mars Habitat Engineering',

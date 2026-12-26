@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { STUDENT_2E_PROFILES, getLearnerById, UNIVERSAL_LEARNER } from '../src/features/coach/studio/learnerProfiles.js';
 import { DEFAULT_GROUNDING_SOURCES, calculateTotalTokens } from '../src/features/coach/studio/groundingSources.js';
 import { PblUnitSchema, normalizePblUnit } from '../src/features/coach/studio/pblUnitSchema.js';
@@ -82,27 +82,47 @@ describe('Coach AI PBL Authoring Studio', () => {
   });
 
   it('manages coach evaluations desk with formative assessment and XP awards', async () => {
-    const { createSubmission, approveSubmission } = await import('../src/features/coach/evaluation/evaluationsStore.js');
-    const submission = await createSubmission({
-      studentId: 'student-test-liam',
-      studentName: 'Test Learner',
-      evidence: {
-        video: { url: 'https://youtube.com/watch?v=demo' },
-        github: { repo: 'test-repo' },
-        prototype: { assetTag: 'MS-PRUSA-04' }
-      }
-    });
-    expect(submission.id).toBeDefined();
-    expect(submission.status).toBe('pending');
+    vi.resetModules();
+    vi.doMock('../src/firebase.js', async (original) => ({
+      ...await original(), auth: {currentUser: {getIdToken: async () => 'test-token'}}
+    }));
+    const api = vi.fn()
+      .mockResolvedValueOnce({ok:true, json:async()=>({id:'sample',status:'pending'})})
+      .mockResolvedValueOnce({ok:true, json:async()=>({})})
+      .mockResolvedValueOnce({ok:true, json:async()=>({id:'sample',status:'approved',xpAwarded:100,coachFeedback:'Outstanding motor telemetry calibration!'})});
+    vi.stubGlobal('fetch', api);
+    try {
+      const { createSubmission, approveSubmission } = await import('../src/features/coach/evaluation/evaluationsStore.js');
+      const submission = await createSubmission({
+        studentId: 'student-test-liam',
+        studentName: 'Test Learner',
+        evidence: {
+          video: { url: 'https://youtube.com/watch?v=demo' },
+          github: { repo: 'test-repo' },
+          prototype: { assetTag: 'MS-PRUSA-04' }
+        }
+      });
+      expect(submission.id).toBeDefined();
+      expect(submission.status).toBe('pending');
 
-    const approved = await approveSubmission(submission.id, {
-      feedback: 'Outstanding motor telemetry calibration!',
-      xp: 100,
-      coachName: 'Coach Donovan'
-    });
-    expect(approved.status).toBe('approved');
-    expect(approved.xpAwarded).toBe(100);
-    expect(approved.coachFeedback).toBe('Outstanding motor telemetry calibration!');
+      await expect(approveSubmission(submission.id)).rejects.toThrow('not confirmed');
+      const approved = await approveSubmission(submission.id, {
+        feedback: 'Outstanding motor telemetry calibration!',
+        xp: 100,
+        coachName: 'Coach Donovan'
+      });
+      expect(api.mock.calls[2][0]).toMatch(/submissions\/sample\/evaluate$/);
+      expect(JSON.parse(api.mock.calls[2][1].body)).toMatchObject({
+        decision:'approved', feedback:'Outstanding motor telemetry calibration!', xpAwarded:100
+      });
+      expect(approved.status).toBe('approved');
+      expect(approved.xpAwarded).toBe(100);
+      expect(approved.coachFeedback).toBe('Outstanding motor telemetry calibration!');
+    } finally {
+      vi.unstubAllGlobals();
+      vi.doUnmock('../src/firebase.js');
+      vi.resetModules();
+    }
   });
 
   it('allows students to search and find transferred custom programs via searchCatalog', async () => {
