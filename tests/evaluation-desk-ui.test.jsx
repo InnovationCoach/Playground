@@ -87,3 +87,17 @@ it('limits a dashboard shortcut to the intended learner until the coach clears t
   await act(async()=>Array.from(host.querySelectorAll('button')).find(el=>el.textContent==='Show all learners').click());
   expect(clear).toHaveBeenCalledOnce();
 });
+
+it('keeps signed-in coach links in React when the production HTML router runs', async () => {
+  const {readFileSync} = await import('node:fs');
+  const html=readFileSync('index.html','utf8');
+  const handler=html.slice(html.indexOf('function handleHashRouting()'),html.indexOf('window.addEventListener("DOMContentLoaded"',html.indexOf('function handleHashRouting()')));
+  const phase=vi.fn();
+  const route=new Function('firebase','switchPhase','window',handler+';handleHashRouting()');
+  const open=hash=>route({auth:()=>({currentUser:{uid:'synthetic'}})},phase,{currentUserRole:'teacher',location:{hash}});
+  open('#/spark?learner=learner1');
+  open('#/spark?tab=eval&learner=learner1');
+  expect(phase).not.toHaveBeenCalled();
+  open('#/coach/dashboard');
+  expect(phase).toHaveBeenCalledWith('coach');
+});

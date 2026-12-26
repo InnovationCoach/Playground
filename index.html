@@ -2828,6 +2828,9 @@
       const fullHash = window.location.hash || '';
       const hash = fullHash.replace("#/", "").replace("#", "");
 
+      // Program Maker shortcuts carry a learner and tab in the hash query.
+      if (hash.startsWith("spark?")) return;
+
       // Screens React routes itself (src/app/routes.js). Falling through to the
       // "home" default below sent every console link straight back to #/.
       if (/^(admin|settings|courses|parent|primary-resources|worksheet|guide|pbl|community|messages|goals|search|future-skills|dashboard|spark|canva|programs|portfolio|journey|space|tinker|coach\/studio)(\/|$)/.test(hash)) return;
