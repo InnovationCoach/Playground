@@ -72,3 +72,18 @@ it('simulates both Mastery choices without submitting a review', async () => {
     window.history.replaceState(null, '', window.location.pathname);
   }
 });
+
+it('limits a dashboard shortcut to the intended learner until the coach clears the selection', async () => {
+  const {parseRoute} = await import('../src/app/routes.js');
+  expect(parseRoute('#/spark?tab=eval')).toEqual({screen:'spark',coachTab:'evaluation',learner:''});
+  expect(parseRoute('#/spark?learner=abc%2B1')).toEqual({screen:'spark',coachTab:'studio',learner:'abc+1'});
+  const route=parseRoute('#/spark?tab=eval&learner=abc%2B1');
+  expect(route).toEqual({screen:'spark',coachTab:'evaluation',learner:'abc+1'});
+  fetchSubmissions.mockResolvedValue([{id:'other',studentId:'other',status:'pending',studentName:'Different learner'}]);
+  const clear=vi.fn();
+  await act(async()=>root.render(<EvaluationDeskView coachUser={{uid:'coach-1'}} learnerId={route.learner} onClearLearner={clear}/>));
+  expect(host.textContent).not.toContain('Different learner');
+  expect(host.textContent).toContain('All Submissions (0)');
+  await act(async()=>Array.from(host.querySelectorAll('button')).find(el=>el.textContent==='Show all learners').click());
+  expect(clear).toHaveBeenCalledOnce();
+});

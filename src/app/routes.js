@@ -35,6 +35,13 @@ export const PARENT_SECTIONS = ['pbl', 'goals', 'competencies', 'edmentum'];
 const DASHBOARD_SECTIONS = ['learning', 'universe', 'portfolio'];
 
 export function parseRoute(hash) {
+  if (String(hash).startsWith('#/spark?')) {
+    const params = new URLSearchParams(hash.slice('#/spark?'.length));
+    const learner = params.get('learner') || '';
+    if (params.get('tab') === 'eval') return {screen:'spark', coachTab:'evaluation', learner};
+    if (learner) return {screen:'spark', coachTab:'studio', learner};
+    return {screen:'spark'};
+  }
   const parts = String(hash || '').replace(/^#\/?/, '').split('/').filter(Boolean).map((p) => {
     try { return decodeURIComponent(p); } catch { return p; }
   });

@@ -61,8 +61,9 @@ function MasteryTranscriptPreview({ onSeedSample }) {
   );
 }
 
-export function EvaluationDeskView({ coachUser, onOpenStudioWithLearner }) {
-  const [evaluations, setEvaluations] = useState([]);
+export function EvaluationDeskView({ coachUser, onOpenStudioWithLearner, learnerId = '', onClearLearner }) {
+  const [allEvaluations, setEvaluations] = useState([]);
+  const evaluations = learnerId ? allEvaluations.filter(item => item.studentId === learnerId) : allEvaluations;
   const [loading, setLoading] = useState(true);
   const [filterType, setFilterType] = useState('all'); // 'all' | 'pending' | 'approved' | 'video' | 'github' | 'prototype' | 'reflection'
   const [feedbackTexts, setFeedbackTexts] = useState({});
@@ -276,6 +277,7 @@ export function EvaluationDeskView({ coachUser, onOpenStudioWithLearner }) {
       <div className="cp-eval-header">
         <div>
           <h2 className="cp-section-title">Evaluation Desk</h2>
+          {learnerId && <p>Showing the selected learner only. <button type="button" className="cp-btn-secondary" onClick={onClearLearner}>Show all learners</button></p>}
           <p className="cp-section-desc">
             Review multi-modal deliverables, verify MakerSpace hardware tests, and award milestone XP.
           </p>

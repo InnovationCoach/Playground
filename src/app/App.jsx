@@ -258,6 +258,9 @@ export function App() {
   const spark = isCoachRole ? (
     <div className="gh-app" style={{ minHeight: 'calc(100vh - 64px)' }}>
       <CoachPblStudio
+        key={hash}
+        initialTab={route?.coachTab}
+        initialLearner={route?.learner}
         coachUser={{
           uid: user?.uid,
           email: user?.email,

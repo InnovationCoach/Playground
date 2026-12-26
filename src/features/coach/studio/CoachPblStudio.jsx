@@ -41,10 +41,11 @@ import { createBlankEightPhaseUnit, programToUnit } from './richContentModel.js'
 import './coachStudio.css';
 import './richEditor.css';
 
-export function CoachPblStudio({ coachUser, navigate, initialTab = 'supervision' }) {
+export function CoachPblStudio({ coachUser, navigate, initialTab = 'supervision', initialLearner = '' }) {
   const { effectiveTheme, setUserTheme } = useTheme();
   // Workspace Tab: 'supervision' | 'evaluation' | 'studio' | 'edmentum'
   const [workspaceTab, setWorkspaceTab] = useState(initialTab);
+  const [reviewLearner, setReviewLearner] = useState(initialTab === 'evaluation' ? initialLearner : '');
   const [evalList, setEvalList] = useState([]);
   const pendingCount = useMemo(() => evalList.filter((e) => e.status === 'pending').length, [evalList]);
 
@@ -67,7 +68,7 @@ export function CoachPblStudio({ coachUser, navigate, initialTab = 'supervision'
   const { classes: coachClasses } = useCoachClasses(coachUser);
   const [selectedClassId, setSelectedClassId] = useState('all');
   const [showTestLearners, setShowTestLearners] = useState(false);
-  const { learners: realLearners } = useClassLearners(selectedClassId, { includeTest: showTestLearners });
+  const { learners: realLearners, loading: loadingRoster } = useClassLearners(selectedClassId, { includeTest: showTestLearners });
 
   const availableLearners = useMemo(() => {
     return [UNIVERSAL_LEARNER, ...realLearners];
@@ -77,7 +78,7 @@ export function CoachPblStudio({ coachUser, navigate, initialTab = 'supervision'
   // 4-STEP WIZARD STATE
   // Step 1: Sources | Step 2: Brief | Step 3: Generate & Review | Step 4: Publish
   // =========================================================
-  const [wizardStep, setWizardStep] = useState(1);
+  const [wizardStep, setWizardStep] = useState(initialTab === 'studio' && initialLearner ? 2 : 1);
 
   // STEP 1 STATE: Sources
   const [sources, setSources] = useState(DEFAULT_GROUNDING_SOURCES);
@@ -89,7 +90,7 @@ export function CoachPblStudio({ coachUser, navigate, initialTab = 'supervision'
   const fileInputRef = useRef(null);
 
   // STEP 2 STATE: Brief & Target
-  const [selectedLearnerId, setSelectedLearnerId] = useState('universal-all');
+  const [selectedLearnerId, setSelectedLearnerId] = useState(initialTab === 'studio' && initialLearner ? initialLearner : 'universal-all');
   const [programme, setProgramme] = useState('WLS');
   const [unitType, setUnitType] = useState('pbl_unit');
   const [duration, setDuration] = useState('8 stages');
@@ -162,10 +163,11 @@ export function CoachPblStudio({ coachUser, navigate, initialTab = 'supervision'
 
   // Synchronize selected learner when availableLearners changes (no automatic synthesis!)
   useEffect(() => {
+    if (initialLearner && selectedLearnerId === initialLearner) return;
     if (availableLearners.length > 0 && !availableLearners.some((l) => (l.id || l.uid) === selectedLearnerId)) {
       setSelectedLearnerId(availableLearners[0].id || availableLearners[0].uid);
     }
-  }, [availableLearners, selectedLearnerId]);
+  }, [availableLearners, selectedLearnerId, initialLearner]);
 
   const learner = useMemo(() => {
     const found = availableLearners.find((l) => (l.id === selectedLearnerId || l.uid === selectedLearnerId));
@@ -547,6 +549,12 @@ export function CoachPblStudio({ coachUser, navigate, initialTab = 'supervision'
     setWizardStep(1);
   };
 
+  if (workspaceTab === 'studio' && initialLearner && selectedLearnerId === initialLearner &&
+      !realLearners.some(l => (l.id || l.uid) === initialLearner)) {
+    return loadingRoster ? <p role="status">Loading learner…</p> : (
+      <p role="alert">This learner is unavailable in your roster. <a href="#/coach/dashboard">Back to dashboard</a></p>
+    );
+  }
   return (
     <div className="cp-studio">
       {/* Top Studio Bar */}
@@ -616,7 +624,7 @@ export function CoachPblStudio({ coachUser, navigate, initialTab = 'supervision'
           <button
             type="button"
             className={`cp-nav-tab ${workspaceTab === 'evaluation' ? 'active' : ''}`}
-            onClick={() => setWorkspaceTab('evaluation')}
+            onClick={() => { setReviewLearner(''); setWorkspaceTab('evaluation'); }}
           >
             <CheckCircle2 size={16} /> Evaluation Desk
             {!STUDENT_SUBMISSIONS_CONNECTED && pendingCount === 0 ? (
@@ -658,7 +666,8 @@ export function CoachPblStudio({ coachUser, navigate, initialTab = 'supervision'
             setWorkspaceTab('studio');
             setWizardStep(2);
           }}
-          onGoToEvaluation={() => {
+          onGoToEvaluation={(id) => {
+            setReviewLearner(id || '');
             setWorkspaceTab('evaluation');
           }}
         />
@@ -667,6 +676,8 @@ export function CoachPblStudio({ coachUser, navigate, initialTab = 'supervision'
       {/* Tab 2: Evaluation Desk */}
       {workspaceTab === 'evaluation' && (
         <EvaluationDeskView
+          learnerId={reviewLearner}
+          onClearLearner={() => setReviewLearner('')}
           coachUser={coachUser}
           onOpenStudioWithLearner={(learnerId) => {
             setSelectedLearnerId(learnerId);

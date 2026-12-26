@@ -223,7 +223,7 @@ export function CoachWorkspace({ coachUser, onAddStudent, rosterVersion = 0, ini
             window.location.hash = `#/spark?learner=${encodeURIComponent(learnerId)}`;
           }}
           onGoToEvaluation={learnerId => {
-            window.location.hash = `#/spark?tab=eval&learner=${encodeURIComponent(learnerId)}`;
+            window.location.hash = learnerId ? `#/spark?tab=eval&learner=${encodeURIComponent(learnerId)}` : '#/spark?tab=eval';
           }}
         />
       </div>
