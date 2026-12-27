@@ -4,15 +4,27 @@ For ChatGPT, who draws the pictures, and Claude, who adds them to the app. It co
 
 **Style:** cinematic, stylized 3D. Mani approved the Neo-Bangkok 3D concept as the style reference on 2026-12-27. Give ChatGPT that picture along with each prompt. This replaces the earlier flat vector style.
 
-The prompt wording was written before Claude had the picture. Where the two differ, follow the picture.
+The prompt wording describes that picture. Where the two differ, follow the picture.
 
-The approval covers the look. The Neo-Bangkok file itself still has to pass the checks below before it goes into the app.
+## Neo-Bangkok results
+
+| Check | Result |
+| --- | --- |
+| Received | 1774 × 887 pixels, WebP, sRGB, already 2:1, so nothing was cropped |
+| Exported | 2400 × 1200 pixels, WebP at quality 88, 214 KB |
+| Enlarged | 1.35 times. This adds no new detail. It looks clean at normal size, and a larger original would be sharper on high-resolution screens. |
+| Compression | No visible loss beside the enlarged original. Very faint sky blocks were already in the file received and only show with the contrast pushed. |
+| Text on the picture | At least 8.2 to 1 in 30 views: 10 widths from 320 to 1600 pixels, short and long titles, English and Thai |
+| Cropping | Sails, pavilions and spire stay visible at every width. Tablets lose only sky. The narrowest phones lose a little of the building at the right edge. |
+| Calm view | Downloaded no picture in tests, including after a reload and on a new device |
+| Still needed | The original prompt, the tool and the date, and a check of the Thai details by someone who knows them |
+
 
 ## Prompt
 
 Join three parts: the opening, one scene, then the ending.
 
-**Opening:** Cinematic, stylized 3D illustration, very wide 2:1 format, like a frame from an animated film. Soft dawn light from low on the right, long gentle shadows and light haze in the distance. Smooth, slightly simplified shapes with clean, matte materials, not photorealistic. Pale sky blue at the top fading to pale apricot near the horizon. Leaf green planting, with purple #8250A0 and navy #003C69 accents. Few large forms and clear depth: simple foreground, sharp landmark, hazy background.
+**Opening:** Cinematic, stylized 3D illustration, very wide 2:1 format, like a frame from an animated film. Soft, low, warm light with a pastel sky: pale blue at the top, lavender lower down, a touch of pink at the horizon. Believable materials such as pale stone, warm wood and green roof tiles, kept clean and slightly simplified, not photorealistic. Lush green planting with small purple flowers. Purple #8250A0 for the one feature that matters most, navy #003C69 for small structural details. Crisp landmark, faint and hazy far background, calm open space.
 
 **Ending:** The left half is calm: only pale open sky above, with a low, simple strip of land or water along the very bottom. The landmark stands in the right half, in the lower half of the picture, and stays clear of the right edge. The top of the picture is plain pale blue sky with no strong clouds. Original artwork. No text, letters, numbers or logos. No real people or existing characters. Anyone shown is a teenager, not a small child.
 
@@ -20,7 +32,7 @@ Join three parts: the opening, one scene, then the ending.
 
 | Program | Scene | Landmark | When |
 | --- | --- | --- | --- |
-| Neo-Bangkok 2040 | A riverside Bangkok district with green roofs, purple solar shade sails, a raised flood-safe walkway and an original temple-inspired spire. One bare street glows apricot in the heat. Calm river along the bottom. | Purple sails under the spire | Now |
+| Neo-Bangkok 2040 | Approved. A riverside deck with green-roofed Thai-inspired pavilions, purple shade sails, a raised walkway and a small temple-inspired tower with a gold spire. Calm river in front and open sky on the left. | Purple sails below the spire | Done, waiting for review |
 | Shared scene | Rounded green hills and pale blue mountains. A cream path winds from the bottom centre up to a small purple flag on a hill. A few round trees. | Purple flag at the end of the path | Now |
 | EcoCool | A community garden in strong heat. A purple shade sail protects thriving seedlings beside a post with a small sensor box. The unshaded row next to it droops. Low Bangkok shop-houses in the distance. | Shade sail over the seedlings | Now |
 | Hex-City Thailand | Five hexagon platforms float on wide calm flood water, joined by flexible bridges. Each holds a small Thai-inspired house with a purple or apricot roof and a garden. One platform rides slightly higher. Nobody is in danger. | The linked hexagons | Now |
@@ -52,10 +64,10 @@ Every other program shows the shared scene, never another program's picture.
 
 | Part | Area | Rule | Why |
 | --- | --- | --- | --- |
-| Words | Left 52% | Only pale sky above the bottom 28%. Low, simple land or water is fine below that. No bright glare, dark cloud or fine detail. | Titles and the button sit here on computers. |
+| Words | Left 52% | Only pale sky above the bottom 28%. From 35% across, a building may rise to 38%. Low, simple land or water is fine below that. No bright glare, dark cloud or fine detail. | Titles and the button sit here on computers. |
 | Landmark | 56% to 92% across, 48% to 92% down | The whole landmark fits inside. | This part shows at every screen size. |
 | Top | Upper 44% | Plain sky. A tall tip, such as a spire, may reach into it. | Tablets cut this part off. |
-| Top edge | Full width | Fades to plain #D6ECFF. | On phones it meets a panel of that exact colour. |
+| Top edge | Full width | Plain pale blue, close to #D6ECFF. | On phones and tablets the app fades it into a panel of that colour. |
 | Left and right edges | Left 18%, right 5% | Nothing important. | The narrowest phones cut these off. |
 
 Sky colours behind the words must be no darker than #B9CFE6. That keeps the navy text at about 8 to 1 contrast.

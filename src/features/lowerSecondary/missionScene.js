@@ -1,5 +1,5 @@
 /** Which picture and which project My Day opens on. Pure, tested in tests/explorer-mission.test.jsx. */
-import neoBangkok from './art/neo-bangkok.svg?url&no-inline';
+import neoBangkok from './art/neo-bangkok-2040-2026.webp?url&no-inline';
 import openCountry from './art/open-country.svg?url&no-inline';
 
 /** Programs without their own scene share the open landscape, never another program's picture. */

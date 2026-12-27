@@ -51,6 +51,15 @@ describe('Explorer mission screen', () => {
     expect(host.querySelector('img')).toBeNull();
     expect(host.querySelectorAll('.ls-primary')).toHaveLength(1);
   });
+  it('waits for the project before choosing a picture', async () => {
+    await render({ courses: { state: 'loading', courses: [], warnings: [] } });
+    expect(host.querySelector('img')).toBeNull();
+    expect(host.querySelector('.ls-mission-art')).toBeTruthy();
+    await render();
+    expect(host.querySelector('img').getAttribute('src')).toBe(sceneFor(NEO));
+    await render({ calm: true, courses: { state: 'loading', courses: [], warnings: [] } });
+    expect(host.querySelector('.ls-mission-art')).toBeNull();
+  });
   it('shows no stages when progress is unknown or there is no project', async () => {
     for (const courses of [[], [course(NEO, { progressUnavailable: true })], [course(NEO, { needsRecheck: true })]]) {
       await render({ courses: { state: 'ready', courses, warnings: [] } });

@@ -320,7 +320,8 @@ html[lang="th"] .ls-horizon .ls-main { line-height: 1.65; } html[lang="th"] .ls-
   .ls-mission-scene { display: flex; flex-direction: column-reverse; min-height: 0; }
   .ls-mission-copy { padding: 28px 32px 16px; }
   .ls-mission-words, .ls-mission .ls-mission-words p { max-width: 680px; }
-  .ls-mission-art { position: static; display: block; height: clamp(190px, 30vw, 320px); object-position: 78% bottom; }
+  /* The top fades into the panel above, so the two skies meet without a line. */
+  .ls-mission-art { position: static; display: block; height: clamp(190px, 30vw, 320px); object-position: 78% bottom; -webkit-mask-image: linear-gradient(transparent, #000 20%); mask-image: linear-gradient(transparent, #000 20%); }
 }
 @media (max-width: 900px) {
   .ls-voyage-now { display: block; color: var(--ls-ink-2); }

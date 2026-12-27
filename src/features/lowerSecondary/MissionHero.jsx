@@ -42,7 +42,9 @@ export function MissionHero({ name, goals, courses, project, submissions, classI
   const course = missionCourse(courses.courses, target);
   return <section className="ls-hero ls-mission" aria-labelledby="ls-hero-title" aria-busy={!!next.loading}>
     <div className="ls-mission-scene">
-      {!calm && <img className="ls-mission-art" src={sceneFor(course?.program.id)} alt="" width="1280" height="640" />}
+      {/* Hold the space until the project is known, so no other project's scene loads or shows first. */}
+      {!calm && courses.state === 'loading' && <div className="ls-mission-art" />}
+      {!calm && courses.state !== 'loading' && <img className="ls-mission-art" src={sceneFor(course?.program.id)} alt="" width="2400" height="1200" />}
       <div className="ls-mission-copy">
         <h1 tabIndex={-1}>{name ? x('hiName', { name }) : x('hi')}</h1>
         {next.source && <p className="ls-mission-source"><Rocket size={16} aria-hidden="true" />{next.source}</p>}
