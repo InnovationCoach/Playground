@@ -1,3 +1,4 @@
+import { SolarPractice } from './SolarPractice.jsx';
 import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft, ArrowRight, CircleCheck, Circle, ChevronDown, Target, Users, Leaf, HeartHandshake,
@@ -114,6 +115,9 @@ export function ProgramDetail({ programId, section, uid, isCoach, classIds = [] 
         <a className="pb-link" href={hrefFor.pbl('programs')}><ArrowLeft size={15} aria-hidden="true" />All programs</a>
       </div>
     );
+  }
+  if (import.meta.env.VITE_SOLAR_PRACTICE === 'true' && builtIn?.id === 'solar-motion-solar-car-2026' && section === 'practice') {
+    return <SolarPractice key={uid} program={builtIn} />;
   }
   if (program.status === 'draft' && !isCoach) {
     return (

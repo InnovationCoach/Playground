@@ -1,0 +1,12 @@
+.solar-practice{max-width:1080px;margin:auto;overflow-wrap:anywhere}
+.solar-practice header{color:white;background:linear-gradient(120deg,#132c4d,#07565a);display:flex;align-items:center;padding:clamp(16px,4vw,38px);border-radius:20px;gap:1rem}
+.solar-practice header svg{width:32%;flex-shrink:0}
+.solar-practice header h1{color:white;font-size:clamp(26px,4vw,44px);margin:10px 0}
+.solar-practice header small{color:#8df1cf;letter-spacing:1px;font-weight:bold}
+.solar-practice nav,.solar-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.solar-practice :is(nav,section[aria-label="Practice review"]) button{font:inherit;font-weight:600;cursor:pointer;border:1px solid #82b0b0;border-radius:12px;padding:10px 14px;color:#143850;background:#edf7f8}
+.solar-practice :is(nav,section[aria-label="Practice review"]) button[aria-pressed=true]{color:white;background:#09635c}
+.solar-practice button:disabled{opacity:.55}
+.solar-practice section[aria-label="Practice review"]{padding:20px;margin-bottom:18px}
+.solar-practice label textarea{display:block;width:100%;box-sizing:border-box;margin:8px 0;font:inherit}
+@media(max-width:580px){.solar-practice header{flex-direction:column}.solar-practice header svg{width:55%}}
