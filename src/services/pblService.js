@@ -10,6 +10,7 @@ import {
   arrayUnion, serverTimestamp, usingEmulators
 } from '../firebase.js';
 import { WELEARN_DT_FRAMEWORK, LIBRARY_PROGRAMS, generateSearchTokens } from '../features/pbl/programs/libraryProgramsData.js';
+import { SOLAR_MOTION_PROGRAM } from '../features/pbl/programs/solarMotionProgram.js';
 import { numberCourseSessions } from '../features/pbl/programs/sessionNumbering.js';
 import { programById } from '../features/pbl/programs/catalog.js';
 export { needsCourseNumbering } from '../features/pbl/programs/sessionNumbering.js';
@@ -286,6 +287,10 @@ export async function getProgram(id, { cohortId = null, dbInstance = db } = {}) 
   const libProg = LIBRARY_PROGRAMS.find((p) => p.id === id || p.slug === id);
   if (libProg) {
     return { status: 'found', program: applyCohort(normaliseContractProgram(libProg)) };
+  }
+
+  if (id === SOLAR_MOTION_PROGRAM.id || id === SOLAR_MOTION_PROGRAM.slug) {
+    return { status: 'found', program: applyCohort(normaliseContractProgram(SOLAR_MOTION_PROGRAM)) };
   }
 
   return { status: 'not_found', program: null };

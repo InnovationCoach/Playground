@@ -42,7 +42,7 @@ export function PersonalSpace({ prefs, update, renderWidget }) {
       </li>)}</ul>
     </section>}
     <div className="sd-creative-links">
-      <a href="#/tinker" style={{ borderLeft: '4px solid var(--gh-purple, #7c3aed)' }}><strong>📦 3D Tinker Studio</strong><span>Tinkercad-style 3D modeling, shape cutters & 3D print export</span><ArrowRight size={20} /></a>
+      <a href="#/tinker" style={{ borderLeft: '4px solid var(--gh-purple, #7c3aed)' }}><strong>📦 3D Tinker Studio</strong><span>3D modeling, Solar Car Kits, orthographic blueprints & 3D print export</span><ArrowRight size={20} /></a>
       <a href="#/journey"><strong>Portfolio maker</strong><span>Design journey, evidence and stage reflections</span><ArrowRight size={20} /></a>
       <a href="#/pbl/portfolio"><strong>My portfolio & reflections</strong><span>Evidence, discoveries and work to be proud of</span><ArrowRight size={20} /></a>
       <a href="#/canva"><strong>Canva Studio</strong><span>Open the existing creative tools and connection status</span><ArrowRight size={20} /></a>

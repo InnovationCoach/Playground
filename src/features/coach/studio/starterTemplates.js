@@ -103,5 +103,41 @@ export const STARTER_TEMPLATES = [
       summary: 'Wiring schematics, solar cell angle optimization, gear ratio torque calculations, and Fab Lab 3D printer slicing specifications.',
       excerpt: 'Maximizing solar car velocity requires tuning the gear ratio to the motor torque curve under 6V/200mA photovoltaic cell output. Students use lightweight 3mm acrylic or PLA chassis with low-friction ball bearings.'
     }
+  },
+  {
+    id: 'tpl-solar-motion',
+    title: 'SOLAR MOTION: Design, Build & Race a Solar Car',
+    icon: 'Sun',
+    badge: '8 Weeks • Draft',
+    cohort: 'WLS',
+    duration: '8 stages',
+    language: 'en-GB',
+    pitchLevel: 'foundational',
+    brief: {
+      realProblem: 'Engineering reliable solar-powered micro-vehicles and proving improvements with controlled evidence instead of guesswork.',
+      drivingQuestion: 'How can we engineer a reliable vehicle that travels using sunlight, and prove that our design decisions improve its performance?',
+      finalProduct: 'A small low-voltage direct-solar model car (or clearly labelled simulation-first alternative), orthographic drawings, THB BOM, signed Stage 4 & Stage 6 checks, baseline-vs-improved test notebook, and individual oral defence.'
+    },
+    competencies: [
+      { framework: 'welearn', id: 'sdl-01' },
+      { framework: 'welearn', id: 'ctps-01' },
+      { framework: 'welearn', id: 'ctps-02' },
+      { framework: 'welearn', id: 'ctps-03' },
+      { framework: 'welearn', id: 'ct-03' },
+      { framework: 'welearn', id: 'ec-03' },
+      { framework: 'ngs', id: 'MS-PS3-1' },
+      { framework: 'ngs', id: 'HS-PS3-3' },
+      { framework: 'ngs', id: 'MS-ETS1-3' }
+    ],
+    source: {
+      id: 'src-solar-car-challenge',
+      title: 'Solar Car Challenge (2027 Rules & Navigating Scrutineering)',
+      category: 'Official Inspiration (Not Affiliated)',
+      icon: 'Sun',
+      tokenCount: 440,
+      active: true,
+      summary: 'Public inspiration links for engineering practice, teamwork, 2027 rule edition monitoring, and multi-station safety scrutineering (solarcarchallenge.org). Classroom kit rules remain separate.',
+      excerpt: 'WeLearn SPARK is not affiliated with the Solar Car Challenge Foundation. Our classroom model uses coach-approved low-voltage direct-solar kits (≤ 6 V / ≤ 5 W), human Stage 4 & Stage 6 gates, and clearly separates measured vs simulated data.'
+    }
   }
 ];
