@@ -124,17 +124,33 @@ export function createSparkTutorRouter(options = {}) {
       }
     }
 
+    const safeProjectContext = projectContext && typeof projectContext === 'object' ? {
+      projectId: projectContext.projectId,
+      stage: projectContext.stage,
+      objectiveId: projectContext.objectiveId,
+      taskDescription: projectContext.taskDescription,
+      ...(projectContext.assistantMode ? { assistantMode: String(projectContext.assistantMode).slice(0, 60) } : {}),
+      ...(projectContext.pathway ? { pathway: projectContext.pathway === 'advanced' ? 'advanced' : 'foundation' } : {}),
+      ...(Array.isArray(projectContext.approvedConstraints)
+        ? { approvedConstraints: projectContext.approvedConstraints.map((c) => String(c || '').trim().slice(0, 160)).filter(Boolean).slice(0, 8) }
+        : {}),
+      ...(projectContext.evidenceSummary ? { evidenceSummary: String(projectContext.evidenceSummary).slice(0, 800) } : {})
+    } : projectContext;
+
     const { session, isNew } = await startOrResumeSession({
       caller: req.schoolCaller,
       mode,
-      projectContext
+      projectContext: safeProjectContext
     });
 
-    const isMars = projectContext?.projectId === 'mars-colony-hab-2026';
+    const isMars = safeProjectContext?.projectId === 'mars-colony-hab-2026';
+    const isSolarMotion = safeProjectContext?.projectId === 'solar-motion-solar-car-2026';
     const initialGreeting = isNew
       ? (isMars
           ? "Hi! I'm Spark, your learning companion. I see you're working on the Mars Colony solar array sizing. What calculations or power targets are you tackling first?"
-          : "Hello! I'm Spark. What project or concept are we exploring today?")
+          : isSolarMotion
+            ? "Hi! I'm Spark, your Solar Motion mentor. Before we dive in, what stage are you on, what do you predict will happen, and what measurements (with units) do you have so far?"
+            : "Hello! I'm Spark. What project or concept are we exploring today?")
       : "Welcome back! Let's pick up where we left off.";
 
     res.json({
@@ -307,7 +323,8 @@ export function createSparkTutorRouter(options = {}) {
       suggestedActions: turnResult.suggestedActions,
       activeDetour: session.activeDetour,
       recommendCoachEscalation: turnResult.recommendCoachEscalation,
-      safeguardingFlagged: Boolean(turnResult.safeguardingFlagged)
+      safeguardingFlagged: Boolean(turnResult.safeguardingFlagged),
+      assistanceSummary: turnResult.assistanceSummary || null
     });
   }));
 
