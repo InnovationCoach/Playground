@@ -2,15 +2,19 @@
 
 For ChatGPT, who draws the pictures, and Claude, who adds them to the app. It covers the wide scene on My Day. The measurements come from the built screen at commit `bf53f49`, from 320px phones to 1600px computers. If that screen's layout changes, check them again.
 
-Make Neo-Bangkok first. Once Mani accepts it, use it as the style reference for the rest.
+**Style:** cinematic, stylized 3D. Mani approved the Neo-Bangkok 3D concept as the style reference on 2026-12-27. Give ChatGPT that picture along with each prompt. This replaces the earlier flat vector style.
+
+The prompt wording was written before Claude had the picture. Where the two differ, follow the picture.
+
+The approval covers the look. The Neo-Bangkok file itself still has to pass the checks below before it goes into the app.
 
 ## Prompt
 
 Join three parts: the opening, one scene, then the ending.
 
-**Opening:** Flat layered vector landscape illustration, very wide 2:1 format, soft dawn light. Pale sky blue at the top fading to pale apricot near the horizon. Leaf green land, with purple #8250A0 and navy #003C69 accents. Few large shapes, clean edges, no outlines, no gradients inside shapes.
+**Opening:** Cinematic, stylized 3D illustration, very wide 2:1 format, like a frame from an animated film. Soft dawn light from low on the right, long gentle shadows and light haze in the distance. Smooth, slightly simplified shapes with clean, matte materials, not photorealistic. Pale sky blue at the top fading to pale apricot near the horizon. Leaf green planting, with purple #8250A0 and navy #003C69 accents. Few large forms and clear depth: simple foreground, sharp landmark, hazy background.
 
-**Ending:** The left half is calm: only pale open sky above, with a low, simple strip of land or water along the very bottom. The landmark stands in the right half, in the lower half of the picture, and stays clear of the right edge. The top of the picture is plain pale blue sky. Original artwork. No text, letters, numbers or logos. No real people or existing characters. Anyone shown is a teenager, not a small child.
+**Ending:** The left half is calm: only pale open sky above, with a low, simple strip of land or water along the very bottom. The landmark stands in the right half, in the lower half of the picture, and stays clear of the right edge. The top of the picture is plain pale blue sky with no strong clouds. Original artwork. No text, letters, numbers or logos. No real people or existing characters. Anyone shown is a teenager, not a small child.
 
 ## Scenes
 
@@ -48,10 +52,10 @@ Every other program shows the shared scene, never another program's picture.
 
 | Part | Area | Rule | Why |
 | --- | --- | --- | --- |
-| Words | Left 52% | Only pale sky above the bottom 28%. Low, simple land or water is fine below that. | Titles and the button sit here on computers. |
+| Words | Left 52% | Only pale sky above the bottom 28%. Low, simple land or water is fine below that. No bright glare, dark cloud or fine detail. | Titles and the button sit here on computers. |
 | Landmark | 56% to 92% across, 48% to 92% down | The whole landmark fits inside. | This part shows at every screen size. |
 | Top | Upper 44% | Plain sky. A tall tip, such as a spire, may reach into it. | Tablets cut this part off. |
-| Top edge | Full width | Flat #D6ECFF. | On phones it meets a panel of that exact colour. |
+| Top edge | Full width | Fades to plain #D6ECFF. | On phones it meets a panel of that exact colour. |
 | Left and right edges | Left 18%, right 5% | Nothing important. | The narrowest phones cut these off. |
 
 Sky colours behind the words must be no darker than #B9CFE6. That keeps the navy text at about 8 to 1 contrast.
@@ -61,10 +65,11 @@ Sky colours behind the words must be no darker than #B9CFE6. That keeps the navy
 | Item | Rule |
 | --- | --- |
 | Finished size | 2400 × 1200 pixels, 2:1. Make it as wide as the tool allows, then crop. |
-| Format | WebP, sRGB, no transparency. A clean SVG under 60 KB is also fine. |
-| File size | 220 KB or less |
+| Format | WebP, sRGB, no transparency |
+| File size | 220 KB or less. If that visibly harms the picture, Claude reports it instead of lowering the quality. |
 | Name | The program ID, as in the table |
-| Also send | The uncropped original, the exact prompt, the tool and the date |
+| Send to Claude | The original file at its largest size, not a screenshot or a chat preview. Add the exact prompt, the tool and the date. |
+| Enlarging | An original narrower than 2400 pixels has to be enlarged, which softens it. Claude reports by how much. |
 
 ## Check before accepting
 
@@ -74,7 +79,9 @@ Sky colours behind the words must be no darker than #B9CFE6. That keeps the navy
 - Squint. The landmark stands out, not the sky or the sun.
 - There are no stray letters, extra fingers or copied buildings.
 - Lime #96D700 isn’t used for anything big. It belongs to the main button.
-- It looks like the same world as Neo-Bangkok.
+- It looks like the same world as Neo-Bangkok: same light, materials and amount of detail.
+- The sky has no visible bands or blocks after compression.
+- Edges on the landmark stay crisp at full size.
 - Someone who knows Thailand has checked the Thai details.
 
 ## Not needed now
