@@ -14,10 +14,9 @@ export class SmartSENChatbot {
     this.containerId = options.containerId || 'sen-chatbot-container';
 
     this.isOpen = false;
-    this.isAutoTriggered = false;
     this.conversation = [];
     this.currentTask = null;
-    this.struggleData = null;
+    this.floatingButton = options.floatingButton !== false;
     this.voiceEnabled = false;
     this.isListening = false;
     this.recognition = null;
@@ -438,15 +437,15 @@ Answer their question naturally as a supportive learning coach, referencing thei
 
   render() {
     this.container.innerHTML = `
-      <div class="sen-chatbot-fab" id="sen-fab">
+      ${this.floatingButton ? `<div class="sen-chatbot-fab" id="sen-fab">
         <button class="sen-fab-button" id="sen-fab-btn" aria-label="Spark AI Assistant" title="Spark AI Assistant">
           <span class="sen-fab-icon">✨</span>
           <span class="sen-fab-label">Spark AI</span>
         </button>
-      </div>
+      </div>` : ''}
 
       <div class="sen-chatbot-modal hidden" id="sen-modal">
-        <div class="sen-modal-content">
+        <div class="sen-modal-content" role="dialog" aria-modal="true" aria-label="Spark AI Assistant">
           <div class="sen-modal-header">
             <h2>✨ Spark AI Assistant</h2>
             <div class="sen-header-actions">
@@ -855,7 +854,7 @@ Answer their question naturally as a supportive learning coach, referencing thei
 
   attachEventListeners() {
     // FAB button toggle
-    document.getElementById('sen-fab-btn').addEventListener('click', () => {
+    document.getElementById('sen-fab-btn')?.addEventListener('click', () => {
       this.toggle();
     });
 
@@ -935,9 +934,19 @@ Answer their question naturally as a supportive learning coach, referencing thei
     }
   }
 
-  open() {
+  open(returnFocusTo = document.activeElement) {
+    if (!this.isOpen) this.returnFocusTo = returnFocusTo;
     this.isOpen = true;
-    document.getElementById('sen-modal').classList.remove('hidden');
+    const modal = document.getElementById('sen-modal');
+    modal.classList.remove('hidden');
+    modal.onkeydown = (event) => {
+      if (event.key === 'Escape') { event.stopPropagation(); this.close(); return; }
+      if (event.key !== 'Tab') return;
+      const stops = [...modal.querySelectorAll('button, input, a[href], textarea, select')].filter((el) => !el.disabled && el.offsetParent !== null);
+      const edge = event.shiftKey ? stops[0] : stops.at(-1);
+      if (stops.length && document.activeElement === edge) { event.preventDefault(); (event.shiftKey ? stops.at(-1) : stops[0]).focus(); }
+    };
+    document.getElementById('sen-close-btn')?.focus();
     if (this.conversation.length === 0) {
       const context = this.getActivityContext();
       this.addMessage(this.buildWelcomeMessage(context), 'assistant', { isWelcome: true });
@@ -949,25 +958,8 @@ Answer their question naturally as a supportive learning coach, referencing thei
     this.stopListening();
     this.stopSpeaking();
     document.getElementById('sen-modal').classList.add('hidden');
-  }
-
-  autoOpen(struggleData) {
-    this.struggleData = struggleData;
-    this.isAutoTriggered = true;
-
-    setTimeout(() => {
-      if (!this.isOpen) {
-        this.open();
-        this.showAutoTriggeredMessage(struggleData);
-      }
-    }, 2000);
-  }
-
-  showAutoTriggeredMessage(data) {
-    const context = this.getActivityContext();
-    const taskTitle = data?.taskTitle || context.progress?.pblCourses?.[0]?.title || context.activity;
-    const message = `I noticed you've been working on ${taskTitle} for a while. Want to talk through your next step or try one of the quick options below?`;
-    this.addMessage(message, 'assistant');
+    if (this.returnFocusTo?.isConnected) this.returnFocusTo.focus();
+    this.returnFocusTo = null;
   }
 
   buildFallbackReply(context, action, userMessage = '') {

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 vi.mock('../src/firebase.js', () => ({ auth: {}, db: {}, storage: {} }));
-import { LAYOUTS, readLayoutContract, selectLayout, shellSection } from '../src/features/lowerSecondary/layoutSelector.js';
+import { pilotContract, LAYOUTS, readLayoutContract, selectLayout, shellSection } from '../src/features/lowerSecondary/layoutSelector.js';
 import { continueCourse, courseStatus, moreMenuItems, progressView, reflectionItem, WORLDS } from '../src/features/lowerSecondary/lowerSecondaryModel.js';
 import { hrefFor, parseRoute } from '../src/app/routes.js';
 import { signInDestination } from '../src/app/landing.js';
@@ -87,7 +87,10 @@ describe('page model', () => {
   it('keeps every existing student menu item reachable from More', () => {
     const more = moreMenuItems({ isPrimary: false }).map((item) => item.key);
     const all = menuFor('student').flatMap((group) => group.items).map((item) => item.key);
-    expect(more).toEqual(all.filter((key) => key !== 'dashboard'));
+    // Creative Space comes first; the four sections themselves are not repeated.
+    expect(more.slice(0, 2)).toEqual(['space', 'tinker']);
+    expect(more.slice(2)).toEqual(all.filter((key) => !['dashboard', 'universe', 'space'].includes(key)));
+    expect(more).toContain('messages');
     expect(more).toEqual(expect.arrayContaining(['courses', 'pbl', 'goals', 'community', 'settings', 'journey', 'canva']));
   });
   it('gives a primary account no route around the primary gates', () => {
@@ -120,5 +123,23 @@ describe('page model', () => {
   });
   it('starts reflections private', () => {
     expect(reflectionItem(' proud ')).toEqual({ title: 'What I’m proud of', kind: 'writing', body: 'proud', link: '', media: null, audiences: [] });
+  });
+});
+
+describe('pilot switch', () => {
+  const uids = 'made-up-1, made-up-2';
+  it('is closed unless the emulators, the build list and the account all agree', () => {
+    expect(pilotContract()).toBeNull();
+    expect(pilotContract({ uid: 'made-up-1', emulators: false, uids })).toBeNull();
+    expect(pilotContract({ uid: 'made-up-1', emulators: undefined, uids })).toBeNull();
+    expect(pilotContract({ uid: 'made-up-1', emulators: true })).toBeNull();
+    expect(pilotContract({ uid: 'made-up-1', emulators: true, uids: '' })).toBeNull();
+    expect(pilotContract({ uid: 'made-up', emulators: true, uids })).toBeNull();
+    expect(pilotContract({ uid: '', emulators: true, uids: ',' })).toBeNull();
+    expect(selectLayout({ role: 'student', contract: pilotContract({ uid: 'made-up-2', emulators: true, uids }) }).layout).toBe(LAYOUTS.LOWER_SECONDARY);
+  });
+  it('never changes the layout for a coach, parent or admin, even if named', () => {
+    const contract = pilotContract({ uid: 'made-up-1', emulators: true, uids });
+    for (const role of ['teacher', 'coach', 'parent', 'admin', 'supervisor']) expect(selectLayout({ role, contract }).layout).toBe(LAYOUTS.EXISTING);
   });
 });

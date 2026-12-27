@@ -101,7 +101,7 @@ const TEMPLATES = {
     ]
   },
   focus_totem: {
-    label: '2e Focus Totem',
+    label: 'Focus Totem',
     name: 'My 3D Focus Totem & Timer Dock',
     shapes: [
       { id: 'totem_base', type: 'cylinder', name: 'Weighted Desk Base', x: 0, y: 7, z: 0, w: 78, h: 14, d: 78, rotX: 0, rotY: 0, rotZ: 0, color: '#0ea5e9', isHole: false },

@@ -55,7 +55,7 @@ export function UniversePage({ uid, orgId, courses, calm, onOpenActivity }) {
     else setExplorer({ arrival: world.arrival || null });
   };
   return <div className="ls-page">
-    <PageTitle title="My Universe" subtitle="Where will your curiosity take you?" />
+    <PageTitle section="universe" />
     {explorer && <Suspense fallback={<Loading>Opening My Universe…</Loading>}>
       <MyUniverseExplorer preview={false} enablePlayground catalogUrl="/cosmos/v2/catalog.json" allowInReviewMissions={false} missionRegistry={PILOT_RELEASES} initialArrival={explorer.arrival}
         uid={uid} viewer={uid && orgId ? { uid, orgId } : null} calm={calm} active onClose={() => setExplorer(null)}
@@ -83,7 +83,7 @@ export function PrimaryUniversePage({ uid, orgId = null, calm = false, onOpenAct
   const [explorer, setExplorer] = useState(null);
   const thalassaWorld = WORLDS.find((w) => w.id === 'science') || WORLDS[0];
   return <div className="ls-page">
-    <PageTitle title="My Universe" subtitle="Where will your curiosity take you?" />
+    <PageTitle section="universe" />
     {explorer && <Suspense fallback={<Loading>Opening My Universe…</Loading>}>
       <MyUniverseExplorer preview={false} enablePlayground catalogUrl="/cosmos/v2/catalog.json" allowInReviewMissions={false} missionRegistry={PILOT_RELEASES} initialArrival={explorer.arrival}
         uid={uid} viewer={uid && orgId ? { uid, orgId } : null} calm={calm} active onClose={() => setExplorer(null)}

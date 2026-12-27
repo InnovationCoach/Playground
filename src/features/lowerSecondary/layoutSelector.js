@@ -27,6 +27,20 @@ export const SECTIONS = Object.freeze(['dashboard', 'learning', 'universe', 'por
  */
 export function readLayoutContract() { return null; }
 
+/**
+ * The pilot switch for testing SPARK Explorer with made-up accounts. It gives a
+ * contract only when all three are true: the page talks to the local Firebase
+ * emulators, the build was made with VITE_EXPLORER_PILOT_UIDS, and this account
+ * is named in that list. A production build has neither, so no real learner can
+ * be switched on here, by a coach, a link or the learner. Real accounts wait for
+ * the server contract (docs/explorer/README.md).
+ */
+export function pilotContract({ uid, emulators, uids = '' } = {}) {
+  if (emulators !== true || !uid) return null;
+  const named = String(uids).split(',').map((id) => id.trim()).filter(Boolean);
+  return named.includes(uid) ? { verified: true, override: LAYOUTS.LOWER_SECONDARY } : null;
+}
+
 const isAge = (value) => Number.isInteger(value) && value >= 0 && value <= 120;
 
 /** Read the contract's age evidence as { state, min, max }. */

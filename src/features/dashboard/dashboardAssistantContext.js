@@ -30,6 +30,8 @@ export function buildDashboardAssistantContext({
   edmentumStatus = 'unknown',
   learningContext = null,
   coachFeedback = [],
+  submissions = [],
+  classIds = null,
   goalsLoaded = true,
   focusText = null
 } = {}) {
@@ -110,7 +112,9 @@ export function buildDashboardAssistantContext({
     checked: ticked,
     goalsLoaded,
     hasGoals: (plan?.goals || []).length > 0,
-    termProject: project
+    termProject: project,
+    submissions: submissions || [],
+    hasClass: !classIds || classIds.length > 0
   });
 
   // Academic progress (Edmentum Courseware + STEAM labs)

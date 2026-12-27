@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, Briefcase, ChevronDown, Flower2, House, LogOut, Menu, Orbit, Settings } from 'lucide-react';
+import { BookOpen, ChartNoAxesCombined, ChevronDown, CircleHelp, Flower2, House, LogOut, Menu, Orbit, Settings, Sparkles } from 'lucide-react';
 import { hrefFor } from '../../app/routes.js';
 import { useLocale } from '../../app/i18n/LocaleProvider.jsx';
 import { SparkGlyph } from '../spark/SparkMark.jsx';
 import { useDashboardPrefs, useCloudProject } from '../dashboard/dashboardStore.js';
-import { useLearningCourses } from '../dashboard/LearningHub.jsx';
+import { useLearningCourses } from '../dashboard/useLearningCourses.js';
+import { useMySubmissions } from '../dashboard/useNextAction.js';
+import { CoachHelp } from '../messages/CoachHelp.jsx';
 import { useGoalPlan } from '../goals/useGoalPlan.js';
 import { useQuest } from '../quest/useQuest.js';
 import { useSchoolResource } from '../school/useSchoolWorkspace.js';
@@ -17,11 +19,12 @@ import { PortfolioPage } from './PortfolioPage.jsx';
 import { getActiveCreativeLaunch, clearCreativeLaunch, saveCreativeArtifact } from '../pbl/creativeBridge.js';
 import './lowerSecondary.css';
 
+/** The four sections. Their addresses are the ones the layout always had, so saved links keep working. */
 const NAV = [
-  { id: 'dashboard', label: 'My Dashboard', short: 'Dashboard', Icon: House },
-  { id: 'learning', label: 'My Learning', short: 'Learning', Icon: BookOpen },
-  { id: 'universe', label: 'My Universe', short: 'Universe', Icon: Orbit },
-  { id: 'portfolio', label: 'My Portfolio', short: 'Portfolio', Icon: Briefcase }
+  { id: 'dashboard', label: 'explorer.day', Icon: House },
+  { id: 'learning', label: 'explorer.quest', Icon: BookOpen },
+  { id: 'universe', label: 'explorer.universe', Icon: Orbit },
+  { id: 'portfolio', label: 'explorer.progress', Icon: ChartNoAxesCombined }
 ];
 
 /** A disclosure menu: Escape or a click outside closes it, and focus returns to its button. */
@@ -71,21 +74,27 @@ function Shell({ uid, orgId = null, profile, classIds = [], isPrimary = false, s
   }, [section]);
 
   return <div className={`ls-shell${calm ? ' ls-calm' : ''}`} data-theme="light">
-    <a className="ls-skip" href="#ls-main" onClick={(e) => { e.preventDefault(); document.getElementById('ls-main')?.focus(); }}>Skip to content</a>
+    <a className="ls-skip" href="#ls-main" onClick={(e) => { e.preventDefault(); document.getElementById('ls-main')?.focus(); }}>{t('explorer.skip')}</a>
     <header className="ls-top">
       <a className="ls-brand" href={sectionHref('dashboard')}><SparkGlyph size={26} /><span>WeLearn <b>Spark</b></span></a>
-      <nav className="ls-nav" aria-label="Main">
-        {NAV.map(({ id, label, short, Icon }) => <a key={id} href={sectionHref(id)} aria-current={section === id ? 'page' : undefined}>
-          <Icon size={20} aria-hidden="true" /><span className="ls-nav-long">{label}</span><span className="ls-nav-short">{short}</span>
+      <nav className="ls-nav" aria-label={t('explorer.main')}>
+        {NAV.map(({ id, label, Icon }) => <a key={id} href={sectionHref(id)} aria-current={section === id ? 'page' : undefined}>
+          <Icon size={20} aria-hidden="true" /><span>{t(label)}</span>
         </a>)}
-        <Disclosure id="ls-more" className="ls-more" label="More" button={<><Menu size={20} aria-hidden="true" /><span>More</span><ChevronDown className="ls-chev" size={16} aria-hidden="true" /></>}>
+        <Disclosure id="ls-more" className="ls-more" label={t('explorer.more')} button={<><Menu size={20} aria-hidden="true" /><span>{t('explorer.more')}</span><ChevronDown className="ls-chev" size={16} aria-hidden="true" /></>}>
           <ul>{more.map((item) => <li key={item.key}><a href={item.href || '#'} onClick={item.onClick ? (e) => { e.preventDefault(); item.onClick(); } : undefined}>{t(item.label)}</a></li>)}</ul>
         </Disclosure>
       </nav>
       <div className="ls-tools">
+        {!isPrimary && <Disclosure id="ls-help" className="ls-help-menu" label={t('help.title')} button={<><CircleHelp size={20} aria-hidden="true" /><span>{t('help.title')}</span></>}>
+          <div className="ls-help-panel">
+            <CoachHelp uid={uid} linkClass="ls-primary ls-primary-sm" />
+            {window.senIntegration?.chatbot && <button type="button" onClick={() => window.senIntegration.manualHelpTrigger(document.querySelector('.ls-help-menu .ls-disclosure-button'))}><Sparkles size={18} aria-hidden="true" />{t('help.spark')}</button>}
+          </div>
+        </Disclosure>}
         <button type="button" className="ls-calm-toggle" role="switch" aria-checked={calm} onClick={() => update((state) => ({ ...state, calm: !calm }))}
                 title={syncState === 'local-only' ? 'Saved on this device · account sync unavailable' : undefined}>
-          <Flower2 size={18} aria-hidden="true" /><span>Calm mode</span><i aria-hidden="true" />
+          <Flower2 size={18} aria-hidden="true" /><span>{t('explorer.calm')}</span><i aria-hidden="true" />
         </button>
         <Disclosure id="ls-account" className="ls-account" label="Account" button={<><Avatar url={avatar} name={profile?.displayName} /><ChevronDown className="ls-chev" size={16} aria-hidden="true" /></>}>
           <ul>
@@ -178,16 +187,17 @@ function SecondaryBody({ uid, orgId, name, profile, classIds, section, calm, ava
   const goals = useGoalPlan(uid);
   const courses = useLearningCourses(uid, classIds, profile?.activeProgramId);
   const project = useCloudProject(uid);
+  const submissions = useMySubmissions(uid);
   const context = useSchoolResource(uid ? '/api/learning-context' : null);
   const questEnabled = (context.data?.schools || []).some((school) => school.features?.questMode === true);
   const quest = useQuest(questEnabled);
   const progress = progressView({ questEnabled, schoolLoading: context.loading, schoolError: context.error, quest });
   const retryProgress = useCallback(() => { if (context.error) context.reload(); else quest.reload(); }, [context, quest]);
-  const shared = { uid, name, profile, goals, courses, project, progress, retryProgress, quest: quest.data };
+  const shared = { uid, name, profile, goals, courses, project, submissions, classIds, progress, retryProgress, quest: quest.data };
   if (section === 'learning') return <LearningPage {...shared} />;
   if (section === 'universe') return <UniversePage uid={uid} orgId={orgId} courses={courses} calm={calm} onOpenActivity={onOpenActivity} />;
-  if (section === 'portfolio') return <PortfolioPage uid={uid} name={name} profile={profile} avatar={avatar} progress={progress} retryProgress={retryProgress} Avatar={Avatar} />;
-  return <DashboardPage {...shared} classIds={classIds} onJoined={onJoined} />;
+  if (section === 'portfolio') return <PortfolioPage uid={uid} name={name} profile={profile} avatar={avatar} progress={progress} retryProgress={retryProgress} submissions={submissions} Avatar={Avatar} />;
+  return <DashboardPage {...shared} onJoined={onJoined} />;
 }
 
 /**

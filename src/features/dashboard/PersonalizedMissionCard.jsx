@@ -74,7 +74,7 @@ export function PersonalizedMissionCard({ uid, project, courses = [], interests 
 
       <div className="spark-investigation">
         <div>
-          <span className="spark-kicker">Your next investigation</span>
+          <span className="spark-kicker">Another way into this project</span>
           <h3>{next.title}</h3>
           <p>{next.detail}</p>
           {records?.error && <p role="status">Review history unavailable. These suggestions may be incomplete.</p>}

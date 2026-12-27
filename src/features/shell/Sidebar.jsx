@@ -105,7 +105,7 @@ export function menuFor(role, { onOpenCourses, onOpenGoals, onNavigate } = {}) {
       { key: 'space', icon: UserRound, label: 'nav.mySpace', href: hrefFor.space() },
       { key: 'journey', icon: Route, label: 'nav.portfolioMaker', href: hrefFor.journey() }
     ] },
-    { label: 'nav.together', items: [home, { key: 'community', icon: Users, label: 'nav.community', href: hrefFor.community() }] },
+    { label: 'nav.together', items: [home, { key: 'messages', icon: MessageSquare, label: 'nav.messages', href: hrefFor.messages() }, { key: 'community', icon: Users, label: 'nav.community', href: hrefFor.community() }] },
     { label: 'nav.account', items: [settings] }
   ];
 }

@@ -44,12 +44,3 @@ export function consoleContext(data, t) {
   if (!data || !Number.isFinite(data.pending)) return {};
   return data.pending > 0 ? { pendingAccounts: t('spark.ctx.pending', { count: data.pending }) } : {};
 }
-
-/** Where a dashboard next-step target goes, as an href (or an activity id for the legacy view switcher). */
-export function nextStepHref(target, hrefFor) {
-  if (!target) return null;
-  if (target.type === 'goals') return { href: hrefFor.goals() };
-  if (target.type === 'pbl') return { href: hrefFor.pbl(target.tab) };
-  if (target.type === 'activity') return { activity: target.id };
-  return null;
-}

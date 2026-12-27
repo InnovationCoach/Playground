@@ -111,8 +111,8 @@ export function buildGoalNotificationsForPlan(plan, options = {}) {
         id,
         type: isPbl ? 'goal_pbl_overdue' : 'goal_academic_overdue',
         category: isPbl ? 'pbl' : 'academic',
-        title: `${categoryBadge} Overdue: ${goal.explore}`,
-        body: `${deadline.label}${contextLabel ? ` · ${contextLabel}` : ''}. Review your steps or update your target date.`,
+        title: `${categoryBadge}: time to re-plan “${goal.explore}”?`,
+        body: `${deadline.label}${contextLabel ? ` · ${contextLabel}` : ''}. Keep going, or choose a new date.`,
         link: '#/goals',
         createdAt: nowMs
       });

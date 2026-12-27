@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Target, X, CircleCheck, Circle, ArrowRight, AlertTriangle, Clock } from 'lucide-react';
+import { Target, X, CircleCheck, Circle, ArrowRight, CalendarClock, Clock } from 'lucide-react';
 import { hasPlan, todayItems, checkedToday, toggleToday, dayKey, computeGoalDashboardMetrics, DEFAULT_NOTIFICATION_PREFS } from './goalPlan.js';
 import { isReminderSnoozed } from './goalNotifications.js';
 import { useGoalPlan } from './useGoalPlan.js';
@@ -71,7 +71,7 @@ export function DailyGoalsNotice({ uid }) {
     <div className="gl-notice-host" ref={wrap}>
       <button type="button" className="gl-pill" ref={trigger} aria-expanded={open} aria-controls="gl-notice"
         aria-label={!setUp ? 'Set your goals' : allItems.length ? `Today's goals: ${done} of ${allItems.length} done` : 'Your goals'}
-        data-done={(allItems.length > 0 && done === allItems.length) || undefined} data-alert={overdueCount > 0 || undefined}
+        data-done={(allItems.length > 0 && done === allItems.length) || undefined}
         onClick={() => setOpen((value) => !value)}>
         <Target size={15} aria-hidden="true" />
         {setUp && allItems.length ? <><strong>{done}/{allItems.length}</strong><span className="gl-pill-word">today</span></> : <span className="gl-pill-word">{setUp ? 'Goals' : 'Set goals'}</span>}
@@ -94,9 +94,9 @@ export function DailyGoalsNotice({ uid }) {
         {setUp && (overdueCount > 0 || approachingCount > 0) && (
           <div className="gl-notice-alerts">
             {overdueCount > 0 && (
-              <div className="gl-notice-alert gl-notice-alert-overdue">
-                <AlertTriangle size={14} aria-hidden="true" />
-                <span>{overdueCount} goal{overdueCount === 1 ? '' : 's'} overdue: {metrics.overdueGoals[0].explore}</span>
+              <div className="gl-notice-alert gl-notice-alert-soon">
+                <CalendarClock size={14} aria-hidden="true" />
+                <span>Past its planned date: {metrics.overdueGoals[0].explore}. Keep going, or choose a new date.</span>
               </div>
             )}
             {overdueCount === 0 && approachingCount > 0 && (

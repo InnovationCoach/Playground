@@ -16,7 +16,7 @@ export const LEVELS = [
   { level: 2, title: 'Focus Strategist', minXp: 150 },
   { level: 3, title: 'Sensory Architect', minXp: 350 },
   { level: 4, title: 'Flow Engineer', minXp: 600 },
-  { level: 5, title: '2e Superpower Leader', minXp: 900 }
+  { level: 5, title: 'Superpower Leader', minXp: 900 }
 ];
 
 export const BADGES = [

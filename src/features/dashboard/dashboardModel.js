@@ -306,67 +306,7 @@ export function badgeStatus(context) {
   return BADGES.map((b) => ({ id: b.id, label: b.label, hint: b.hint, earned: Boolean(b.earned(context)) }));
 }
 
-/* ---------------------------------------------------- next step and check-in */
-
-/**
- * The single most useful thing to do next, in the order a learner should meet
- * it. `target` is a plain description; the page turns it into a link or action.
- */
-export function nextStep({ started, goals, project }) {
-  if (goals?.next) {
-    return {
-      id: 'goal',
-      title: goals.next.text,
-      body: `A step towards your goal: ${goals.next.goal}. Tick it off on Goal setting when it is done.`,
-      cta: 'Open my goals',
-      target: { type: 'goals' }
-    };
-  }
-  if (project.problem.hmw.trim().length < 15) {
-    return {
-      id: 'problem',
-      title: 'Write your How-might-we problem',
-      body: 'Choose a problem inside the theme that affects people or the environment.',
-      cta: 'Open my project',
-      target: { type: 'pbl', tab: 'project' }
-    };
-  }
-  if (!goals) {
-    return {
-      id: 'set-goals',
-      title: 'Set your first big goal',
-      body: 'Pick something you want to explore and a few small steps. This dashboard counts every step you finish.',
-      cta: 'Open Goal setting',
-      target: { type: 'goals' }
-    };
-  }
-  const untried = TRACKED_ACTIVITIES.find((a) => !started.includes(a.id));
-  if (untried) {
-    return {
-      id: 'try',
-      title: `Try ${untried.label}`,
-      body: 'A STEAM activity counts toward your Explore phase.',
-      cta: 'Open activity',
-      target: { type: 'activity', id: untried.id }
-    };
-  }
-  if (project.evidence.length < 3) {
-    return {
-      id: 'evidence',
-      title: 'Add a piece of evidence',
-      body: 'A note, a link, a test result or an AI log all count.',
-      cta: 'Open portfolio',
-      target: { type: 'pbl', tab: 'portfolio' }
-    };
-  }
-  return {
-    id: 'reflect',
-    title: 'Write a reflection',
-    body: 'Name one thing you learned and one thing you would change.',
-    cta: 'Open portfolio',
-    target: { type: 'pbl', tab: 'portfolio' }
-  };
-}
+/* ------------------------------------------------------------------ check-in */
 
 export const MOODS = [
   { id: 'energised', label: 'Energised', tip: 'Use the energy: push one step further on your project today.' },

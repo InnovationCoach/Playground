@@ -3,17 +3,18 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../src/app/i18n/LocaleProvider.jsx', () => ({ useLocale: () => ({ locale: 'en', t: (key) => key }) }));
-vi.mock('../src/services/api/apiClient.js', () => ({ schoolRequest: vi.fn() }));
+vi.mock('../src/services/api/apiClient.js', () => ({ schoolRequest: vi.fn(), apiRequest: vi.fn(async () => ({ items: [] })) }));
+const chats = vi.hoisted(() => []);
 vi.mock('../src/firebase.js', () => ({
   auth: { currentUser: { uid: 'learner-1' } }, db: {}, storage: {},
   doc: vi.fn((...parts) => ({ path: parts.slice(1).join('/') })), collection: vi.fn(), query: vi.fn(), where: vi.fn(),
-  setDoc: vi.fn(async () => {}), deleteDoc: vi.fn(async () => {}), getDoc: vi.fn(async () => ({ exists: false, data: () => ({}) })), getDocs: vi.fn(async () => ({ forEach() {} }))
+  setDoc: vi.fn(async () => {}), deleteDoc: vi.fn(async () => {}), orderBy: vi.fn(), onSnapshot: vi.fn((q, next) => { next({ docs: chats.map((c) => ({ id: c.id, data: () => c })) }); return () => {}; }), getDoc: vi.fn(async () => ({ exists: false, data: () => ({}) })), getDocs: vi.fn(async () => ({ forEach() {} }))
 }));
 vi.mock('../src/features/dashboard/dashboardCourses.js', () => ({ loadDashboardCourses: vi.fn() }));
 vi.mock('../src/features/primary/JuniorExplorers.jsx', () => ({ JuniorExplorers: () => <div data-testid="junior">Junior Explorers content</div> }));
 vi.mock('../src/features/school/SchoolLearningPanel.jsx', () => ({ SchoolLearningPanel: () => <div data-testid="school-panel" /> }));
 vi.mock('../src/features/universe/explore/MyUniverseExplorer.jsx', () => ({ MyUniverseExplorer: (props) => <div data-testid="explorer" data-preview={String(props.preview)} data-arrival={props.initialArrival?.planetId || ''} /> }));
-import { schoolRequest } from '../src/services/api/apiClient.js';
+import { apiRequest, schoolRequest } from '../src/services/api/apiClient.js';
 import { loadDashboardCourses } from '../src/features/dashboard/dashboardCourses.js';
 import { setDoc } from '../src/firebase.js';
 import { LowerSecondaryShell } from '../src/features/lowerSecondary/LowerSecondaryShell.jsx';
@@ -47,7 +48,8 @@ const render = async (props = {}) => {
 const text = () => host.textContent;
 
 beforeEach(() => {
-  localStorage.clear(); vi.clearAllMocks();
+  localStorage.clear(); vi.clearAllMocks(); chats.length = 0;
+  apiRequest.mockImplementation(async () => ({ items: [] }));
   host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host);
   loadDashboardCourses.mockResolvedValue({ courses: [COURSE], warnings: [] });
   api();
@@ -84,13 +86,14 @@ describe('shell', () => {
 });
 
 describe('dashboard', () => {
-  it('shows server XP and earned badges only, with no concept values or AI', async () => {
+  it('keeps XP and badges in My Progress, from the server only', async () => {
     await render();
+    expect(text()).not.toMatch(/\bXP\b|Level \d/);
+    await render({ section: 'portfolio' });
     expect(text()).toContain('Level 3 Investigator');
     expect(text()).toContain('262 / 380 XP');
     expect(text()).toContain('First Evidence');
     expect(text()).not.toMatch(/Mars|Level 7|340 \/ 500|Curious Learner|Ask Spark|AI coach/);
-    expect(host.querySelector('.ls-help a').getAttribute('href')).toBe('#/messages');
   });
   it('connects the next action to the real course id, with the same count as My Learning', async () => {
     await render();
@@ -102,14 +105,14 @@ describe('dashboard', () => {
   });
   it('does not request or show XP when the school has it off', async () => {
     api({ questMode: false });
-    await render();
+    await render({ section: 'portfolio' });
     expect(text()).toContain('aren’t switched on');
     expect(text()).not.toMatch(/\bXP\b|Level \d/);
     expect(schoolRequest.mock.calls.some(([, path]) => path === '/api/quest/me')).toBe(false);
   });
   it('shows a failed progress read as unknown with a retry, never as zero', async () => {
     api({ quest: new Error('down') });
-    await render();
+    await render({ section: 'portfolio' });
     expect(text()).toContain('couldn’t be loaded');
     expect(text()).not.toMatch(/Level 1|0 \/ 100/);
     api();
@@ -119,7 +122,92 @@ describe('dashboard', () => {
   });
   it('keeps the join-a-class panel for a learner with no class', async () => {
     await render({ classIds: [] });
-    expect(host.querySelector('.ls-dash-main').textContent).toMatch(/class/i);
+    expect(host.querySelector('.join-panel input')).toBeTruthy();
+  });
+});
+
+describe('words in three languages', () => {
+  it('has the same words, with the same names left to fill in, in Thai and Chinese', async () => {
+    const { EXPLORER_TEXT } = await import('../src/features/lowerSecondary/explorerText.js');
+    const slots = (text) => (text.match(/\{\w+\}/g) || []).sort();
+    for (const locale of ['zh', 'th']) {
+      expect(Object.keys(EXPLORER_TEXT[locale]).sort()).toEqual(Object.keys(EXPLORER_TEXT.en).sort());
+      for (const [key, text] of Object.entries(EXPLORER_TEXT.en)) expect(slots(EXPLORER_TEXT[locale][key]), `${locale} ${key}`).toEqual(slots(text));
+    }
+  });
+});
+
+describe('My Day: one next action', () => {
+  const hero = () => host.querySelector('.ls-hero');
+  const work = (status, extra = {}) => ({ id: status, status, programId: 'course-a', milestoneTitle: 'My map', milestoneStage: 'p1', ...extra });
+  const submissions = (...items) => apiRequest.mockImplementation(async () => ({ items }));
+  const none = () => loadDashboardCourses.mockResolvedValue({ courses: [], warnings: [] });
+
+  it('no class yet: asks for the class code and moves to the box on the page', async () => {
+    none(); await render({ classIds: [] });
+    expect(hero().textContent).toContain('Join your class');
+    await act(async () => hero().querySelector('a.ls-primary').click());
+    expect(document.activeElement).toBe(host.querySelector('.join-panel input'));
+  });
+  it('nothing started: names the project and makes no demand yet', async () => {
+    loadDashboardCourses.mockResolvedValue({ courses: [{ ...COURSE, summary: null }], warnings: [] });
+    await render();
+    expect(hero().querySelector('h2').textContent).toBe('River study');
+    expect(hero().textContent).toContain('You don’t have to make anything yet');
+  });
+  it('waiting for a coach: says so, and that nothing is due', async () => {
+    none(); submissions(work('pending')); await render();
+    expect(hero().textContent).toContain('Your coach is looking at My map');
+    expect(hero().textContent).toContain('Nothing is due from you');
+  });
+  it('all done: looks back instead of inventing more work', async () => {
+    none();
+    localStorage.setItem('goalPlan_learner-1', JSON.stringify({ version: 3, updatedAt: 5, goals: [{ id: 'g', explore: 'Draw', done: true, steps: [] }] }));
+    await render();
+    expect(hero().textContent).toContain('Look back at what you’ve made');
+  });
+  it('could not load: says so instead of guessing', async () => {
+    loadDashboardCourses.mockRejectedValue(new Error('down')); await render();
+    expect(hero().textContent).toContain('Some project records are unavailable');
+    expect(hero().querySelector('a').getAttribute('href')).toBe('#/courses');
+  });
+  it('puts a coach’s revision request first and shows the feedback', async () => {
+    submissions(work('revision_requested', { coachFeedback: 'Add a scale to your map.' })); await render();
+    expect(hero().querySelector('h2').textContent).toBe('Improve My map');
+    expect(hero().querySelector('a.ls-primary').getAttribute('href')).toBe('#/pbl/programs/course-a/plan/p1');
+    expect(host.querySelector('.ls-feedback').textContent).toContain('Add a scale to your map.');
+  });
+  it('gives a reason and a first step, and a length only when one is recorded', async () => {
+    await render();
+    expect(hero().textContent).toContain('Why this matters');
+    expect(hero().textContent).toContain('Start with one small step');
+    expect(hero().textContent).not.toContain('Planned time');
+    await act(async () => root.unmount()); root = createRoot(host);
+    loadDashboardCourses.mockResolvedValue({ warnings: [], courses: [{ ...COURSE, summary: { ...COURSE.summary, next: { ...COURSE.summary.next, durationMin: 50 } } }] });
+    await render();
+    expect(hero().textContent).toContain('50 minutes');
+  });
+  it('has one main button, and no streaks, rankings or countdowns', async () => {
+    await render();
+    expect(host.querySelectorAll('.ls-dash .ls-primary')).toHaveLength(1);
+    expect(text()).not.toMatch(/streak|rank|overdue|behind|time left|diagnos/i);
+  });
+});
+
+describe('help', () => {
+  const open = async () => { await act(async () => host.querySelector('.ls-help-menu button').click()); return host.querySelector('#ls-help'); };
+  it('is honest that only a coach can start a chat, on every section', async () => {
+    for (const section of ['dashboard', 'learning', 'universe', 'portfolio']) {
+      await render({ section });
+      const panel = host.querySelector('#ls-help') || await open();
+      expect(panel.textContent).toContain('help.noChat');
+      expect(panel.textContent).toContain('help.urgent');
+    }
+  });
+  it('goes straight to the chat a coach opened', async () => {
+    chats.push({ id: 'class_c1', type: 'class', title: 'Class' }, { id: 'direct-1', type: 'direct', coachId: 'k', coachName: 'Test Coach' });
+    await render();
+    expect((await open()).querySelector('a').getAttribute('href')).toBe('#/messages/direct-1');
   });
 });
 

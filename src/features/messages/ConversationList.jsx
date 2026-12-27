@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Plus, Search, Users, MessageCircle } from 'lucide-react';
+import { useLocale } from '../../app/i18n/LocaleProvider.jsx';
 import { useAuth } from '../../app/AuthProvider.jsx';
 import { onConversationsChanged } from './messagesAPI.js';
 import { conversationTitle, initials, listTime, toMillis } from './messageModel.js';
 
 export function ConversationList({ selectedId, onSelectConversation, onStartNew, userRole }) {
   const { user } = useAuth();
+  const { t } = useLocale();
   const [conversations, setConversations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -54,7 +56,7 @@ export function ConversationList({ selectedId, onSelectConversation, onStartNew,
       ) : conversations.length === 0 ? (
         <div className="ms-list-empty">
           <MessageCircle size={28} aria-hidden="true" />
-          <p>{isCoach ? 'No chats yet. Start one with a student or open your class chat.' : 'No messages yet. Your coach will start a chat with you or your class.'}</p>
+          <p>{isCoach ? 'No chats yet. Start one with a student or open your class chat.' : t('help.emptyList')}</p>
           {isCoach && <button type="button" className="gh-btn gh-btn-sm gh-btn-accent" onClick={onStartNew}><Plus size={15} aria-hidden="true" />New chat</button>}
         </div>
       ) : (

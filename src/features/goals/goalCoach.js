@@ -368,7 +368,7 @@ export function academicLanes(plan, academicContext, today = dayKey()) {
 
 /** Goals with target dates placed in week buckets for the roadmap (overdue first, then 8 weeks). */
 export function roadmapWeeks(goals = [], today = dayKey(), weeks = 8) {
-  const cols = [{ id: 'overdue', label: 'Overdue', items: [] }];
+  const cols = [{ id: 'overdue', label: 'To re-plan', items: [] }];
   for (let i = 0; i < weeks; i += 1) {
     const start = addDays(today, i * 7);
     const d = new Date(`${start}T12:00:00`);

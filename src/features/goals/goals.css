@@ -1422,8 +1422,8 @@
 }
 
 .gl-deadline-badge.is-overdue {
-  background: #fee2e2;
-  color: #b91c1c;
+  background: #fef3c7;
+  color: #7a3d00;
 }
 
 .gl-quest-outcome {
@@ -1658,8 +1658,8 @@
 }
 
 .gl-deadline-item.is-overdue {
-  background: #fef2f2;
-  border-color: #fecaca;
+  background: #fff8ea;
+  border-color: #f3d9a4;
 }
 
 .gl-deadline-item.is-soon {
@@ -2530,9 +2530,9 @@
   padding: 0.55rem; border-radius: 14px; background: #f8fafc; border: 1px solid #e2e8f0;
 }
 .ap-week.has-items { background: #ffffff; border-color: #c7d2fe; }
-.ap-week.is-overdue { background: #fef2f2; border-color: #fecaca; }
+.ap-week.is-overdue { background: #fff8ea; border-color: #f3d9a4; }
 .ap-week-label { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: #64748b; }
-.ap-week.is-overdue .ap-week-label { color: #b91c1c; }
+.ap-week.is-overdue .ap-week-label { color: #6b3f00; }
 .ap-week-items { display: flex; flex-direction: column; gap: 0.3rem; }
 .ap-pin {
   display: inline-flex; align-items: center; gap: 0.3rem; max-width: 100%;

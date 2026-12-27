@@ -1006,10 +1006,10 @@ const LEVEL_UP_BRAIN_PHASES = {
   explore: {
     introHook: 'Ever wonder why a 3-hour gaming session feels like 15 minutes, while starting homework feels like climbing a wall? Hack the dopamine loop, then jump into My Universe for an active STEM mission!',
     videoSpotlight: {
-      title: 'Why Gaming Hijacks Dopamine (and How 2e Brains Hack It Back)',
+      title: 'Why Gaming Hijacks Dopamine (and How to Take Back Control)',
       duration: '3 min visual brief',
       keyTakeaways: [
-        'Games give instant feedback, clear tiny quests, and visible XP bars — your ADHD brain craves that structure, not laziness.',
+        'Games give instant feedback, clear tiny quests, and visible XP bars — many brains, including many with ADHD, find that structure easier to start. Finding it hard to start isn’t laziness.',
         'Random loot boxes and auto-scroll spike dopamine fast and crash your energy right after.',
         'Tiny 5–10 minute starter sprints turn overwhelming tasks into playable quests.'
       ]
@@ -1099,7 +1099,7 @@ const LEVEL_UP_BRAIN_PHASES = {
     }
   },
   empathise: {
-    introHook: 'Dyslexic and ADHD brains often spot 3D patterns, stories, and big-picture ideas faster than anyone — but cramped black-on-white walls of text hide those superpowers. Tune your calmest reading setup now!',
+    introHook: 'People read in different ways. Some people with dyslexia or ADHD say they notice 3D patterns, stories, and big-picture ideas quickly, yet cramped walls of text get in the way. Tune your calmest reading setup now!',
     videoSpotlight: {
       title: 'Why Text Walls Tire Out Dyslexic Eyes (and 4 Fixes That Work in Seconds)',
       duration: '3 min visual brief',
@@ -1397,7 +1397,7 @@ const LEVEL_UP_BRAIN_PHASES = {
     },
     introHook: 'Real scientists test on real data — never perfection! Run your focus system for 5 days, then explore how plants and resilient cities stay balanced in our STEAM labs to see why rest cycles matter in every living system.',
     videoSpotlight: {
-      title: 'Systems Balance: Why Plants, Cities, and 2e Brains All Need Cycles',
+      title: 'Systems Balance: Why Plants, Cities, and Brains All Need Cycles',
       duration: '3 min visual brief',
       keyTakeaways: [
         'Push any living system (a seedling, a city grid, or a teen brain) nonstop without recovery and output crashes.',
@@ -1471,7 +1471,7 @@ const LEVEL_UP_BRAIN_PHASES = {
   showcase: {
     introHook: 'Time to own your story! Combine your 3D Focus Totem, Brain User Manual, Math proof, and My Universe wins into a crisp 3-slide Superpower Playbook that parents and coaches will actually understand in 60 seconds.',
     videoSpotlight: {
-      title: 'How to Pitch Your 2e Superpower Playbook in 60 Seconds',
+      title: 'How to Pitch Your Superpower Playbook in 60 Seconds',
       duration: '2 min visual brief',
       keyTakeaways: [
         'Slide 1: My Brain Superpowers & Focus Recipe (visual, zero dense walls of text).',
@@ -1492,7 +1492,7 @@ const LEVEL_UP_BRAIN_PHASES = {
       ],
       stretch: [
         'Produce a multimedia showcase combining your 3D TinkerStudio Blueprint, Micro:bit code, and 5-day quantitative chart.',
-        'Lead a 2-minute peer Q&A explaining how game-design mechanics can be repurposed for positive 2e learning.',
+        'Lead a 2-minute peer Q&A explaining how game-design mechanics can be repurposed for positive learning.',
         'Submit final portfolio evidence for human coach competency validation.'
       ]
     },

@@ -43,7 +43,7 @@ function DopamineLoopTool({ data, save }) {
           <Slider label="Daily gaming time" value={s.gamingMinutes} min={0} max={300} step={15} unit=" min"
                   hint="Intentional play with a stop alarm beats endless late-night queues." onChange={(gamingMinutes) => set({ gamingMinutes })} />
           <Slider label="Starter focus sprint length" value={s.sprintMinutes} min={5} max={45} step={5} unit=" min" band={[5, 15]}
-                  hint="5–15 min sprints shrink the ADHD 'wall of awful' so starting feels easy." onChange={(sprintMinutes) => set({ sprintMinutes })} />
+                  hint="5–15 min sprints can make starting feel easier." onChange={(sprintMinutes) => set({ sprintMinutes })} />
           <Check checked={!s.lootBoxTriggers} onChange={(noLoot) => set({ lootBoxTriggers: !noLoot })}>
             Turn OFF random loot-box / streak push notifications
           </Check>
@@ -73,7 +73,7 @@ function DopamineLoopTool({ data, save }) {
       </BadgeLine>
       <Vocab terms={[
         { en: 'Dopamine loop', th: 'วงจรโดพามีน', note: 'Your brain’s anticipation chemical — loves quick surprises and progress bars.' },
-        { en: 'Hyperfocus', th: 'สมาธิจดจ่อสูงพิเศษ', note: 'Deep ADHD focus superpower when you aim it at something you choose.' },
+        { en: 'Hyperfocus', th: 'สมาธิจดจ่อสูงพิเศษ', note: 'Very deep focus, which some people with ADHD describe. It helps most when you choose what to aim it at.' },
         { en: 'Task initiation', th: 'การเริ่มต้นลงมือทำ', note: 'The hardest 2 minutes — solved by tiny 5–10 min starter sprints.' }
       ]} />
     </div>
@@ -150,7 +150,7 @@ function SensoryTunerTool({ data, save }) {
       </BadgeLine>
       <Vocab terms={[
         { en: 'Visual crowding', th: 'ความหนาแน่นทางสายตา', note: 'When tight letters blur together; fixed with extra spacing and warm tints.' },
-        { en: 'Multimodal learning', th: 'การเรียนรู้หลายช่องทาง', note: 'Combining audio + visuals + hands-on building to match 2e strengths.' }
+        { en: 'Multimodal learning', th: 'การเรียนรู้หลายช่องทาง', note: 'Combining audio + visuals + hands-on building, so there is more than one way in.' }
       ]} />
     </div>
   );

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   ArrowRight, Brain, Check, FlaskConical, Rocket, Flag, Unplug,
   Trophy, Target, Users, MessageSquare, Lightbulb, Heart, Sparkles
@@ -7,11 +7,13 @@ import { PHASES } from '../pbl/content/pblModel.js';
 import { phaseProgress } from '../pbl/engine/pblProject.js';
 import { hrefFor } from '../../app/routes.js';
 import { TodayWidget } from './DashboardWidgets.jsx';
-import { startHere, questFromItem, nextGoalStep, programJourney } from './learningGuidance.js';
+import { questFromItem, nextGoalStep, programJourney } from './learningGuidance.js';
 import { QuestScene, YourSky } from './DashboardScenes.jsx';
 import { STRENGTHS } from '../goals/goalPlan.js';
 import { splitGoals } from './slideModel.js';
-import { loadDashboardCourses } from './dashboardCourses.js';
+import { NextActionDetails, goToJoinPanel, useLocalNext } from './NextActionCard.jsx';
+import { CoachHelp } from '../messages/CoachHelp.jsx';
+import { nextActionFor } from './useNextAction.js';
 import { SessionGauge, UnavailableDial, StepMeter, Spark } from './Instruments.jsx';
 import { phaseMilestones, phaseStages, goalSteps, gaugeReading } from './instrumentModel.js';
 import { COMPETENCY_DOMAINS } from '../pbl/content/competencies.js';
@@ -20,26 +22,6 @@ import { openEdmentumLtiCourse } from '../edmentum/edmentumDashboardService.js';
 import { WinsCard } from './Wins.jsx';
 import { PersonalizedMissionCard } from './PersonalizedMissionCard.jsx';
 import './learningHub.css';
-
-/** One account-scoped read shared by the plan and progress slides. */
-export function useLearningCourses(uid, classIds, activeProgramId) {
-  const [data, setData] = useState({ state: 'loading', courses: [], warnings: [] });
-  const [attempt, retry] = useState(0);
-  const key = classIds.join('|');
-  useEffect(() => {
-    let cancelled = false;
-    setData({ state: 'loading', courses: [], warnings: [] });
-    if (!uid) {
-      setData({ state: 'error', courses: [], warnings: ['Sign in to load your courses.'] });
-      return;
-    }
-    loadDashboardCourses(uid, key ? key.split('|') : [], activeProgramId)
-      .then((result) => { if (!cancelled) setData({ ...result, state: 'ready' }); })
-      .catch(() => { if (!cancelled) setData({ state: 'error', courses: [], warnings: ['Your courses could not be loaded. Please try again.'] }); });
-    return () => { cancelled = true; };
-  }, [uid, key, activeProgramId, attempt]);
-  return { ...data, retry: () => retry((n) => n + 1) };
-}
 
 const RECHECK = 'The session numbers in this course changed after you saved, so we can’t count them yet. Open the project and check which sessions you’ve done.';
 
@@ -170,12 +152,12 @@ function AcademicLearning({ status = providerStatus(undefined), edmentum = null 
  * three things close: real progress they can see (Your sky), what they're good at,
  * and a choice when a step feels too big. Everything here comes from their records.
  */
-export function DailyLearningSlide({ uid, learnerInterests, data, model, plan, project, firstName, onToggle, goalsLoaded, goalSync, onOpenActivity, joinPanel = null, edmentumStatus, edmentum = null, universeUnavailable = false, wins = [], history = null }) {
+export function DailyLearningSlide({ uid, learnerInterests, data, model, plan, project, firstName, onToggle, goalsLoaded, goalSync, onOpenActivity, joinPanel = null, edmentumStatus, edmentum = null, universeUnavailable = false, wins = [], history = null, submissions = [], classIds = [] }) {
   const [chosenId, setChosenId] = useState(null);
   const [justDone, setJustDone] = useState(false);
   const open = model.today.filter((item) => !model.ticked.has(item.id));
   const chosen = open.find((item) => item.id === chosenId);
-  const guidance = chosen ? questFromItem(chosen) : startHere({ data, today: model.today, checked: model.ticked, goalsLoaded, hasGoals: plan.goals.length > 0, termProject: project });
+  const guidance = useLocalNext(chosen ? questFromItem(chosen) : nextActionFor({ plan, goalsLoaded, data, submissions, project, classIds, items: model.today, ticked: model.ticked }));
   const others = open.filter((item) => item.id !== guidance.item?.id);
   const strengths = (plan.strengths || []).map((id) => STRENGTHS.find((item) => item.id === id)?.label).filter(Boolean).slice(0, 4);
   function done() {
@@ -191,9 +173,9 @@ export function DailyLearningSlide({ uid, learnerInterests, data, model, plan, p
       <div className="qb-main">
         <section className="sd-start-here qb-hero" aria-label="Your next step" aria-live="polite">
           <QuestScene />
-          <div className="qb-hero-text"><span className="sd-eyebrow"><Spark size={13} /> {guidance.source || 'Your next step'}</span><h3>{guidance.title}</h3><p>{guidance.body}</p></div>
+          <div className="qb-hero-text"><span className="sd-eyebrow"><Spark size={13} /> {guidance.source || 'Your next step'}</span><h3>{guidance.title}</h3><p>{guidance.body}</p><NextActionDetails next={guidance} /></div>
           <div className="qb-hero-actions">
-            {guidance.href && <a className="sd-primary" href={guidance.href}>{guidance.action}<ArrowRight size={16} /></a>}
+            {guidance.href && <a className="sd-primary" href={guidance.href} onClick={(event) => goToJoinPanel(event, guidance)}>{guidance.action}<ArrowRight size={16} /></a>}
             {guidance.item && <button type="button" className="sd-text-button" onClick={done}><Check size={15} aria-hidden="true" /> I’ve done this</button>}
           </div>
         </section>
@@ -203,8 +185,8 @@ export function DailyLearningSlide({ uid, learnerInterests, data, model, plan, p
           <div className="qb-stuck-list">
             {others.slice(0, 2).map((item) => <button type="button" key={item.id} className="qb-choice" onClick={() => setChosenId(item.id)}><strong>Do this instead</strong>{item.text}</button>)}
             <a className="qb-choice" href={hrefFor.goals()}><strong>Make it smaller</strong>Change this into a tiny step you can start now.</a>
-            <a className="qb-choice" href={hrefFor.messages()}><strong>Ask my coach</strong>Send a message. Asking early is a good move.</a>
           </div>
+          <div className="qb-coach"><strong>Ask my coach</strong><CoachHelp uid={uid} /></div>
         </details>
       </div>
       <div className="qb-side">

@@ -2,14 +2,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Sparkles, Circle, Plus, Trash, Flag, Zap, Heart, MessageCircle, BatteryCharging,
   Cloud, CloudOff, Eye, RotateCcw, Check, Copy, ArrowRight, Compass,
-  CheckCircle2, Award, GraduationCap, Rocket, Calendar, Clock, AlertTriangle,
+  CheckCircle2, Award, GraduationCap, Rocket, Calendar, Clock, CalendarClock,
   BookOpen, Edit3, Target, Bell, CheckSquare, Layers, Flame, Star
 } from 'lucide-react';
 import {
   GOAL_CATEGORIES, STEP_FREQUENCIES, STRENGTHS, SUPPORTS, FOCUS_SKILLS, PHRASES, RECHARGE, LIMITS,
   DEFAULT_NOTIFICATION_PREFS, touch, newId, goalSentence, todayItems, checkedToday, toggleToday,
   habitWeek, dayKey, categoryMeta, subtypeLabel, goalDeadlineStatus, computeGoalDashboardMetrics,
-  planLevel, streak
+  planLevel
 } from './goalPlan.js';
 import { useGoalPlan } from './useGoalPlan.js';
 import {
@@ -18,6 +18,8 @@ import {
   GRADE_LEVEL_OPTIONS
 } from './adventumGoalIntegration.js';
 import { hrefFor } from '../../app/routes.js';
+import { useNextAction } from '../dashboard/useNextAction.js';
+import { NextActionCard } from '../dashboard/NextActionCard.jsx';
 import { ArchetypeRadar } from './ArchetypeRadar.jsx';
 import { DailyBountyBoard } from './DailyBountyBoard.jsx';
 import { QuestEnergyBar } from './QuestEnergyBar.jsx';
@@ -61,12 +63,15 @@ export function GoalsPage({ uid, displayName, profile = null }) {
       touch({ ...p, version: 3 }, { [key]: p[key].includes(id) ? p[key].filter((x) => x !== id) : [...p[key], id] })
     );
 
+  const next = useNextAction({ uid, plan, goalsLoaded: loaded, classIds: profile?.classIds || [], activeProgramId: profile?.activeProgramId });
+
   const metrics = useMemo(() => computeGoalDashboardMetrics(plan), [plan]);
   const todayList = useMemo(() => todayItems(plan), [plan]);
   const tickedToday = useMemo(() => checkedToday(plan), [plan]);
   const todayDoneCount = todayList.filter((i) => tickedToday.has(i.id)).length;
   const level = useMemo(() => planLevel(plan), [plan]);
-  const streakDays = useMemo(() => streak(plan), [plan]);
+  // Days with anything ticked, over the last week. Nothing is lost by missing one.
+  const weekDays = useMemo(() => habitWeek(plan).days.filter(({ day }) => (plan.days?.[day] || []).length > 0).length, [plan]);
 
   // Open the AI goal coach from anywhere on the page (hero, planner lanes, tabs).
   const openCoach = (preset = {}) => {
@@ -83,11 +88,18 @@ export function GoalsPage({ uid, displayName, profile = null }) {
         todayDone={todayDoneCount}
         todayTotal={todayList.length}
         level={level}
-        streakDays={streakDays}
+        weekDays={weekDays}
         syncState={syncState}
         onSelectTab={setActiveTab}
         onOpenCoach={() => openCoach({})}
       />
+
+      {/* The same next step as Home and My Dashboard. A goal step opens on this page. */}
+      <NextActionCard next={next} onLocal={(step) => {
+        if (step.id === 'firstGoal') { openCoach({}); return; }
+        setActiveTab('today');
+        document.getElementById('tab-today')?.focus();
+      }} />
 
       {/* Executive Goal Overview Bar */}
       <GoalOverviewStrip
@@ -208,7 +220,7 @@ export function GoalsPage({ uid, displayName, profile = null }) {
 function heroMessage({ metrics, todayDone, todayTotal }) {
   if (metrics.overdueGoals.length > 0) {
     const n = metrics.overdueGoals.length;
-    return `${n} deadline${n === 1 ? ' has' : 's have'} slipped. Pick one small step to get back on track.`;
+    return `${n} goal${n === 1 ? ' has' : 's have'} passed the date you planned. Keep going, or choose a new date.`;
   }
   if (todayTotal > 0 && todayDone === todayTotal) return 'Everything for today is ticked off. Nice work.';
   if (todayTotal > 0) return `${todayTotal - todayDone} of ${todayTotal} actions left today. One at a time.`;
@@ -217,7 +229,7 @@ function heroMessage({ metrics, todayDone, todayTotal }) {
   return 'Break big targets into small daily actions and keep your momentum.';
 }
 
-function GoalsHero({ firstName, metrics, todayDone, todayTotal, level, streakDays, syncState, onSelectTab, onOpenCoach }) {
+function GoalsHero({ firstName, metrics, todayDone, todayTotal, level, weekDays, syncState, onSelectTab, onOpenCoach }) {
   const pct = Math.max(0, Math.min(100, metrics.overallProgressPct || 0));
   const r = 52;
   const circ = 2 * Math.PI * r;
@@ -250,7 +262,7 @@ function GoalsHero({ firstName, metrics, todayDone, todayTotal, level, streakDay
           </li>
           <li>
             <Flame size={14} aria-hidden="true" />
-            <span>{streakDays > 0 ? `${streakDays}-day streak` : 'Start a streak today'}</span>
+            <span>{weekDays} active day{weekDays === 1 ? '' : 's'} in the last 7</span>
           </li>
           <li>
             <CheckCircle2 size={14} aria-hidden="true" />
@@ -376,7 +388,7 @@ function GoalOverviewStrip({ metrics, todayDone, todayTotal, academicContext, pl
           </span>
           <span className="gl-stat-label">
             {metrics.overdueGoals.length > 0
-              ? `${metrics.overdueGoals.length} overdue deadline${metrics.overdueGoals.length === 1 ? '' : 's'}`
+              ? `${metrics.overdueGoals.length} to re-plan`
               : metrics.approachingGoals.length > 0
               ? `${metrics.approachingGoals.length} upcoming deadline${metrics.approachingGoals.length === 1 ? '' : 's'}`
               : 'Daily actions & deadlines'}
@@ -574,7 +586,7 @@ function AdventumAcademicBanner({ plan, set, academicContext, onSelectRecommenda
         <div className="gl-recs-tray">
           <div className="gl-recs-header">
             <Sparkles size={14} aria-hidden="true" />
-            <span>Recommended goals from your academic &amp; PBL profile</span>
+            <span>Goal ideas from your subjects and projects, if you want one</span>
           </div>
           <div className="gl-recs-grid">
             {recommendations.slice(0, 3).map((rec) => (
@@ -634,14 +646,14 @@ function TodayCard({ plan, update, metrics, onGoQuests, onGoToolkit }) {
 
       {/* Overdue Alert Banner in Today View */}
       {metrics?.overdueGoals?.length > 0 && (
-        <div className="gl-deadline-banner is-overdue" role="alert">
-          <AlertTriangle size={18} aria-hidden="true" />
+        <div className="gl-deadline-banner is-soon" role="status">
+          <CalendarClock size={18} aria-hidden="true" />
           <div style={{ flex: 1 }}>
             <strong>
-              {metrics.overdueGoals.length} overdue goal{metrics.overdueGoals.length === 1 ? '' : 's'} need attention
+              {metrics.overdueGoals.length === 1 ? 'One goal has' : `${metrics.overdueGoals.length} goals have`} passed the planned date. You can choose a new one.
             </strong>
             <p>
-              {metrics.overdueGoals.map((g) => `${g.explore} (Due ${g.targetDate})`).join(' · ')}
+              {metrics.overdueGoals.map((g) => `${g.explore} (planned for ${g.targetDate})`).join(' · ')}
             </p>
           </div>
           <button type="button" className="gh-btn gh-btn-sm gh-btn-ghost" onClick={onGoQuests}>
@@ -655,7 +667,7 @@ function TodayCard({ plan, update, metrics, onGoQuests, onGoToolkit }) {
           <QuestEnergyBar
             current={done}
             total={items.length}
-            title="Today’s Momentum Energy"
+            title="Today’s steps"
           />
 
           <ul className="gl-task-list">
@@ -1651,7 +1663,7 @@ function ToolkitSection({ plan, set, toggleIn }) {
             ['dailyReminder', 'Daily goal check-in & bell reminders', 'Show my uncompleted steps for today'],
             ['academicAlerts', 'Academic goal reminders', 'Include my subject and exam steps in daily reminders'],
             ['pblAlerts', 'PBL project action reminders', 'Include my project milestones and deliverables'],
-            ['deadlineAlerts', 'Upcoming deadline & overdue alerts', 'Remind me when a goal target date is within 3 days or overdue']
+            ['deadlineAlerts', 'Goal date reminders', 'Remind me when a goal’s date is within 3 days or has passed']
           ].map(([key, title, desc]) => (
             <label key={key} className="gl-notif-pref-row">
               <input

@@ -30,7 +30,6 @@
 .ls-shell .ls-nav > a, .ls-disclosure-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 14px; border: 0; border-radius: 14px; background: none; color: var(--ls-ink); font: inherit; font-weight: 700; text-decoration: none; white-space: nowrap; cursor: pointer; }
 .ls-shell .ls-nav > a:hover, .ls-disclosure-button:hover { background: var(--ls-lilac); }
 .ls-shell .ls-nav > a[aria-current='page'] { background: #e7dcfc; color: var(--ls-lilac-ink); }
-.ls-nav-short { display: none; }
 .ls-disclosure { position: relative; }
 .ls-chev { transition: transform .15s; } [aria-expanded='true'] > .ls-chev { transform: rotate(180deg); }
 .ls-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; min-width: 250px; max-height: min(70vh, 520px); overflow-y: auto; padding: 8px; background: #fff; border: 1px solid var(--ls-line); border-radius: 18px; box-shadow: 0 18px 44px rgba(50, 25, 110, .2); }
@@ -211,7 +210,7 @@
   .ls-calm-toggle { padding: 6px 8px; }
   .ls-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--ls-line); box-shadow: 0 -6px 20px rgba(60, 30, 120, .08); }
   .ls-shell .ls-nav > a, .ls-more .ls-disclosure-button { flex-direction: column; gap: 2px; width: 100%; min-height: 54px; padding: 4px 2px; font-size: 12px; }
-  .ls-nav-long, .ls-more .ls-chev { display: none; } .ls-nav-short { display: inline; }
+  .ls-more .ls-chev { display: none; }
   .ls-more { position: static; } .ls-more .ls-menu { position: fixed; left: 10px; right: 10px; top: auto; bottom: calc(70px + env(safe-area-inset-bottom)); max-height: 66vh; }
   .ls-main { padding: 14px 14px calc(88px + env(safe-area-inset-bottom)); }
   .ls-title { padding-left: 30px; } .ls-flourish { width: 26px; height: 26px; }
@@ -227,4 +226,44 @@
   .ls-hero-actions { width: 100%; } .ls-section-head { align-items: stretch; flex-direction: column; }
   .ls-work-grid { grid-template-columns: minmax(0, 1fr); }
   .ls-universe-all { text-align: left; }
+}
+
+/* SPARK Explorer: next-action details, help and feedback */
+.ls-top { justify-content: normal; box-shadow: none; }
+.ls-title h1 { color: var(--ls-ink); }
+.ls-hero .na-details { gap: 8px; margin-top: 4px; } .ls-hero .na-details dt { color: var(--ls-lilac-ink); font-size: 14px; } .ls-hero .na-details dd { font-size: 16px; }
+.ls-hero .na-also { font-size: 15px; }
+.ls-steps { grid-column: 1 / -1; }
+.ls-help-menu .ls-disclosure-button { background: var(--ls-lilac); color: var(--ls-lilac-ink); }
+.ls-help-menu .ls-menu { width: min(360px, calc(100vw - 28px)); }
+.ls-help-panel { display: grid; gap: 10px; padding: 8px; }
+.ls-shell .ls-help-panel .ch a:not([class]) { display: inline; min-height: 0; padding: 0; color: var(--ls-purple); font-weight: 700; text-decoration: underline; }
+.ls-shell .ls-help-panel .ls-primary, .ls-shell .ls-help-panel .ls-primary:hover { width: auto; background: var(--ls-purple-deep); color: #fff; }
+.ls-shell .ch ul { list-style: disc; padding-left: 20px; }
+.ls-done-today, .ls-feedback { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 20px 24px; }
+.ls-done-today li { display: flex; align-items: flex-start; gap: 8px; font-weight: 600; } .ls-done-today li + li { margin-top: 6px; } .ls-done-today svg { flex: none; } .ls-done-today li svg { color: var(--ls-mint-ink); }
+.ls-feedback ul { display: grid; gap: 14px; width: 100%; } .ls-feedback li { display: grid; gap: 4px; justify-items: start; overflow-wrap: anywhere; }
+.ls-progress-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 1180px) { .ls-dash-side { flex-wrap: wrap; } .ls-dash-side > * { flex: 1 1 260px; } }
+@media (max-width: 900px) { .ls-progress-row { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) {
+  .ls-dash-side > * { flex: none; width: 100%; }
+  .ls-top { gap: 6px; } .ls-brand > span { display: none; } .ls-tools { margin-left: auto; }
+  .ls-hero .ls-hero-art { display: none; }
+  .ls-done-today, .ls-feedback { padding: 16px; }
+}
+/* Ask Spark is off for everyone. If it is ever turned on, its floating button must not cover the bottom bar; help lives behind "I need help". */
+body:has(.ls-shell) .sk-launcher { display: none; }
+.ls-shell .ls-brand { min-width: 44px; }
+.ls-search input { min-height: 44px; }
+@media (max-width: 640px) {
+  /* The help panel fills the width under the bar instead of hanging off its button. */
+  .ls-help-menu { position: static; min-width: 0; } .ls-help-menu .ls-menu { position: fixed; left: 10px; right: 10px; top: 66px; width: auto; max-height: calc(100vh - 150px); overflow-y: auto; }
+  .ls-help-menu .ls-disclosure-button { padding-inline: 12px; white-space: nowrap; }
+}
+@media (max-width: 420px) { .ls-tools { gap: 6px; min-width: 0; } html[lang="th"] .ls-help-menu .ls-disclosure-button svg { display: none; } .ls-help-menu .ls-disclosure-button { font-size: 15px; padding-inline: 10px; } }
+/* The bar now also holds "I need help", so between tablet and wide screens the sections take their own row. */
+@media (min-width: 1181px) and (max-width: 1440px) {
+  .ls-top { flex-wrap: wrap; gap: 6px 12px; padding: 8px 28px; }
+  .ls-brand { flex: 1; } .ls-nav { order: 3; flex: 1 0 100%; justify-content: flex-start; }
 }

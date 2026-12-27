@@ -9,10 +9,12 @@ import { hrefFor } from '../../app/routes.js';
 import { getChildProgress, getParentChildren, listUsers } from '../../services/api/endpoints.js';
 import { useAsync } from '../admin/ui/useAsync.js';
 import { useRelativeTime } from '../shell/useRelativeTime.js';
-import { loadSignals, nextStep, goalSummary } from '../dashboard/dashboardModel.js';
+import { loadSignals, goalSummary } from '../dashboard/dashboardModel.js';
 import { useGoalPlan } from '../goals/useGoalPlan.js';
 import { SPARK_ROLES, sparkRoleFor, cardHref, pushRecent, recentKey } from './sparkConfig.js';
-import { studentContext, parentContext, consoleContext, nextStepHref } from './sparkContext.js';
+import { useNextAction } from '../dashboard/useNextAction.js';
+import { NextActionCard } from '../dashboard/NextActionCard.jsx';
+import { studentContext, parentContext, consoleContext } from './sparkContext.js';
 import { SparkGlyph } from './SparkMark.jsx';
 import './spark.css';
 
@@ -36,7 +38,7 @@ function writeJson(key, value) {
  * doors into the features this role can open (sparkConfig.js), and a short
  * "continue" strip built only from real saved activity.
  */
-export function SparkHome({ role, uid, displayName, navigate, onOpenActivity }) {
+export function SparkHome({ role, uid, displayName, navigate, classIds = [], activeProgramId = null }) {
   const { t } = useLocale();
   const key = sparkRoleFor(role);
   const config = SPARK_ROLES[key];
@@ -65,7 +67,7 @@ export function SparkHome({ role, uid, displayName, navigate, onOpenActivity }) 
       </div>
       {key === 'parent'
         ? <ParentBody uid={uid} config={config} navigate={navigate} recent={recent} remember={remember} />
-        : <RoleBody roleKey={key} uid={uid} config={config} recent={recent} remember={remember} onOpenActivity={onOpenActivity} />}
+        : <RoleBody roleKey={key} uid={uid} config={config} recent={recent} remember={remember} classIds={classIds} activeProgramId={activeProgramId} />}
       <footer className="sk-foot">
         <span>{t('spark.footer')}</span>
         <span className="sk-tagline">{t('spark.tagline')}</span>
@@ -88,12 +90,17 @@ function SearchBox({ navigate }) {
   );
 }
 
-function RoleBody({ roleKey, uid, config, recent, remember, onOpenActivity }) {
+/** The same next step as My Dashboard and Goals, from the same records. */
+function HomeNext({ uid, plan, goalsLoaded, classIds, activeProgramId }) {
+  return <NextActionCard next={useNextAction({ uid, plan, goalsLoaded, classIds, activeProgramId })} />;
+}
+
+function RoleBody({ roleKey, uid, config, recent, remember, classIds, activeProgramId }) {
   const { t } = useLocale();
   const isConsole = roleKey === 'admin' || roleKey === 'supervisor';
   // Goals come from the same live plan as Goal setting (device copy, then the
   // newer cloud copy); the rest of the student's saved work is read from this device.
-  const { plan } = useGoalPlan(roleKey === 'student' ? uid : null);
+  const { plan, loaded } = useGoalPlan(roleKey === 'student' ? uid : null);
   const deviceSignals = useMemo(() => (roleKey === 'student' && uid ? loadSignals(uid, storage() || { getItem: () => null }) : null), [roleKey, uid]);
   const signals = useMemo(() => (deviceSignals ? { ...deviceSignals, goals: goalSummary(plan) } : null), [deviceSignals, plan]);
   const pending = useAsync(() => (isConsole ? listUsers({ status: 'pending', pageSize: 1 }) : Promise.resolve(null)), [isConsole]);
@@ -102,18 +109,12 @@ function RoleBody({ roleKey, uid, config, recent, remember, onOpenActivity }) {
     ? studentContext(signals, t)
     : isConsole ? consoleContext(pending.data ? { pending: pending.data.total } : null, t) : {};
 
-  let next = null;
-  if (signals) {
-    const step = nextStep({ started: signals.started, goals: signals.goals, project: signals.project });
-    const dest = nextStepHref(step.target, hrefFor);
-    if (dest) next = { ...step, ...dest };
-  }
-
   return (
     <div className="sk-body">
+      {signals && <HomeNext uid={uid} plan={plan} goalsLoaded={loaded} classIds={classIds} activeProgramId={activeProgramId} />}
       <h2 className="sk-h">{t('spark.whereTo')}</h2>
       <CardGrid cards={config.cards} ctx={ctx} remember={remember} />
-      <Continue recent={recent} next={next} onOpenActivity={onOpenActivity} />
+      <Recent recent={recent} />
     </div>
   );
 }
@@ -183,7 +184,7 @@ function ParentBody({ uid, config, navigate, recent, remember }) {
           </div>
         )}
       </div>
-      <RecentOnly recent={recent} navigate={navigate} />
+      <Recent recent={recent} />
     </div>
   );
 }
@@ -222,37 +223,21 @@ function CardGrid({ cards, ctx, childUid = null, name = '', remember }) {
   );
 }
 
-function Continue({ recent, next, onOpenActivity }) {
+function Recent({ recent }) {
   const { t } = useLocale();
   const ago = useRelativeTime();
-  if (!next && !recent.length) return null;
+  if (!recent.length) return null;
   return (
     <div className="sk-second">
-      {next && (
-        <div className="sk-mini sk-next">
-          <h2 className="sk-h">{t('spark.next')}</h2>
-          <p className="sk-next-title">{next.title}</p>
-          <p className="sk-next-body">{next.body}</p>
-          {next.href
-            ? <a className="sk-btn" href={next.href}>{next.cta} <ArrowRight size={16} aria-hidden="true" /></a>
-            : <button type="button" className="sk-btn" onClick={() => onOpenActivity(next.activity)}>{next.cta} <ArrowRight size={16} aria-hidden="true" /></button>}
-        </div>
-      )}
-      {recent.length > 0 && (
-        <div className="sk-mini">
-          <h2 className="sk-h">{t('spark.recent')}</h2>
-          <ul>
-            {recent.map((r) => (
-              <li key={`${r.id}-${r.href}`}><Clock size={15} aria-hidden="true" className="sk-li-icon" />
-                <span><a href={r.href}>{t(`spark.card.${r.id}.t`, { name: '' })}</a>{ago(r.at)}</span></li>
-            ))}
-          </ul>
-        </div>
-      )}
+      <div className="sk-mini">
+        <h2 className="sk-h">{t('spark.recent')}</h2>
+        <ul>
+          {recent.map((r) => (
+            <li key={`${r.id}-${r.href}`}><Clock size={15} aria-hidden="true" className="sk-li-icon" />
+              <span><a href={r.href}>{t(`spark.card.${r.id}.t`, { name: '' })}</a>{ago(r.at)}</span></li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
-}
-
-function RecentOnly({ recent }) {
-  return recent.length ? <Continue recent={recent} next={null} /> : null;
 }

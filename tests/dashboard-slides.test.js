@@ -1,5 +1,6 @@
 import { startHere, nextGoalStep, programJourney } from '../src/features/dashboard/learningGuidance.js';
 import { describe, it, expect } from 'vitest';
+import { NEXT_TEXT, localiseNext, planLength } from '../src/features/dashboard/nextActionText.js';
 import { hydratePrefs } from '../src/features/dashboard/dashboardModel.js';
 import { hydrateSlides, SLIDE_IDS, moveSlide, splitGoals, TOOL_SLIDES } from '../src/features/dashboard/slideModel.js';
 
@@ -74,6 +75,35 @@ describe('record-based learning guidance', () => {
   it('uses assigned project records before inviting a student to create a goal', () => {
     expect(startHere({...input,hasGoals:false,data:{...data,courses:[{...course,summary:null}]}}).href).toBe('#/pbl/programs/garden/plan');
     expect(startHere({...input,hasGoals:false}).action).toBe('Set my first goal');
+  });
+  it('uses the author’s reason, first activity and length, and never makes a length up', () => {
+    const at = (next) => startHere({...input,data:{...data,courses:[{...course,summary:{...course.summary,next:{...course.summary.next,...next}}}]}});
+    expect(at({})).toMatchObject({firstStep:'Compare two readings',why:'It’s the next part of your project.'});
+    for (const bad of [undefined,null,0,-5,'soon',NaN]) expect(at({durationMin:bad})).not.toHaveProperty('minutes');
+    expect(at({durationMin:50,learningGoal:'Learn how light changes power. Then explain it.'})).toMatchObject({minutes:50,why:'Learn how light changes power.'});
+    expect(planLength(50,'en')).toBe('50 minutes'); expect(planLength(60,'en')).toBe('1 hour'); expect(planLength(300,'th')).toBe('5 ชั่วโมง');
+    for (const bad of [undefined,null,0,-1,NaN]) expect(planLength(bad,'en')).toBe('');
+  });
+  it('puts a coach’s revision request first, waits for that record, and never offers an unknown project', () => {
+    const records = {...data,courses:[course]}, task = {id:'step:g:s',kind:'step',text:'Draw',goal:'G'};
+    const revise = {status:'revision_requested',programId:'garden',milestoneStage:'test',milestoneTitle:'My chart'};
+    expect(startHere({...input,data:records,today:[task],submissions:[revise]})).toMatchObject({id:'revision',title:'Improve My chart',href:'#/pbl/programs/garden/plan/test'});
+    expect(startHere({...input,data:records,submissions:null}).loading).toBe(true);
+    expect(startHere({...input,data:{...data,state:'loading'},today:[task],submissions:[revise]}).loading).toBe(true);
+    expect(startHere({...input,data:records,submissions:[{...revise,programId:'gone'}]}).id).toBe('session');
+    expect(startHere({...input,data:records,submissions:[{status:'pending',milestoneTitle:'My chart'}]})).toMatchObject({id:'session',alsoWaiting:'My chart'});
+    expect(startHere({...input,submissions:[{status:'pending'}]}).title).toBe('Your coach is looking at your work');
+  });
+  it('says the same thing in Thai and Chinese, keeping names as they were written', () => {
+    const shape = (locale) => Object.fromEntries(Object.entries(NEXT_TEXT[locale]).map(([id,words]) => [id,Object.keys(words).sort()]));
+    const slots = (text) => (text.match(/\{\w+\}/g) || []).sort();
+    for (const locale of ['th','zh']) {
+      expect(shape(locale)).toEqual(shape('en'));
+      for (const [id,words] of Object.entries(NEXT_TEXT.en)) for (const key of Object.keys(words)) expect(slots(NEXT_TEXT[locale][id][key])).toEqual(slots(words[key]));
+      const next = localiseNext(startHere({...input,data:{...data,courses:[course]}}),locale);
+      expect(next).toMatchObject({title:'Try a sensor',body:'Garden project',firstStep:'Compare two readings',action:NEXT_TEXT[locale].session.action});
+    }
+    expect(localiseNext(startHere({...input,submissions:[{status:'pending'}]}),'zh').title).toBe('教练正在看你的作品');
   });
   it('derives the stage from this program’s session membership and preserves supplied evidence', () => {
     expect(programJourney(course)).toMatchObject({current:{id:'test'},task:'Compare two readings',evidence:'A labelled result chart'});
