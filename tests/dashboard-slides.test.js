@@ -45,10 +45,10 @@ describe('five-slide dashboard preferences', () => {
     expect(TOOL_SLIDES.notes).toBe('creative'); expect(TOOL_SLIDES.focus).toBe('creative');
     expect(TOOL_SLIDES.badges).toBe('progress'); expect(TOOL_SLIDES.readiness).toBe('progress');
   });
-  it('keeps achieved goals without inventing completion for a goal with no steps', () => {
+  it('counts a goal as finished only when the learner marks it done, as Goal setting does', () => {
     const empty = { id: 'empty', done: false, steps: [] }, checked = { id: 'checked', done: false, steps: [{ done: true }] }, explicit = { id: 'explicit', done: true, steps: [{ done: false }] };
     const result = splitGoals({ goals: [empty, checked, explicit] });
-    expect(result.active).toEqual([empty]); expect(result.completed).toEqual([checked, explicit]);
+    expect(result.active).toEqual([empty, checked]); expect(result.completed).toEqual([explicit]);
   });
 });
 

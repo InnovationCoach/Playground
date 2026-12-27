@@ -5,6 +5,7 @@
  * is left out rather than shown as a zero.
  */
 import { hrefFor } from '../../app/routes.js';
+import { splitGoals } from './slideModel.js';
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -30,8 +31,7 @@ export function buildAchievements({ universe = null, plan = null, courses = [], 
   const ticked = Object.values(project?.tasksDone || {}).reduce((n, tasks) => n + list(tasks).length, 0);
   if (ticked) wins.push({ id: 'term', kind: 'project', title: `${plural(ticked, 'term project task')} ticked`, detail: 'In PBL Studio', href: hrefFor.pbl('project') });
 
-  // Same rule as Goal setting: a goal counts once the learner says it's done.
-  const finished = list(plan?.goals).filter((goal) => goal.done);
+  const finished = splitGoals({ goals: list(plan?.goals) }).completed;
   if (finished.length) wins.push({ id: 'goals', kind: 'goal', title: `You finished ${plural(finished.length, 'goal')}`, detail: finished.at(-1).explore || 'Goals you set yourself', href: hrefFor.goals() });
 
   const evidence = list(project?.evidence).length;

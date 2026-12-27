@@ -10,6 +10,7 @@ vi.mock('../src/features/pbl/engine/usePblProject.js', () => ({ usePblProject: (
 import { buildAchievements, topWins } from '../src/features/dashboard/achievements.js';
 import { WinsCard } from '../src/features/dashboard/Wins.jsx';
 import { buildPersonalizedLearningMap } from '../src/features/dashboard/personalizedLearningMap.js';
+import { splitGoals } from '../src/features/dashboard/slideModel.js';
 import { DailyGoalsNotice } from '../src/features/goals/DailyGoalsNotice.jsx';
 import { PblStudio } from '../src/features/pbl/PblStudio.jsx';
 import { newProject } from '../src/features/pbl/engine/pblProject.js';
@@ -32,6 +33,12 @@ beforeEach(() => {
 afterEach(() => { act(() => root.unmount()); host.remove(); });
 
 describe('Look what you did', () => {
+  it('counts finished goals the same way as the goals section', () => {
+    const plan = { goals: [{ explore: 'A', done: true, steps: [] }, { explore: 'B', done: false, steps: [{ id: 's', text: 'x', done: true }] }] };
+    expect(splitGoals(plan).completed).toHaveLength(1);
+    expect(buildAchievements({ plan }).map((w) => w.title)).toEqual(['You finished 1 goal']);
+  });
+
   it('shows nothing, not zeros, when nothing is finished', () => {
     expect(buildAchievements()).toEqual([]);
     expect(buildAchievements({ universe: { planets: [] }, plan: { goals: [] }, courses: [{ program: { id: 'p' }, summary: null }], project: newProject('t') })).toEqual([]);
