@@ -51,9 +51,15 @@ import {
   buildCoachGatePhaseDoc,
   readVerifiedCoachGate,
   mergeVerifiedCoachGates,
+  evaluateStageGateAccess,
+  canLogMeasuredPoweredRun,
+  DEFAULT_BOM_ITEMS,
+  cleanDrivetrain,
+  cleanNotebook,
   earnedBadges,
   autoBadge
 } from '../src/features/pbl/programs/tools/solarMotion.js';
+import { SOLAR_CAR_PARTS } from '../src/features/tinker/solarCarKit.js';
 import {
   newProgress,
   hydrateProgress,
@@ -352,8 +358,75 @@ describe('Test Notebook, Badges, Coach Gates & Persistence', () => {
     expect(dossier.gates.stage4_design_approval.approved).toBe(true);
     expect(dossier.gates.stage6_safety_approval.approved).toBe(false);
 
+    // Exported dossier called WITHOUT verifiedPhaseDocs MUST ALSO strip forged approvals (strict default)
+    const dossierDefault = compilePortfolioDossier({ 'portfolio-review': forged });
+    expect(dossierDefault.gates.stage4_design_approval.approved).toBe(false);
+    expect(dossierDefault.gates.stage6_safety_approval.approved).toBe(false);
+
     expect(() => buildCoachGatePhaseDoc({ gateId: 'bad_gate', approved: true, coachUid: 'coach-1' })).toThrow();
     expect(() => buildCoachGatePhaseDoc({ gateId: 'stage4_design_approval', approved: true, coachUid: '' })).toThrow();
+  });
+
+  it('enforces downstream Stage 4 and Stage 6 gates, handles revocation, and allows simulation-first mode', () => {
+    // Missing records: Stages 1–4 open, Stage 5+ locked, Stage 7+/S12+ locked
+    expect(evaluateStageGateAccess({ stageNumber: 4, sessionNumber: 8, verifiedGates: {} }).allowed).toBe(true);
+    expect(evaluateStageGateAccess({ stageNumber: 5, sessionNumber: 9, verifiedGates: {} }).allowed).toBe(false);
+    expect(evaluateStageGateAccess({ stageNumber: 5, sessionNumber: 9, verifiedGates: {} }).lockedBy).toBe('stage4_design_approval');
+    expect(canLogMeasuredPoweredRun({ verifiedGates: {} })).toBe(false);
+
+    // Simulation-first mode lets learner plan Stage 5 while keeping physicalTestingAllowed = false
+    const simAccess = evaluateStageGateAccess({ stageNumber: 5, sessionNumber: 9, verifiedGates: {}, simulationOnly: true });
+    expect(simAccess.allowed).toBe(true);
+    expect(simAccess.physicalTestingAllowed).toBe(false);
+
+    // Verified Stage 4 unlocks Stage 5 & 6A, but NOT powered testing (S12 / Stage 7+)
+    const s4Only = {
+      [GATE_TO_PHASE_ID.stage4_design_approval]: buildCoachGatePhaseDoc({
+        gateId: 'stage4_design_approval', approved: true, coachUid: 'coach-a', coachName: 'Coach A'
+      })
+    };
+    expect(evaluateStageGateAccess({ stageNumber: 5, sessionNumber: 9, verifiedGates: s4Only }).allowed).toBe(true);
+    expect(evaluateStageGateAccess({ stageNumber: 6, sessionNumber: 11, verifiedGates: s4Only }).allowed).toBe(true);
+    expect(evaluateStageGateAccess({ stageNumber: 6, sessionNumber: 12, verifiedGates: s4Only }).lockedBy).toBe('stage6_safety_approval');
+    expect(canLogMeasuredPoweredRun({ verifiedGates: s4Only })).toBe(false);
+
+    // Verified Stage 4 + Stage 6 unlocks powered testing
+    const both = {
+      ...s4Only,
+      [GATE_TO_PHASE_ID.stage6_safety_approval]: buildCoachGatePhaseDoc({
+        gateId: 'stage6_safety_approval', approved: true, coachUid: 'coach-a', coachName: 'Coach A'
+      })
+    };
+    expect(evaluateStageGateAccess({ stageNumber: 7, sessionNumber: 13, verifiedGates: both }).allowed).toBe(true);
+    expect(canLogMeasuredPoweredRun({ verifiedGates: both })).toBe(true);
+
+    // Revoking Stage 6 re-locks powered testing immediately
+    const revoked6 = {
+      ...s4Only,
+      [GATE_TO_PHASE_ID.stage6_safety_approval]: buildCoachGatePhaseDoc({
+        gateId: 'stage6_safety_approval', approved: false, coachUid: 'coach-a', coachName: 'Coach A'
+      })
+    };
+    expect(evaluateStageGateAccess({ stageNumber: 7, sessionNumber: 13, verifiedGates: revoked6 }).allowed).toBe(false);
+    expect(canLogMeasuredPoweredRun({ verifiedGates: revoked6 })).toBe(false);
+  });
+
+  it('aligns physical kit defaults across BOM, Drivetrain, Drawing, Notebook, and Tinker Studio', () => {
+    const bomSummary = summariseBudget({ items: DEFAULT_BOM_ITEMS });
+    const drive = cleanDrivetrain({});
+    const drawing = cleanDrawing({});
+    const nbTrial = cleanNotebook({ trials: [{ id: 't1', phase: 'baseline', source: 'measured', distanceM: 5, timeS: 5 }] }).trials[0];
+    const tinkerPanel = SOLAR_CAR_PARTS.find((part) => part.name.includes('Solar Panel'));
+    const tinkerWheel = SOLAR_CAR_PARTS.find((part) => part.name.includes('Standard Grip Tire'));
+
+    expect(bomSummary.totalMassG).toBe(168);
+    expect(Math.abs(drive.massGrams - bomSummary.totalMassG)).toBeLessThanOrEqual(5);
+    expect(Math.abs(nbTrial.massGrams - bomSummary.totalMassG)).toBeLessThanOrEqual(5);
+    expect(drive.wheelDiameterMm).toBe(38);
+    expect(drawing.wheelDiameterMm).toBe(38);
+    expect(tinkerWheel?.w).toBe(38);
+    expect(drawing.panelLengthMm).toBe(tinkerPanel?.w);
+    expect(drawing.panelWidthMm).toBe(tinkerPanel?.d);
   });
 
   it('round-trips tool state inside progress limits and attaches evidence to Portfolio', () => {

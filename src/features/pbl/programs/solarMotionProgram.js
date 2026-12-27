@@ -449,7 +449,7 @@ const RAW_STAGES = [
       title: 'Power (W) vs Energy (Wh) and Voc × Isc Limits',
       body: '<strong>Power</strong> is the rate of transferring energy: <code>P (W) = V (V) × I (A)</code> (remember 1 A = 1,000 mA!). <strong>Energy</strong> is power multiplied by time: <code>E (J) = P (W) × t (s)</code> or <code>E (Wh) = P (W) × t (h)</code>. A 1.5 W panel running for 10 seconds delivers 15 Joules (~0.0042 Wh)—not "15 Watts". Also, open-circuit voltage (Voc) and short-circuit current (Isc) never occur simultaneously; approximate max power uses fill factor: <code>P_max ≈ Voc × Isc × 0.70</code>.'
     },
-    workedExample: 'Panel measured at 0° tilt under direct sun: Voc = 5.8 V, Isc = 320 mA = 0.320 A. Estimated P_max ≈ 5.8 × 0.320 × 0.70 = 1.30 W. Over a 6.0 s sprint, total electrical energy ≈ 1.30 W × 6.0 s = 7.8 J = 1.30 × (6 / 3600) = 0.00217 Wh. With 50% card shading across one strip of series cells, Isc drops to 110 mA → P_max ≈ 0.45 W (a 65% drop!).',
+    workedExample: 'Panel measured at 0° tilt under direct sun: Voc = 5.8 V, Isc = 320 mA = 0.320 A. Estimated P_max ≈ 5.8 × 0.320 × 0.70 = 1.30 W. Over a 6.0 s sprint, total electrical energy ≈ 1.30 W × 6.0 s = 7.8 J = 1.30 × (6 / 3600) = 0.00217 Wh. With 50% card shading across one strip of series cells, Isc drops to 110 mA → P_max ≈ 0.45 W (a ~65.6% drop!).',
     independentApplication: 'Run a controlled tilt test at 0°, 15°, 30°, and 45° (plus one shading test) holding light source, distance, and meter range constant. Enter every row into the Solar & Circuit Lab, mark Measured vs Simulated honestly, and compute the % power drop from shading.',
     foundationScaffold: 'Use the pre-built angle table (0°, 15°, 30°). Convert mA → A by dividing by 1,000 (use the calculator button in Solar & Circuit Lab). Write one sentence naming two things you kept the same.',
     advancedExtension: 'Plot a measured V–I curve using a variable resistor or different loads to find the real Maximum Power Point (MPP), compare it to the Voc × Isc × 0.70 estimate, and calculate the panel’s actual fill factor FF = (Vmp × Imp) / (Voc × Isc).',
@@ -616,7 +616,7 @@ const RAW_STAGES = [
     materials: [
       'Graph paper/pencils/rulers for freehand concept & isometric sketches.',
       'SPARK Engineering Drawing Workspace (educational 2D grid + tolerance/revision log — NOT production CAD).',
-      'SPARK 3D Tinker Studio (#/tinker) with built-in Solar Car Kits & 3-view Engineering Blueprint modal.',
+      'SPARK 3D Tinker Studio (#/tinker) with built-in Solar Car Kits & 3-view Engineering Blueprint modal (benchtop kit uses Ø3 mm steel axles + brass bushings, Ø38 mm wheels, 110 × 65 mm panel, ~168 g est. BOM; 3D-printed Tinker Studio chassis uses Ø6 mm outer sleeve bore).',
       'SPARK Parts & Budget Planner (THB default; unverified prices marked as estimates).'
     ],
     miniLesson: {
@@ -702,7 +702,7 @@ const RAW_STAGES = [
       'Why recording build deviations (and updating drawings) matters in engineering.'
     ],
     materials: [
-      'Coach-approved Stage 4 chassis stock, axles, bearings/bushings, wheels, gears/pulleys, motor, switch, solar panel, wires, fasteners.',
+      'Coach-approved Stage 4 chassis stock, Ø3 mm steel axles + brass bushings (~168 g est. benchtop BOM; or Ø6 mm printed axle sleeve bore if 3D-printing via Tinker Studio), Ø38 mm wheels, 110 × 65 mm ≤ 6 V panel, gears/pulleys, motor, switch, wires, fasteners.',
       'Safety PPE (safety glasses for cutting/drilling/soldering), cutting mats, rulers, set square, masking tape.',
       'Simulation-first alternative: build a detailed digital assembly in 3D Tinker Studio + write step-by-step virtual assembly procedure & tolerance audit (explicitly labelled SIMULATED — not physical build proof).'
     ],

@@ -330,8 +330,8 @@ export function cleanDrivetrain(d) {
     loadedFraction: num(d?.loadedFraction, 0.3, 1) ?? 0.75,
     driverTeeth: int(d?.driverTeeth, 1, 200) ?? 12,
     drivenTeeth: int(d?.drivenTeeth, 1, 200) ?? 36,
-    wheelDiameterMm: num(d?.wheelDiameterMm, 5, 200) ?? 40,
-    massGrams: num(d?.massGrams, 20, 5000) ?? 250,
+    wheelDiameterMm: num(d?.wheelDiameterMm, 5, 200) ?? 38,
+    massGrams: num(d?.massGrams, 20, 5000) ?? 170,
     courseDistanceM: num(d?.courseDistanceM, 1, 100) ?? 5,
     panelPowerW: num(d?.panelPowerW, 0, 20) ?? 1.2,
     motorEfficiency: num(d?.motorEfficiency, 0.1, 0.95) ?? 0.5,
@@ -530,7 +530,7 @@ export function cleanNotebook(d) {
     source: pick(t?.source, DATA_SOURCES, 'measured'),
     distanceM: num(t?.distanceM, 0.1, 100) ?? 5,
     timeS: num(t?.timeS, 0.05, 600) ?? 5,
-    massGrams: num(t?.massGrams, 10, 5000) ?? 250,
+    massGrams: num(t?.massGrams, 10, 5000) ?? 170,
     voltageV: num(t?.voltageV, 0, 24) ?? 5,
     currentMa: num(t?.currentMa, 0, 5000) ?? 250,
     condition: pick(t?.condition, Object.keys(SUN_CONDITIONS), 'full_sun'),
@@ -849,6 +849,83 @@ export function mergeVerifiedCoachGates(reviewState, verifiedPhaseDocs = {}, { s
   return { ...s, gates: nextGates };
 }
 
+/**
+ * Evaluates whether a learner may access/complete a downstream Solar Motion stage
+ * or session based strictly on coach-only Firestore `phaseProgress` records.
+ * Forged local approvals inside student-writable `programProgress` are NEVER trusted.
+ */
+export function evaluateStageGateAccess({
+  stageNumber = null,
+  sessionNumber = null,
+  verifiedGates = null,
+  isCoach = false,
+  simulationOnly = false
+} = {}) {
+  if (isCoach === true) {
+    return { allowed: true, lockedBy: null, physicalTestingAllowed: true, reason: '' };
+  }
+  const merged = mergeVerifiedCoachGates(null, verifiedGates || {}, { strict: true });
+  const stage4Ok = merged.gates.stage4_design_approval.approved === true
+    && merged.gates.stage4_design_approval.verifiedSource === 'firestore-coach-only';
+  const stage6Ok = merged.gates.stage6_safety_approval.approved === true
+    && merged.gates.stage6_safety_approval.verifiedSource === 'firestore-coach-only';
+
+  const st = Number(stageNumber) || 0;
+  const sn = Number(sessionNumber) || 0;
+
+  const needsStage4 = st >= 5 || sn >= 9;
+  const needsStage6 = st >= 7 || sn >= 12;
+
+  if (needsStage4 && !stage4Ok) {
+    if (simulationOnly) {
+      return {
+        allowed: true,
+        lockedBy: null,
+        physicalTestingAllowed: false,
+        reason: 'Simulation-first mode: physical fabrication and testing remain locked until a human coach signs off Stage 4 Design Approval.'
+      };
+    }
+    return {
+      allowed: false,
+      lockedBy: 'stage4_design_approval',
+      physicalTestingAllowed: false,
+      reason: 'Blocked until a human coach signs off Stage 4 Design Approval (verified Firestore record).'
+    };
+  }
+
+  if (needsStage6 && !stage6Ok) {
+    if (simulationOnly) {
+      return {
+        allowed: true,
+        lockedBy: null,
+        physicalTestingAllowed: false,
+        reason: 'Simulation-first mode: measured powered testing remains locked until a qualified human coach signs off Stage 6 Mini-Scrutineering Safety Approval.'
+      };
+    }
+    return {
+      allowed: false,
+      lockedBy: 'stage6_safety_approval',
+      physicalTestingAllowed: false,
+      reason: 'Blocked until a qualified human coach signs off Stage 6 Mini-Scrutineering Safety Approval (verified Firestore record).'
+    };
+  }
+
+  return {
+    allowed: true,
+    lockedBy: null,
+    physicalTestingAllowed: stage6Ok,
+    reason: ''
+  };
+}
+
+/** Strict check for logging measured powered track runs in Test & Data Notebook. */
+export function canLogMeasuredPoweredRun({ verifiedGates = null, isCoach = false } = {}) {
+  if (isCoach === true) return true;
+  const merged = mergeVerifiedCoachGates(null, verifiedGates || {}, { strict: true });
+  return merged.gates.stage6_safety_approval.approved === true
+    && merged.gates.stage6_safety_approval.verifiedSource === 'firestore-coach-only';
+}
+
 export function applyCoachGateDecision(state, { gateId, approved, coachName = '', notes = '', isCoach = false, now = Date.now() } = {}) {
   const s = cleanPortfolioReview(state);
   if (!canApproveGate(isCoach)) {
@@ -886,7 +963,7 @@ export function appendAiAssistanceSummary(state, payload) {
   };
 }
 
-export function compilePortfolioDossier(toolsState = {}, progress = null, program = null, verifiedPhaseDocs = null) {
+export function compilePortfolioDossier(toolsState = {}, progress = null, program = null, verifiedPhaseDocs = {}) {
   const solar = summariseSolarLab(toolsState['solar-circuit-lab']);
   const drive = calculateDrivetrainReport(toolsState['drivetrain-calc']);
   const drawing = cleanDrawing(toolsState['drawing-workspace']);
@@ -894,9 +971,9 @@ export function compilePortfolioDossier(toolsState = {}, progress = null, progra
   const budget = summariseBudget(toolsState['parts-budget']);
   const notebook = summariseNotebook(toolsState['test-notebook']);
   const rawReview = cleanPortfolioReview(toolsState['portfolio-review']);
-  const review = verifiedPhaseDocs !== null
-    ? mergeVerifiedCoachGates(rawReview, verifiedPhaseDocs, { strict: true })
-    : rawReview;
+  // ALWAYS enforce strict verification against coach-only Firestore phaseProgress
+  // so exported portfolios can NEVER include student-forged approvals.
+  const review = mergeVerifiedCoachGates(rawReview, verifiedPhaseDocs || {}, { strict: true });
   const inspectionDone = SCRUTINEERING_ITEMS.filter((it) => review.inspection[it.id]).length;
 
   return {

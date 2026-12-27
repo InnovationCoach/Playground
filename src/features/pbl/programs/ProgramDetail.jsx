@@ -20,7 +20,7 @@ import { db, doc, getDoc, setDoc } from '../../../firebase.js';
 import { subscribeToPblTransfers } from '../../coach/studio/pblTransferService.js';
 import { toolkitFor } from './tools/index.js';
 import { KitTool, KitPanel } from './tools/ToolHost.jsx';
-import { GATE_TO_PHASE_ID, buildCoachGatePhaseDoc } from './tools/solarMotion.js';
+import { GATE_TO_PHASE_ID, buildCoachGatePhaseDoc, evaluateStageGateAccess } from './tools/solarMotion.js';
 import { confettiFrom, buzz } from '../../goals/celebrate.js';
 import { useProgramProgress } from './useProgramProgress.js';
 import { ProgramIcon } from './ProgramIcon.jsx';
@@ -188,7 +188,12 @@ function DetailView({ program: p, section, cover, isCoach = false, progress = nu
       setVerifiedGates(null);
       return undefined;
     }
-    if (!uid || isCoach) {
+    const targetLearnerUid = isCoach
+      ? (typeof window !== 'undefined'
+        ? new URLSearchParams((window.location.hash.split('?')[1] || '')).get('learner')
+        : null)
+      : uid;
+    if (!targetLearnerUid) {
       setVerifiedGates({});
       return undefined;
     }
@@ -197,7 +202,7 @@ function DetailView({ program: p, section, cover, isCoach = false, progress = nu
       const loaded = {};
       for (const phaseId of Object.values(GATE_TO_PHASE_ID)) {
         try {
-          const snap = await getDoc(doc(db, 'enrolments', `${uid}_${p.id}`, 'phaseProgress', phaseId));
+          const snap = await getDoc(doc(db, 'enrolments', `${targetLearnerUid}_${p.id}`, 'phaseProgress', phaseId));
           const exists = typeof snap.exists === 'function' ? snap.exists() : Boolean(snap?.exists);
           if (exists) loaded[phaseId] = snap.data();
         } catch {
@@ -978,6 +983,21 @@ function TermPlan({ program: p, isCoach, progress, apply, kit, tools, say, selec
           </div>
         )}
 
+        {Array.isArray(p.approvalGates) && p.approvalGates.length > 0 && (() => {
+          const phGate = evaluateStageGateAccess({ stageNumber: phase.stageNumber, verifiedGates, isCoach });
+          if (phGate.allowed) return null;
+          return (
+            <div className="pb-sync pb-sync-warn" role="alert" style={{ marginBottom: '1rem', display: 'flex', gap: '0.6rem', alignItems: 'flex-start', borderLeft: '4px solid #dc2626' }}>
+              <ShieldAlert size={18} aria-hidden="true" style={{ flexShrink: 0 }} />
+              <div>
+                <strong>Stage locked — human coach approval required</strong>
+                <p style={{ margin: '0.2rem 0 0.35rem' }}>{phGate.reason}</p>
+                <a className="pb-link" href={hrefFor.program(p.id, 'tools')}>Open Design Review &amp; Portfolio <ArrowRight size={13} aria-hidden="true" /></a>
+              </div>
+            </div>
+          );
+        })()}
+
         {Array.isArray(phase.contentBlocks) && phase.contentBlocks.length > 0 && (
           <div className="gh-card" style={{ marginBottom: '1rem' }}>
             <RichContentRenderer
@@ -1250,6 +1270,12 @@ function SessionCard({ program, session: s, isCoach, progress, apply, defaultOpe
   const reflectRef = useRef(null);
   const xp = kit?.sessionXp;
 
+  const hasGates = Array.isArray(program.approvalGates) && program.approvalGates.length > 0;
+  const sessionPhase = (program.phases || []).find((ph) => (ph.id || ph.phaseId) === s.phaseId);
+  const gateAccess = hasGates
+    ? evaluateStageGateAccess({ stageNumber: sessionPhase?.stageNumber, sessionNumber: s.sessionNumber, verifiedGates, isCoach })
+    : { allowed: true, lockedBy: null, physicalTestingAllowed: true, reason: '' };
+
   const isBrainDump = /brain[\s-]*dump/i.test([
     s.title, ...(s.activities || []), s.evidenceToCollect?.prompt,
     s.learnerChoices?.question,
@@ -1264,6 +1290,10 @@ function SessionCard({ program, session: s, isCoach, progress, apply, defaultOpe
   const [portComps, setPortComps] = useState(() => s.evidenceToCollect?.targetCompetencies || []);
 
   function complete(e) {
+    if (!gateAccess.allowed) {
+      say?.(gateAccess.reason);
+      return;
+    }
     const el = e.currentTarget;
     apply((x) => toggleSession(x, s));
     if (!done) { confettiFrom(el, { big: true }); buzz([20, 40, 20]); say?.(`Mission ${s.sessionNumber} complete!${xp ? ` +${xp} XP` : ''}`); }
@@ -1296,8 +1326,9 @@ function SessionCard({ program, session: s, isCoach, progress, apply, defaultOpe
     <article className="gh-card pg-session pg-mission" id={`pg-session-${s.sessionNumber}`} data-done={done || undefined}>
       <div className="pg-session-head">
         {progress ? (
-          <button type="button" className="pg-done" aria-pressed={done} onClick={() => apply((x) => toggleSession(x, s))}
-                  aria-label={done ? `Mark session ${s.sessionNumber} not done` : `Mark session ${s.sessionNumber} done`}>
+          <button type="button" className="pg-done" aria-pressed={done} disabled={!gateAccess.allowed}
+                  onClick={() => { if (gateAccess.allowed) apply((x) => toggleSession(x, s)); }}
+                  aria-label={!gateAccess.allowed ? `Session ${s.sessionNumber} locked: ${gateAccess.reason}` : done ? `Mark session ${s.sessionNumber} not done` : `Mark session ${s.sessionNumber} done`}>
             {done ? <CircleCheck size={22} aria-hidden="true" /> : <Circle size={22} aria-hidden="true" />}
           </button>
         ) : (
@@ -1317,6 +1348,13 @@ function SessionCard({ program, session: s, isCoach, progress, apply, defaultOpe
 
       {expanded && (
         <div className="pg-session-body pg-stages" id={bodyId}>
+          {!gateAccess.allowed && (
+            <div className="pb-sync pb-sync-warn" role="alert" style={{ marginBottom: '0.75rem', borderLeft: '4px solid #dc2626' }}>
+              <ShieldAlert size={16} aria-hidden="true" />{' '}
+              <span><strong>Mission locked:</strong> {gateAccess.reason}</span>{' '}
+              <a className="pb-link" href={hrefFor.program(program.id, 'tools')}>Review gates</a>
+            </div>
+          )}
           <Stage icon="🎯" title="Your mission">
             <p className="pg-goal">{s.learningGoal}</p>
             <SessionMedia program={program} sessionNumber={s.sessionNumber} />
@@ -1330,7 +1368,8 @@ function SessionCard({ program, session: s, isCoach, progress, apply, defaultOpe
               <ul className="pg-todo">
                 {s.activities.map((a, i) => (
                   <li key={a}>
-                    <button type="button" className="pg-todo-btn" aria-pressed={steps.includes(i)} onClick={() => {
+                    <button type="button" className="pg-todo-btn" aria-pressed={steps.includes(i)} disabled={!gateAccess.allowed} onClick={() => {
+                      if (!gateAccess.allowed) return;
                       apply((x) => toggleStep(x, s, i));
                       if (!steps.includes(i)) buzz(8);
                     }}>
@@ -1493,8 +1532,8 @@ function SessionCard({ program, session: s, isCoach, progress, apply, defaultOpe
                   </button>
                 </>
               ) : (
-                <button type="button" className="gh-btn gh-btn-primary" onClick={complete}>
-                  <Rocket size={16} aria-hidden="true" />Complete mission{xp ? ` · +${xp} XP` : ''}
+                <button type="button" className="gh-btn gh-btn-primary" onClick={complete} disabled={!gateAccess.allowed}>
+                  <Rocket size={16} aria-hidden="true" />{gateAccess.allowed ? `Complete mission${xp ? ` · +${xp} XP` : ''}` : 'Awaiting coach approval'}
                 </button>
               )}
             </div>

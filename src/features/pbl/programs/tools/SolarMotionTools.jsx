@@ -11,7 +11,7 @@ import {
   cleanNotebook, validateRunTrial, summariseNotebook,
   cleanBudget, summariseBudget,
   cleanPortfolioReview, canApproveGate, applyCoachGateDecision, appendAiAssistanceSummary, compilePortfolioDossier,
-  GATE_TO_PHASE_ID, mergeVerifiedCoachGates
+  GATE_TO_PHASE_ID, mergeVerifiedCoachGates, canLogMeasuredPoweredRun
 } from './solarMotion.js';
 import {
   SOLAR_MOTION_TEAM_ROLES, SOLAR_MOTION_APPROVAL_GATES, SOLAR_MOTION_RUBRIC
@@ -195,7 +195,7 @@ export function ToolFor({
   if (id === 'drivetrain-calc') return <DrivetrainCalc data={data} save={save} onAttachPortfolio={onAttachPortfolio} onSaveAiSummary={saveOther ? saveAiSummary : null} />;
   if (id === 'drawing-workspace') return <DrawingWorkspace data={data} save={save} onAttachPortfolio={onAttachPortfolio} onSaveAiSummary={saveOther ? saveAiSummary : null} />;
   if (id === 'parts-budget') return <PartsBudget data={data} save={save} onAttachPortfolio={onAttachPortfolio} onSaveAiSummary={saveOther ? saveAiSummary : null} />;
-  if (id === 'test-notebook') return <TestNotebook data={data} save={save} onAttachPortfolio={onAttachPortfolio} onSaveAiSummary={saveOther ? saveAiSummary : null} />;
+  if (id === 'test-notebook') return <TestNotebook data={data} save={save} isCoach={isCoach} verifiedGates={verifiedGates} onAttachPortfolio={onAttachPortfolio} onSaveAiSummary={saveOther ? saveAiSummary : null} />;
   if (id === 'portfolio-review') {
     return (
       <PortfolioReview
@@ -320,7 +320,7 @@ function SolarCircuitLab({ data, save, onAttachPortfolio, onSaveAiSummary }) {
       <form onSubmit={addTrial} aria-labelledby={`${formId}-add-h`} noValidate style={{ marginTop: '0.75rem' }}>
         <fieldset className="pt-fieldset">
           <legend id={`${formId}-add-h`}>Add solar reading</legend>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: '0.55rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 135px), 1fr))', gap: '0.55rem' }}>
             <label className="pt-field" htmlFor={`${formId}-src`}>
               <span>Evidence type</span>
               <select id={`${formId}-src`} className="gh-select" value={draft.source} onChange={(e) => setDraft({ ...draft, source: e.target.value })}>
@@ -500,7 +500,7 @@ function DrivetrainCalc({ data, save, onAttachPortfolio, onSaveAiSummary }) {
       <div className="pt-split" style={{ marginTop: '0.6rem' }}>
         <fieldset className="pt-fieldset">
           <legend>Drivetrain & wheel inputs</legend>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.5rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '0.5rem' }}>
             <label className="pt-field" htmlFor={`${formId}-type`}>
               <span>Drive type</span>
               <select id={`${formId}-type`} className="gh-select" value={s.driveType} onChange={(e) => patch({ driveType: e.target.value })}>
@@ -545,7 +545,7 @@ function DrivetrainCalc({ data, save, onAttachPortfolio, onSaveAiSummary }) {
             </label>
           </div>
           {s.pathway === 'advanced' && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.5rem', marginTop: '0.55rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '0.5rem', marginTop: '0.55rem' }}>
               <label className="pt-field" htmlFor={`${formId}-pw`}>
                 <span>Solar input power (W)</span>
                 <input id={`${formId}-pw`} type="number" min="0" max="20" step="0.1" className="gh-input"
@@ -682,7 +682,7 @@ function DrawingWorkspace({ data, save, onAttachPortfolio, onSaveAiSummary }) {
       <div className="pt-split" style={{ marginTop: '0.6rem' }}>
         <fieldset className="pt-fieldset">
           <legend>Dimensions & tolerances (mm)</legend>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.5rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 130px), 1fr))', gap: '0.5rem' }}>
             <label className="pt-field" htmlFor={`${formId}-title`}><span>Sheet title</span><input id={`${formId}-title`} className="gh-input" value={s.title} onChange={(e) => patch({ title: e.target.value })} /></label>
             <label className="pt-field" htmlFor={`${formId}-scale`}><span>Scale</span>
               <select id={`${formId}-scale`} className="gh-select" value={s.scaleLabel} onChange={(e) => patch({ scaleLabel: e.target.value })}>
@@ -712,7 +712,7 @@ function DrawingWorkspace({ data, save, onAttachPortfolio, onSaveAiSummary }) {
 
         <fieldset className="pt-fieldset">
           <legend>Orthographic 3-view preview (units: mm · scale {s.scaleLabel})</legend>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.5rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: '0.5rem' }}>
             <figure style={{ margin: 0 }}>
               <svg viewBox="-120 -65 240 130" role="img" aria-label={`Top view ${check.overallLengthMm} by ${check.overallWidthMm} millimetres`}
                 style={{ width: '100%', background: '#0b192e', borderRadius: 6, border: '1px solid #38bdf8' }}>
@@ -762,7 +762,7 @@ function DrawingWorkspace({ data, save, onAttachPortfolio, onSaveAiSummary }) {
             </tbody>
           </table>
         </div>
-        <form onSubmit={addRevision} style={{ display: 'grid', gridTemplateColumns: '90px 1fr 1fr auto', gap: '0.45rem', marginTop: '0.5rem', alignItems: 'end' }}>
+        <form onSubmit={addRevision} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '0.45rem', marginTop: '0.5rem', alignItems: 'end' }}>
           <label className="pt-field" htmlFor={`${formId}-rv`}><span>Rev</span><input id={`${formId}-rv`} className="gh-input" value={newRev.rev} onChange={(e) => setNewRev({ ...newRev, rev: e.target.value })} /></label>
           <label className="pt-field" htmlFor={`${formId}-rc`}><span>Change made</span><input id={`${formId}-rc`} className="gh-input" value={newRev.change} onChange={(e) => setNewRev({ ...newRev, change: e.target.value })} placeholder="e.g. Shifted axle slot +2 mm" /></label>
           <label className="pt-field" htmlFor={`${formId}-rr`}><span>Reason</span><input id={`${formId}-rr`} className="gh-input" value={newRev.reason} onChange={(e) => setNewRev({ ...newRev, reason: e.target.value })} placeholder="e.g. Wheel cleared frame" /></label>
@@ -785,12 +785,14 @@ function DrawingWorkspace({ data, save, onAttachPortfolio, onSaveAiSummary }) {
  * D. Test & Data Notebook
  * ========================================================================== */
 
-function TestNotebook({ data, save, onAttachPortfolio, onSaveAiSummary }) {
+function TestNotebook({ data, save, isCoach = false, verifiedGates = null, onAttachPortfolio, onSaveAiSummary }) {
   const s = cleanNotebook(data);
   const sum = summariseNotebook(s);
+  const poweredAllowed = canLogMeasuredPoweredRun({ verifiedGates, isCoach });
   const [statusMsg, setStatusMsg] = useState('');
+  const [gateAlert, setGateAlert] = useState('');
   const [draft, setDraft] = useState({
-    phase: 'baseline', source: 'measured', distanceM: '5', timeS: '5.0', massGrams: '250', voltageV: '5.4', currentMa: '240', condition: 'full_sun', surface: 'smooth_floor', note: ''
+    phase: 'baseline', source: poweredAllowed ? 'measured' : 'simulated', distanceM: '5', timeS: '5.0', massGrams: '170', voltageV: '5.4', currentMa: '240', condition: 'full_sun', surface: 'smooth_floor', note: ''
   });
   const [errors, setErrors] = useState({});
   const formId = useId();
@@ -798,6 +800,12 @@ function TestNotebook({ data, save, onAttachPortfolio, onSaveAiSummary }) {
 
   const addRun = (e) => {
     e.preventDefault();
+    if (draft.source === 'measured' && !poweredAllowed) {
+      setGateAlert('Stage 6 Human Safety Approval is required before logging measured powered runs. You may still log clearly labelled Simulated (Model) runs.');
+      setStatusMsg('');
+      return;
+    }
+    setGateAlert('');
     const check = validateRunTrial(draft);
     if (!check.valid) {
       setErrors(check.errors);
@@ -812,7 +820,7 @@ function TestNotebook({ data, save, onAttachPortfolio, onSaveAiSummary }) {
         source: draft.source,
         distanceM: Number(draft.distanceM),
         timeS: Number(draft.timeS),
-        massGrams: Number(draft.massGrams) || 250,
+        massGrams: Number(draft.massGrams) || 170,
         voltageV: Number(draft.voltageV) || 0,
         currentMa: Number(draft.currentMa) || 0,
         condition: draft.condition,
@@ -853,6 +861,17 @@ function TestNotebook({ data, save, onAttachPortfolio, onSaveAiSummary }) {
         <Tile label="Simulated rows (separate)" value={sum.simulated.length} />
       </div>
 
+      {!poweredAllowed && (
+        <p role="note" className="pt-model" style={{ marginTop: '0.5rem' }}>
+          <b>Stage 6 Safety Gate Pending:</b> Physical powered runs are locked until a qualified human coach signs off Mini-Scrutineering Safety Approval. You can still record clearly labelled <strong>Simulated (Model)</strong> trials.
+        </p>
+      )}
+      {gateAlert && (
+        <p role="alert" className="pt-warn" style={{ marginTop: '0.5rem' }}>
+          <AlertTriangle size={14} aria-hidden="true" /> {gateAlert}
+        </p>
+      )}
+
       {sum.lightMismatch && (
         <p role="alert" className="pt-warn" style={{ marginTop: '0.5rem' }}>
           <AlertTriangle size={14} aria-hidden="true" /> Sunlight/light condition differs across your measured runs. Note reference panel readings or run paired back-to-back heats for a fair comparison.
@@ -871,7 +890,7 @@ function TestNotebook({ data, save, onAttachPortfolio, onSaveAiSummary }) {
       <form onSubmit={addRun} noValidate style={{ marginTop: '0.65rem' }}>
         <fieldset className="pt-fieldset">
           <legend>Add run trial</legend>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(125px, 1fr))', gap: '0.5rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 125px), 1fr))', gap: '0.5rem' }}>
             <label className="pt-field" htmlFor={`${formId}-ph`}><span>Phase</span>
               <select id={`${formId}-ph`} className="gh-select" value={draft.phase} onChange={(e) => setDraft({ ...draft, phase: e.target.value })}>
                 <option value="baseline">Baseline</option>
@@ -1060,7 +1079,7 @@ function PartsBudget({ data, save, onAttachPortfolio }) {
         </table>
       </div>
 
-      <form onSubmit={addItem} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '0.45rem', marginTop: '0.6rem', alignItems: 'end' }}>
+      <form onSubmit={addItem} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 120px), 1fr))', gap: '0.45rem', marginTop: '0.6rem', alignItems: 'end' }}>
         <label className="pt-field" htmlFor={`${formId}-n`}><span>Part name</span><input id={`${formId}-n`} className="gh-input" value={newItem.name} onChange={(e) => setNewItem({ ...newItem, name: e.target.value })} /></label>
         <label className="pt-field" htmlFor={`${formId}-s`}><span>Spec</span><input id={`${formId}-s`} className="gh-input" value={newItem.spec} onChange={(e) => setNewItem({ ...newItem, spec: e.target.value })} /></label>
         <label className="pt-field" htmlFor={`${formId}-e`}><span>Est. ฿</span><input id={`${formId}-e`} type="number" min="0" className="gh-input" value={newItem.estCostThb} onChange={(e) => setNewItem({ ...newItem, estCostThb: e.target.value })} /></label>
@@ -1081,6 +1100,7 @@ function PortfolioReview({ data, save, peek, isCoach, program, onAttachPortfolio
     ? mergeVerifiedCoachGates(rawState, verifiedGates, { strict: !isCoach })
     : rawState;
   const [statusMsg, setStatusMsg] = useState('');
+  const [errorAlert, setErrorAlert] = useState('');
   const [coachName, setCoachName] = useState('Coach');
   const [gateNotes, setGateNotes] = useState({});
   const formId = useId();
@@ -1107,6 +1127,7 @@ function PortfolioReview({ data, save, peek, isCoach, program, onAttachPortfolio
   };
 
   const decideGate = async (gateId, approved) => {
+    setErrorAlert('');
     const res = applyCoachGateDecision(rawState, {
       gateId,
       approved,
@@ -1115,13 +1136,15 @@ function PortfolioReview({ data, save, peek, isCoach, program, onAttachPortfolio
       isCoach
     });
     if (!res.ok) {
-      setStatusMsg(res.error);
+      setErrorAlert(res.error);
+      setStatusMsg('');
       return;
     }
-    save(res.state);
     if (onPersistCoachGate) {
       const phaseId = GATE_TO_PHASE_ID[gateId];
       try {
+        // Persist to coach-only Firestore phaseProgress FIRST.
+        // Never mutate local state on a failed Firestore write.
         const persisted = await onPersistCoachGate({
           gateId,
           phaseId,
@@ -1129,6 +1152,7 @@ function PortfolioReview({ data, save, peek, isCoach, program, onAttachPortfolio
           coachName: coachName.trim() || 'Coach',
           notes: gateNotes[gateId] || ''
         });
+        save(res.state);
         if (persisted?.verified) {
           setStatusMsg(`${approved ? 'Approved' : 'Returned for revision'} and saved to coach-only Firestore record (${phaseId}).`);
           return;
@@ -1136,10 +1160,12 @@ function PortfolioReview({ data, save, peek, isCoach, program, onAttachPortfolio
         setStatusMsg(`${approved ? 'Approved' : 'Returned for revision'} in local preview mode (${persisted?.reason || 'no learner selected'}).`);
         return;
       } catch (err) {
-        setStatusMsg(`Updated locally, but could not save verified coach record: ${err?.message || 'permission or network error'}.`);
+        setStatusMsg('');
+        setErrorAlert(`Firestore write failed — gate NOT changed. ${err?.message || 'Permission or network error.'}`);
         return;
       }
     }
+    save(res.state);
     setStatusMsg(`${approved ? 'Approved' : 'Returned for revision'}: ${gateId} (local preview only).`);
   };
 
@@ -1176,9 +1202,15 @@ function PortfolioReview({ data, save, peek, isCoach, program, onAttachPortfolio
         vocabs={false}
       />
 
+      {errorAlert && (
+        <p role="alert" className="pt-warn" style={{ marginTop: '0.4rem' }}>
+          <AlertTriangle size={14} aria-hidden="true" /> {errorAlert}
+        </p>
+      )}
+
       <fieldset className="pt-fieldset">
         <legend>Team & project brief</legend>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '0.5rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 170px), 1fr))', gap: '0.5rem' }}>
           <label className="pt-field" htmlFor={`${formId}-tn`}><span>Team / learner name</span><input id={`${formId}-tn`} className="gh-input" value={s.teamName} onChange={(e) => patch({ teamName: e.target.value })} /></label>
           <label className="pt-field" htmlFor={`${formId}-mode`}><span>Working mode</span>
             <select id={`${formId}-mode`} className="gh-select" value={s.mode} onChange={(e) => patch({ mode: e.target.value })}>
