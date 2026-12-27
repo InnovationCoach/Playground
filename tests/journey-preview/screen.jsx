@@ -1,3 +1,4 @@
+import { SolarReviewRehearsal } from './SolarReviewRehearsal.jsx';
 import {SparkReviewDesk} from '../../src/features/sparkTutor/SparkReviewDesk.jsx';
 import React from 'react';
 import {createRoot} from 'react-dom/client';
@@ -10,7 +11,7 @@ import '../../src/features/pbl/programs/missionCockpit.css';
 const uid=auth.currentUser.uid;
 const classIds=['garden','city'];
 createRoot(document.getElementById('root')).render(<LocaleProvider><div className="gh-app" data-theme="light">
-{uid==='demo-coach'?<div className="cp-studio"><SparkReviewDesk/><EvaluationDeskView coachUser={{uid,classIds,displayName:'Coach Ploy'}}/></div>:
+{new URLSearchParams(location.search).has('solar')?<SolarReviewRehearsal/>:uid==='demo-coach'?<div className="cp-studio"><SparkReviewDesk/><EvaluationDeskView coachUser={{uid,classIds,displayName:'Coach Ploy'}}/></div>:
 <ProgramDetail section="plan" programId={location.search==='?hex'?'hex-city-thailand-2026':'ecocool-smart-garden-2026'} uid={uid} classIds={classIds} isCoach={false}/>}
 </div></LocaleProvider>);
 import '../../src/features/admin/admin.css';

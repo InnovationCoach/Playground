@@ -1,6 +1,6 @@
 import { useMemo, useState, useEffect, useRef, useCallback } from 'react';
 import { Search, CalendarDays, Layers, Users, TriangleAlert, ArrowRight, School, Trash2, RotateCcw, ArrowLeft } from 'lucide-react';
-import { getAllPrograms, normaliseProgram, programById, COACH_PLATFORM_NOTES, SCHEDULE, shortAges, BUILT_IN_PROGRAM_IDS } from './catalog.js';
+import { DRAFT_LIBRARY_PROGRAMS, getAllPrograms, normaliseProgram, programById, COACH_PLATFORM_NOTES, SCHEDULE, shortAges, BUILT_IN_PROGRAM_IDS } from './catalog.js';
 import { isProgramTrashed, canRemoveProgram, trashProgram, restoreProgram, purgeExpiredPrograms, listTrashedPrograms, TRASH_DAYS } from '../../coach/programs/programTrash.js';
 import { db, collection, getDocs } from '../../../firebase.js';
 import { programProgress } from './progress.js';
@@ -75,7 +75,9 @@ export function ProgramLibrary({ uid, isCoach, classIds = [] }) {
 
   const q = query.trim().toLowerCase();
   const shown = useMemo(() => {
-    const filtered = programsList.filter((p) => !isProgramTrashed(p) && (isCoach || p.status !== 'draft') && (!q
+    const allowed = programsList.filter(p => !DRAFT_LIBRARY_PROGRAMS.some(d => d.id === p.id));
+    if (isCoach) allowed.push(...DRAFT_LIBRARY_PROGRAMS);
+    const filtered = allowed.filter((p) => !isProgramTrashed(p) && (isCoach || p.status !== 'draft') && (!q
       || [p.title, p.theme, p.category, p.drivingQuestion, p.subtitle, ...(Array.isArray(p.tags) ? p.tags : [])].some((t) => t?.toLowerCase().includes(q))));
     const PRIORITY = {
       'neo-bangkok-2040-2026': 4,

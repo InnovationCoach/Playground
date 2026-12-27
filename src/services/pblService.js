@@ -10,6 +10,7 @@ import {
   arrayUnion, serverTimestamp, usingEmulators
 } from '../firebase.js';
 import { WELEARN_DT_FRAMEWORK, LIBRARY_PROGRAMS, generateSearchTokens } from '../features/pbl/programs/libraryProgramsData.js';
+import { SOLAR_MOTION_PROGRAM } from '../features/pbl/programs/solarMotionProgram.js';
 import { numberCourseSessions } from '../features/pbl/programs/sessionNumbering.js';
 import { programById } from '../features/pbl/programs/catalog.js';
 export { needsCourseNumbering } from '../features/pbl/programs/sessionNumbering.js';
@@ -288,6 +289,10 @@ export async function getProgram(id, { cohortId = null, dbInstance = db } = {}) 
     return { status: 'found', program: applyCohort(normaliseContractProgram(libProg)) };
   }
 
+  if (id === SOLAR_MOTION_PROGRAM.id || id === SOLAR_MOTION_PROGRAM.slug) {
+    return { status: 'found', program: applyCohort(normaliseContractProgram(SOLAR_MOTION_PROGRAM)) };
+  }
+
   return { status: 'not_found', program: null };
 }
 
@@ -398,6 +403,9 @@ export async function publishProgram(draft, { assignTo = {}, dbInstance = db } =
 
   // If no slug/id, generate a URL-friendly slug
   const programId = normalized.id || normalized.slug || `prog-${now}`;
+  if ([programId, normalized.slug].includes('solar-motion-solar-car-2026')) {
+    throw new Error('Solar Motion is restricted to coach preview pending safety review.');
+  }
   normalized.id = programId;
   normalized.slug = normalized.slug || programId;
   normalized.status = normalized.status || 'published';
@@ -558,6 +566,7 @@ export async function searchPrograms(queryText = '') {
  * Creates enrolments/{uid}_{programId} with source: 'self-added'.
  */
 export async function addToMyCourse(programId, uid) {
+  if (programId === 'solar-motion-solar-car-2026') throw new Error('Solar Motion is restricted to coach preview.');
   if (!uid) throw new Error('Unauthenticated learner cannot enrol in a program.');
   if (!programId) throw new Error('Program ID is required.');
 

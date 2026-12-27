@@ -141,6 +141,7 @@ export function ClassProgramsPanel({ coachUser }) {
             });
           }
         }
+        map.delete('solar-motion-solar-car-2026');
         if (!cancelled) setAvailablePrograms(Array.from(map.values()));
       } catch (err) {
         console.warn('[ClassProgramsPanel] Could not load pbl_programs from Firestore:', err?.message);

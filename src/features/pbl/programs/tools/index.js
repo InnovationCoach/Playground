@@ -15,6 +15,7 @@ import * as exodus from './exodus.js';
 import * as ecocool from './ecocool.js';
 import * as focusSuperpower from './focusSuperpower.js';
 import * as neoBangkok from './neoBangkok.js';
+import * as solarMotion from './solarMotion.js';
 
 const kit = (m) => ({
   tools: m.TOOLS,
@@ -28,7 +29,7 @@ const kit = (m) => ({
 });
 
 const TOOLKITS = Object.fromEntries(
-  [entrepreneurship, roboBuddy, streetPaws, voyager, vitalFlow, kineticEnergy, exodus, ecocool, focusSuperpower, neoBangkok].map((m) => [m.PROGRAM_ID, kit(m)])
+  [entrepreneurship, roboBuddy, streetPaws, voyager, vitalFlow, kineticEnergy, exodus, ecocool, focusSuperpower, neoBangkok, solarMotion].map((m) => [m.PROGRAM_ID, kit(m)])
 );
 
 export const toolkitFor = (programId) => TOOLKITS[programId] || null;

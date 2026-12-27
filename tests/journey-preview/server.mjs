@@ -20,6 +20,9 @@ for(const [uid,displayName,role] of [['demo-student','Alex','student'],['demo-pe
  await auth.setCustomUserClaims(uid,claims);
  await db.doc('users/'+uid).set({...claims,uid,displayName,cohort:'Garden',status:'active',ageBand:'11-13'});
 }
+await db.doc('enrolments/demo-student_solar-motion-solar-car-2026').set({
+ learnerId:'demo-student',programId:'solar-motion-solar-car-2026',status:'active'
+});
 server.use((req,res,next)=>{
  if(req.headers.host!=='127.0.0.1:5796'||(req.headers.origin && req.headers.origin!=='http://127.0.0.1:5796'))return res.sendStatus(403);
  res.set('Content-Security-Policy',"default-src 'self'; connect-src 'self' http://127.0.0.1:19399 http://127.0.0.1:18388; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:");

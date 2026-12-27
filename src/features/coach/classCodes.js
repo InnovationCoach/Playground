@@ -90,6 +90,7 @@ export async function revokeCode(cls) {
 
 /** Assign (or clear, with null) the PBL program a class runs. */
 export function setClassProgram(cls, programId) {
+  if (programId === 'solar-motion-solar-car-2026') return Promise.reject(new Error('Solar Motion is held for safety review.'));
   return updateDoc(doc(db, 'classes', cls.id), { programId: programId || null, updatedAt: serverTimestamp() });
 }
 

@@ -95,7 +95,8 @@ export function ProgramDetail({ programId, section, uid, isCoach, classIds = [] 
     return () => { cancelled = true; };
   }, [programId, reloadTick]);
 
-  const program = asyncProg || programById(programId);
+  const builtIn = programById(programId);
+  const program = builtIn?.id === 'solar-motion-solar-car-2026' ? builtIn : (asyncProg || builtIn);
   const { classes, classCovers, reload } = useClassPrograms(classIds);
 
   if (loading && !program) {
@@ -111,6 +112,17 @@ export function ProgramDetail({ programId, section, uid, isCoach, classIds = [] 
       <div className="gh-card">
         <p>That program could not be found.</p>
         <a className="pb-link" href={hrefFor.pbl('programs')}><ArrowLeft size={15} aria-hidden="true" />All programs</a>
+      </div>
+    );
+  }
+  if (program.status === 'draft' && !isCoach) {
+    return (
+      <div className="gh-card" style={{ padding: '1.5rem' }} role="status">
+        <h2 className="pb-h2" style={{ marginTop: 0 }}>Program Draft Awaiting Coach Review</h2>
+        <p className="pb-sub">
+          <strong>{program.title}</strong> is currently saved as a draft. It will appear for learners once a coach reviews the safety rules, kit settings, and curriculum alignment and publishes it.
+        </p>
+        <a className="pb-link" href={hrefFor.pbl('programs')}><ArrowLeft size={15} aria-hidden="true" />Back to all programs</a>
       </div>
     );
   }
@@ -335,6 +347,9 @@ function DetailView({ program: p, section, cover, isCoach = false, progress = nu
             <span className="pg-coach-badge">
               <GraduationCap size={16} aria-hidden="true" /> Coach Workspace
             </span>
+            {p.id === 'solar-motion-solar-car-2026' ? (
+              <span role="status">Coach preview only. Publication is paused pending verified safety sign-off.</span>
+            ) : (
             <button
               type="button"
               className="gh-btn gh-btn-sm gh-btn-primary"
@@ -345,6 +360,7 @@ function DetailView({ program: p, section, cover, isCoach = false, progress = nu
             >
               <Edit3 size={14} aria-hidden="true" /> Edit Program & Stages
             </button>
+            )}
             <button
               type="button"
               className="gh-btn gh-btn-sm gh-btn-secondary"
@@ -388,7 +404,7 @@ function DetailView({ program: p, section, cover, isCoach = false, progress = nu
                   {sCount > 0 && <span className="pg-stage-badge-item"><Presentation size={11} aria-hidden="true" /> {sCount} slides</span>}
                   {qCount > 0 && <span className="pg-stage-badge-item"><HelpCircle size={11} aria-hidden="true" /> {qCount} quiz</span>}
                   {tCount > 0 && <span className="pg-stage-badge-item"><ListChecks size={11} aria-hidden="true" /> {tCount} tasks</span>}
-                  {isCoach && (
+                  {isCoach && p.id !== 'solar-motion-solar-car-2026' && (
                     <button
                       type="button"
                       className="gh-btn gh-btn-ghost gh-btn-sm"
@@ -466,7 +482,7 @@ function DetailView({ program: p, section, cover, isCoach = false, progress = nu
           }}
         />
       )}
-      {active === 'tools' && kit && <Toolkit program={p} kit={kit} tools={tools} />}
+      {active === 'tools' && kit && <Toolkit program={p} kit={kit} tools={tools} isCoach={isCoach} uid={uid} apply={apply} say={say} />}
       {active === 'kit' && <KitAndSafety program={p} />}
       {active === 'guide' && <TeachingGuide program={p} />}
       {active === 'checks' && <Checks program={p} kit={kit} />}
@@ -594,7 +610,20 @@ function useBadgeCheer(kit, progress, say) {
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
-function Toolkit({ program: p, kit, tools }) {
+function Toolkit({ program: p, kit, tools, isCoach = false, uid = null, apply = null, say = null }) {
+  const attachFromToolkit = (t) => (item) => {
+    const firstSession = t.sessions?.[0];
+    const phase = (p.phases || []).find((ph) => (ph.sessions || []).some((s) => s.sessionNumber === firstSession));
+    saveToPortfolio(uid, {
+      ...item,
+      phase: item.phase || phase?.portfolioPhaseId || phase?.id || 'explore',
+      competencies: item.competencies || phase?.competencies || []
+    });
+    if (apply && firstSession) {
+      apply((prev) => setSubmission(prev, firstSession, 'data', item.link || item.title));
+    }
+    say?.(`Saved "${item.title}" to Portfolio!`);
+  };
   return (
     <div className="pt-kit">
       <p className="pb-lead">
@@ -610,7 +639,17 @@ function Toolkit({ program: p, kit, tools }) {
               <p className="pb-sub">{t.blurb} Used in session{t.sessions.length > 1 ? 's' : ''} {t.sessions.length > 2 ? t.sessions.join(', ') : t.sessions.join(' and ')}.</p>
             </div>
           </div>
-          <KitTool programId={p.id} id={t.id} data={tools.data(t.id)} save={(d) => tools.save(t.id, d)} peek={tools.data} />
+          <KitTool
+            programId={p.id}
+            id={t.id}
+            data={tools.data(t.id)}
+            save={(d) => tools.save(t.id, d)}
+            peek={tools.data}
+            saveOther={tools.save}
+            isCoach={isCoach}
+            program={p}
+            onAttachPortfolio={attachFromToolkit(t)}
+          />
         </section>
       ))}
     </div>
@@ -740,6 +779,99 @@ function Overview({ program: p }) {
           ))}
         </ul>
       </section>
+
+      {Array.isArray(p.teamRoles) && p.teamRoles.length > 0 && (
+        <section className="gh-card" style={{ gridColumn: '1 / -1' }}>
+          <h3 className="pb-h3"><Users size={17} aria-hidden="true" />Rotating Team Roles (4–5 learners)</h3>
+          <ul className="pg-tracks">
+            {p.teamRoles.map((r) => (
+              <li key={r.id} className="pg-track">
+                <span className="pg-track-age">{r.rotateWeeks || 'Rotating'}</span>
+                <strong>{r.title}</strong>
+                <p>{r.summary}</p>
+              </li>
+            ))}
+          </ul>
+          {p.soloLearnerPolicy && <p className="pb-sub" style={{ marginTop: '0.5rem' }}>{p.soloLearnerPolicy}</p>}
+        </section>
+      )}
+
+      {p.referenceSources && (
+        <section className="gh-card" style={{ gridColumn: '1 / -1' }}>
+          <h3 className="pb-h3"><ShieldAlert size={17} aria-hidden="true" />Official Inspiration vs Classroom Rules vs Models</h3>
+          <p className="pb-sub"><strong>Disclaimer:</strong> {p.referenceSources.disclaimer} (Checked {p.referenceSources.checkedDate})</p>
+          <div className="pg-kit-grid" style={{ marginTop: '0.6rem' }}>
+            <div>
+              <h4 className="pg-h4">Verified Official Competition Sources</h4>
+              <ul className="pb-bullets">
+                {(p.referenceSources.verifiedOfficial || []).map((src) => (
+                  <li key={src.url}><a href={src.url} target="_blank" rel="noopener noreferrer">{src.title}</a> — {src.summary}</li>
+                ))}
+              </ul>
+              {p.referenceSources.fullSizeVehicleNote && <p className="pb-sub">{p.referenceSources.fullSizeVehicleNote}</p>}
+            </div>
+            <div>
+              <h4 className="pg-h4">SPARK Classroom Rules (Proposed Draft)</h4>
+              <ul className="pb-bullets">
+                {(p.referenceSources.classroomChallengeRules || []).map((r) => (
+                  <li key={r.id}><strong>{r.label}:</strong> {r.rule}</li>
+                ))}
+              </ul>
+              <h4 className="pg-h4" style={{ marginTop: '0.6rem' }}>Educational Models & Assumptions</h4>
+              <ul className="pb-bullets">
+                {(p.referenceSources.educationalModelsAndAssumptions || []).map((a) => <li key={a}>{a}</li>)}
+              </ul>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {p.standardsAlignment && (
+        <section className="gh-card" style={{ gridColumn: '1 / -1' }}>
+          <h3 className="pb-h3"><GraduationCap size={17} aria-hidden="true" />{p.standardsAlignment.statusLabel}</h3>
+          <p className="pb-sub">{p.standardsAlignment.disclaimer}</p>
+          <div className="pg-kit-grid">
+            <div>
+              <h4 className="pg-h4">NGSS Foundation (MS)</h4>
+              <ul className="pb-bullets">{(p.standardsAlignment.ngssFoundation || []).map((s) => <li key={s.code}><strong>{s.code}</strong>: {s.summary}</li>)}</ul>
+              <h4 className="pg-h4">NGSS Advanced (HS)</h4>
+              <ul className="pb-bullets">{(p.standardsAlignment.ngssAdvanced || []).map((s) => <li key={s.code}><strong>{s.code}</strong>: {s.summary}</li>)}</ul>
+            </div>
+            <div>
+              <h4 className="pg-h4">CCSS Mathematics Foundation</h4>
+              <ul className="pb-bullets">{(p.standardsAlignment.mathFoundation || []).map((s) => <li key={s.code}><strong>{s.code}</strong>: {s.summary}</li>)}</ul>
+              <h4 className="pg-h4">CCSS Mathematics Advanced</h4>
+              <ul className="pb-bullets">{(p.standardsAlignment.mathAdvanced || []).map((s) => <li key={s.code}><strong>{s.code}</strong>: {s.summary}</li>)}</ul>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {p.rubric && Array.isArray(p.rubric.criteria) && (
+        <section className="gh-card" style={{ gridColumn: '1 / -1' }}>
+          <h3 className="pb-h3"><ListChecks size={17} aria-hidden="true" />Four-Level Analytic Rubric</h3>
+          <p className="pb-sub">{p.rubric.scoringNote}</p>
+          <div tabIndex={0} role="region" aria-label="Program analytic rubric" style={{ overflowX: 'auto' }}>
+            <table className="gh-table" style={{ width: '100%', fontSize: '0.8rem', borderCollapse: 'collapse' }}>
+              <caption>{p.title} analytic rubric</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Criterion</th>
+                  {(p.rubric.scale || []).map((sc) => <th key={sc.score} scope="col">{sc.score} · {sc.label}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {p.rubric.criteria.map((c) => (
+                  <tr key={c.id}>
+                    <th scope="row">{c.name}</th>
+                    {(c.levels || []).map((lvl, idx) => <td key={idx}>{lvl}</td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
     </div>
   );
 }
@@ -864,6 +996,16 @@ function TermPlan({ program: p, isCoach, progress, apply, kit, tools, say, class
           }}
         />
 
+        {phase.approvalGate && (
+          <div className="pb-sync pb-sync-warn" role="note" style={{ marginBottom: '1rem', display: 'flex', gap: '0.6rem', alignItems: 'flex-start' }}>
+            <ShieldAlert size={18} aria-hidden="true" style={{ flexShrink: 0 }} />
+            <div>
+              <strong>{phase.approvalGate.title}</strong>
+              <p style={{ margin: '0.2rem 0 0' }}>{phase.approvalGate.requirement} ({phase.approvalGate.aiRule})</p>
+            </div>
+          </div>
+        )}
+
         {Array.isArray(phase.contentBlocks) && phase.contentBlocks.length > 0 && (
           <div className="gh-card" style={{ marginBottom: '1rem' }}>
             <RichContentRenderer
@@ -946,10 +1088,54 @@ function TermPlan({ program: p, isCoach, progress, apply, kit, tools, say, class
                 </ul>
               </div>
             )}
+            {Array.isArray(phase.quiz) && phase.quiz.length > 0 && (
+              <StageQuickQuiz items={phase.quiz} phaseKey={phase.id || phase.phaseId} />
+            )}
           </div>
         </div>
         )}
       </section>
+    </div>
+  );
+}
+
+function StageQuickQuiz({ items, phaseKey }) {
+  const [picked, setPicked] = useState({});
+  return (
+    <div className="gh-card">
+      <h3 className="pb-h3"><HelpCircle size={17} aria-hidden="true" />Understanding check</h3>
+      <div style={{ display: 'grid', gap: '0.7rem' }}>
+        {items.map((q, qIdx) => {
+          const id = q.id || `${phaseKey}-q-${qIdx}`;
+          const choice = picked[id];
+          const correctIdx = Array.isArray(q.answers) ? q.answers[0] : 0;
+          const isCorrect = choice === correctIdx;
+          return (
+            <fieldset key={id} className="pt-fieldset" style={{ margin: 0 }}>
+              <legend style={{ fontSize: '0.84rem', fontWeight: 600 }}>{qIdx + 1}. {q.prompt}</legend>
+              <div style={{ display: 'grid', gap: '0.3rem', marginTop: '0.3rem' }}>
+                {(q.options || []).map((opt, oi) => (
+                  <button
+                    key={opt}
+                    type="button"
+                    className="pt-chip"
+                    style={{ textAlign: 'left', justifyContent: 'flex-start' }}
+                    aria-pressed={choice === oi}
+                    onClick={() => setPicked((p) => ({ ...p, [id]: oi }))}
+                  >
+                    {opt}
+                  </button>
+                ))}
+              </div>
+              {choice !== undefined && (
+                <p role="status" className={isCorrect ? 'pt-ok' : 'pt-warn'} style={{ fontSize: '0.8rem', margin: '0.4rem 0 0' }}>
+                  {isCorrect ? '✓ Correct! ' : 'Not quite. '}{q.explanation}
+                </p>
+              )}
+            </fieldset>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -1251,7 +1437,29 @@ function SessionCard({ deliveryClass, program, session: s, isCoach, progress, ap
 
           {toolId && (
             <Stage icon={toolEmoji} title="Use the tool">
-              <KitTool programId={program.id} id={toolId} data={tools.data(toolId)} save={(d) => tools.save(toolId, d)} peek={tools.data} />
+              <KitTool
+                programId={program.id}
+                id={toolId}
+                data={tools.data(toolId)}
+                save={(d) => tools.save(toolId, d)}
+                peek={tools.data}
+                saveOther={tools.save}
+                isCoach={isCoach}
+                program={program}
+                session={s}
+                onAttachPortfolio={(item) => {
+                  const phase = (program.phases || []).find((ph) => (ph.id || ph.phaseId) === s.phaseId);
+                  saveToPortfolio(uid, {
+                    ...item,
+                    phase: item.phase || phase?.portfolioPhaseId || s.phaseId || 'explore',
+                    competencies: item.competencies || s.evidenceToCollect?.targetCompetencies || []
+                  });
+                  if (apply) {
+                    apply((prev) => setSubmission(prev, s.sessionNumber, 'data', item.link || item.title));
+                  }
+                  say?.(`Attached "${item.title}" to Stage Evidence & Portfolio!`);
+                }}
+              />
             </Stage>
           )}
 
