@@ -73,7 +73,7 @@ function Shell({ uid, orgId = null, profile, classIds = [], isPrimary = false, s
     heading.current?.querySelector('h1')?.focus();
   }, [section]);
 
-  return <div className={`ls-shell${calm ? ' ls-calm' : ''}`} data-theme="light">
+  return <div className={`ls-shell${calm ? ' ls-calm' : ''}${section === 'dashboard' && !isPrimary ? ' ls-horizon' : ''}`} data-theme="light">
     <a className="ls-skip" href="#ls-main" onClick={(e) => { e.preventDefault(); document.getElementById('ls-main')?.focus(); }}>{t('explorer.skip')}</a>
     <header className="ls-top">
       <a className="ls-brand" href={sectionHref('dashboard')}><SparkGlyph size={26} /><span>WeLearn <b>Spark</b></span></a>
@@ -197,7 +197,7 @@ function SecondaryBody({ uid, orgId, name, profile, classIds, section, calm, ava
   if (section === 'learning') return <LearningPage {...shared} />;
   if (section === 'universe') return <UniversePage uid={uid} orgId={orgId} courses={courses} calm={calm} onOpenActivity={onOpenActivity} />;
   if (section === 'portfolio') return <PortfolioPage uid={uid} name={name} profile={profile} avatar={avatar} progress={progress} retryProgress={retryProgress} submissions={submissions} Avatar={Avatar} />;
-  return <DashboardPage {...shared} onJoined={onJoined} />;
+  return <DashboardPage {...shared} calm={calm} onJoined={onJoined} />;
 }
 
 /**

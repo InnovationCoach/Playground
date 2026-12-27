@@ -8,7 +8,8 @@ import { fill } from '../dashboard/nextActionText.js';
 
 export const EXPLORER_TEXT = {
   en: {
-    hi: 'Hi', hiName: 'Hi, {name}', daySub: 'Here’s one good thing to do now.',
+    journey: 'Your journey in {project}', stageOf: 'Stage {n} of {total}', stageDone: 'finished', sessionsDone: '{done} of {total} sessions marked complete', stagesShow: 'See all stages', stagesHide: 'Hide stages',
+    hi: 'Hi', hiName: 'Hi, {name}',
     quest: 'My Quest', questSub: 'Your plan for today, and the projects you’re working on.',
     universe: 'My Universe', universeSub: 'Where will your curiosity take you?',
     progress: 'My Progress', progressSub: 'Your work, your feedback and how you’re growing.',
@@ -22,7 +23,8 @@ export const EXPLORER_TEXT = {
     approved: 'Approved', change: 'Change suggested', work: 'Your work', open: 'Open this project'
   },
   zh: {
-    hi: '你好', hiName: '你好，{name}', daySub: '现在可以做这一件事。',
+    journey: '你在“{project}”的旅程', stageOf: '第 {n} 阶段，共 {total} 个', stageDone: '已完成', sessionsDone: '共 {total} 节，已完成 {done} 节', stagesShow: '查看所有阶段', stagesHide: '收起阶段',
+    hi: '你好', hiName: '你好，{name}',
     quest: '我的任务', questSub: '今天的计划，以及你正在做的项目。',
     universe: '我的宇宙', universeSub: '你的好奇心会带你去哪里？',
     progress: '我的进步', progressSub: '你的作品、收到的反馈，以及你的成长。',
@@ -36,7 +38,8 @@ export const EXPLORER_TEXT = {
     approved: '已通过', change: '建议修改', work: '你的作品', open: '打开这个项目'
   },
   th: {
-    hi: 'สวัสดี', hiName: 'สวัสดี {name}', daySub: 'นี่คือสิ่งดี ๆ หนึ่งอย่างที่ทำได้ตอนนี้',
+    journey: 'เส้นทางของคุณใน {project}', stageOf: 'ขั้นที่ {n} จาก {total}', stageDone: 'เสร็จแล้ว', sessionsDone: 'ทำเสร็จแล้ว {done} จาก {total} คาบ', stagesShow: 'ดูทุกขั้น', stagesHide: 'ซ่อนขั้นตอน',
+    hi: 'สวัสดี', hiName: 'สวัสดี {name}',
     quest: 'ภารกิจของฉัน', questSub: 'แผนของวันนี้ และโครงงานที่คุณกำลังทำ',
     universe: 'จักรวาลของฉัน', universeSub: 'ความอยากรู้จะพาคุณไปที่ไหน',
     progress: 'ความก้าวหน้าของฉัน', progressSub: 'ผลงาน คำแนะนำที่ได้รับ และการเติบโตของคุณ',

@@ -267,3 +267,73 @@ body:has(.ls-shell) .sk-launcher { display: none; }
   .ls-top { flex-wrap: wrap; gap: 6px 12px; padding: 8px 28px; }
   .ls-brand { flex: 1; } .ls-nav { order: 3; flex: 1 0 100%; justify-content: flex-start; }
 }
+
+/* My Day in the Horizon style: one scene, one next action, one lime button.
+   Only this page: the top bar and the other three sections keep the palette above. */
+.ls-horizon { background: #eaf3fb; }
+.ls-horizon .ls-main {
+  --ls-ink: #17324d; --ls-ink-2: #4a5d70; --ls-line: #d5dfe9; --ls-purple: #8250a0; --ls-purple-deep: #6b3f86;
+  --ls-lilac: #f0e8f7; --ls-lilac-ink: #4f2d66; --ls-radius: 22px; --ls-shadow: none; --hz-navy: #003c69; --hz-lime: #96d700;
+  color: var(--ls-ink); font-family: Inter, 'Plus Jakarta Sans', system-ui, sans-serif; line-height: 1.5;
+}
+.ls-horizon .ls-main :is(h1, h2, h3, strong) { color: var(--hz-navy); }
+.ls-horizon .ls-main :is(h1, h2, .ls-primary) { font-family: 'Plus Jakarta Sans', Inter, system-ui, sans-serif; }
+.ls-horizon .ls-main { padding-top: 16px; }
+.ls-horizon .ls-dash-main { grid-column: 1 / -1; }
+.ls-horizon .ls-dash-side { grid-column: 1 / -1; flex-direction: row; align-items: stretch; flex-wrap: wrap; }
+.ls-horizon .ls-dash-side > * { flex: 1 1 300px; }
+.ls-horizon .ls-hero { display: block; padding: 0; background: #fff; border-radius: 26px; }
+.ls-mission-scene { position: relative; min-height: 520px; background: #d6ecff; }
+.ls-mission-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: right bottom; }
+/* The padding below the words is the height of the skyline, so words only ever sit on open sky. */
+.ls-mission-copy { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; min-width: 0; padding: 32px 40px 200px; }
+.ls-mission-copy h1 { font-size: 20px; line-height: 1.3; font-weight: 700; }
+.ls-horizon .ls-mission .ls-mission-source { display: flex; align-items: center; gap: 8px; color: var(--hz-navy); font-size: 17px; font-weight: 600; }
+.ls-mission-words { display: flex; flex-direction: column; gap: 12px; max-width: min(620px, 50%); }
+.ls-shell .ls-mission h2 { font-size: clamp(32px, 4vw, 54px); line-height: 1.08; font-weight: 800; letter-spacing: -.025em; overflow-wrap: anywhere; text-wrap: balance; }
+.ls-mission .ls-mission-words p { max-width: 420px; color: var(--ls-ink); font-size: 19px; font-weight: 500; }
+.ls-horizon .ls-mission .ls-hero-step { color: var(--ls-ink); font-size: 16px; font-weight: 600; }
+.ls-shell .ls-mission .ls-primary { min-height: 56px; background: var(--hz-lime); color: var(--hz-navy); font-weight: 700; box-shadow: none; }
+.ls-shell .ls-mission .ls-primary:hover { background: #a9e61f; filter: none; }
+.ls-horizon .ls-mission .ls-primary:focus-visible { outline-color: var(--hz-navy); outline-offset: 3px; border-radius: 16px; }
+.ls-mission-more { display: flex; flex-direction: column; gap: 24px; padding: 24px 40px 28px; }
+.ls-mission-more:empty { display: none; }
+.ls-horizon .ls-mission .na-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 16px 32px; margin: 0; }
+.ls-horizon .ls-mission .na-details dt { color: var(--ls-purple-deep); font-size: 15px; } .ls-horizon .ls-mission .na-details dd { color: var(--ls-ink); font-size: 16px; }
+.ls-voyage { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ls-voyage h3 { font-size: 17px; line-height: 1.35; font-weight: 700; }
+.ls-voyage-now, .ls-voyage-toggle { display: none; }
+.ls-voyage ol { display: flex; gap: 8px; }
+.ls-voyage li { position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; color: var(--ls-ink-2); font-size: 15px; line-height: 1.35; overflow-wrap: break-word; }
+.ls-voyage li::before { content: ''; position: absolute; top: 13px; left: 24px; right: -4px; height: 3px; background: #c9d9e6; }
+.ls-voyage li:last-child::before { display: none; } .ls-voyage li.is-done::before { background: var(--ls-purple); }
+.ls-voyage-dot { position: relative; display: grid; place-items: center; flex: none; width: 22px; height: 22px; margin: 3px; border: 3px solid var(--hz-navy); border-radius: 50%; background: #fff; color: #fff; }
+.ls-voyage .is-done .ls-voyage-dot { border-color: var(--ls-purple); background: var(--ls-purple); }
+.ls-voyage .is-current { color: var(--hz-navy); font-weight: 700; } .ls-voyage .is-current .ls-voyage-dot { width: 28px; height: 28px; margin: 0; background: var(--hz-lime); }
+html[lang="th"] .ls-horizon .ls-main { line-height: 1.65; } html[lang="th"] .ls-shell .ls-mission h2 { line-height: 1.35; letter-spacing: 0; }
+/* Calm view: the same words and button, without the scenery. */
+.ls-calm.ls-horizon { background: #f3f6fa; }
+.ls-calm.ls-horizon .ls-hero { padding: 0; }
+.ls-calm .ls-mission-scene { min-height: 0; background: #fff; }
+.ls-calm .ls-mission-copy { padding: 40px 40px 20px; }
+@media (max-width: 1180px) {
+  .ls-mission-scene { display: flex; flex-direction: column-reverse; min-height: 0; }
+  .ls-mission-copy { padding: 28px 32px 16px; }
+  .ls-mission-words, .ls-mission .ls-mission-words p { max-width: 680px; }
+  .ls-mission-art { position: static; display: block; height: clamp(190px, 30vw, 320px); object-position: 78% bottom; }
+}
+@media (max-width: 900px) {
+  .ls-voyage-now { display: block; color: var(--ls-ink-2); }
+  .ls-voyage ol { flex-direction: column; gap: 14px; }
+  .ls-voyage li { flex-direction: row; align-items: center; gap: 10px; font-size: 16px; } .ls-voyage li::before { display: none; }
+  .ls-voyage ol:not(.is-open) li:not(.is-current) { display: none; }
+  .ls-voyage-toggle { display: inline-flex; align-items: center; align-self: flex-start; gap: 6px; min-height: 44px; padding: 8px 14px; border: 0; border-radius: 12px; background: var(--ls-lilac); color: var(--hz-navy); font: inherit; font-weight: 700; cursor: pointer; }
+}
+@media (max-width: 640px) {
+  .ls-horizon .ls-hero { border-radius: 22px; }
+  .ls-mission-copy { padding: 22px 20px 18px; }
+  .ls-mission .ls-primary { width: 100%; }
+  .ls-mission-more { padding: 20px; }
+  .ls-calm .ls-mission-copy { padding: 24px 20px 4px; }
+}
+@media (forced-colors: active) { .ls-voyage-dot { forced-color-adjust: none; } .ls-mission-art { display: none; } }

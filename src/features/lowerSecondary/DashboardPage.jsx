@@ -4,32 +4,13 @@ import { JoinClassPanel } from '../enrolment/JoinClassPanel.jsx';
 import '../enrolment/joinPanel.css';
 import { checkedToday, todayItems } from '../goals/goalPlan.js';
 import { programJourney } from '../dashboard/learningGuidance.js';
-import { NextActionDetails, goToJoinPanel, useLocalNext } from '../dashboard/NextActionCard.jsx';
-import { nextActionFor } from '../dashboard/useNextAction.js';
-import { courseStatus, sectionHref, WORLDS } from './lowerSecondaryModel.js';
+import { sectionHref, WORLDS } from './lowerSecondaryModel.js';
 import { ArrowLink, CoachFeedback, PageTitle } from './common.jsx';
+import { MissionHero } from './MissionHero.jsx';
 import { useExplorerText } from './explorerText.js';
 import { DesignIsland, DiscoveryArt, ReflectArt, ScienceIsland, TechnologyIsland } from './illustrations.jsx';
 
 const ISLANDS = { science: ScienceIsland, design: DesignIsland, technology: TechnologyIsland };
-
-/** The learner's one next action, the same one Home, My Dashboard and Goals show. */
-function Hero({ goals, courses, project, submissions, classIds }) {
-  const next = useLocalNext(nextActionFor({ plan: goals.plan, goalsLoaded: goals.loaded, data: courses, submissions, project, classIds }));
-  const course = courses.courses.find((item) => next.href === hrefFor.program(item.program.id, 'plan'));
-  const status = course ? courseStatus(course) : null;
-  return <section className="ls-card ls-hero" aria-labelledby="ls-hero-title" aria-busy={!!next.loading} aria-live="polite">
-    <div className="ls-hero-copy">
-      {next.source && <span className="ls-chip ls-chip-lilac"><Rocket size={15} aria-hidden="true" />{next.source}</span>}
-      <h2 id="ls-hero-title">{next.title}</h2>
-      <p>{next.body}</p>
-      <NextActionDetails next={next} />
-      {next.href && <div className="ls-hero-actions"><ArrowLink className="ls-primary" href={next.href} onClick={(event) => goToJoinPanel(event, next)}>{next.action}</ArrowLink>
-        {status?.kind === 'counted' && <span className="ls-hero-step">{status.label}</span>}</div>}
-    </div>
-    <div className="ls-hero-art"><DiscoveryArt /></div>
-  </section>;
-}
 
 function NextSteps({ courses }) {
   const x = useExplorerText();
@@ -71,17 +52,15 @@ function UniverseStrip() {
   </section>;
 }
 
-export function DashboardPage({ uid, name, classIds, onJoined, goals, courses, project, submissions }) {
-  const x = useExplorerText();
+export function DashboardPage({ uid, name, classIds, onJoined, goals, courses, project, submissions, calm }) {
   return <div className="ls-page ls-dash">
     <div className="ls-dash-main">
-      <PageTitle title={name ? x('hiName', { name }) : x('hi')} subtitle={x('daySub')} />
-      <Hero goals={goals} courses={courses} project={project} submissions={submissions} classIds={classIds} />
+      <MissionHero name={name} calm={calm} goals={goals} courses={courses} project={project} submissions={submissions} classIds={classIds} />
       {uid && classIds.length === 0 && <JoinClassPanel uid={uid} classIds={classIds} onJoined={onJoined} />}
     </div>
     <div className="ls-dash-side"><DoneToday goals={goals} /><CoachFeedback submissions={submissions} limit={1} /></div>
-    <NextSteps courses={courses} />
-    <UniverseStrip />
+    {/* Calm view keeps to the next step; both places stay in the menu. */}
+    {!calm && <><NextSteps courses={courses} /><UniverseStrip /></>}
   </div>;
 }
 
