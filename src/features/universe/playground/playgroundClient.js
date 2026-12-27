@@ -37,12 +37,12 @@ export async function loadAstronomyBulletin({ auth, baseUrl = '', planetId = nul
   }
 }
 
-export async function loadRemotePlaygroundState({ auth, baseUrl = '' } = {}) {
+export async function loadRemotePlaygroundState({ auth, baseUrl = '', onUnavailable = () => {} } = {}) {
   try {
     const headers = await authHeaders(auth);
-    if (!headers) return null;
+    if (!headers) { onUnavailable(); return null; }
     const res = await fetch(`${baseUrl}/api/universe/playground`, { headers });
-    if (!res.ok) return null;
+    if (!res.ok) { onUnavailable(); return null; }
     const data = await res.json();
     return data?.state || null;
   } catch {

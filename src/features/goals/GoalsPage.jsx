@@ -273,7 +273,7 @@ function GoalsHero({ firstName, metrics, todayDone, todayTotal, level, streakDay
         </p>
       </div>
 
-      <div className="gl-hero-ring" role="img" aria-label={`Overall goal progress ${pct}%`}>
+      <div className="gl-hero-ring" role="img" aria-label={`${pct}% of all your goals done`}>
         <svg viewBox="0 0 128 128" aria-hidden="true">
           <defs>
             <linearGradient id="glHeroRing" x1="0" y1="0" x2="1" y2="1">
@@ -294,7 +294,7 @@ function GoalsHero({ firstName, metrics, todayDone, todayTotal, level, streakDay
         </svg>
         <div className="gl-hero-ring-label">
           <strong>{pct}%</strong>
-          <span>overall</span>
+          <span>done</span>
         </div>
         <p className="gl-hero-ring-sub">
           {metrics.activeCount} active · {metrics.completedCount} done
@@ -348,7 +348,7 @@ function GoalOverviewStrip({ metrics, todayDone, todayTotal, academicContext, pl
         <div className="gl-stat-icon gl-bubble-purple"><Target size={18} aria-hidden="true" /></div>
         <div className="gl-stat-body">
           <span className="gl-stat-value">{metrics.activeCount} Active · {metrics.completedCount} Done</span>
-          <span className="gl-stat-label">Total Goals ({metrics.overallProgressPct}% progress)</span>
+          <span className="gl-stat-label">All my goals</span>
         </div>
       </button>
 

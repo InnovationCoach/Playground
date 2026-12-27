@@ -142,6 +142,7 @@ export function HomeSearch({ uid, displayName, onOpenActivity, initialQuery = ''
   /* ---------- Discovery: real learner records only ---------- */
   const { plan, loaded: goalsLoaded } = useGoalPlan(uid);
   const activeGoals = useMemo(() => splitGoals(plan).active, [plan]);
+  const goalCount = plan?.goals?.length || 0;
   const [prefs, setPrefs] = useState(() => readPrefs(uid));
   const savePrefs = (patch) => setPrefs((p) => {
     const next = { ...p, ...patch };
@@ -219,7 +220,7 @@ export function HomeSearch({ uid, displayName, onOpenActivity, initialQuery = ''
           )}
         </form>
 
-        <LearningFocus goals={activeGoals} loaded={goalsLoaded} focusId={focusId} competency={competency}
+        <LearningFocus goals={activeGoals} finished={goalCount - activeGoals.length} loaded={goalsLoaded} focusId={focusId} competency={competency}
                        onFocus={(id) => savePrefs({ focusId: id })} />
 
         {!query && (

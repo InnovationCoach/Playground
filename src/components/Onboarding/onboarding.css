@@ -488,6 +488,9 @@
   transition: all 0.15s ease;
 }
 
+/* On phones the tour stays in the account menu, so the top bar isn't crowded. */
+@media (max-width: 640px) { header.gh-topbar .spark-quick-tour-pill { display: none; } }
+
 .spark-quick-tour-pill:hover {
   background: rgba(99, 102, 241, 0.18);
   color: #312e81;

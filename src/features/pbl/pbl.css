@@ -25,7 +25,7 @@
 .pb-term-strip { display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; }
 .pb-term-strip li { flex-basis: 0; min-width: 0; background: var(--gh-surface); border: 1px solid var(--gh-border); border-radius: 8px; padding: 0.45rem 0.55rem; }
 [data-theme="dark"] .pb-term-strip li { background: rgba(255, 255, 255, 0.12); border-color: transparent; }
-.pb-term-strip li:first-child { background: rgba(150, 215, 0, 0.28); }
+.pb-term-strip li[aria-current="step"] { background: rgba(150, 215, 0, 0.28); }
 .pb-term-strip span { display: block; font-size: 0.78rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pb-term-strip small { font-size: 0.75rem; color: var(--gh-text-2); }
 [data-theme="dark"] .pb-term-strip small { color: #c9d3e6; }

@@ -10,7 +10,7 @@ import { SOURCE_TABS, TYPE_FILTERS } from './discoveryModel.js';
  */
 
 /** 1. Learning focus: the learner's own goal, and confirmed competencies only when a service provides them. */
-export function LearningFocus({ goals, loaded, focusId, onFocus, competency }) {
+export function LearningFocus({ goals, finished = 0, loaded, focusId, onFocus, competency }) {
   const { t } = useLocale();
   const [open, setOpen] = useState(false);
   const focus = goals.find((g) => g.id === focusId) || null;
@@ -21,7 +21,7 @@ export function LearningFocus({ goals, loaded, focusId, onFocus, competency }) {
         <div className="ds-focus-main">
           <span id="ds-focus-title" className="ds-label">{t('discover.focus.label')}</span>
           {!loaded ? <span className="ds-muted">{t('discover.loading')}</span>
-            : goals.length === 0 ? <span className="ds-muted">{t('discover.focus.none')} <a href={hrefFor.goals()}>{t('discover.focus.setGoal')}</a></span>
+            : goals.length === 0 ? <span className="ds-muted">{t(finished > 0 ? 'discover.focus.allDone' : 'discover.focus.none')} <a href={hrefFor.goals()}>{t('discover.focus.setGoal')}</a></span>
             : <div className="ds-focus-goals" role="group" aria-label={t('discover.focus.choose')}>
                 {goals.map((g) => (
                   <button key={g.id} type="button" className="mc-chip ds-chip" aria-pressed={focusId === g.id} onClick={() => onFocus(focusId === g.id ? null : g.id)}>{g.explore}</button>

@@ -17,6 +17,7 @@ import { phaseMilestones, phaseStages, goalSteps, gaugeReading } from './instrum
 import { COMPETENCY_DOMAINS } from '../pbl/content/competencies.js';
 import { providerStatus } from '../edmentum/providerState.js';
 import { openEdmentumLtiCourse } from '../edmentum/edmentumDashboardService.js';
+import { WinsCard } from './Wins.jsx';
 import { PersonalizedMissionCard } from './PersonalizedMissionCard.jsx';
 import './learningHub.css';
 
@@ -169,7 +170,7 @@ function AcademicLearning({ status = providerStatus(undefined), edmentum = null 
  * three things close: real progress they can see (Your sky), what they're good at,
  * and a choice when a step feels too big. Everything here comes from their records.
  */
-export function DailyLearningSlide({ uid, learnerInterests, data, model, plan, project, firstName, onToggle, goalsLoaded, goalSync, onOpenActivity, joinPanel = null, edmentumStatus, edmentum = null }) {
+export function DailyLearningSlide({ uid, learnerInterests, data, model, plan, project, firstName, onToggle, goalsLoaded, goalSync, onOpenActivity, joinPanel = null, edmentumStatus, edmentum = null, universeUnavailable = false, wins = [], history = null }) {
   const [chosenId, setChosenId] = useState(null);
   const [justDone, setJustDone] = useState(false);
   const open = model.today.filter((item) => !model.ticked.has(item.id));
@@ -184,6 +185,8 @@ export function DailyLearningSlide({ uid, learnerInterests, data, model, plan, p
   }
   return <>
     <p className="sd-intro">{firstName ? <><strong className="ig-greeting">Hi, {firstName}.</strong> </> : null}Here’s what to do next.</p>
+    {universeUnavailable && <p role="status">My Universe could not sync. Showing progress saved on this device.</p>}
+    <WinsCard wins={wins} />
     <div className="qb-board">
       <div className="qb-main">
         <section className="sd-start-here qb-hero" aria-label="Your next step" aria-live="polite">
@@ -218,7 +221,7 @@ export function DailyLearningSlide({ uid, learnerInterests, data, model, plan, p
       project={project}
       courses={data?.courses || []}
       uid={uid} interests={learnerInterests?.length ? learnerInterests : project?.interests || []}
-      edmentum={edmentum}
+      edmentum={edmentum} history={history}
     />
     <details className="lh-full-plan">
       <summary>See my whole plan</summary>
@@ -470,7 +473,7 @@ function TermProjectPlate({ project, renderReadiness }) {
   const done = phases.reduce((n, p) => n + p.tasksDone, 0), total = phases.reduce((n, p) => n + p.tasksTotal, 0);
   return <section className="ig-plate ig-term" aria-labelledby="ig-term-title">
     <div className="sd-section-line"><h3 id="ig-term-title" className="ig-lane-title">My term project</h3><a className="sd-link" href={hrefFor.pbl('project')}>Continue my project <ArrowRight size={16} /></a></div>
-    <div className="ig-goal-readout"><strong>{done}</strong><small>of {total} project tasks ticked</small></div>
+    {done > 0 ? <div className="ig-goal-readout"><strong>{done}</strong><small>of {total} project tasks ticked</small></div> : <p className="sd-caption">Ready to start. Tick your first task in PBL Studio.</p>}
     <ol className="ig-term-phases" aria-label="Project stages">{phases.map((phase) => {
       const state = phase.complete ? 'done' : phase.id === project.currentPhase ? 'current' : 'planned';
       return <li key={phase.id} data-state={state} aria-current={state === 'current' ? 'step' : undefined}>
@@ -483,7 +486,7 @@ function TermProjectPlate({ project, renderReadiness }) {
   </section>;
 }
 
-export function ProgressLearningSlide({ data, project, plan, goalsLoaded, goalSync, renderReadiness, renderExtras = null, edmentum = null }) {
+export function ProgressLearningSlide({ data, project, plan, goalsLoaded, goalSync, renderReadiness, renderExtras = null, edmentum = null, universeUnavailable = false, wins = [] }) {
   const steps = goalSteps(splitGoals(plan).active);
   const edmData = edmentum?.data;
   const edmLoading = Boolean(edmentum?.loading);
@@ -493,6 +496,8 @@ export function ProgressLearningSlide({ data, project, plan, goalsLoaded, goalSy
 
   return <>
     <p className="sd-intro">What you’ve finished so far. This shows what’s done, not how fast you are or how you compare with anyone.</p>
+    {universeUnavailable && <p role="status">My Universe could not sync. Showing progress saved on this device.</p>}
+    <WinsCard wins={wins} max={12} empty={universeUnavailable ? null : "Your first win will show up here. Finish a mission, tick off a goal step or save a piece of work."} />
     <div className="ig-cluster">
       <section className="ig-pbl" aria-labelledby="ig-pbl-title"><h3 id="ig-pbl-title" className="ig-lane-title">My projects</h3><CourseStatus data={data} />
         {data.courses.map(({ program, summary, progressUnavailable, needsRecheck }) => {
@@ -501,7 +506,7 @@ export function ProgressLearningSlide({ data, project, plan, goalsLoaded, goalSy
           const milestones = reading ? phaseMilestones(program.phases, summary).map((mark) => ({ ...mark, complete: stages.find((stage) => stage.id === mark.id)?.complete })) : [];
           return <article className="sd-record ig-plate ig-dial-plate" key={program.id}>
             <div className="ig-plate-head"><span className="sd-eyebrow">Project</span><h4>{program.title}</h4></div>
-            {needsRecheck ? <p className="sd-notice">{RECHECK}</p> : progressUnavailable ? <p className="sd-notice">We can’t load your progress for this course right now.</p> : !summary ? <p className="sd-caption">Nothing marked as done yet. Open your project to begin.</p>
+            {needsRecheck ? <p className="sd-notice">{RECHECK}</p> : progressUnavailable ? <p className="sd-notice">We can’t load your progress for this course right now.</p> : !summary ? <p className="sd-caption">Ready to start. Open your project and pick your first session.</p>
               : !reading ? <p className="sd-notice">This project doesn’t list any sessions yet. Open the project or ask your coach.</p> : <div className="ig-dial-row">
               <SessionGauge label={`${program.title}: project sessions`} done={summary.done} total={summary.total} milestones={milestones} />
               <div className="ig-dial-key"><p className="sd-caption">You mark these as done yourself. Your coach hasn’t checked them, and they aren’t a grade.</p>

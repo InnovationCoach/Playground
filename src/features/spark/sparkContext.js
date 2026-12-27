@@ -19,7 +19,8 @@ export function studentContext(signals, t) {
   if (p?.updatedAt) {
     const done = PHASES.reduce((n, ph) => n + (p.tasksDone[ph.id] || []).length, 0);
     const total = PHASES.reduce((n, ph) => n + ph.tasks.length, 0);
-    out.project = t('spark.ctx.phase', { phase: phaseTitle(p.currentPhase), done, total });
+    const phase = phaseTitle(p.currentPhase);
+    out.project = done ? t('spark.ctx.phase', { phase, done, total }) : t('spark.ctx.nowIn', { phase });
   }
   if (p?.evidence?.length) out.evidence = t('spark.ctx.evidence', { count: p.evidence.length });
   if (signals.started?.length) out.activities = t('spark.ctx.activities', { count: signals.started.length });

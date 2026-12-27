@@ -213,6 +213,10 @@ describe('/api/tutor end-to-end pipeline with mocked modelAdapter', () => {
       };
     });
 
+    vi.doMock("firebase-admin/firestore", async (original) => ({
+      ...await original(),
+      getFirestore: () => ({ doc: () => ({ get: async () => ({ data: () => ({ ageBand: "13-15" }) }) }) })
+    }));
     const { createApp } = await import('../server/app.js');
     const app = createApp({
       geminiApiKey: 'test-key-for-unit-suite',
