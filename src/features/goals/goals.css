@@ -1005,13 +1005,23 @@
    PRESERVED: Daily notification (DailyGoalsNotice.jsx)
    ========================================================================= */
 
-.gl-notice-host { min-height: 0; height: 0; background: transparent; }
-.gl-notice { position: fixed; z-index: 1500; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-  width: min(360px, calc(100vw - 32px)); box-sizing: border-box; padding: 0.95rem 1rem; border-radius: 16px;
+.gl-notice-host { position: relative; }
+.gl-pill { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 36px; padding: 0.3rem 0.75rem; border: 1px solid #cfe59a; border-radius: 999px;
+  background: #f3fadf; color: #355000; font: 600 0.82rem 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
+.gl-pill:hover, .gl-pill[aria-expanded="true"] { background: #e6f5bd; }
+.gl-pill:focus-visible { outline: 2px solid #8250a0; outline-offset: 2px; }
+.gl-pill[data-done] { background: #96d700; border-color: #96d700; color: #102000; }
+.gl-pill[data-alert] { border-color: #d98a00; }
+[data-theme="dark"] .gl-pill { background: #22310f; border-color: #4a6a00; color: #dff5a8; }
+[data-theme="dark"] .gl-pill[data-done] { background: #96d700; color: #102000; }
+.gl-notice-pop.gh-app { position: absolute; top: calc(100% + 10px); right: 0; z-index: 70; min-height: 0; padding: 0; background: transparent; }
+@media (max-width: 640px) { .gl-notice-pop.gh-app { position: fixed; top: 72px; left: 16px; right: 16px; } }
+.gl-notice { width: 360px; max-width: 100%; max-height: calc(100vh - 100px); overflow-y: auto; box-sizing: border-box; padding: 0.95rem 1rem; border-radius: 16px;
   background: var(--gh-surface, #fff); color: var(--gh-text, #14213a); border: 1px solid var(--gh-border, #e4e6ee);
   box-shadow: 0 18px 40px rgba(16, 24, 40, 0.2), 0 3px 8px rgba(16, 24, 40, 0.08);
-  font-family: var(--gh-font, system-ui, sans-serif); display: flex; flex-direction: column; gap: 0.7rem; animation: gl-in 0.25s ease-out; }
-@keyframes gl-in { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
+  font-family: var(--gh-font, system-ui, sans-serif); display: flex; flex-direction: column; gap: 0.7rem; animation: gl-in 0.18s ease-out; }
+@media (max-width: 640px) { .gl-notice { width: 100%; } strong + .gl-pill-word { display: none; } }
+@keyframes gl-in { from { transform: translateY(-6px); opacity: 0; } to { transform: none; opacity: 1; } }
 .gl-notice-head { display: flex; align-items: center; gap: 0.6rem; }
 .gl-notice-head strong { flex: 1; font-size: 0.95rem; color: var(--gh-heading, #0f2c4c); }
 .gl-notice-icon { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--gh-purple-50, #f5eefa); color: var(--gh-purple, #8250a0); }

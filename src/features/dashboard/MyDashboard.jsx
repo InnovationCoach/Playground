@@ -28,6 +28,9 @@ import { ACCENTS, COVERS, MAX_INTERESTS, MAX_TAGLINE, loadSignals, academicProgr
 import { buildDashboardAssistantContext } from './dashboardAssistantContext.js';
 import { db, collection, getDocs, query, orderBy, limit } from '../../firebase.js';
 import { useDashboardPrefs, useCloudProject, saveMood, deviceStorage, logVisit } from './dashboardStore.js';
+import { buildAchievements } from './achievements.js';
+import { useUniverseProgress } from './Wins.jsx';
+import { apiRequest } from '../../services/api/apiClient.js';
 import { CheckinWidget, PickedWidget, BadgesWidget, ReadinessWidget, SkillWidget } from './DashboardWidgets.jsx';
 import { getActiveCreativeLaunch, clearCreativeLaunch, saveCreativeArtifact } from '../pbl/creativeBridge.js';
 import '../admin/admin.css';
@@ -96,6 +99,24 @@ function StudentDashboard({ uid, orgId = null, profile, classIds = [], onJoined,
     const visits = logVisit(uid, dayKey(new Date()));
     setSignals((state) => ({ ...state, visits }));
   }, [uid]);
+  // Work the coach has looked at. Shared by the wins and the learning map.
+  const [history, setHistory] = useState(null);
+  useEffect(() => {
+    if (!uid) return undefined;
+    let active = true;
+    Promise.allSettled([
+      apiRequest('GET', '/api/submissions/mine'),
+      apiRequest('GET', '/api/universe/missions/submissions/mine')
+    ]).then(([work, missions]) => {
+      if (!active) return;
+      const items = work.value?.items || [];
+      setHistory({ uid, items, error: work.status === 'rejected',
+        verified: items.filter((s) => s.status === 'approved').flatMap((s) => s.verifiedCompetencies || []),
+        reviewed: (missions.value?.submissions || []).filter((s) => s.reviewedAt).length });
+    });
+    return () => { active = false; };
+  }, [uid]);
+  const universe = useUniverseProgress(uid, activeSlide === 'universe');
   const project = cloudProject && (cloudProject.updatedAt || 0) > (signals.project.updatedAt || 0) ? cloudProject : signals.project;
   const model = useMemo(() => {
     const ready = readiness(project), goals = goalSummary(plan);
@@ -106,6 +127,9 @@ function StudentDashboard({ uid, orgId = null, profile, classIds = [], onJoined,
       today: todayItems(plan, signals.today), ticked: checkedToday(plan, signals.today), skill: skillOfTheWeek()
     };
   }, [signals, project, plan]);
+  const wins = useMemo(() => buildAchievements({
+    universe, plan, courses: data.courses, project, reviewed: history?.reviewed, verified: new Set(history?.verified).size
+  }), [universe, plan, data.courses, project, history]);
   const focusState = useFocus();
   const focusText = focusState.timer.phase !== 'idle' ? fmt(remainingMs(focusState.timer, focusState.now)) : null;
   const stats = dockStats({ focus: focusText, playing: focusState.playing });
@@ -180,11 +204,11 @@ function StudentDashboard({ uid, orgId = null, profile, classIds = [], onJoined,
   }
 
   function renderSlide(id) {
-    if (id === 'daily') return <DailyLearningSlide uid={uid} learnerInterests={prefs.interests} data={data} model={model} plan={plan} project={project} firstName={profile?.displayName?.split(' ')[0]} goalsLoaded={goalsLoaded} goalSync={goalSync} edmentumStatus={edmentumStatus} edmentum={edmentumDashboard}
+    if (id === 'daily') return <DailyLearningSlide uid={uid} learnerInterests={prefs.interests} data={data} model={model} plan={plan} project={project} firstName={profile?.displayName?.split(' ')[0]} goalsLoaded={goalsLoaded} goalSync={goalSync} edmentumStatus={edmentumStatus} edmentum={edmentumDashboard} wins={wins} history={history}
       onToggle={(item) => updatePlan((state) => toggleToday(state, item, signals.today))} onOpenActivity={onOpenActivity}
       joinPanel={uid && classIds.length === 0 ? <JoinClassPanel uid={uid} classIds={classIds} onJoined={onJoined} /> : null} />;
     if (id === 'find') return <FindQuestSlide uid={uid} data={data} plan={plan} interests={prefs.interests} started={signals.started} onOpenActivity={onOpenActivity} />;
-    if (id === 'progress') return <ProgressLearningSlide data={data} project={project} plan={plan} goalsLoaded={goalsLoaded} goalSync={goalSync} edmentum={edmentumDashboard}
+    if (id === 'progress') return <ProgressLearningSlide data={data} project={project} plan={plan} goalsLoaded={goalsLoaded} goalSync={goalSync} edmentum={edmentumDashboard} wins={wins}
       renderReadiness={() => <WorkspaceTools prefs={prefs} slide="progress" renderWidget={renderWidget} />}
       renderExtras={<StudentEdmentumCards edmentum={edmentumDashboard} />} />;
     if (id === 'creative') return <PersonalSpace prefs={prefs} update={update} renderWidget={renderWidget} />;

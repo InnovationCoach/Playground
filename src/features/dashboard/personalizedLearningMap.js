@@ -49,7 +49,14 @@ export function buildPersonalizedLearningMap({
     focusProgramId = revision.programId;
     focusProgramTitle = revision.projectTitle || revisionCourse?.program?.title || revision.programId;
   }
-  const currentPhase = revision?.milestoneStage || (revisionCourse || courses?.[0])?.summary?.next?.phaseId || (!revision && project?.currentPhase) || 'explore';
+  // The stage of the project on show. A learner's own project starts at its own first stage;
+  // the term project's stage belongs to PBL Studio, so it is never borrowed for another project.
+  const course = revision ? revisionCourse : courses?.[0];
+  const phases = course?.program?.phases || [];
+  const ownPhase = course?.summary ? phases.at(-1) : phases[0]; // no next session: finished, or not started
+  const stageUnknown = Boolean(course?.progressUnavailable || course?.needsRecheck);
+  const currentPhase = revision?.milestoneStage || course?.summary?.next?.phaseId
+    || ownPhase?.id || ownPhase?.phaseId || 'explore';
   const stagePack = getInteractivePhasePack(focusProgramId, currentPhase);
 
   // 2. Compute real competency coverage & highest-leverage competency gaps
@@ -96,7 +103,7 @@ export function buildPersonalizedLearningMap({
       : 'Balanced independent pace with hands-on labs and Socratic AI hints.';
 
   const weeklyMission = {
-    title: `${focusProgramTitle.split(':')[0]} · Stage: ${currentPhase.charAt(0).toUpperCase() + currentPhase.slice(1)}`,
+    title: `${focusProgramTitle.split(':')[0]}${stageUnknown ? '' : ` · Stage: ${currentPhase.charAt(0).toUpperCase() + currentPhase.slice(1)}`}`,
     paceLabel: LEARNING_MODES.find((m) => m.id === safeMode)?.label || 'Independent Builder',
     paceNote,
     evidenceLabel: EVIDENCE_MODES.find((m) => m.id === safeEvidence)?.label || '3D / Physical Prototype',

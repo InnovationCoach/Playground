@@ -25,7 +25,10 @@ export function JourneyPortfolio({ uid, profile, printView = false }) {
   const { project } = usePblProject(uid, TERM.id);
   const groups = useMemo(() => groupJourney(space.draft.items, project), [space.draft.items, project]);
   const progress = journeyProgress(groups);
-  const [stageId, setStageId] = useState(() => STAGES.find((s, i) => progress.statuses[i] !== 'complete')?.id || STAGES[0].id);
+  // Opens on the stage the learner is on in PBL Studio, until they pick another one here.
+  const [pickedStage, setStageId] = useState(null);
+  const firstOpen = STAGES.find((s, i) => progress.statuses[i] !== 'complete')?.id || STAGES[0].id;
+  const stageId = pickedStage || (project.updatedAt ? project.currentPhase : firstOpen);
   const name = profile?.displayName || '';
 
   if (space.loading) return <p className="jp" role="status">…</p>;

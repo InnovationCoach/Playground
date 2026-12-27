@@ -1,6 +1,5 @@
 import './missionMap.css';
-import { apiRequest } from '../../services/api/apiClient.js';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ArrowRight, Compass, Layers, Sparkles, Target, Rocket } from 'lucide-react';
 import { buildPersonalizedLearningMap } from './personalizedLearningMap.js';
 import { LEARNING_MODES } from '../pbl/programs/ecocoolInteractive.js';
@@ -17,27 +16,11 @@ function readStored(key, fallback) {
  * on My Dashboard / My Quests, unifying PBL Studio, Creative Space, Edmentum,
  * My Universe, and Mastery Portfolio without reducing academic rigour.
  */
-export function PersonalizedMissionCard({ uid, project, courses = [], interests = [], edmentum = null }) {
+export function PersonalizedMissionCard({ uid, project, courses = [], interests = [], edmentum = null, history = null }) {
   const [learningMode, setLearningMode] = useState(() => readStored(MODE_STORAGE_KEY + ':' + uid, 'guided'));
   const evidenceMode = readStored(EVIDENCE_STORAGE_KEY + ':' + uid, 'prototype');
 
   const [challenge, setChallenge] = useState(false);
-  const [history, setHistory] = useState(null);
-  useEffect(() => {
-    if (!uid) return;
-    let active = true;
-    Promise.allSettled([
-      apiRequest('GET', '/api/submissions/mine'),
-      apiRequest('GET', '/api/universe/missions/submissions/mine')
-    ]).then(([work, missions]) => {
-      if (!active) return;
-      const items = work.value?.items || [];
-      setHistory({uid, items, error:work.status === 'rejected',
-        verified:items.filter(s => s.status === 'approved').flatMap(s => s.verifiedCompetencies || []),
-        reviewed:(missions.value?.submissions || []).filter(s => s.reviewedAt).length});
-    });
-    return () => { active = false; };
-  }, [uid]);
   const records = uid && history?.uid === uid ? history : null;
   const map = useMemo(
     () => buildPersonalizedLearningMap({
@@ -141,13 +124,12 @@ export function PersonalizedMissionCard({ uid, project, courses = [], interests 
       </div>
 
       </details>
-      {records && <p>{new Set(records.verified).size} skills confirmed by your coach · {records.reviewed} recent Universe reviews</p>}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.6rem', paddingTop: '0.55rem', borderTop: '1px dashed var(--gh-border)', fontSize: '0.78rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
           <Target size={14} aria-hidden="true" />
           <strong>Priority Competency Growth:</strong>
           {map.competencyGaps.map((g) => (
-            <span key={g.id} className="gh-badge">{g.title} ({g.pct}%)</span>
+            <span key={g.id} className="gh-badge">{g.title} · {g.pct ? `${g.pct}% shown` : 'Ready to start'}</span>
           ))}
         </div>
         <a href={map.universeContribution.href} className="gh-btn gh-btn-ghost gh-btn-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>

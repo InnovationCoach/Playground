@@ -13,7 +13,7 @@ import { QuickTourButton } from '../../components/Onboarding/StudentOnboardingMo
  * Top bar for every signed-in screen: logo on the left, the account menu on
  * the right (name, role, Settings, Sign out). Signed out, it shows the logo only.
  */
-export function Header({ email, displayName, avatar = null, onProfileSaved, role, uid, onSignOut, onHome, onMenu, menuOpen = false }) {
+export function Header({ email, displayName, avatar = null, onProfileSaved, role, uid, onSignOut, onHome, onMenu, menuOpen = false, goals = null }) {
   const { t } = useLocale();
   const [open, setOpen] = useState(false);
   const [editingProfile, setEditingProfile] = useState(false);
@@ -46,6 +46,7 @@ export function Header({ email, displayName, avatar = null, onProfileSaved, role
 
       {email && (
         <div className="gh-topbar-right" ref={wrapRef}>
+          {goals}
           {role === 'student' && <QuickTourButton />}
           {uid && <NotificationBell uid={uid} />}
           <button type="button" className="gh-user-btn" aria-haspopup="menu" aria-expanded={open}
