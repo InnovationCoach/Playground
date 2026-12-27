@@ -16,7 +16,7 @@ import { PblStudio } from '../src/features/pbl/PblStudio.jsx';
 import { newProject } from '../src/features/pbl/engine/pblProject.js';
 import { hydratePlan } from '../src/features/goals/goalPlan.js';
 import { studentContext } from '../src/features/spark/sparkContext.js';
-import { summariseUniverse } from '../src/features/universe/playground/progressSummary.js';
+import { readUniverse, summariseUniverse } from '../src/features/universe/playground/progressSummary.js';
 import { initialPlaygroundState } from '../src/features/universe/playground/playgroundModel.js';
 import { markLabDone, solveMissionMaths, galaxyProgress } from '../src/features/universe/playground/journey.js';
 
@@ -129,4 +129,26 @@ describe('Today’s goals button', () => {
     render(<DailyGoalsNotice uid="u" />);
     expect(pill()).toBeNull();
   });
+});
+
+it('lets learners preview another stage without moving their saved milestone', () => {
+  store.project = newProject('t');
+  render(<PblStudio uid="u" role="student" tab="project" />);
+  click(host.querySelectorAll('.pb-step')[1]);
+  expect(store.apply).not.toHaveBeenCalled();
+  click(host.querySelector('.pb-phase-head button'));
+  expect(store.apply).toHaveBeenCalledTimes(1);
+});
+
+it('says My Universe could not sync when the request is refused or the learner is offline', async () => {
+  const auth = { currentUser: { uid: 'u', getIdToken: async () => 'token' } };
+  const real = globalThis.fetch;
+  try {
+    for (const failing of [async () => ({ ok: false }), async () => { throw new TypeError('offline'); }]) {
+      globalThis.fetch = failing;
+      expect((await readUniverse('u', auth)).unavailable).toBe(true);
+    }
+    globalThis.fetch = async () => ({ ok: true, json: async () => ({ state: null }) });
+    expect((await readUniverse('u', auth))?.unavailable).toBeUndefined();
+  } finally { globalThis.fetch = real; }
 });

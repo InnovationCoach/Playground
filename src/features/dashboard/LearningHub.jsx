@@ -170,7 +170,7 @@ function AcademicLearning({ status = providerStatus(undefined), edmentum = null 
  * three things close: real progress they can see (Your sky), what they're good at,
  * and a choice when a step feels too big. Everything here comes from their records.
  */
-export function DailyLearningSlide({ uid, learnerInterests, data, model, plan, project, firstName, onToggle, goalsLoaded, goalSync, onOpenActivity, joinPanel = null, edmentumStatus, edmentum = null, wins = [], history = null }) {
+export function DailyLearningSlide({ uid, learnerInterests, data, model, plan, project, firstName, onToggle, goalsLoaded, goalSync, onOpenActivity, joinPanel = null, edmentumStatus, edmentum = null, universeUnavailable = false, wins = [], history = null }) {
   const [chosenId, setChosenId] = useState(null);
   const [justDone, setJustDone] = useState(false);
   const open = model.today.filter((item) => !model.ticked.has(item.id));
@@ -185,6 +185,7 @@ export function DailyLearningSlide({ uid, learnerInterests, data, model, plan, p
   }
   return <>
     <p className="sd-intro">{firstName ? <><strong className="ig-greeting">Hi, {firstName}.</strong> </> : null}Here’s what to do next.</p>
+    {universeUnavailable && <p role="status">My Universe could not sync. Showing progress saved on this device.</p>}
     <WinsCard wins={wins} />
     <div className="qb-board">
       <div className="qb-main">
@@ -485,7 +486,7 @@ function TermProjectPlate({ project, renderReadiness }) {
   </section>;
 }
 
-export function ProgressLearningSlide({ data, project, plan, goalsLoaded, goalSync, renderReadiness, renderExtras = null, edmentum = null, wins = [] }) {
+export function ProgressLearningSlide({ data, project, plan, goalsLoaded, goalSync, renderReadiness, renderExtras = null, edmentum = null, universeUnavailable = false, wins = [] }) {
   const steps = goalSteps(splitGoals(plan).active);
   const edmData = edmentum?.data;
   const edmLoading = Boolean(edmentum?.loading);
@@ -495,7 +496,8 @@ export function ProgressLearningSlide({ data, project, plan, goalsLoaded, goalSy
 
   return <>
     <p className="sd-intro">What you’ve finished so far. This shows what’s done, not how fast you are or how you compare with anyone.</p>
-    <WinsCard wins={wins} max={12} empty="Your first win will show up here. Finish a mission, tick off a goal step or save a piece of work." />
+    {universeUnavailable && <p role="status">My Universe could not sync. Showing progress saved on this device.</p>}
+    <WinsCard wins={wins} max={12} empty={universeUnavailable ? null : "Your first win will show up here. Finish a mission, tick off a goal step or save a piece of work."} />
     <div className="ig-cluster">
       <section className="ig-pbl" aria-labelledby="ig-pbl-title"><h3 id="ig-pbl-title" className="ig-lane-title">My projects</h3><CourseStatus data={data} />
         {data.courses.map(({ program, summary, progressUnavailable, needsRecheck }) => {

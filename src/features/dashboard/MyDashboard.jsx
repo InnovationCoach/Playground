@@ -100,7 +100,8 @@ function StudentDashboard({ uid, orgId = null, profile, classIds = [], onJoined,
     setSignals((state) => ({ ...state, visits }));
   }, [uid]);
   // Work the coach has looked at. Shared by the wins and the learning map.
-  const [history, setHistory] = useState(null);
+  const [received, setHistory] = useState(null);
+  const history = received?.uid === uid ? received : null;
   useEffect(() => {
     if (!uid) return undefined;
     let active = true;
@@ -204,11 +205,11 @@ function StudentDashboard({ uid, orgId = null, profile, classIds = [], onJoined,
   }
 
   function renderSlide(id) {
-    if (id === 'daily') return <DailyLearningSlide uid={uid} learnerInterests={prefs.interests} data={data} model={model} plan={plan} project={project} firstName={profile?.displayName?.split(' ')[0]} goalsLoaded={goalsLoaded} goalSync={goalSync} edmentumStatus={edmentumStatus} edmentum={edmentumDashboard} wins={wins} history={history}
+    if (id === 'daily') return <DailyLearningSlide uid={uid} learnerInterests={prefs.interests} data={data} model={model} plan={plan} project={project} firstName={profile?.displayName?.split(' ')[0]} goalsLoaded={goalsLoaded} goalSync={goalSync} edmentumStatus={edmentumStatus} edmentum={edmentumDashboard} wins={wins} universeUnavailable={universe?.unavailable} history={history}
       onToggle={(item) => updatePlan((state) => toggleToday(state, item, signals.today))} onOpenActivity={onOpenActivity}
       joinPanel={uid && classIds.length === 0 ? <JoinClassPanel uid={uid} classIds={classIds} onJoined={onJoined} /> : null} />;
     if (id === 'find') return <FindQuestSlide uid={uid} data={data} plan={plan} interests={prefs.interests} started={signals.started} onOpenActivity={onOpenActivity} />;
-    if (id === 'progress') return <ProgressLearningSlide data={data} project={project} plan={plan} goalsLoaded={goalsLoaded} goalSync={goalSync} edmentum={edmentumDashboard} wins={wins}
+    if (id === 'progress') return <ProgressLearningSlide data={data} project={project} plan={plan} goalsLoaded={goalsLoaded} goalSync={goalSync} edmentum={edmentumDashboard} wins={wins} universeUnavailable={universe?.unavailable}
       renderReadiness={() => <WorkspaceTools prefs={prefs} slide="progress" renderWidget={renderWidget} />}
       renderExtras={<StudentEdmentumCards edmentum={edmentumDashboard} />} />;
     if (id === 'creative') return <PersonalSpace prefs={prefs} update={update} renderWidget={renderWidget} />;

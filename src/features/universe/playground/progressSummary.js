@@ -24,6 +24,8 @@ export function summariseUniverse(state) {
 export const readLocalUniverse = (uid) => summariseUniverse(loadPlaygroundState(uid));
 
 export async function readUniverse(uid, auth) {
-  const remote = await loadRemotePlaygroundState({ auth });
+  let unavailable = false;
+  const remote = await loadRemotePlaygroundState({ auth, onUnavailable: () => { unavailable = true; } });
+  if (unavailable) return { ...readLocalUniverse(uid), unavailable };
   try { return summariseUniverse(mergeRemotePlaygroundState(loadPlaygroundState(uid), remote)); } catch { return readLocalUniverse(uid); }
 }

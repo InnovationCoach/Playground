@@ -14,12 +14,14 @@ const ICONS = { universe: Orbit, coach: BadgeCheck, project: Rocket, goal: Targe
 export function useUniverseProgress(uid, refresh) {
   const [result, setResult] = useState(null);
   useEffect(() => {
-    if (!uid) return undefined;
+    if (!uid || refresh) return undefined;
     let active = true;
     const show = (value) => { if (active) setResult({ uid, value }); };
     import('../universe/playground/progressSummary.js').then(async (universe) => {
       show(universe.readLocalUniverse(uid));
-      show(await universe.readUniverse(uid, auth));
+      if (!active || auth.currentUser?.uid !== uid) return;
+      const summary = await universe.readUniverse(uid, auth);
+      if (auth.currentUser?.uid === uid) show(summary);
     }).catch(() => { /* leave it out: a missing win is better than a wrong one */ });
     return () => { active = false; };
   }, [uid, refresh]);

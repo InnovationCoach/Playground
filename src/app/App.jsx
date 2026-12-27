@@ -251,7 +251,7 @@ export function App() {
   ) : null;
   // Not on Goal setting, My Dashboard or Home: they show today's checklist themselves, and two
   // copies of the plan on one screen would overwrite each other.
-  if (status === 'ready' && role === 'student' && user && !['goals', 'dashboard', 'spark'].includes(route?.screen)) {
+  if (status === 'ready' && role === 'student' && user && !['goals', 'dashboard', 'spark', 'homeSearch'].includes(route?.screen)) {
     headerProps.goals = <DailyGoalsNotice key={user.uid} uid={user.uid} />;
   }
   if (sidebar) {

@@ -29,7 +29,6 @@ export function ProjectJourney({ project, apply, onOpenActivity, readOnly = fals
   function selectPhase(id) {
     setOpen(id);
     setDraft(null);
-    if (!readOnly) apply((p) => (p.currentPhase === id ? p : updateProject(p, { currentPhase: id })));
   }
 
   return (
@@ -59,6 +58,12 @@ export function ProjectJourney({ project, apply, onOpenActivity, readOnly = fals
             <span className="pb-kicker">Weeks {phase.weeks[0]}–{phase.weeks[1]} · {phase.strap}</span>
             <h2 id="pb-phase-title">{phase.title}</h2>
             <p>{phase.goal}</p>
+            {!readOnly && open !== (project?.currentPhase || PHASES[0].id) && (
+              <button type="button" className="gh-btn gh-btn-primary"
+                onClick={() => apply(p => updateProject(p, {currentPhase: open}))}>
+                Make {phase.title} my current stage
+              </button>
+            )}
           </div>
         </div>
 
