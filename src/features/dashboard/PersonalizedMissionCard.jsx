@@ -95,7 +95,7 @@ export function PersonalizedMissionCard({ uid, project, courses = [], interests 
           <h3>{next.title}</h3>
           <p>{next.detail}</p>
           {records?.error && <p role="status">Review history unavailable. These suggestions may be incomplete.</p>}
-          {challenge && <p>Keep your current support. Test two alternatives with the same budget and defend your choice using measurements.</p>}
+          {challenge && <p>{map.focusProgramId.includes('passion-project') ? 'Make two quick versions. Ask a peer which works better and use their feedback to revise one.' : 'Keep your current support. Test two alternatives with the same budget and defend your choice using measurements.'}</p>}
           <div className="spark-actions"><a href={next.href}>{next.cta} →</a>
             <button type="button" aria-pressed={challenge} onClick={() => setChallenge(!challenge)}>{challenge ? 'Use original challenge' : 'Add a challenge'}</button></div>
         </div>

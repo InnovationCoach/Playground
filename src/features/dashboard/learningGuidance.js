@@ -24,7 +24,7 @@ export function startHere({ data, today, checked, goalsLoaded, hasGoals, termPro
   if (data.state === 'loading') return { loading: true, title: 'Finding your next project step…', body: 'Your personal checklist has no remaining items. Loading your project records.' };
   if (data.state === 'error' || data.warnings.length || data.courses.some((item) => item.progressUnavailable)) return { title: 'Check your current learning', body: 'Some project records are unavailable. Open your courses to check the next step.', href: hrefFor.courses(), action: 'Open My Courses', source: 'Course records unavailable' };
   const unstarted = data.courses.find((item) => !item.summary);
-  if (unstarted) return { title: `Start ${unstarted.program.title}`, body: 'Open your assigned project to choose your first step.', href: hrefFor.program(unstarted.program.id, 'plan'), action: 'Open project', source: 'Your current project' };
+  if (unstarted) return { title: `${unstarted.program.title}`, body: 'Open the project to try an activity or review feedback from your coach.', href: hrefFor.program(unstarted.program.id, 'plan'), action: 'Open project', source: 'Your current project' };
   const term = termStep(termProject);
   if (term) return term;
   if (!hasGoals) return { title: 'Choose something to work towards', body: 'It only takes a minute: answer a few short questions and pick one small first step.', href: hrefFor.goals(), action: 'Set my first goal', source: 'Your plan' };

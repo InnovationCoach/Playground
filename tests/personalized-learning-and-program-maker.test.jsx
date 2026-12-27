@@ -437,3 +437,25 @@ describe('Neo-Bangkok 2040: 14-Week Gamified Future City Architects (ages 12–1
     expect(html).not.toContain('Bare Asphalt');
   });
 });
+
+it('opens the Passion planner on the first investigation and adapts after feedback', () => {
+  const programId = 'passion-project-blueprint-2026';
+  const next = submissions => buildPersonalizedLearningMap({courses:[{programId}], submissions}).weeklyMission.steps[1];
+  expect(next([]).detail).toContain('15-minute');
+  expect(next([{programId,status:'approved'}]).detail).toContain('second audience');
+  globalThis.React = React;
+  const html = renderToString(createElement(InteractiveStagePanel, {
+    program:{id:programId, title:'Passion Project'}, phase:{id:'explore',title:'Explore'}, uid:'demo'
+  }));
+  expect(html).toContain('Add plan to my reflection');
+  expect(html).toContain('How will I know it helps?');
+});
+
+it('keeps the requested revision in its own class when the coach omits a phase', () => {
+  const programId = 'hex-city-thailand-2026';
+  const courses = [{programId:'ecocool-smart-garden-2026',summary:{next:{phaseId:'define'}}},
+    {program:{id:programId,title:'Hex-City'},summary:{next:{phaseId:'test'}}}];
+  const map = buildPersonalizedLearningMap({courses,submissions:[{programId,status:'revision_requested'}]});
+  expect(map.focusProgramTitle).toBe('Hex-City');
+  expect(map.weeklyMission.steps[1].href).toContain('hex-city-thailand-2026/plan/test');
+});

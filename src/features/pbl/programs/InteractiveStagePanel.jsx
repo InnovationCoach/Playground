@@ -1,3 +1,4 @@
+import { PassionPlanner } from './PassionPlanner.jsx';
 import { HeatComparison } from './HeatComparison.jsx';
 import { lazy, Suspense, useEffect, useState, useRef } from 'react';
 import {
@@ -764,7 +765,8 @@ export function InteractiveStagePanel({
 
   const step1Done = conceptQuiz.length > 0 && quizDoneCount === conceptQuiz.length;
   const canSubmit = a => Boolean(a.metadata?.experiment || (a.toolKind === 'canva' && /^https:\/\//i.test(a.link)));
-  const step2Done = Boolean(availableToolIds.some((tid) => tools?.data?.(tid)) || (embeddedSteamLab && stageArtifacts.some((a) => canSubmit(a) && a.toolKind === embeddedSteamLab.toolKind)));
+  const planner = program.id === 'passion-project-blueprint-2026' && phaseId === 'explore';
+  const step2Done = Boolean((planner && (evNotes.includes('First prototype:') || stageSubmissions.length)) || availableToolIds.some((tid) => tools?.data?.(tid)) || (embeddedSteamLab && stageArtifacts.some((a) => canSubmit(a) && a.toolKind === embeddedSteamLab.toolKind)));
   const cityTrials = stageArtifacts.map(a => a.metadata?.experiment).filter(e => Array.isArray(e?.readings));
   const latest = cityTrials[0];
   const earlier = cityTrials.slice(1).find(e => e.role === latest.role);
@@ -776,7 +778,7 @@ export function InteractiveStagePanel({
 
   const cockpitSteps = [
     { n: 1, label: 'Discover & Check', icon: Compass, done: step1Done },
-    { n: 2, label: 'Hands-On Lab', icon: FlaskConical, done: step2Done },
+    { n: 2, label: planner ? 'Project Planner' : 'Hands-On Lab', icon: FlaskConical, done: step2Done },
     { n: 3, label: 'SPARK Quest Tools', icon: Wrench, done: step3Done },
     { n: 4, label: 'Submit & Level Up', icon: Rocket, done: step4Done }
   ];
@@ -1005,7 +1007,15 @@ export function InteractiveStagePanel({
       {/* ==================== STEP 2: HANDS-ON LAB & STUDY BOOST ==================== */}
       <div role="tabpanel" aria-labelledby="mc-tab-2" hidden={activeStep !== 2}>
         <div className="mc-stage-stack">
-          {(embeddedSteamLab || (kit && tools && availableToolIds.length > 0)) ? (
+          {planner ? (
+            <PassionPlanner key={draftKey || phaseId} onReview={plan => {
+              const notes = evNotes.includes(plan) ? evNotes : [evNotes, plan].filter(Boolean).join('\n');
+              setEvNotes(notes);
+              storeDraft({notes});
+              setActiveStep(4);
+              document.getElementById('mc-tab-4')?.focus();
+            }} />
+          ) : (embeddedSteamLab || (kit && tools && availableToolIds.length > 0)) ? (
             <div className="mc-card">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.65rem' }}>
                 <strong style={{ fontSize: '0.96rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
@@ -1053,7 +1063,7 @@ export function InteractiveStagePanel({
                           className="gh-btn gh-btn-primary gh-btn-sm"
                           onClick={() => {
                             const experiment = lab.current?.();
-                            if (!experiment) { setDeliveryError('Run a trial and save a design in the lab first.'); return; }
+                            if (!experiment) { setDeliveryError(program.id === 'hex-city-thailand-2026' ? 'Choose a role in the Mission tab, then save your city for comparison.' : 'Run a trial and save a design in the lab first.'); return; }
                             const saved = saveCreativeArtifact({
                               programId: program.id,
                               phaseId,
