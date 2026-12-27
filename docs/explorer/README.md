@@ -8,6 +8,8 @@ Branch `feature/explorer-experience`, cut from the approved baseline `ad0b9d1`. 
 | [BRIEF-AND-APPROVAL.md](BRIEF-AND-APPROVAL.md) | The master prompt and the owner's approval |
 | [BACKLOG.md](BACKLOG.md) | EXP-001 to EXP-006: what is done, what is left, who owns it |
 | [ACCEPTANCE-AND-TESTS.md](ACCEPTANCE-AND-TESTS.md) | Acceptance criteria and the test results |
+| [ARTWORK-SPEC.md](ARTWORK-SPEC.md) | The final artwork specification, for ChatGPT |
+| [handoffs/CODEX-FILE-BOUNDARIES.md](handoffs/CODEX-FILE-BOUNDARIES.md) | Who edits which Explorer files, for Codex to confirm |
 | [handoffs/GEMINI-COACH-APPROVAL-DEFECT.md](handoffs/GEMINI-COACH-APPROVAL-DEFECT.md) | The coach approval defect, for Gemini |
 | [DAILY-REPORT-2026-12-27.md](DAILY-REPORT-2026-12-27.md) | Daily report |
 
