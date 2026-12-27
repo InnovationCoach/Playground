@@ -11,6 +11,7 @@
  */
 
 import { wrapStudentInput } from '../../safety.js';
+import { getSolarMotionModeById, SOLAR_MOTION_AI_GUARDRAILS } from '../../../shared/solarMotionAiModes.js';
 
 export const CONTEXT_SCHEMA_VERSION = 1;
 
@@ -98,7 +99,13 @@ export function assembleTutorContext({
       projectId: projectContext.projectId,
       stage: projectContext.stage,
       objectiveId: projectContext.objectiveId,
-      taskDescription: projectContext.taskDescription || ''
+      taskDescription: projectContext.taskDescription || '',
+      ...(projectContext.assistantMode ? { assistantMode: String(projectContext.assistantMode).slice(0, 60) } : {}),
+      ...(projectContext.pathway ? { pathway: projectContext.pathway === 'advanced' ? 'advanced' : 'foundation' } : {}),
+      ...(Array.isArray(projectContext.approvedConstraints)
+        ? { approvedConstraints: projectContext.approvedConstraints.map((c) => String(c || '').trim().slice(0, 160)).filter(Boolean).slice(0, 8) }
+        : {}),
+      ...(projectContext.evidenceSummary ? { evidenceSummary: String(projectContext.evidenceSummary).slice(0, 800) } : {})
     } : null,
     approvedResources: (approvedResources || []).map(r => ({
       id: r.id,
@@ -119,6 +126,12 @@ export function buildTutorSystemPrompt(context) {
   const isPbl = context.mode === 'pbl_mentor';
   const level = context.assistanceLevel;
   const isRestricted = context.assessmentRestricted;
+  const specialistMode = getSolarMotionModeById(context.projectContext?.assistantMode);
+  const pathwayLabel = context.projectContext?.pathway === 'advanced'
+    ? 'Advanced (ages 15–18: modelling, torque, efficiency, uncertainty & trade-offs)'
+    : context.projectContext?.pathway === 'foundation'
+      ? 'Foundation (ages 11–14: guided calculations, visual steps & simple mechanisms)'
+      : '';
 
   const instructions = [
     'You are Spark, the WeLearn AI Learning Companion.',
@@ -133,6 +146,18 @@ export function buildTutorSystemPrompt(context) {
     isPbl
       ? 'Help with the learner\'s project, investigation, planning, troubleshooting, and reflection.'
       : 'Help diagnose conceptual gaps, explain fundamental concepts, guide practice, and build mastery.',
+    specialistMode ? `SPECIALIST ASSISTANT MODE: ${specialistMode.label} (Stage ${specialistMode.stageNumber})` : '',
+    specialistMode ? `Focus: ${specialistMode.focus}` : '',
+    ...(specialistMode ? specialistMode.systemDirectives.map((d) => `- ${d}`) : []),
+    specialistMode && pathwayLabel ? `LEARNER PATHWAY: ${pathwayLabel}` : '',
+    specialistMode && context.projectContext?.approvedConstraints?.length
+      ? `APPROVED CONSTRAINTS:\n${context.projectContext.approvedConstraints.map((c) => `- ${c}`).join('\n')}`
+      : '',
+    specialistMode && context.projectContext?.evidenceSummary
+      ? `SUBMITTED EVIDENCE SUMMARY (only reference what is written here; never claim to inspect unseen physical work):\n${context.projectContext.evidenceSummary}`
+      : '',
+    specialistMode ? `SOLAR MOTION GUARDRAILS:\n${SOLAR_MOTION_AI_GUARDRAILS.map((g) => `- ${g}`).join('\n')}` : '',
+    specialistMode ? `DECISION CHECKPOINT: End by inviting the learner to answer in their own words: "${specialistMode.decisionCheckpointPrompt}"` : '',
     '',
     `CURRENT ASSISTANCE LADDER LEVEL: ${level.toUpperCase()}`,
     getLevelDirective(level),
