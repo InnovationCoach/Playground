@@ -11,6 +11,7 @@ Owner of EXP-001 to EXP-006: Claude, on `feature/explorer-experience`. "Built" m
 | EXP-005 Wording | Built | Diagnostic assumptions, "overdue" warnings and streak pressure are reworded. The optional neurodiversity program stays. |
 | EXP-006 11–14 layout | Built, switched off | My Day, My Quest, My Universe, My Progress. Creative Space is first under More. |
 | EXP-006 My Day in the Horizon style | Built, switched off | One scene, one next action, one main button, and the project's own stages. Calm view leaves out the scenery and the extra suggestions. The top bar and shared components are unchanged. |
+| EXP-006 Small-phone header | Built, switched off | Top-bar buttons and bottom menu labels no longer overlap from 320px up, in English, Thai and Chinese. |
 
 ## Order of the next action
 
@@ -25,7 +26,6 @@ A coach's revision request, today's goal step, the project session in progress, 
 | Fix the coach approval defect ([handoff](handoffs/GEMINI-COACH-APPROVAL-DEFECT.md)) | Gemini |
 | A fluent speaker checks the new Thai and Chinese text | Mani to assign |
 | Translate the cards in My Quest, My Universe and My Progress (still English) | Claude |
-| On 320px-wide phones, two top-bar buttons and some bottom menu labels overlap | Claude, once a header owner is agreed |
 | Replace the stand-in scenes in `src/features/lowerSecondary/art/` with final artwork | ChatGPT |
 | Test with VoiceOver and TalkBack, and on real phones and tablets | Claude with a tester |
 | Try it with learners aged 11–14, with consent | Mani |
