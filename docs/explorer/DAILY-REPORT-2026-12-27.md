@@ -26,9 +26,12 @@ See `git log ad0b9d1..feature/explorer-experience`.
 
 EXP-001 to EXP-005 are not behind the pilot switch. Older learners would see the shared next step on Home and Goals, the Messages link, the Spark AI button in the top bar and the gentler goal wording.
 
+## Decided
+
+Mani: today's goal step stays ahead of the project session.
+
 ## Proposed next tasks
 
-1. Mani: decide whether a project session or today's goal step comes first.
-2. GPT: agree which lower-secondary version is kept.
-3. Gemini: fix the coach approval defect.
-4. Claude: translate the remaining section cards; test with a screen reader.
+1. GPT: agree which lower-secondary version is kept.
+2. Gemini: fix the coach approval defect.
+3. Claude: translate the remaining section cards; test with a screen reader.

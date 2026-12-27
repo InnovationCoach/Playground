@@ -13,7 +13,7 @@ Owner of EXP-001 to EXP-006: Claude, on `feature/explorer-experience`. "Built" m
 
 ## Order of the next action
 
-A coach's revision request, today's goal step, the project session in progress, then suggestions. The design proposed the project session before the goal step. The existing order was kept because existing tests fix it and changing it would affect older learners. **Decision for Mani.**
+A coach's revision request, today's goal step, the project session in progress, then suggestions. The design proposed the project session before the goal step. **Decided by Mani on 2026-12-27: keep the goal step first.** This is the existing order, so older learners see no change in order.
 
 ## Before any pilot
 
