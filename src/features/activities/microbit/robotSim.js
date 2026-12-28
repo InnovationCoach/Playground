@@ -8,6 +8,10 @@
  * period, so 1.5 ms of 20 ms is 1023 x 1.5 / 20 = 77, 2.0 ms is 102 and
  * 1.0 ms is 51.
  *
+ * Sensors: an ultrasonic distance sensor on the front bumper (trigger pin13,
+ * echo pin14) and the micro:bit's own accelerometer. Both take the same code
+ * as a real board.
+ *
  * Wheels: FL = pin0, FR = pin1, RL = pin2, RR = pin16. The left wheels push
  * the left side, the right wheels the right side (differential drive).
  */
@@ -25,6 +29,39 @@ export const TRACK_CM = 12;          // ESTIMATE: distance between left and righ
 export const ROBOT_RADIUS_CM = 8;
 export const STATEMENT_COST_MS = 0.02; // ASSUMPTION: ~50,000 simple statements a second
 const PHYSICS_STEP_MS = 10;
+export const TRIGGER_PIN = 13;
+export const ECHO_PIN = 14;
+export const US_PER_CM = 58;         // DATA: sound there and back at about 343 m/s
+const SENSOR_MIN_CM = 2;             // DATA: HC-SR04 range is 2 to 400 cm
+const DISTANCE_NOISE_CM = 0.3;       // ESTIMATE
+const TILT_NOISE_MG = 20;            // ESTIMATE
+
+/** How far the front bumper is from the nearest wall or obstacle straight ahead, in cm. */
+export function distanceAhead(arena, robot) {
+  const dx = Math.cos(robot.heading), dy = Math.sin(robot.heading);
+  const to = (edge, from, d) => (Math.abs(d) < 1e-9 ? Infinity : (edge - from) / d);
+  let best = Math.min(to(dx > 0 ? arena.width : 0, robot.x, dx), to(dy > 0 ? arena.height : 0, robot.y, dy));
+  for (const o of arena.obstacles || []) {
+    const inX = robot.x >= o.x && robot.x <= o.x + o.w, inY = robot.y >= o.y && robot.y <= o.y + o.h;
+    const xs = Math.abs(dx) < 1e-9 ? (inX ? [-Infinity, Infinity] : null) : [to(o.x, robot.x, dx), to(o.x + o.w, robot.x, dx)].sort((a, b) => a - b);
+    const ys = Math.abs(dy) < 1e-9 ? (inY ? [-Infinity, Infinity] : null) : [to(o.y, robot.y, dy), to(o.y + o.h, robot.y, dy)].sort((a, b) => a - b);
+    if (!xs || !ys) continue;
+    const enter = Math.max(xs[0], ys[0]), leave = Math.min(xs[1], ys[1]);
+    if (enter <= leave && leave >= 0) best = Math.min(best, Math.max(0, enter));
+  }
+  return Math.max(0, best - ROBOT_RADIUS_CM);
+}
+
+/** A ramp rises toward the east (+x) across the whole arena, with a flat top after it. */
+const slopeAt = (arena, x) => (arena?.ramp && x >= arena.ramp.x && x < arena.ramp.x + arena.ramp.w ? (arena.ramp.deg * Math.PI) / 180 : 0);
+export function heightAt(arena, x) {
+  const ramp = arena?.ramp;
+  return ramp ? Math.max(0, Math.min(ramp.w, x - ramp.x)) * Math.tan((ramp.deg * Math.PI) / 180) : 0;
+}
+/** Nose-up pitch of the robot in radians. */
+export function pitchAt(arena, robot) {
+  return Math.atan(Math.tan(slopeAt(arena, robot.x)) * Math.cos(robot.heading));
+}
 
 /** Wheel speed from -1 to 1 for a servo value, or 0 if the signal is unusable. */
 export function servoSpeed(pin) {
@@ -65,7 +102,7 @@ export function createSimulation(code, { arena, inputs = () => ({ a: false, b: f
     robot: { x: arena?.start?.x ?? 0, y: arena?.start?.y ?? 0, heading: arena?.start?.heading ?? 0, v: 0, omega: 0, crashed: false },
     trail: [],
     wheel: { FL: 0, FR: 0, RL: 0, RR: 0 },
-    log: { displayUsed: false, imported: false, writes: [], periods: {}, sleeps: 0, pressedChecks: 0, statements: 0, collisions: 0 },
+    log: { displayUsed: false, imported: false, writes: [], periods: {}, sleeps: 0, pressedChecks: 0, statements: 0, collisions: 0, echoes: 0, tiltReads: 0 },
     buttons: { a: false, b: false },
     presses: { a: 0, b: 0 },
     wakeAt: 0
@@ -74,6 +111,11 @@ export function createSimulation(code, { arena, inputs = () => ({ a: false, b: f
 
   let rng = seed;
   const random = () => { rng = (rng * 1103515245 + 12345) % 2147483648; return rng / 2147483648; };
+
+  // Sensor noise has its own generator, so it never changes what random() gives.
+  let noiseSeed = seed + 1;
+  const noise = (size) => { noiseSeed = (noiseSeed * 1103515245 + 12345) % 2147483648; return (noiseSeed / 1073741824 - 1) * size; };
+  let pinged = false;
 
   const makePin = (n) => {
     const pin = state.pins[n];
@@ -95,7 +137,11 @@ export function createSimulation(code, { arena, inputs = () => ({ a: false, b: f
           state.log.writes.push({ t: state.t, pin: n, value: Math.round(v), line, servo: Boolean(servo) });
           return null;
         }),
-        write_digital: builtin('write_digital', ([v]) => { pin.digital = v ? 1 : 0; pin.value = null; return null; }),
+        write_digital: builtin('write_digital', ([v]) => {
+          // The sensor sends its ping when the trigger goes high, then low.
+          if (n === TRIGGER_PIN && pin.digital === 1 && !v) pinged = true;
+          pin.digital = v ? 1 : 0; pin.value = null; return null;
+        }),
         read_analog: builtin('read_analog', () => 512),
         read_digital: builtin('read_digital', () => 0),
         is_touched: builtin('is_touched', () => false)
@@ -160,6 +206,38 @@ export function createSimulation(code, { arena, inputs = () => ({ a: false, b: f
   imageCtor.__attrs = Object.fromEntries(Object.entries(IMAGES).map(([k, rows]) => [k, { __image: true, __type: 'Image', pixels: rows, __repr: () => `Image.${k}` }]));
   imageCtor.__name = 'Image';
 
+  // The board lies flat on the rover with its logo to the front, so pitch shows on y.
+  // ASSUMPTION: nose up is positive. The missions use abs(), which works either way.
+  const gravity = () => {
+    state.log.tiltReads += 1;
+    const slope = Math.tan(slopeAt(arena, state.robot.x)), k = 1024 / Math.hypot(1, slope);
+    return [-Math.sin(state.robot.heading) * slope * k, Math.cos(state.robot.heading) * slope * k, -k].map((v) => Math.round(v + noise(TILT_NOISE_MG)));
+  };
+  const accelerometer = {
+    __type: 'MicroBitAccelerometer', __name: 'accelerometer', __repr: () => '<MicroBitAccelerometer>',
+    __attrs: {
+      get_x: builtin('get_x', () => gravity()[0]),
+      get_y: builtin('get_y', () => gravity()[1]),
+      get_z: builtin('get_z', () => gravity()[2]),
+      get_values: builtin('get_values', () => gravity()),
+      get_strength: builtin('get_strength', () => Math.round(Math.hypot(...gravity())))
+    }
+  };
+
+  const timePulse = builtin('time_pulse_us', function* timePulse([pin, level, timeout = 1000000], kw, line) {
+    if (pin?.__type !== 'MicroBitPin') throw new PyError('TypeError', 'time_pulse_us() needs a pin, for example time_pulse_us(pin14, 1)', line);
+    const limit = kw.timeout_us ?? timeout;
+    // No ping, or the wrong pin: a real board waits for the whole timeout, then gives -2.
+    if (pin.__name !== `pin${ECHO_PIN}` || !pinged || level !== 1 || !arena) { yield { sleep: limit / 1000 }; return -2; }
+    pinged = false;
+    state.log.echoes += 1;
+    const us = Math.round(Math.max(SENSOR_MIN_CM, distanceAhead(arena, state.robot) + noise(DISTANCE_NOISE_CM)) * US_PER_CM);
+    if (us > limit) { yield { sleep: limit / 1000 }; return -1; }
+    yield { sleep: us / 1000 };
+    return us;
+  });
+  const machineModule = { __type: 'module', __name: 'machine', __attrs: { time_pulse_us: timePulse } };
+
   const globals = {
     print: builtin('print', (args) => { state.output.push(args.map((a) => pyRepr(a)).join(' ')); return null; }),
     range: rangeBuiltin(),
@@ -181,6 +259,7 @@ export function createSimulation(code, { arena, inputs = () => ({ a: false, b: f
     Image: imageCtor,
     button_a: button('a'),
     button_b: button('b'),
+    accelerometer,
     __importHook: (s) => {
       if (s.module === 'microbit') state.log.imported = true;
       if (s.module === 'random') {
@@ -200,7 +279,7 @@ export function createSimulation(code, { arena, inputs = () => ({ a: false, b: f
   globals.random = randomModule;
 
   // Names from `microbit` only exist once it is imported, as on a real board.
-  const MICROBIT_NAMES = ['display', 'Image', 'button_a', 'button_b', 'sleep', 'running_time', ...ALL_PINS.map((n) => `pin${n}`)];
+  const MICROBIT_NAMES = ['display', 'Image', 'button_a', 'button_b', 'accelerometer', 'sleep', 'running_time', ...ALL_PINS.map((n) => `pin${n}`)];
   const hidden = {};
   MICROBIT_NAMES.forEach((k) => { hidden[k] = globals[k]; delete globals[k]; });
   globals.__importHook = (s, vars) => {
@@ -211,8 +290,12 @@ export function createSimulation(code, { arena, inputs = () => ({ a: false, b: f
       if (!s.names) vars.microbit = { __type: 'module', __name: 'microbit', __attrs: hidden };
     }
     if (s.module === 'random') vars.random = randomModule;
+    if (s.module === 'machine') {
+      if (!s.names) vars.machine = machineModule;
+      else if (s.names.includes('*') || s.names.includes('time_pulse_us')) vars.time_pulse_us = timePulse;
+    }
     if (s.module === 'utime' || s.module === 'time') {
-      vars[s.module] = { __type: 'module', __name: s.module, __attrs: { sleep_ms: hidden.sleep, sleep: builtin('sleep', function* ([sec]) { yield* sleepFor(sec * 1000); return null; }) } };
+      vars[s.module] = { __type: 'module', __name: s.module, __attrs: { sleep_ms: hidden.sleep, sleep_us: builtin('sleep_us', function* ([us]) { yield* sleepFor(us / 1000); return null; }), sleep: builtin('sleep', function* ([sec]) { yield* sleepFor(sec * 1000); return null; }) } };
     }
   };
 
@@ -237,8 +320,9 @@ export function createSimulation(code, { arena, inputs = () => ({ a: false, b: f
     r.omega = (right - left) / TRACK_CM;
     const dt = dtMs / 1000;
     const nh = r.heading + r.omega * dt;
-    const nx = r.x + Math.cos(nh) * r.v * dt;
-    const ny = r.y + Math.sin(nh) * r.v * dt;
+    const along = Math.cos(pitchAt(arena, r)); // on a ramp, part of the travel is upward
+    const nx = r.x + Math.cos(nh) * r.v * along * dt;
+    const ny = r.y + Math.sin(nh) * r.v * along * dt;
     if (arena && collides(arena, nx, ny)) {
       if (!r.crashed) state.log.collisions += 1;
       r.crashed = true;

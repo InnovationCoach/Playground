@@ -97,4 +97,6 @@ it('hydrates saved progress safely and charges XP for hints', () => {
   expect(missionXp(MISSIONS[5], 0)).toBe(200);
   expect(missionXp(MISSIONS[5], 3)).toBe(170);
   expect(missionXp(MISSIONS[0], 10)).toBe(25);
+  const six = Object.fromEntries(MISSIONS.filter((m) => !m.sensor).map((m) => [m.id, { xp: m.xp }]));
+  expect(hydrateProgress({ done: six }).completed).toBe(true); // sensor missions are extra
 });

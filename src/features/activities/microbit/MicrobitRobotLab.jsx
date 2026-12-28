@@ -4,7 +4,8 @@ import { useImperativeHandle as useTrialHandle } from 'react';
  *
  * Learners write real MicroPython for a four-servo micro:bit rover and test
  * it on a simulated robot (3D, or 2D without WebGL). Six missions build from
- * the LED display to servo maths, turning, button control and loops.
+ * the LED display to servo maths, turning, button control and loops. Two more
+ * use a distance sensor and the micro:bit's own tilt sensor.
  * A robot coach gives hints on request, based on what their code actually
  * did: the error, the path the robot drove and the mission checks.
  *
@@ -13,8 +14,8 @@ import { useImperativeHandle as useTrialHandle } from 'react';
  */
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { parse, PyError } from './pyInterpreter.js';
-import { createSimulation, currentPixels, simulateFor, FORWARD_VALUE, STOP_VALUE, BACKWARD_VALUE, MAX_SPEED_CM_S } from './robotSim.js';
-import { MISSIONS, missionHelpers } from './missions.js';
+import { createSimulation, currentPixels, distanceAhead, pitchAt, FORWARD_VALUE, STOP_VALUE, BACKWARD_VALUE, MAX_SPEED_CM_S } from './robotSim.js';
+import { MISSIONS, CORE_MISSIONS, missionHelpers, missionUnlocked, nextMission, runMission } from './missions.js';
 import { smartHint, answerQuestion, errorHint } from './hints.js';
 import { hasWebGL } from '../bunker/bunker3D.js';
 import { useActivityProgress, SYNC_LABEL } from '../shared/useActivityProgress.js';
@@ -43,7 +44,7 @@ export function hydrateProgress(stored) {
     done,
     hints: pick(stored.hints, (v) => Number.isFinite(v)),
     xp: Object.values(done).reduce((s, d) => s + (Number(d.xp) || 0), 0),
-    completed: MISSIONS.every((m) => done[m.id]),
+    completed: CORE_MISSIONS.every((m) => done[m.id]),
     updatedAt: stored.updatedAt || null
   };
 }
@@ -132,18 +133,27 @@ const SNIPPETS = [
 // ---------------------------------------------------------------------------
 // 2D arena (no WebGL, and in tests)
 // ---------------------------------------------------------------------------
-function Arena2D({ arena, frame }) {
+function Arena2D({ arena, frame, sensor }) {
   const r = frame?.robot || { x: arena.start.x, y: arena.start.y, heading: arena.start.heading };
   const flip = (y) => arena.height - y;
   return (
     <svg className="mb-arena2d" viewBox={`-4 -4 ${arena.width + 8} ${arena.height + 8}`} role="img" aria-label="Robot arena seen from above">
       <defs>
+        <linearGradient id="mb-ramp"><stop offset="0" stopColor="#24314a" /><stop offset="1" stopColor="#7c8db0" /></linearGradient>
         <pattern id="mb-grid" width="10" height="10" patternUnits="userSpaceOnUse">
           <path d="M10 0H0V10" fill="none" stroke="#24314a" strokeWidth="0.5" />
         </pattern>
       </defs>
       <rect x="0" y="0" width={arena.width} height={arena.height} fill="#1b2638" />
       <rect x="0" y="0" width={arena.width} height={arena.height} fill="url(#mb-grid)" stroke="#f59e0b" strokeWidth="2" />
+      {arena.ramp && (
+        <g>
+          <rect x={arena.ramp.x} y="0" width={arena.ramp.w} height={arena.height} fill="url(#mb-ramp)" />
+          <rect x={arena.ramp.x + arena.ramp.w} y="0" width={arena.width - arena.ramp.x - arena.ramp.w} height={arena.height} fill="#7c8db0" />
+          <text x={arena.ramp.x + arena.ramp.w / 2} y="10" fontSize="6" fill="#ffffff" textAnchor="middle">RAMP ↗</text>
+          <text x={(arena.ramp.x + arena.ramp.w + arena.width) / 2} y="10" fontSize="6" fill="#0f172a" textAnchor="middle">FLAT TOP</text>
+        </g>
+      )}
       {arena.zone && (
         <g>
           <rect x={arena.zone.x} y={flip(arena.zone.y + arena.zone.h)} width={arena.zone.w} height={arena.zone.h} fill="rgba(34,197,94,0.3)" stroke="#22c55e" />
@@ -157,6 +167,10 @@ function Arena2D({ arena, frame }) {
       {frame?.trail?.length > 1 && (
         <polyline points={frame.trail.map((p) => `${p.x},${flip(p.y)}`).join(' ')} fill="none" stroke="#38bdf8" strokeWidth="1.2" />
       )}
+      {sensor === 'distance' && (() => {
+        const reach = 8 + distanceAhead(arena, r);
+        return <line x1={r.x} y1={flip(r.y)} x2={r.x + Math.cos(r.heading) * reach} y2={flip(r.y + Math.sin(r.heading) * reach)} stroke="#a3e635" strokeWidth="1" strokeDasharray="3 2" />;
+      })()}
       <g transform={`translate(${r.x} ${flip(r.y)}) rotate(${(-r.heading * 180) / Math.PI})`}>
         <rect x="-7" y="-5" width="14" height="10" rx="2" fill={r.crashed ? '#ef4444' : '#f59e0b'} />
         <rect x="-6" y="-6.5" width="4" height="2" fill="#111827" /><rect x="2" y="-6.5" width="4" height="2" fill="#111827" />
@@ -235,6 +249,7 @@ export function MicrobitRobotLab({ evidenceRef, uid }) {
   });
   const mission = MISSIONS.find((m) => m.id === progress.missionId) || MISSIONS[0];
   const missionIndex = MISSIONS.indexOf(mission);
+  const upNext = nextMission(mission.id, progress.done);
   const code = progress.code[mission.id] ?? mission.starter;
   const webgl = useMemo(() => hasWebGL(), []);
 
@@ -273,8 +288,7 @@ export function MicrobitRobotLab({ evidenceRef, uid }) {
 
   // The check uses a headless run with the mission's scripted inputs.
   const check = useCallback((src) => {
-    const st = simulateFor(src, mission.arena, { maxMs: mission.maxTime, inputs: mission.scriptedInputs });
-    return { code: src, state: st, result: st.error ? null : mission.check(st, mission) };
+    return { code: src, ...runMission(src, mission) };
   }, [mission]);
 
   const finish = useCallback((src) => {
@@ -292,7 +306,7 @@ export function MicrobitRobotLab({ evidenceRef, uid }) {
       if (!already) {
         update((s) => {
           const done = { ...s.done, [mission.id]: { xp, hints: hintsUsed, at: Date.now() } };
-          return { ...s, done, xp: Object.values(done).reduce((a, d) => a + d.xp, 0), completed: MISSIONS.every((m) => done[m.id]) };
+          return { ...s, done, xp: Object.values(done).reduce((a, d) => a + d.xp, 0), completed: CORE_MISSIONS.every((m) => done[m.id]) };
         });
       }
       setCelebrate({ xp: already ? already.xp : xp, repeat: Boolean(already) });
@@ -409,7 +423,7 @@ export function MicrobitRobotLab({ evidenceRef, uid }) {
     update((s) => { const c = { ...s.code }; delete c[mission.id]; return { ...s, code: c }; });
   };
 
-  const unlocked = (k) => k === 0 || Boolean(progress.done[MISSIONS[k - 1].id]);
+  const unlocked = (k) => missionUnlocked(MISSIONS[k], progress.done);
   const checks = lastRun?.result?.checks || null;
   const r = frame?.robot;
 
@@ -454,8 +468,10 @@ export function MicrobitRobotLab({ evidenceRef, uid }) {
               <div className="mb-wiring-grid">
                 <span>pin0 · front left</span><span>pin1 · front right</span>
                 <span>pin2 · rear left</span><span>pin16 · rear right</span>
+                {mission.sensor === 'distance' && <><span>pin13 · sensor trigger</span><span>pin14 · sensor echo</span></>}
               </div>
               <p className="mb-small mb-muted">set_analog_period(20) first. write_analog: {BACKWARD_VALUE} = full backward · {STOP_VALUE} = stop · {FORWARD_VALUE} = full forward ({MAX_SPEED_CM_S} cm/s).</p>
+              {mission.sensor === 'distance' && <p className="mb-small mb-muted">On a real robot, use a distance sensor that works at 3.3 V. A 5 V echo can damage the micro:bit.</p>}
             </details>
             {checks && (
               <ul className="mb-checks" aria-label="Mission checks">
@@ -494,21 +510,23 @@ export function MicrobitRobotLab({ evidenceRef, uid }) {
           <section className="mb-card mb-arena-card">
             <div className="mb-arena">
               {webgl
-                ? <Suspense fallback={<Arena2D arena={mission.arena} frame={frame} />}><RobotArena3D key={mission.id} arena={mission.arena} getState={getState} /></Suspense>
-                : <Arena2D arena={mission.arena} frame={frame} />}
+                ? <Suspense fallback={<Arena2D arena={mission.arena} frame={frame} sensor={mission.sensor} />}><RobotArena3D key={mission.id} arena={mission.arena} getState={getState} sensor={mission.sensor} /></Suspense>
+                : <Arena2D arena={mission.arena} frame={frame} sensor={mission.sensor} />}
               <div className="mb-hud" aria-live="off">
                 <span>⏱ {((frame?.t || 0) / 1000).toFixed(1)} s</span>
                 <span>💨 {Math.abs(r?.v || 0).toFixed(0)} cm/s</span>
                 <span>🧭 {Math.round((((r?.heading ?? mission.arena.start.heading) * 180) / Math.PI) % 360)}°</span>
                 <span>📏 {(frame?.distance || 0).toFixed(0)} cm</span>
+                {mission.sensor === 'distance' && <span>📡 Wall {distanceAhead(mission.arena, r || mission.arena.start).toFixed(0)} cm</span>}
+                {mission.sensor === 'tilt' && <span>⛰️ Tilt {Math.round((pitchAt(mission.arena, r || mission.arena.start) * 180) / Math.PI)}°</span>}
                 {r?.crashed && <span className="mb-crash">💥 Crash</span>}
               </div>
               {celebrate && (
                 <div className="mb-win" role="status">
                   <strong>Mission complete!</strong>
                   <span>{celebrate.repeat ? 'Already earned' : `+${celebrate.xp} XP`}</span>
-                  {missionIndex < MISSIONS.length - 1
-                    ? <button type="button" className="mb-btn" onClick={() => update((s) => ({ ...s, missionId: MISSIONS[missionIndex + 1].id }))}>Next mission →</button>
+                  {upNext
+                    ? <button type="button" className="mb-btn" onClick={() => update((s) => ({ ...s, missionId: upNext.id }))}>Next mission →</button>
                     : <span>🏆 Every mission done. You are a robot engineer.</span>}
                 </div>
               )}

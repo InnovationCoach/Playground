@@ -4,7 +4,7 @@
  * Each hint has three levels: 1 a nudge, 2 points at the line and the maths,
  * 3 shows example code.
  */
-import { MAX_SPEED_CM_S, TRACK_CM, STOP_VALUE, FORWARD_VALUE, BACKWARD_VALUE } from './robotSim.js';
+import { MAX_SPEED_CM_S, TRACK_CM, STOP_VALUE, FORWARD_VALUE, BACKWARD_VALUE, US_PER_CM, distanceAhead } from './robotSim.js';
 import { missionHelpers } from './missions.js';
 
 const SPIN_RAD_S = (2 * MAX_SPEED_CM_S) / TRACK_CM;
@@ -92,12 +92,19 @@ export function errorHint(err, code) {
   }
   if (err.kind === 'NameError') {
     const name = err.name || '';
-    const needsImport = /^(display|Image|button_[ab]|pin\d+|sleep|running_time)$/.test(name);
+    const needsImport = /^(display|Image|button_[ab]|accelerometer|pin\d+|sleep|running_time)$/.test(name);
     if (needsImport) {
       return { ...h, title: 'Library not imported', levels: [
         `Python does not know \`${name}\` yet. It comes from the micro:bit library.`,
         'Your first line should import everything from the microbit library.',
         'from microbit import *'
+      ] };
+    }
+    if (name === 'time_pulse_us' || name === 'machine') {
+      return { ...h, title: 'Library not imported', levels: [
+        `Python does not know \`${name}\` yet. It is not in the microbit library.`,
+        'time_pulse_us comes from a library called machine. Import it near the top.',
+        'from machine import time_pulse_us'
       ] };
     }
     return { ...h, title: 'Unknown name', levels: [
@@ -137,6 +144,23 @@ export function missionHint(mission, s, code) {
 
   if (f === 'import') return { ...h, title: 'Start with the library', levels: ['The micro:bit commands live in a library.', 'Line 1 should import it.', 'from microbit import *'] };
   if (f === 'display') return { ...h, title: 'Use the LED face', levels: ['Nothing appeared on the LEDs yet.', 'display.show() shows a picture or one character. display.scroll() scrolls text.', 'display.show(Image.HAPPY)\ndisplay.scroll("TEAM 7")'] };
+
+  if (mission.id === 'wall') {
+    const gap = Math.round(distanceAhead(mission.arena, s.robot));
+    const loop = `wheels(${FORWARD_VALUE})\nwhile distance_cm() > 12:\n    sleep(20)\nwheels(${STOP_VALUE})`;
+    if (f === 'sense') return { ...h, title: 'Keep measuring', levels: ['One measurement is only true for a moment. The wall gets closer while you drive.', 'Put distance_cm() in the question of a while loop, so the robot measures again and again. If it always gives a number below 0, no echo came back: send the click on pin13 first, then time pin14.', loop] };
+    if (f === 'crash') return { ...h, title: 'Hit the wall', levels: ['The robot was still driving when it reached the wall.', `Leave the loop while there is still room, then write ${STOP_VALUE} to the wheels straight away. At ${MAX_SPEED_CM_S} cm/s, a sleep(500) in the loop means 10 cm without looking.`, loop] };
+    if (f === 'gap') return { ...h, title: gap > 20 ? 'Too far away' : 'Too close', levels: [`Your robot stopped ${gap} cm from the wall. It should be 5 to 20 cm.`, 'Change the number you compare distance_cm() with. That number is your threshold.', loop] };
+    if (f === 'variant') return { ...h, title: 'The wall moved', levels: ['Your code works here, but not when the wall is somewhere else.', 'Look for a fixed sleep() that decides how far you drive. Let the sensor decide instead.', loop] };
+  }
+  if (mission.id === 'ramp') {
+    const loops = `while tilt() < 200:   # flat\n    sleep(20)\nwhile tilt() > 200:   # climbing\n    sleep(20)\nwheels(${STOP_VALUE})`;
+    if (f === 'sense') return { ...h, title: 'Keep feeling the tilt', levels: ['One reading only tells you about that moment.', 'Read the tilt inside a while loop, so the robot notices when the ground changes.', loops] };
+    if (f === 'crash') return { ...h, title: 'Drove past the top', levels: ['The robot climbed the ramp and kept going to the far wall.', `You need a second loop that runs while the robot is tilted. When it ends, the ground is flat again: write ${STOP_VALUE}.`, loops] };
+    if (f === 'climb') return { ...h, title: 'Not at the top yet', levels: ['The robot stopped before the top of the ramp.', 'On the ramp the tilt is about 350. Keep driving while tilt() is above 200.', loops] };
+    if (f === 'park') return { ...h, title: 'Too far from the edge', levels: ['The robot parked more than 25 cm past the edge.', `At ${MAX_SPEED_CM_S} cm/s, sleep(500) is 10 cm. Shorten any sleep() after the ramp.`, loops] };
+    if (f === 'variant') return { ...h, title: 'The ramp moved', levels: ['Your code works here, but not when the ramp is somewhere else.', 'Look for a fixed sleep() that decides how far you drive. Let the tilt decide instead.', loops] };
+  }
 
   if (f === 'periods') {
     const missing = servoPins.filter((p) => s.log.periods[p] !== 20);
@@ -227,6 +251,8 @@ export function smartHint({ code, mission, run }) {
 }
 
 const TOPICS = [
+  { keys: ['sensor', 'ultrasonic', 'echo', 'sonar', 'time_pulse', 'wall'], answer: `The distance sensor needs two steps: a short click on pin13 (write_digital(1), then 0), then time_pulse_us(pin14, 1) to time the echo. Divide by ${US_PER_CM} to get cm. Measure inside a while loop, because the distance changes as you drive.` },
+  { keys: ['tilt', 'accelerometer', 'ramp', 'slope', 'get_y', 'abs('], answer: 'accelerometer.get_y() is close to 0 on flat ground and grows on a slope. abs() makes it positive either way. Compare it with a number in between, like 200, to tell flat from tilted.' },
   { keys: ['sleep', 'wait', 'pause', 'millisecond', ' ms', 'time', 'how long'], answer: 'sleep(ms) pauses the program while the wheels keep doing what you last told them. 1000 ms = 1 second. To drive a distance: time (s) = distance (cm) / speed (cm/s), then x 1000 for ms.' },
   { keys: ['speed', 'distance', 'how far', 'cm', 'fast'], answer: `At full speed (${FORWARD_VALUE}) the rover moves ${MAX_SPEED_CM_S} cm per second. distance = speed x time, so 1 second = ${MAX_SPEED_CM_S} cm, 2.5 seconds = ${MAX_SPEED_CM_S * 2.5} cm.` },
   { keys: ['turn', 'angle', 'degree', 'radian', 'spin', 'rotate', 'left', 'right'], answer: `Turn by running the two sides in opposite directions. Left side backward (${BACKWARD_VALUE}) and right side forward (${FORWARD_VALUE}) spins left at ${SPIN_RAD_S.toFixed(2)} rad/s, so 90 degrees takes about ${QUARTER_MS} ms. Swap the sides to turn right.` },

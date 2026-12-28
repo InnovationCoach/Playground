@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parse, run, PyError } from '../src/features/activities/microbit/pyInterpreter.js';
-import { servoSpeed, simulateFor, createSimulation, currentPixels } from '../src/features/activities/microbit/robotSim.js';
-import { MISSIONS } from '../src/features/activities/microbit/missions.js';
+import { servoSpeed, simulateFor, createSimulation, currentPixels, distanceAhead, pitchAt } from '../src/features/activities/microbit/robotSim.js';
+import { MISSIONS, CORE_MISSIONS, missionUnlocked, nextMission, runMission } from '../src/features/activities/microbit/missions.js';
 import { smartHint, answerQuestion, errorHint } from '../src/features/activities/microbit/hints.js';
 import { IMAGES, glyphFor } from '../src/features/activities/microbit/microbitFont.js';
 
@@ -151,5 +151,70 @@ describe('smart hints', () => {
     const stuck = answerQuestion('why does my robot not stop?', { code: dock.starter, mission: dock, run: simulateFor(dock.starter, dock.arena) });
     expect(stuck.text).toMatch(/write 77/);
     expect(stuck.hint).not.toBeNull();
+  });
+});
+
+describe('sensors', () => {
+  const PING = 'from microbit import *\nfrom machine import time_pulse_us\ndef cm():\n    pin13.write_digital(1)\n    pin13.write_digital(0)\n    return time_pulse_us(pin14, 1) / 58\n';
+  const wall = MISSIONS.find((m) => m.id === 'wall'), ramp = MISSIONS.find((m) => m.id === 'ramp');
+
+  it('measures from the bumper to whatever is straight ahead', () => {
+    const arena = { ...ARENA, obstacles: [{ x: 100, y: 50, w: 10, h: 20 }] };
+    expect(distanceAhead(arena, { x: 20, y: 60, heading: 0 })).toBeCloseTo(72, 5);
+    expect(distanceAhead(arena, { x: 20, y: 20, heading: 0 })).toBeCloseTo(172, 5); // misses the crate, sees the far wall
+    expect(distanceAhead(arena, { x: 150, y: 60, heading: Math.PI })).toBeCloseTo(32, 5);
+    expect(distanceAhead(arena, { x: 20, y: 60, heading: Math.PI / 2 })).toBeCloseTo(52, 5);
+    expect(distanceAhead(arena, { x: 60, y: 20, heading: Math.PI / 4 })).toBeCloseTo(Math.hypot(40, 40) - 8, 5);
+  });
+  it('needs a click before every echo, and waits a full second without one, like a real board', () => {
+    const good = simulateFor(`${PING}print(round(cm()))\nprint(round(cm()))`, ARENA);
+    expect(good.output.map(Number).every((v) => Math.abs(v - 172) <= 1)).toBe(true);
+    const none = simulateFor('from machine import time_pulse_us\nfrom microbit import *\nprint(time_pulse_us(pin14, 1))', ARENA, { maxMs: 3000 });
+    expect(none.output).toEqual(['-2']);
+    expect(none.t).toBeGreaterThanOrEqual(1000);
+    expect(simulateFor(`${PING.replace('from machine import time_pulse_us', 'import machine').replace('time_pulse_us(', 'machine.time_pulse_us(')}print(cm() > 100)`, ARENA).output).toEqual(['True']);
+  });
+  it('feels gravity: flat, uphill, downhill and across the slope', () => {
+    const read = (x, heading) => simulateFor('from microbit import *\nprint(accelerometer.get_x())\nprint(accelerometer.get_y())\nprint(accelerometer.get_z())', { ...ramp.arena, start: { x, y: 50, heading } }).output.map(Number);
+    const near = (got, want) => got.forEach((v, k) => expect(Math.abs(v - want[k])).toBeLessThanOrEqual(21));
+    near(read(20, 0), [0, 0, -1024]);
+    near(read(100, 0), [0, 350, -962]);
+    near(read(100, Math.PI), [0, -350, -962]);
+    near(read(100, Math.PI / 2), [-350, 0, -962]);
+    expect((pitchAt(ramp.arena, { x: 100, heading: 0 }) * 180) / Math.PI).toBeCloseTo(20, 5);
+  });
+  it('leaves random numbers as they were', () => {
+    const roll = (extra) => simulateFor(`from microbit import *\nimport random\n${extra}print(random.randint(1, 1000))`, ARENA).output.at(-1);
+    expect(roll('accelerometer.get_y()\n')).toBe(roll(''));
+  });
+  it.each([['wall', wall], ['ramp', ramp]])('%s: the example passes wherever the obstacle is, and timed driving does not', (_id, m) => {
+    expect(runMission(m.solution, m).result.passed).toBe(true);
+    // Correct for the first arena only: drives for a fixed time while pretending to use the sensor.
+    const read = m.id === 'wall' ? 'distance_cm()' : 'tilt()', ms = m.id === 'wall' ? 5500 : 6000;
+    const timed = `${m.starter.split('print(')[0]}wheels(102)\nfor i in range(10):\n    ${read}\nsleep(${ms})\nwheels(77)\n`;
+    const { state, result } = runMission(timed, m);
+    expect(result.checks.filter((c) => !c.ok).map((c) => c.id)).toEqual(['variant']);
+    expect(smartHint({ code: timed, mission: m, run: state }).title).toMatch(/moved/);
+  });
+  it('gives a hint for each way a sensor mission can go wrong', () => {
+    const hint = (m, body) => { const code = m.starter.split('print(')[0] + body; return smartHint({ code, mission: m, run: runMission(code, m).state }).title; };
+    expect(hint(wall, 'wheels(102)\nsleep(1000)\nwheels(77)')).toBe('Keep measuring');
+    expect(hint(wall, 'wheels(102)\nwhile True:\n    distance_cm()\n    sleep(20)')).toBe('Hit the wall');
+    expect(hint(wall, 'wheels(102)\nwhile distance_cm() > 40:\n    sleep(20)\nwheels(77)')).toBe('Too far away');
+    expect(hint(ramp, 'wheels(102)\nwhile tilt() < 200:\n    sleep(20)\nwheels(77)')).toBe('Not at the top yet');
+    expect(hint(ramp, 'wheels(102)\nwhile True:\n    tilt()\n    sleep(20)')).toBe('Drove past the top');
+    const code = wall.solution.replace('from machine import time_pulse_us\n', '');
+    expect(smartHint({ code, mission: wall, run: simulateFor(code, wall.arena) }).levels[2]).toBe('from machine import time_pulse_us');
+  });
+  it('keeps the lab finished for learners who had finished it, and opens sensors after the loop mission', () => {
+    expect(CORE_MISSIONS.map((m) => m.id)).toEqual(['hello', 'servos', 'dock', 'corner', 'button', 'patrol']);
+    expect([wall, ramp].map((m) => missionUnlocked(m, { button: {} }))).toEqual([true, true]);
+    expect([wall, ramp].map((m) => missionUnlocked(m, { hello: {} }))).toEqual([false, false]);
+    const all = Object.fromEntries(MISSIONS.map((m) => [m.id, {}])), { patrol: _p, ...noPatrol } = all;
+    expect(nextMission('ramp', noPatrol).id).toBe('patrol'); // not "every mission done" yet
+    expect(nextMission('hello', { hello: {} }).id).toBe('servos');
+    expect(nextMission('ramp', all)).toBe(null);
+    expect(missionUnlocked(MISSIONS[0], {})).toBe(true);
+    expect(missionUnlocked(MISSIONS[1], {})).toBe(false);
   });
 });

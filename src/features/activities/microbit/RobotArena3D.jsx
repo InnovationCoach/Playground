@@ -6,11 +6,11 @@
  *
  * Units: 1 world unit = 10 cm. Arena y (north) maps to world -z.
  */
-import { useMemo, useRef } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { useEffect, useMemo, useRef } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
-import { currentPixels } from './robotSim.js';
+import { currentPixels, distanceAhead, heightAt, pitchAt, ROBOT_RADIUS_CM } from './robotSim.js';
 
 const S = 0.1;
 const MAX_TRAIL = 1500;
@@ -71,6 +71,34 @@ function Obstacle({ arena, o }) {
   );
 }
 
+/** A ramp up to a flat top that reaches the far wall. */
+function Ramp({ arena }) {
+  const { ramp } = arena;
+  const w = ramp.w * S, d = arena.height * S, h = heightAt(arena, arena.width) * S;
+  const wedge = useMemo(() => {
+    const shape = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(w, 0), new THREE.Vector2(w, h)]);
+    return new THREE.ExtrudeGeometry(shape, { depth: d, bevelEnabled: false });
+  }, [w, d, h]);
+  useEffect(() => () => wedge.dispose(), [wedge]);
+  const [left] = toWorld(arena, ramp.x, 0);
+  const right = (arena.width / 2) * S, top = right - left - w;
+  return (
+    <group>
+      <mesh geometry={wedge} position={[left, 0.004, -d / 2]} castShadow receiveShadow>
+        <meshStandardMaterial color="#5b6b8c" roughness={0.9} />
+      </mesh>
+      <mesh position={[right - top / 2, h / 2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[top, h, d]} />
+        <meshStandardMaterial color="#7c8db0" roughness={0.9} />
+      </mesh>
+      <mesh position={[right + 0.1, h + 0.15, 0]} castShadow>
+        <boxGeometry args={[0.2, 0.3, d]} />
+        <meshStandardMaterial color="#f59e0b" roughness={0.6} />
+      </mesh>
+    </group>
+  );
+}
+
 function Trail({ arena, getState }) {
   const geom = useMemo(() => {
     const g = new THREE.BufferGeometry();
@@ -86,7 +114,7 @@ function Trail({ arena, getState }) {
     const arr = geom.attributes.position.array;
     for (let k = 0; k < n; k += 1) {
       const [x, z] = toWorld(arena, pts[start + k].x, pts[start + k].y);
-      arr[k * 3] = x; arr[k * 3 + 1] = 0.03; arr[k * 3 + 2] = z;
+      arr[k * 3] = x; arr[k * 3 + 1] = 0.03 + heightAt(arena, pts[start + k].x) * S; arr[k * 3 + 2] = z;
     }
     geom.attributes.position.needsUpdate = true;
     geom.setDrawRange(0, n);
@@ -100,7 +128,8 @@ function Trail({ arena, getState }) {
 
 const WHEELS = [['FL', 0.45, -0.5], ['FR', 0.45, 0.5], ['RL', -0.45, -0.5], ['RR', -0.45, 0.5]];
 
-function Rover({ arena, getState }) {
+function Rover({ arena, getState, sensor }) {
+  const beam = useRef();
   const body = useRef();
   const wheels = useRef({});
   const leds = useRef([]);
@@ -109,11 +138,17 @@ function Rover({ arena, getState }) {
 
   useFrame((_, dt) => {
     const st = getState();
-    if (!st || !body.current) return;
-    const r = st.robot;
+    if (!body.current) return;
+    const r = st?.robot || arena.start; // before the first run, wait at the start
     const [x, z] = toWorld(arena, r.x, r.y);
-    body.current.position.set(x, 0, z);
-    body.current.rotation.y = r.heading;
+    body.current.position.set(x, heightAt(arena, r.x) * S, z);
+    body.current.rotation.set(0, r.heading, pitchAt(arena, r));
+    if (beam.current) {
+      const reach = Math.max(0.01, distanceAhead(arena, r) * S);
+      beam.current.scale.x = reach;
+      beam.current.position.x = ROBOT_RADIUS_CM * S + reach / 2;
+    }
+    if (!st) return;
     // Left wheels are on world -z of the rover (its left when facing +x).
     WHEELS.forEach(([id]) => {
       spin.current[id] -= (st.wheel?.[id] || 0) * dt * 9;
@@ -139,6 +174,20 @@ function Rover({ arena, getState }) {
         <boxGeometry args={[0.08, 0.16, 0.86]} />
         <meshStandardMaterial color="#0f172a" />
       </mesh>
+      {sensor === 'distance' && (
+        <>
+          {[-0.14, 0.14].map((z) => (
+            <mesh key={z} position={[0.72, 0.42, z]} rotation-z={Math.PI / 2}>
+              <cylinderGeometry args={[0.1, 0.1, 0.12, 20]} />
+              <meshStandardMaterial color="#cbd5e1" metalness={0.5} roughness={0.35} />
+            </mesh>
+          ))}
+          <mesh ref={beam} position={[1, 0.42, 0]}>
+            <boxGeometry args={[1, 0.03, 0.03]} />
+            <meshBasicMaterial color="#a3e635" transparent opacity={0.7} />
+          </mesh>
+        </>
+      )}
       {WHEELS.map(([id, x, z]) => (
         <group key={id} position={[x, 0.22, z * 1.12]} ref={(el) => { wheels.current[id] = el; }}>
           <mesh rotation-x={Math.PI / 2} castShadow>
@@ -181,20 +230,38 @@ function StartMarker({ arena }) {
   );
 }
 
-export default function RobotArena3D({ arena, getState }) {
+/** Moves the camera back on narrow screens, so the whole arena width is in view. */
+function FitArena({ arena, span }) {
+  const camera = useThree((s) => s.camera);
+  const aspect = useThree((s) => s.size.width / Math.max(1, s.size.height));
+  useEffect(() => {
+    const base = new THREE.Vector3(0, span * 0.6, span * 0.52);
+    const half = Math.tan((camera.fov * Math.PI) / 360) * aspect;
+    // The near edge is closer to the camera than the middle, so allow for the arena's depth.
+    const needed = ((arena.width / 2 + 6) * S) / half + (arena.height / 2) * S * (base.z / base.length());
+    camera.position.copy(base).setLength(Math.max(base.length(), needed));
+    camera.lookAt(0, 0, 0);
+    camera.updateProjectionMatrix();
+  }, [camera, aspect, arena, span]);
+  return null;
+}
+
+export default function RobotArena3D({ arena, getState, sensor }) {
   const span = Math.max(arena.width, arena.height * 1.4) * S;
   return (
     <Canvas shadows dpr={[1, 2]} camera={{ position: [0, span * 0.6, span * 0.52], fov: 42 }} gl={{ antialias: true }}>
       <color attach="background" args={['#0b1220']} />
       <hemisphereLight args={['#dbeafe', '#0f172a', 0.7]} />
       <directionalLight position={[6, 12, 6]} intensity={1.3} castShadow shadow-mapSize={[1024, 1024]} />
+      <FitArena arena={arena} span={span} />
       <Floor arena={arena} />
       <StartMarker arena={arena} />
+      {arena.ramp && <Ramp arena={arena} />}
       {arena.zone && <Zone arena={arena} zone={arena.zone} />}
       {(arena.obstacles || []).map((o, k) => <Obstacle key={k} arena={arena} o={o} />)}
       <Trail arena={arena} getState={getState} />
-      <Rover arena={arena} getState={getState} />
-      <OrbitControls enablePan={false} minDistance={4} maxDistance={span * 2.2} maxPolarAngle={Math.PI / 2.15} target={[0, 0, 0]} />
+      <Rover arena={arena} getState={getState} sensor={sensor} />
+      <OrbitControls enablePan={false} minDistance={4} maxDistance={span * 4} maxPolarAngle={Math.PI / 2.15} target={[0, 0, 0]} />
     </Canvas>
   );
 }

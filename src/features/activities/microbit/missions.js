@@ -2,7 +2,7 @@
  * Robot Lab missions. Arena units are centimetres, y points up (north),
  * heading 0 points east. Each check() gets the headless run's final state.
  */
-import { MAX_SPEED_CM_S, TRACK_CM } from './robotSim.js';
+import { MAX_SPEED_CM_S, TRACK_CM, US_PER_CM, distanceAhead, simulateFor } from './robotSim.js';
 
 export const SERVO_SETUP = `pin0.set_analog_period(20)
 pin1.set_analog_period(20)
@@ -304,7 +304,175 @@ drive(77, 77, 0)`,
         { id: 'home', ok: back < 10, label: 'Finishes within 10 cm of the start' }
       ]);
     }
+  },
+  // Sensor missions. They open after "Remote control", which teaches the loop they
+  // need, and don't count toward finishing the lab (coreMissions below).
+  {
+    id: 'wall',
+    title: 'Stop before the wall',
+    xp: 200,
+    sensor: 'distance',
+    after: 'button',
+    story: `Your rover now has an ultrasonic distance sensor on its front bumper, like a bat's ears. It sends a click and times the echo: every ${US_PER_CM} microseconds is 1 cm. In a collapsed building nobody can tell you where the wall is, so a timed sleep() will not work.`,
+    goal: 'Drive forward and stop between 5 and 20 cm from the wall. The checker then moves the wall and tries your code again.',
+    concepts: ['ultrasonic sensor', 'while loops', 'thresholds'],
+    arena: { width: 220, height: 100, start: { x: 20, y: 50, heading: 0 }, obstacles: [{ x: 150, y: 0, w: 12, h: 100 }] },
+    variants: [
+      { width: 220, height: 100, start: { x: 20, y: 50, heading: 0 }, obstacles: [{ x: 100, y: 0, w: 12, h: 100 }] },
+      { width: 220, height: 100, start: { x: 20, y: 50, heading: 0 }, obstacles: [{ x: 190, y: 0, w: 12, h: 100 }] }
+    ],
+    maxTime: 12000,
+    starter: `from microbit import *
+from machine import time_pulse_us
+
+${SERVO_SETUP}
+
+def wheels(v):
+    for p in [pin0, pin1, pin2, pin16]:
+        p.write_analog(v)
+
+def distance_cm():
+    pin13.write_digital(1)          # send a click...
+    pin13.write_digital(0)
+    echo = time_pulse_us(pin14, 1)  # ...and time the echo
+    return echo / ${US_PER_CM}
+
+print(distance_cm())   # look at the console: how far is the wall?
+
+# Drive forward (102)
+# Keep measuring while the wall is far away
+# Stop (77) when it is close
+`,
+    solution: `from microbit import *
+from machine import time_pulse_us
+
+${SERVO_SETUP}
+
+def wheels(v):
+    for p in [pin0, pin1, pin2, pin16]:
+        p.write_analog(v)
+
+def distance_cm():
+    pin13.write_digital(1)
+    pin13.write_digital(0)
+    echo = time_pulse_us(pin14, 1)
+    return echo / ${US_PER_CM}
+
+wheels(102)
+while distance_cm() > 12:
+    sleep(20)
+wheels(77)`,
+    check(s, m) {
+      const gap = distanceAhead(m.arena, s.robot);
+      return result([
+        { id: 'error', ok: !s.error, label: 'Code runs without errors' },
+        { id: 'sense', ok: s.log.echoes > 5, label: 'Keeps measuring the distance while it drives' },
+        { id: 'moved', ok: travelled(s) > 10, label: 'The robot drives forward' },
+        { id: 'crash', ok: s.log.collisions === 0, label: 'No crashes' },
+        { id: 'stop', ok: stopped(s), label: 'The robot stops at the end' },
+        { id: 'gap', ok: gap >= 5 && gap <= 20, label: 'Stops 5 to 20 cm from the wall' },
+        { id: 'variant', ok: s.variantsOk !== false, label: 'Still works when the wall is moved' }
+      ]);
+    }
+  },
+  {
+    id: 'ramp',
+    title: 'Climb and park',
+    xp: 200,
+    sensor: 'tilt',
+    after: 'button',
+    story: 'The micro:bit can feel which way is down. Its accelerometer is built in, so there is nothing to wire. On flat ground accelerometer.get_y() is close to 0. On a slope it grows: about 350 on this 20 degree ramp. The sign depends on which way the board is mounted, so use abs().',
+    goal: 'Drive up the ramp and stop on the flat top, within 25 cm of the edge. The checker then moves the ramp and tries your code again.',
+    concepts: ['accelerometer', 'abs()', 'two-step logic'],
+    arena: { width: 220, height: 100, start: { x: 20, y: 50, heading: 0 }, ramp: { x: 70, w: 60, deg: 20 }, obstacles: [] },
+    variants: [
+      { width: 220, height: 100, start: { x: 20, y: 50, heading: 0 }, ramp: { x: 45, w: 50, deg: 20 }, obstacles: [] },
+      { width: 220, height: 100, start: { x: 20, y: 50, heading: 0 }, ramp: { x: 95, w: 70, deg: 20 }, obstacles: [] }
+    ],
+    maxTime: 14000,
+    starter: `from microbit import *
+
+${SERVO_SETUP}
+
+def wheels(v):
+    for p in [pin0, pin1, pin2, pin16]:
+        p.write_analog(v)
+
+def tilt():
+    return abs(accelerometer.get_y())
+
+print(tilt())   # look at the console: what is it on flat ground?
+
+wheels(102)
+while tilt() < 200:    # flat: keep driving until the ramp starts
+    sleep(20)
+display.show(Image.ARROW_N)
+
+# Keep driving while the robot is tilted
+# Stop when it is flat again
+`,
+    solution: `from microbit import *
+
+${SERVO_SETUP}
+
+def wheels(v):
+    for p in [pin0, pin1, pin2, pin16]:
+        p.write_analog(v)
+
+def tilt():
+    return abs(accelerometer.get_y())
+
+wheels(102)
+while tilt() < 200:
+    sleep(20)
+display.show(Image.ARROW_N)
+while tilt() > 200:
+    sleep(20)
+sleep(500)
+wheels(77)
+display.show(Image.HAPPY)`,
+    check(s, m) {
+      const past = s.robot.x - (m.arena.ramp.x + m.arena.ramp.w);
+      return result([
+        { id: 'error', ok: !s.error, label: 'Code runs without errors' },
+        { id: 'sense', ok: s.log.tiltReads > 5, label: 'Keeps reading the tilt while it drives' },
+        { id: 'crash', ok: s.log.collisions === 0, label: 'No crashes' },
+        { id: 'climb', ok: past >= 0, label: 'Reaches the top of the ramp' },
+        { id: 'stop', ok: stopped(s), label: 'The robot stops at the end' },
+        { id: 'park', ok: past >= 0 && past <= 25, label: 'Parks within 25 cm of the top edge' },
+        { id: 'variant', ok: s.variantsOk !== false, label: 'Still works when the ramp is moved' }
+      ]);
+    }
   }
 ];
+
+/** The six missions that finish the lab. Sensor missions are extra, so nobody who finished loses it. */
+export const CORE_MISSIONS = MISSIONS.filter((m) => !m.sensor);
+
+/** A mission opens after the one before it, or after the one it names. */
+export function missionUnlocked(mission, done) {
+  const needs = mission.after || MISSIONS[MISSIONS.indexOf(mission) - 1]?.id;
+  return !needs || Boolean(done[needs]);
+}
+
+/** The next mission to offer: the first open one after this that isn't done, else any open one. */
+export function nextMission(currentId, done) {
+  const at = MISSIONS.findIndex((m) => m.id === currentId);
+  const order = [...MISSIONS.slice(at + 1), ...MISSIONS.slice(0, at)];
+  return order.find((m) => !done[m.id] && missionUnlocked(m, done)) || null;
+}
+
+/**
+ * Run a learner's code for the mission check. Sensor missions also run it with the
+ * wall or ramp somewhere else, so only code that uses the sensor can pass.
+ */
+export function runMission(code, mission) {
+  const run = (arena) => simulateFor(code, arena, { maxMs: mission.maxTime, inputs: mission.scriptedInputs });
+  const state = run(mission.arena);
+  if (mission.variants && !state.error && mission.check(state, mission).passed) {
+    state.variantsOk = mission.variants.every((arena) => { const s = run(arena); return !s.error && mission.check(s, { ...mission, arena }).passed; });
+  }
+  return { state, result: state.error ? null : mission.check(state, mission) };
+}
 
 export const missionHelpers = { travelled, posAt, inZone, stopped };

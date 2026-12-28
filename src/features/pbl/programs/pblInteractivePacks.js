@@ -4344,7 +4344,7 @@ const BIOMECHANICS_PHASES = {
     },
     selfPacedSteps: {
       guided: [
-        'Open the Micro:bit & Coding Lab in Step 2 and pass the “Remote control” mission: a loop that keeps checking an input while the robot moves.',
+        'Open the Micro:bit & Coding Lab in Step 2 and pass “Remote control”. That opens two sensor missions: “Stop before the wall” and “Climb and park”.',
         'Check H-bridge direction & dual-battery wiring on your schematic.',
         'Answer the Concept Check and submit your pin map.'
       ],
@@ -4368,7 +4368,7 @@ const BIOMECHANICS_PHASES = {
       }
     ],
     creativeTools: [
-      TOOL.microbit('Practice Non-Blocking Logic in Micro:bit Lab', 'Keep checking an input while the simulated robot drives.'),
+      TOOL.microbit('Practice Sensors in Micro:bit Lab', 'Stop before a wall with a distance sensor, and climb a ramp with the tilt sensor.'),
       TOOL.canva('Draw Breadboard & Pinout Map in Canva', 'Color-code micro:bit 3 V, motor battery, GND & signal wires.')
     ],
     conceptCheck: [
@@ -4560,7 +4560,7 @@ const BIOMECHANICS_PHASES = {
       }
     ],
     creativeTools: [
-      TOOL.microbit('Test an Unstick Move in Micro:bit Lab', 'Code reverse, turn and go on the simulated robot.'),
+      TOOL.microbit('Test an Unstick Move in Micro:bit Lab', 'Use the distance sensor to back away from a wall, turn and go.'),
       TOOL.canva('Create FMEA & Trial 1–10 Chart in Canva', 'Compare failure rates and climb times before vs. after.'),
       TOOL.edmentum('Review Statistics & Percent Gain in Edmentum', 'Verify accurate reliability gains across runs.')
     ],

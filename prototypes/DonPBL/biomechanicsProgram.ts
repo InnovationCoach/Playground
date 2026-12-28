@@ -748,8 +748,8 @@ export const BIOMECHANICS_PROGRAM: PblProgram = {
           durationMin: 300,
           learningGoal: 'Connect and filter ultrasonic and infrared distance sensors (Day 23), read and filter tilt angles from the micro:bit’s built-in accelerometer (Day 24), and program an autonomous obstacle-avoiding robot using multitasking running_time() code instead of long sleep() calls (Day 25).',
           activities: [
-            'Day 23 (Distance Sensors): Connect sound-wave (ultrasonic) and light-based (infrared) distance sensors that are safe at 3.3 V; write MicroPython code to filter out bad data and measure exact distances.',
-            'Day 24 (Balance & Tilt Sensors): Use the micro:bit’s built-in motion sensor (accelerometer.get_x(), get_y(), get_z()); read movement data and use a code filter to measure what angle the robot is tilting.',
+            'Day 23 (Distance Sensors): Connect sound-wave (ultrasonic) and light-based (infrared) distance sensors that are safe at 3.3 V; practise with the “Stop before the wall” mission in the Micro:bit & Coding Lab simulator, then write MicroPython code to filter out bad data and measure exact distances.',
+            'Day 24 (Balance & Tilt Sensors): Use the micro:bit’s built-in motion sensor (accelerometer.get_x(), get_y(), get_z()); practise with the “Climb and park” mission in the simulator, then read movement data and use a code filter to measure what angle the robot is tilting.',
             'Day 25 (Smart Robot Control): Write MicroPython code that can multitask without freezing (running_time() instead of long sleep() calls). Test the motor part in the Micro:bit & Coding Lab simulator first, then program a small wheeled robot to find and avoid obstacles on its own.'
           ],
           learnerChoices: {
