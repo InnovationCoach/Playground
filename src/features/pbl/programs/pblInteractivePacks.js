@@ -12,6 +12,7 @@
  * concepts, search keywords, and coach-managed fallback guides only.
  */
 
+import { BIOMECHANICS_GUIDED, BIOMECHANICS_HAND, BIOMECHANICS_MISSION_NAMES, withGuide } from './biomechanicsGuided.js';
 import { ARACHNE_PHASES } from './arachneInteractive.js';
 
 const TOOL = {
@@ -4217,7 +4218,7 @@ const BIOMECHANICS_PHASES = {
     },
     selfPacedSteps: {
       guided: [
-        'Explore natural structures & biological mechanics inside the Plant Biology Lab (Step 2).',
+        'Explore natural structures & biological mechanics inside the Plant Biology Lab (the Try step).',
         'Pick 1 animal/insect/plant motion and sketch its key joint levers in Canva.',
         'Answer the Concept Check and submit your biomimicry clue.'
       ],
@@ -4346,7 +4347,7 @@ const BIOMECHANICS_PHASES = {
     },
     selfPacedSteps: {
       guided: [
-        'Open the Micro:bit & Coding Lab in Step 2 and pass “Remote control”. That opens two sensor missions: “Stop before the wall” and “Climb and park”.',
+        'Open the Micro:bit & Coding Lab in the Try step and pass “Remote control”. That opens two sensor missions: “Stop before the wall” and “Climb and park”.',
         'Check H-bridge direction & dual-battery wiring on your schematic.',
         'Answer the Concept Check and submit your pin map.'
       ],
@@ -4472,8 +4473,8 @@ const BIOMECHANICS_PHASES = {
     selfPacedSteps: {
       guided: [
         'Inspect frame balance & bracing points before mounting electronics.',
-        'Test your motor functions on the simulated robot in the Micro:bit & Coding Lab (Step 2).',
-        'Upload your prototype wiring + first-run check in Step 4.'
+        'Test your motor functions on the simulated robot in the Micro:bit & Coding Lab (the Try step).',
+        'Upload your prototype wiring + first-run check in the Send step.'
       ],
       standard: [
         'Assemble cross-braced frame, aligned gearboxes, biomimetic actuators & EMI-safe wiring.',
@@ -4540,7 +4541,7 @@ const BIOMECHANICS_PHASES = {
       guided: [
         'Run 3–5 obstacle trials and write down the #1 break or stall.',
         'Add one physical reinforcement OR an unstick routine (reverse, turn, go), tested first in the Micro:bit & Coding Lab.',
-        'Re-test and submit your before-vs-after improvement in Step 4.'
+        'Re-test and submit your before-vs-after improvement in the Send step.'
       ],
       standard: [
         'Build obstacle course, log Test Runs 1–5, and fill an FMEA table.',
@@ -4603,7 +4604,7 @@ const BIOMECHANICS_PHASES = {
       guided: [
         'Assemble your 6-part visual engineering poster in Canva.',
         'Run a live obstacle-course dress rehearsal with backup battery charged.',
-        'Submit your final showcase link and reflection in Step 4.'
+        'Submit your final showcase link and reflection in the Send step.'
       ],
       standard: [
         'Present poster + live demo in 5 minutes + defend 3 minutes of technical Q&A.',
@@ -5194,7 +5195,7 @@ export const EXTRA_INTERACTIVE_PROGRAM_PACKS = {
     programId: 'biomechanics-robotics-2026',
     featured: false,
     bangkokContext: 'WeLearn Academy Bangkok — Biomimicry & Embedded Control Lab',
-    phases: BIOMECHANICS_PHASES
+    phases: withGuide(BIOMECHANICS_PHASES, BIOMECHANICS_GUIDED, BIOMECHANICS_MISSION_NAMES, BIOMECHANICS_HAND)
   },
   'project-arachne': {
     programId: 'project-arachne',

@@ -592,7 +592,7 @@ export function InteractiveStagePanel({
       }
       window.speechSynthesis.cancel();
       const rawSteps = (stagePack.selfPacedSteps?.[learningMode] || stagePack.selfPacedSteps?.standard || []).map(stripLeadingNumber);
-      const speechText = `${phase.title}. ${stagePack.introHook} Here are your steps: ${rawSteps.join('. ')}`;
+      const speechText = `${phase.title}. ${stagePack.guided?.lead || stagePack.introHook} Here are your steps: ${rawSteps.join('. ')}`;
       const utter = new SpeechSynthesisUtterance(speechText);
       utter.rate = 0.95;
       utter.onend = () => setSpeaking(false);
@@ -1345,6 +1345,18 @@ export function InteractiveStagePanel({
         </div>
       </details>);
 
+  const universeCard = stagePack.universeLink && (
+            <div className="mc-card" style={{ background: 'linear-gradient(135deg, rgba(0,60,105,0.08), rgba(130,80,160,0.12))', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+              <div>
+                <strong style={{ display: 'block' }}>{stagePack.universeLink.title}</strong>
+                <span style={{ color: 'var(--gh-text-2)', fontSize: '0.86rem' }}>{stagePack.universeLink.description}</span>
+              </div>
+              <a href="#/dashboard/universe" className="gh-btn gh-btn-secondary gh-btn-sm">
+                Explore My Universe <ExternalLink size={13} aria-hidden="true" />
+              </a>
+            </div>
+          );
+
   if (stagePack.guided) {
     return (
       <GuidedStage
@@ -1362,7 +1374,7 @@ export function InteractiveStagePanel({
         questions={conceptQuiz.map((q, i) => ({ id: q.id, right: Boolean(quizSubmitted[q.id]) && quizAnswers[q.id] === q.correctIndex, node: quizQuestion(q, i) }))}
         tools={launchGrid}
         savedTrials={savedTrials}
-        send={sendPanel}
+        send={<>{sendPanel}{universeCard}</>}
         coachHelp={aiCoach}
         isCoach={isCoach}
         labDone={labDone || step3Done}
@@ -1525,17 +1537,7 @@ export function InteractiveStagePanel({
         <div className="mc-stage-stack">
           {sendPanel}
 
-          {stagePack.universeLink && (
-            <div className="mc-card" style={{ background: 'linear-gradient(135deg, rgba(0,60,105,0.08), rgba(130,80,160,0.12))', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-              <div>
-                <strong style={{ display: 'block' }}>{stagePack.universeLink.title}</strong>
-                <span style={{ color: 'var(--gh-text-2)', fontSize: '0.86rem' }}>{stagePack.universeLink.description}</span>
-              </div>
-              <a href="#/dashboard/universe" className="gh-btn gh-btn-secondary gh-btn-sm">
-                Explore My Universe <ExternalLink size={13} aria-hidden="true" />
-              </a>
-            </div>
-          )}
+          {universeCard}
         </div>
 
         <div className="mc-footer-nav">

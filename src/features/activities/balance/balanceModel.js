@@ -1,5 +1,5 @@
 /**
- * Balance sums for the Sesame robot, in millimetres from the middle of its stance.
+ * Balance sums for a four-legged robot, in millimetres from the middle of its stance.
  * x points forward and y points left, the same as the lesson's worked example.
  */
 export const LEGS = [
@@ -22,7 +22,7 @@ export const CHALLENGES = [
   {
     id: 'all', title: 'Every foot in turn', legs: ['fl', 'fr', 'rl', 'rr'], slope: 0, showTriangle: true, showMargin: false,
     brief: 'Pick a foot, choose your lean, then lift. The margin stays hidden until you lift, so judge it by eye first.',
-    done: 'Four feet, four leans. Draw these four triangles for your gait plan.'
+    done: 'Four feet, four leans. Draw these four triangles in your notebook.'
   },
   {
     id: 'slope', title: 'On a 15° slope', legs: ['rl', 'rr'], slope: 15, showTriangle: false, showMargin: false,

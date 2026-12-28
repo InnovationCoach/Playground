@@ -131,7 +131,7 @@ describe('the guided stage', () => {
   });
 
   it('leaves the other programs and the coach list as they were', async () => {
-    await show({ programId: 'biomechanics-robotics-2026' });
+    await show({ programId: 'robo-buddy-companion-2026' });
     expect(host.querySelector('.gs')).toBeNull();
     expect(host.querySelectorAll('.mc-step-tab')).toHaveLength(4);
     await act(async () => root.unmount()); root = createRoot(host);

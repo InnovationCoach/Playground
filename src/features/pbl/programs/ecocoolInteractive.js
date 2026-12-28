@@ -1674,6 +1674,14 @@ function buildDefaultInteractiveStagePack(program, phase) {
  * merge cleanly over built-in or synthesized default packs, preserving all coach
  * videos, quizzes, and rubrics.
  */
+/** Two versions of a program can share an id, so the guide follows the stage title being shown. */
+function guideFor(phase, pack) {
+  const own = pack.guided?.byTitle?.[phase.title];
+  if (!own) return pack;
+  const { lab, ...words } = own;
+  return { ...pack, ...(lab === undefined ? {} : { embeddedSteamLab: lab }), guided: { ...pack.guided, ...words } };
+}
+
 export function resolveInteractiveStagePack(program, phase) {
   if (!program || !phase) return null;
   const phaseId = phase.id || phase.phaseId || 'explore';
@@ -1684,7 +1692,7 @@ export function resolveInteractiveStagePack(program, phase) {
     return buildDefaultInteractiveStagePack(program, phase);
   }
 
-  const base = builtIn || buildDefaultInteractiveStagePack(program, phase);
+  const base = guideFor(phase, builtIn || buildDefaultInteractiveStagePack(program, phase));
 
   if (!authored) return base;
 
@@ -1708,6 +1716,8 @@ export function resolveInteractiveStagePack(program, phase) {
 
   return {
     ...base,
+    // An opening the coach wrote replaces the guided one.
+    ...(base.guided && authored.introHook?.trim() ? { guided: { ...base.guided, lead: null } } : {}),
     introHook: authored.introHook?.trim() ? authored.introHook.trim() : base.introHook,
     selfPacedSteps: mergedSteps,
     academicConnections: authored.academicConnections?.length ? authored.academicConnections : (base.academicConnections || []),

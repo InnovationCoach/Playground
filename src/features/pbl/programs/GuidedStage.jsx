@@ -69,9 +69,11 @@ export function GuidedStage({
   const after = STEPS[at + 1];
   const Picture = GUIDED_PICTURES[pack.guided.picture];
   const titles = {
-    learn: pack.videoSpotlight.title, try: pack.guided.tryTitle, check: 'Quick check',
+    learn: pack.guided.title || pack.videoSpotlight.title, try: pack.guided.tryTitle, check: 'Quick check',
     make: 'Make it real', send: 'Send it to your coach'
   };
+  const toKeep = phase.evidence?.length ? phase.evidence : phase.deliverables || [];
+  const short = (title) => pack.guided.missionNames?.[title] || title;
   const panel = (id, children) => <div key={id} hidden={saved.step !== id}>{opened.has(id) && children}</div>;
 
   return (
@@ -98,9 +100,14 @@ export function GuidedStage({
       <h3 className="gs-title" ref={heading} tabIndex={-1}>{titles[saved.step]}</h3>
 
       {panel('learn', <>
-        <p className="gs-lead">{pack.introHook}</p>
+        <p className="gs-lead">{pack.guided.lead || pack.introHook}</p>
         <figure className="gs-idea">{Picture && <Picture />}<figcaption>{pack.guided.idea}</figcaption></figure>
         {lesson?.reading && <details className="gs-more"><summary>Read the full lesson</summary>{lesson.reading}</details>}
+        {!lesson?.reading && <details className="gs-more"><summary>Go deeper</summary>
+          <p>{phase.goal || phase.learningGoal}</p>
+          <ul>{pack.videoSpotlight.keyTakeaways.map((t) => <li key={t}>{t}</li>)}</ul>
+          {toKeep.length > 0 && <><p><strong>Work to keep from this stage</strong></p><ul>{toKeep.map((t) => <li key={t}>{t}</li>)}</ul></>}
+        </details>}
         {isCoach && <p>The full lesson and every mission are listed below this panel.</p>}
         <details className="gs-more"><summary>Practise the school subject behind it</summary>{help}</details>
       </>)}
@@ -111,24 +118,24 @@ export function GuidedStage({
       </>)}
 
       {panel('check', <>
-        <div className="gs-dots" role="group" aria-label="Questions">
+        {questions.length > 1 && <div className="gs-dots" role="group" aria-label="Questions">
           {questions.map((q, i) => <button key={q.id} type="button" aria-pressed={i === question} aria-label={`Question ${i + 1}${q.right ? ', correct' : ''}`} onClick={() => setQuestion(i)}>{q.right ? <Check size={18} aria-hidden="true" /> : i + 1}</button>)}
-        </div>
+        </div>}
         <div className="gs-question">{questions[question]?.node}</div>
-        {allRight ? <p role="status" className="gs-win">All correct. You are ready to make something.</p>
+        {allRight ? <p role="status" className="gs-win">{questions.length > 1 ? 'All correct.' : 'Correct.'} You are ready to make something.</p>
           : questions[question]?.right && question < questions.length - 1 && <button type="button" className="gs-next is-small" onClick={() => setQuestion(question + 1)}>Next question <ArrowRight size={18} aria-hidden="true" /></button>}
       </>)}
 
       {panel('make', <>
-        <p className="gs-lead">This stage has {phase.sessions.length} missions of about {phase.sessions[0]?.minutes || 90} minutes. Do one, then come back for the next.</p>
+        <p className="gs-lead">This stage has {phase.sessions.length === 1 ? '1 mission' : `${phase.sessions.length} missions`}. {pack.guided.makeNote || (phase.sessions.length === 1 ? 'It takes about' : 'Each takes about') + ` ${phase.sessions[0]?.minutes || phase.sessions[0]?.durationMin || 90} minutes. Stop whenever you need to and come back.`}</p>
         {missions.length > 0 ? <>
           <div className="gs-missions" role="group" aria-label="Missions">
             {missions.map((m) => <button key={m.number} type="button" aria-pressed={m.number === mission} onClick={() => setMission(m.number)}>
-              <span className="gs-num">{m.done ? <Check size={16} aria-label="Done" /> : m.number}</span>{m.title}
+              <span className="gs-num">{m.done ? <Check size={16} aria-label="Done" /> : m.number}</span>{short(m.title)}
             </button>)}
           </div>
           {missions.map((m) => <div key={m.number} hidden={m.number !== mission}>{m.node}</div>)}
-          {upNext && upNext.number !== mission && missions.find((m) => m.number === mission)?.done && <button type="button" className="gs-next is-small" onClick={() => setMission(upNext.number)}>Next mission: {upNext.title} <ArrowRight size={18} aria-hidden="true" /></button>}
+          {upNext && upNext.number !== mission && missions.find((m) => m.number === mission)?.done && <button type="button" className="gs-next is-small" onClick={() => setMission(upNext.number)}>Next mission: {short(upNext.title)} <ArrowRight size={18} aria-hidden="true" /></button>}
         </> : <ol className="gs-list">{phase.sessions.map((s) => <li key={s.sessionNumber}>{s.title}</li>)}</ol>}
         <details className="gs-more"><summary>Short on time? Three quick moves</summary>
           <ul className="gs-moves">{lesson?.quickMoves.map((text, i) => <li key={text}><label>

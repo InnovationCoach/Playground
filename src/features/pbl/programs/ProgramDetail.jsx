@@ -1055,8 +1055,8 @@ function TermPlan({ program: p, isCoach, progress, apply, kit, tools, say, class
   const guided = hasGuide && !isCoach;
   const forCheckpoint = (block) => /-(ready|gate|send)$/.test(block.id);
   const lesson = guided ? {
-    reading: renderBlocks((phase.contentBlocks || []).filter((b) => !forCheckpoint(b))),
-    checkpoint: <div className="gh-card">{renderBlocks((phase.contentBlocks || []).filter(forCheckpoint))}</div>,
+    reading: (phase.contentBlocks || []).some((b) => !forCheckpoint(b)) ? renderBlocks(phase.contentBlocks.filter((b) => !forCheckpoint(b))) : null,
+    checkpoint: (phase.contentBlocks || []).some(forCheckpoint) ? <div className="gh-card">{renderBlocks(phase.contentBlocks.filter(forCheckpoint))}</div> : null,
     openMission: (phase.sessions || []).some((s) => s.sessionNumber === selectedSessionNum) ? selectedSessionNum : null,
     missions: (phase.sessions || []).map((s) => ({
       number: s.sessionNumber, title: s.title, done: isSessionDone(progress?.sessions?.[s.sessionNumber], s),
