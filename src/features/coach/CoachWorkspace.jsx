@@ -1,4 +1,5 @@
 import { schoolRequest } from '../../services/api/apiClient.js';
+import { fetchCoachRoster } from '../../services/coachRoster.js';
 import { LearnerFeedback } from './LearnerFeedback.jsx';
 import { StudentSetupLink } from './StudentInviteDialog.jsx';
 import { MediaImage } from '../media/MediaViewer.jsx';
@@ -109,12 +110,14 @@ export function CoachWorkspace({ coachUser, onAddStudent, rosterVersion = 0, ini
           return;
         }
         const failedBatches = [];
-        const snapshots = await Promise.all(Array.from({ length: Math.ceil(activeIds.length / 10) }, (_, i) =>
-          getDocs(query(collection(db, 'users'), where('classIds', 'array-contains-any', activeIds.slice(i * 10, i * 10 + 10)))).catch(err => {
-            failedBatches.push({ ids: activeIds.slice(i * 10, i * 10 + 10), error: err });
+        const batches = await Promise.all(Array.from({ length: Math.ceil(activeIds.length / 10) }, (_, i) => {
+          const ids = activeIds.slice(i * 10, i * 10 + 10);
+          return fetchCoachRoster({ classIds: ids, request: schoolRequest }).catch(err => {
+            failedBatches.push({ ids, error: err });
             return null;
-          })));
-        if (snapshots.every(snap => !snap)) {
+          });
+        }));
+        if (batches.every(list => !list)) {
           if (isDevPreview) {
             commit({
               state: 'ready',
@@ -131,11 +134,10 @@ export function CoachWorkspace({ coachUser, onAddStudent, rosterVersion = 0, ini
           throw failedBatches[0]?.error || new Error('Roster unavailable');
         }
         const unique = new Map();
-        snapshots.forEach(snap => {
-          if (!snap) return;
-          snap.docs.forEach(d => {
-            const dData = d.data();
-            if (isRosterLearner(dData)) unique.set(d.id, { ...dData, uid: d.id });
+        batches.forEach(list => {
+          if (!list) return;
+          list.forEach(dData => {
+            if (isRosterLearner(dData)) unique.set(dData.uid || dData.id, { ...dData, uid: dData.uid || dData.id });
           });
         });
         let learners;

@@ -56,17 +56,29 @@ beforeEach(async () => {
   await testEnv.clearFirestore();
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
-    await setDoc(doc(db, 'classes', CLASS_A), { name: 'Class A', coachIds: ['coach_a'], orgId: 'org1' });
-    await setDoc(doc(db, 'classes', CLASS_B), { name: 'Class B', coachIds: ['coach_b'], orgId: 'org2' });
+    await setDoc(doc(db, 'classes', CLASS_A), { name: 'Class A', coachIds: ['coach_a'], orgId: 'org1', schoolId: 'sch1' });
+    await setDoc(doc(db, 'classes', CLASS_B), { name: 'Class B', coachIds: ['coach_b'], orgId: 'org2', schoolId: 'sch2' });
+
+    await setDoc(doc(db, 'users', 'coach_a'), {
+      uid: 'coach_a', email: 'coach_a@school.edu', displayName: 'Coach A', role: 'teacher',
+      orgId: 'org1', schoolIds: ['sch1'], classIds: [CLASS_A], status: 'active'
+    });
+    await setDoc(doc(db, 'users', 'coach_b'), {
+      uid: 'coach_b', email: 'coach_b@school.edu', displayName: 'Coach B', role: 'teacher',
+      orgId: 'org2', schoolIds: ['sch2'], classIds: [CLASS_B], status: 'active'
+    });
 
     await setDoc(doc(db, 'users', 'student_a'), {
-      uid: 'student_a', email: 'a@school.edu', displayName: 'Ann', role: 'student', classIds: [CLASS_A]
+      uid: 'student_a', email: 'a@school.edu', displayName: 'Ann', role: 'student',
+      orgId: 'org1', schoolIds: ['sch1'], classIds: [CLASS_A], status: 'active'
     });
     await setDoc(doc(db, 'users', 'student_a2'), {
-      uid: 'student_a2', email: 'a2@school.edu', displayName: 'Abe', role: 'student', classIds: [CLASS_A]
+      uid: 'student_a2', email: 'a2@school.edu', displayName: 'Abe', role: 'student',
+      orgId: 'org1', schoolIds: ['sch1'], classIds: [CLASS_A], status: 'active'
     });
     await setDoc(doc(db, 'users', 'student_b'), {
-      uid: 'student_b', email: 'b@school.edu', displayName: 'Ben', role: 'student', classIds: [CLASS_B]
+      uid: 'student_b', email: 'b@school.edu', displayName: 'Ben', role: 'student',
+      orgId: 'org2', schoolIds: ['sch2'], classIds: [CLASS_B], status: 'active'
     });
 
     await setDoc(doc(db, 'users', 'student_a', 'goals', 'g1'), { title: 'Solar goal' });
@@ -79,7 +91,8 @@ beforeEach(async () => {
 
     // An unenrolled learner - the Yuri case.
     await setDoc(doc(db, 'users', 'newbie'), {
-      uid: 'newbie', email: 'new@school.edu', displayName: 'Newbie', role: 'student', classIds: []
+      uid: 'newbie', email: 'new@school.edu', displayName: 'Newbie', role: 'student',
+      orgId: 'org1', schoolIds: ['sch1'], classIds: [], status: 'active'
     });
     await setDoc(doc(db, 'leaderboard', 'l1'), { userId: 'student_a', displayName: 'Ann', score: 10 });
   });
@@ -107,7 +120,7 @@ describe('privilege boundary: role', () => {
 
   it('rejects modifying status on update', async () => {
     const db = studentA().firestore();
-    await assertFails(updateDoc(doc(db, 'users', 'student_a'), { status: 'active' }));
+    await assertFails(updateDoc(doc(db, 'users', 'student_a'), { status: 'suspended' }));
   });
 
   it('an email containing "coach" grants nothing', async () => {
@@ -288,10 +301,25 @@ describe('coach roster query (list, not get)', () => {
   it('a coach can list students in their own class', async () => {
     const db = coachA().firestore();
     const snap = await assertSucceeds(getDocs(
+      query(
+        collection(db, 'users'),
+        where('orgId', '==', 'org1'),
+        where('schoolIds', '==', ['sch1']),
+        where('classIds', 'array-contains-any', [CLASS_A])
+      )
+    ));
+    const emails = snap.docs
+      .filter((d) => d.data().role === 'student')
+      .map((d) => d.data().email)
+      .sort();
+    expect(emails).toEqual(['a2@school.edu', 'a@school.edu']);
+  });
+
+  it('a coach CANNOT list students without orgId and schoolIds constraints', async () => {
+    const db = coachA().firestore();
+    await assertFails(getDocs(
       query(collection(db, 'users'), where('classIds', 'array-contains-any', [CLASS_A]))
     ));
-    const emails = snap.docs.map((d) => d.data().email).sort();
-    expect(emails).toEqual(['a2@school.edu', 'a@school.edu']);
   });
 
   it('a coach CANNOT list students of another class', async () => {
@@ -372,7 +400,12 @@ describe('joining a class with a code', () => {
     });
     const db = coachA().firestore();
     const snap = await assertSucceeds(getDocs(
-      query(collection(db, 'users'), where('classIds', 'array-contains-any', [CLASS_A]))
+      query(
+        collection(db, 'users'),
+        where('orgId', '==', 'org1'),
+        where('schoolIds', '==', ['sch1']),
+        where('classIds', 'array-contains-any', [CLASS_A])
+      )
     ));
     expect(snap.docs.map((d) => d.id)).toContain('newbie');
   });
@@ -503,7 +536,7 @@ describe('Phase 0 security boundaries', () => {
     const db = studentA().firestore();
     await assertFails(updateDoc(doc(db, 'users', 'student_a'), { orgId: 'org_hacked' }));
     await assertFails(updateDoc(doc(db, 'users', 'student_a'), { schoolIds: ['sch-hacked'] }));
-    await assertFails(updateDoc(doc(db, 'users', 'student_a'), { status: 'active' }));
+    await assertFails(updateDoc(doc(db, 'users', 'student_a'), { status: 'suspended' }));
     await assertFails(updateDoc(doc(db, 'users', 'student_a'), { publicId: 'HAK-1234' }));
     await assertFails(updateDoc(doc(db, 'users', 'student_a'), { consent: { status: 'verified' } }));
   });
@@ -1116,6 +1149,14 @@ describe('WeLearn SPARK: enrolments and phaseProgress rules', () => {
   });
 
   it('learner can submit evidence to phaseProgress', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'enrolments', enrolmentId), {
+        ...enrolmentData,
+        orgId: 'org1',
+        schoolId: 'sch1',
+        classId: CLASS_A
+      });
+    });
     const db = studentA().firestore();
     await assertSucceeds(setDoc(doc(db, 'enrolments', enrolmentId, 'phaseProgress', 'explore'), {
       status: 'submitted',
@@ -1125,6 +1166,14 @@ describe('WeLearn SPARK: enrolments and phaseProgress rules', () => {
   });
 
   it('learner CANNOT write coachFeedback or set status to reviewed', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'enrolments', enrolmentId), {
+        ...enrolmentData,
+        orgId: 'org1',
+        schoolId: 'sch1',
+        classId: CLASS_A
+      });
+    });
     const db = studentA().firestore();
     await assertFails(setDoc(doc(db, 'enrolments', enrolmentId, 'phaseProgress', 'explore'), {
       status: 'reviewed',
@@ -1134,6 +1183,14 @@ describe('WeLearn SPARK: enrolments and phaseProgress rules', () => {
   });
 
   it('coach can write coachFeedback and mark status reviewed', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'enrolments', enrolmentId), {
+        ...enrolmentData,
+        orgId: 'org1',
+        schoolId: 'sch1',
+        classId: CLASS_A
+      });
+    });
     const db = coachA().firestore();
     await assertSucceeds(setDoc(doc(db, 'enrolments', enrolmentId, 'phaseProgress', 'explore'), {
       status: 'reviewed',
@@ -1248,8 +1305,8 @@ describe('Teen Quest records are API-only', () => {
 describe('coach feedback and notification integrity', () => {
   beforeEach(async () => {
     await testEnv.withSecurityRulesDisabled(async ctx => {
-      await setDoc(doc(ctx.firestore(),'users','coach_a'),{role:'teacher',classIds:[CLASS_A],status:'active'});
-      await setDoc(doc(ctx.firestore(),'users','coach_b'),{role:'teacher',classIds:[CLASS_B],status:'active'});
+      await setDoc(doc(ctx.firestore(),'users','coach_a'),{role:'teacher',orgId:'org1',schoolIds:['sch1'],classIds:[CLASS_A],status:'active'});
+      await setDoc(doc(ctx.firestore(),'users','coach_b'),{role:'teacher',orgId:'org2',schoolIds:['sch2'],classIds:[CLASS_B],status:'active'});
     });
   });
   const feedback = { coachId:'coach_a', coachName:'Sara', type:'written_feedback', feedbackText:'Review your evidence.', timestamp:1, workId:'pbl-pilot' };
@@ -1322,6 +1379,7 @@ describe('WLS & WHS Cohort boundaries and join codes', () => {
       await setDoc(doc(db, 'cohorts', COHORT_WLS), {
         name: 'WeLearn Lower Secondary',
         code: 'WLS',
+        orgId: 'org1',
         grades: [6, 8],
         joinCode: 'WLS1-2345',
         status: 'active'
@@ -1329,6 +1387,7 @@ describe('WLS & WHS Cohort boundaries and join codes', () => {
       await setDoc(doc(db, 'cohorts', COHORT_WHS), {
         name: 'WeLearn Higher Secondary',
         code: 'WHS',
+        orgId: 'org1',
         grades: [9, 12],
         joinCode: 'WHS2-6789',
         programId: 'prog-whs',
@@ -1341,10 +1400,22 @@ describe('WLS & WHS Cohort boundaries and join codes', () => {
         status: 'hidden'
       });
 
+      // Coach with cohortIds claim + live active user doc
+      await setDoc(doc(db, 'users', 'coach_wls_claim'), {
+        uid: 'coach_wls_claim',
+        role: 'teacher',
+        orgId: 'org1',
+        schoolIds: ['sch1'],
+        cohortIds: [COHORT_WLS],
+        status: 'active'
+      });
+
       // Coach with cohortIds on user doc (no claim)
       await setDoc(doc(db, 'users', 'coach_whs_doc'), {
         uid: 'coach_whs_doc',
         role: 'teacher',
+        orgId: 'org1',
+        schoolIds: ['sch1'],
         cohortIds: [COHORT_WHS],
         status: 'active'
       });
@@ -1354,6 +1425,9 @@ describe('WLS & WHS Cohort boundaries and join codes', () => {
         uid: 'student_wls',
         displayName: 'WLS Student',
         role: 'student',
+        orgId: 'org1',
+        schoolIds: ['sch1'],
+        status: 'active',
         gradeLevel: 7,
         cohortId: COHORT_WLS,
         classIds: ['archived_class_1']
@@ -1364,6 +1438,9 @@ describe('WLS & WHS Cohort boundaries and join codes', () => {
         uid: 'student_whs',
         displayName: 'WHS Student',
         role: 'student',
+        orgId: 'org1',
+        schoolIds: ['sch1'],
+        status: 'active',
         gradeLevel: 10,
         cohortId: COHORT_WHS,
         classIds: ['archived_class_2']
@@ -1373,7 +1450,10 @@ describe('WLS & WHS Cohort boundaries and join codes', () => {
       await setDoc(doc(db, 'users', 'student_newbie'), {
         uid: 'student_newbie',
         displayName: 'New Student',
-        role: 'student'
+        role: 'student',
+        orgId: 'org1',
+        schoolIds: ['sch1'],
+        status: 'active'
       });
     });
   });

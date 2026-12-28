@@ -1,6 +1,11 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { getDocs, getAuthClaims } from '../src/firebase.js';
+import { fetchCoachRoster } from '../src/services/coachRoster.js';
+
+vi.mock('../src/services/coachRoster.js', () => ({
+  fetchCoachRoster: vi.fn()
+}));
 
 vi.mock('../src/firebase.js', () => ({
   db: null,
@@ -26,27 +31,27 @@ describe('Coach Dashboard Roster, Stats, and Goal Progress', () => {
   it('exercises loadData() and strictly filters roster to role === "student", excluding parent and admin accounts', async () => {
     getAuthClaims.mockResolvedValueOnce({ role: 'teacher', classIds: ['class_1'] });
 
-    const mockDocs = [
-      { id: 's1', data: () => ({ role: 'student', displayName: 'Student One', email: 's1@school.org' }) },
-      { id: 's2', data: () => ({ role: 'student', displayName: 'Student Two', email: 's2@school.org' }) },
-      { id: 'p1', data: () => ({ role: 'parent', displayName: 'Parent One', email: 'p1@family.org' }) },
-      { id: 'a1', data: () => ({ role: 'admin', displayName: 'Admin User', email: 'a1@school.org' }) },
-      { id: 't1', data: () => ({ role: 'teacher', displayName: 'Teacher User', email: 't1@school.org' }) }
-    ];
+    fetchCoachRoster.mockResolvedValueOnce([
+      { uid: 's1', role: 'student', displayName: 'Student One', email: 's1@school.org' },
+      { uid: 's2', role: 'student', displayName: 'Student Two', email: 's2@school.org' },
+      { uid: 'p1', role: 'parent', displayName: 'Parent One', email: 'p1@family.org' },
+      { uid: 'a1', role: 'admin', displayName: 'Admin User', email: 'a1@school.org' },
+      { uid: 't1', role: 'teacher', displayName: 'Teacher User', email: 't1@school.org' }
+    ]);
 
-    getDocs.mockImplementation(async (q) => {
-      return { docs: mockDocs, forEach: (fn) => mockDocs.forEach(fn) };
-    });
+    getDocs.mockImplementation(async () => ({ docs: [], forEach: () => {} }));
 
     const coach = new CoachDashboard({ coachUser: { uid: 'coach-1', role: 'teacher' } });
     await coach.loadData();
 
+    expect(fetchCoachRoster).toHaveBeenCalledWith({ classIds: ['class_1'] });
     expect(coach.students.length).toBe(2);
     expect(coach.students.map((s) => s.uid)).toEqual(['s1', 's2']);
   });
 
   it('enforces school/class isolation: empty class roster stays empty without fallback to demo or global queries', async () => {
     getAuthClaims.mockResolvedValueOnce({ role: 'teacher', classIds: ['class_empty'] });
+    fetchCoachRoster.mockResolvedValueOnce([]);
 
     getDocs.mockImplementation(async () => {
       return { docs: [], forEach: () => {} };
@@ -56,8 +61,9 @@ describe('Coach Dashboard Roster, Stats, and Goal Progress', () => {
     await coach.loadData();
 
     expect(coach.students).toEqual([]);
-    // Scoped queries run for users, assignments, weeklyTasks on class_empty (3 calls), never falling back to demo class or global users
-    expect(getDocs).toHaveBeenCalledTimes(3);
+    expect(fetchCoachRoster).toHaveBeenCalledWith({ classIds: ['class_empty'] });
+    // Scoped Firestore queries run only for assignments and weeklyTasks on class_empty (2 calls); roster uses server API
+    expect(getDocs).toHaveBeenCalledTimes(2);
   });
 
   it('calculates measured goal progress instead of hardcoded 65%', () => {

@@ -11,7 +11,8 @@
  * who shares a class with the learner.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { db, collection, getDocs, query, where, getAuthClaims } from '../../../firebase.js';
+import { db, collection, getDocs, getAuthClaims } from '../../../firebase.js';
+import { fetchCoachRoster } from '../../../services/coachRoster.js';
 import { loadClasses } from '../classCodes.js';
 import { learnerRow } from './learnersModel.js';
 
@@ -31,18 +32,18 @@ export function useClassLearners() {
         setState({ status: 'no-classes', classes: [], rows: [], error: null, loadedAt: Date.now() });
         return;
       }
-      const [classes, userSnaps] = await Promise.all([
+      const [classes, rosterBatches] = await Promise.all([
         loadClasses(classIds).catch(() => classIds.map((id) => ({ id, name: id }))),
-        Promise.all(chunk(classIds).map((ids) => getDocs(query(collection(db, 'users'), where('classIds', 'array-contains-any', ids)))))
+        Promise.all(chunk(classIds).map((ids) => fetchCoachRoster({ classIds: ids })))
       ]);
       const seen = new Set();
       const users = [];
-      for (const snap of userSnaps) {
-        for (const d of snap.docs) {
-          const data = d.data();
-          if (seen.has(d.id) || STAFF.has(data.role)) continue;
-          seen.add(d.id);
-          users.push({ uid: d.id, ...data });
+      for (const batch of rosterBatches) {
+        for (const data of batch) {
+          const uid = data.uid || data.id;
+          if (!uid || seen.has(uid) || STAFF.has(data.role)) continue;
+          seen.add(uid);
+          users.push({ ...data, uid });
         }
       }
       const rows = await Promise.all(users.map(async (user) => {

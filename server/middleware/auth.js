@@ -54,10 +54,55 @@ export async function requireClaims(req, res, next) {
       return sendError(res, 403, 'ACCESS_PENDING', 'Your Microsoft account is not approved for Spark yet.');
     }
 
-    const role = decoded.role || userData.role || 'student';
-    const orgId = decoded.orgId || userData.orgId || 'org-welearn';
-    const schoolIds = decoded.schoolIds || userData.schoolIds || [];
-    const classIds = decoded.classIds || userData.classIds || [];
+    const STAFF_ROLES = new Set(['coach', 'teacher', 'admin', 'supervisor']);
+    const normalizeRoleFamily = (r) => {
+      if (r === 'learner') return 'student';
+      if (r === 'teacher' || r === 'coach') return 'coach';
+      return r;
+    };
+    const resolveLiveScopeArray = (claimArr, docArr) => {
+      if (!userDocSnap.exists || !Array.isArray(docArr)) return [];
+      const live = docArr.filter((id) => typeof id === 'string' && id.trim() !== '');
+      if (Array.isArray(claimArr)) {
+        return live.filter((id) => claimArr.includes(id));
+      }
+      return live;
+    };
+
+    const hasLiveProfile = userDocSnap.exists;
+    const isStaffClaim = STAFF_ROLES.has(decoded.role);
+    const isStaffDoc = hasLiveProfile && STAFF_ROLES.has(userData.role);
+
+    if (!hasLiveProfile && isStaffClaim) {
+      return sendError(res, 403, 'FORBIDDEN', 'Your staff profile is missing or revoked.');
+    }
+
+    if (hasLiveProfile && (isStaffClaim || isStaffDoc)) {
+      if (userData.status !== 'active') {
+        return sendError(res, 403, 'FORBIDDEN', 'Your staff account is not active.');
+      }
+      if (!decoded.role || !userData.role
+          || typeof decoded.role !== 'string' || typeof userData.role !== 'string'
+          || normalizeRoleFamily(decoded.role) !== normalizeRoleFamily(userData.role)) {
+        return sendError(res, 403, 'FORBIDDEN', 'Your account permissions changed. Please sign in again.');
+      }
+    }
+
+    const liveOrgId = hasLiveProfile && typeof userData.orgId === 'string' && userData.orgId.trim()
+      ? userData.orgId.trim()
+      : null;
+
+    if (hasLiveProfile && decoded.orgId && liveOrgId && decoded.orgId !== liveOrgId) {
+      return sendError(res, 403, 'FORBIDDEN', 'Organization scope mismatch.');
+    }
+
+    const role = hasLiveProfile
+      ? (decoded.role || userData.role || 'student')
+      : (decoded.role || 'student');
+    const orgId = liveOrgId;
+    const schoolIds = resolveLiveScopeArray(decoded.schoolIds, userData.schoolIds);
+    const classIds = resolveLiveScopeArray(decoded.classIds, userData.classIds);
+    const cohortIds = resolveLiveScopeArray(decoded.cohortIds, userData.cohortIds);
     const displayName = userData.displayName || decoded.name || decoded.email || decoded.uid;
     const publicId = userData.publicId || null;
 
@@ -69,6 +114,9 @@ export async function requireClaims(req, res, next) {
       orgId,
       schoolIds,
       classIds,
+      cohortIds,
+      hasLiveProfile,
+      liveStatus: hasLiveProfile ? (userData.status || null) : null,
       displayName,
       name: displayName,
       publicId

@@ -3,6 +3,7 @@ import {
   onSnapshot, increment, getAuthClaims
 } from '../../firebase.js';
 import { kindOf, safeFileName, previewText, MAX_TEXT } from './messageModel.js';
+import { fetchCoachRoster } from '../../services/coachRoster.js';
 
 /**
  * Private messages (F3). Two kinds of conversation, both started by a coach
@@ -55,11 +56,13 @@ export async function loadMyClasses() {
 
 /** Students enrolled in one class, for the class chat's member list. */
 export async function loadClassStudents(classId) {
-  const snap = await getDocs(query(collection(db, 'users'), where('classIds', 'array-contains-any', [classId])));
+  const items = await fetchCoachRoster({ classIds: [classId] });
   const list = [];
-  snap.forEach((d) => {
-    const data = d.data();
-    if ((data.role || 'student') === 'student') list.push({ id: d.id, name: data.displayName || data.email?.split('@')[0] || 'Student' });
+  items.forEach((data) => {
+    const id = data.uid || data.id;
+    if (id && (data.role || 'student') === 'student') {
+      list.push({ id, name: data.displayName || data.email?.split('@')[0] || 'Student' });
+    }
   });
   return list.sort((a, b) => a.name.localeCompare(b.name));
 }

@@ -10,6 +10,12 @@ describe('API: OneRoster Auth & Security (Item 1)', () => {
   beforeAll(async () => {
     env = await setupApiTestEnv();
 
+    await env.db.collection('users').doc('admin_user').set({
+      uid: 'admin_user',
+      role: 'admin',
+      orgId: 'org-welearn',
+      status: 'active'
+    });
     adminToken = await env.getIdToken('admin_user', {
       role: 'admin',
       orgId: 'org-welearn'
@@ -85,11 +91,23 @@ describe('API: OneRoster Auth & Security (Item 1)', () => {
         status: 'active'
       });
 
+      await env.db.collection('users').doc('admin_alpha').set({
+        uid: 'admin_alpha',
+        role: 'admin',
+        orgId: 'org-alpha',
+        status: 'active'
+      });
       alphaAdminToken = await env.getIdToken('admin_alpha', {
         role: 'admin',
         orgId: 'org-alpha'
       });
 
+      await env.db.collection('users').doc('admin_beta').set({
+        uid: 'admin_beta',
+        role: 'admin',
+        orgId: 'org-beta',
+        status: 'active'
+      });
       betaAdminToken = await env.getIdToken('admin_beta', {
         role: 'admin',
         orgId: 'org-beta'

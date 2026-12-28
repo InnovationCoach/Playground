@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Search, Users, ExternalLink, GraduationCap, RefreshCw } from 'lucide-react';
-import { auth, db, collection, getDocs, getDoc, doc, query, where } from '../../firebase.js';
+import { auth, db, getDoc, doc } from '../../firebase.js';
+import { fetchCoachRoster } from '../../services/coachRoster.js';
 
 export function CoachPortfolioPicker({ coachUser, onSelectStudent }) {
   const [data, setData] = useState({ state: 'loading', learners: [], classes: [] });
@@ -51,27 +52,26 @@ export function CoachPortfolioPicker({ coachUser, onSelectStudent }) {
           );
         }
 
-        // Fetch students
+        // Fetch students via server-authoritative scoped roster API
         const unique = new Map();
         if (isAdmin && !ids.length) {
-          const snap = await getDocs(query(collection(db, 'users'), where('role', '==', 'student')));
-          snap.docs.forEach((d) => {
-            unique.set(d.id, { ...d.data(), uid: d.id });
+          const items = await fetchCoachRoster({ classIds: [] });
+          items.forEach((u) => {
+            const uid = u.uid || u.id;
+            if (uid && (u.role === 'student' || u.role === 'learner')) unique.set(uid, { ...u, uid });
           });
         } else if (ids.length) {
           const batches = Array.from({ length: Math.ceil(ids.length / 10) }, (_, i) =>
             ids.slice(i * 10, i * 10 + 10)
           );
-          const snaps = await Promise.all(
-            batches.map((batch) =>
-              getDocs(query(collection(db, 'users'), where('classIds', 'array-contains-any', batch))).catch(() => null)
-            )
+          const lists = await Promise.all(
+            batches.map((batch) => fetchCoachRoster({ classIds: batch }).catch(() => null))
           );
-          snaps.forEach((snap) => {
-            if (!snap) return;
-            snap.docs.forEach((d) => {
-              const u = d.data();
-              if (u.role === 'student') unique.set(d.id, { ...u, uid: d.id });
+          lists.forEach((list) => {
+            if (!list) return;
+            list.forEach((u) => {
+              const uid = u.uid || u.id;
+              if (uid && (u.role === 'student' || u.role === 'learner')) unique.set(uid, { ...u, uid });
             });
           });
         }

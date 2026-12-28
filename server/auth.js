@@ -104,18 +104,60 @@ export function requireAuth(req, res, next) {
         if (userData.status === 'rejected') {
           return res.status(403).json({ error: 'Your access request was rejected by platform administration.', code: 'ACCESS_REJECTED' });
         }
+        const STAFF_ROLES = new Set(['coach', 'teacher', 'admin', 'supervisor']);
+        const normalizeRoleFamily = (r) => {
+          if (r === 'learner') return 'student';
+          if (r === 'teacher' || r === 'coach') return 'coach';
+          return r;
+        };
+        const resolveLiveScopeArray = (claimArr, docArr) => {
+          if (!userSnap.exists || !Array.isArray(docArr)) return [];
+          const live = docArr.filter((id) => typeof id === 'string' && id.trim() !== '');
+          if (Array.isArray(claimArr)) {
+            return live.filter((id) => claimArr.includes(id));
+          }
+          return live;
+        };
+
+        const hasLiveProfile = userSnap.exists;
+        const isStaffClaim = STAFF_ROLES.has(decoded.role);
+        const isStaffDoc = hasLiveProfile && STAFF_ROLES.has(userData.role);
+
+        if (!hasLiveProfile && isStaffClaim) {
+          return res.status(403).json({ error: 'Your staff profile is missing or revoked.', code: 'FORBIDDEN' });
+        }
+        if (hasLiveProfile && (isStaffClaim || isStaffDoc)) {
+          if (userData.status !== 'active') {
+            return res.status(403).json({ error: 'Your staff account is not active.', code: 'FORBIDDEN' });
+          }
+          if (!decoded.role || !userData.role
+              || typeof decoded.role !== 'string' || typeof userData.role !== 'string'
+              || normalizeRoleFamily(decoded.role) !== normalizeRoleFamily(userData.role)) {
+            return res.status(403).json({ error: 'Your account permissions changed. Please sign in again.', code: 'FORBIDDEN' });
+          }
+        }
+
+        const liveOrgId = hasLiveProfile && typeof userData.orgId === 'string' && userData.orgId.trim()
+          ? userData.orgId.trim()
+          : null;
+        if (hasLiveProfile && decoded.orgId && liveOrgId && decoded.orgId !== liveOrgId) {
+          return res.status(403).json({ error: 'Organization scope mismatch.', code: 'FORBIDDEN' });
+        }
+
         req.user = {
           uid: decoded.uid,
           email: decoded.email,
-          role: decoded.role || userData.role || 'student',
-          orgId: decoded.orgId || userData.orgId || 'org-welearn',
-          schoolIds: decoded.schoolIds || userData.schoolIds || [],
-          classIds: decoded.classIds || userData.classIds || []
+          role: hasLiveProfile ? (decoded.role || userData.role || 'student') : (decoded.role || 'student'),
+          orgId: liveOrgId,
+          schoolIds: resolveLiveScopeArray(decoded.schoolIds, userData.schoolIds),
+          classIds: resolveLiveScopeArray(decoded.classIds, userData.classIds),
+          cohortIds: resolveLiveScopeArray(decoded.cohortIds, userData.cohortIds),
+          hasLiveProfile,
+          liveStatus: hasLiveProfile ? (userData.status || null) : null
         };
         return next();
       } catch {
-        req.user = { uid: decoded.uid, email: decoded.email, role: decoded.role || 'student' };
-        return next();
+        return res.status(503).json({ error: 'Authentication service unavailable. Please try again.', code: 'UNAVAILABLE' });
       }
     })
     .catch((err) => {

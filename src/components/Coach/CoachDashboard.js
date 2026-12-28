@@ -9,6 +9,7 @@ import { escapeHtml } from '../../utils/escapeHtml.js';
 import { isRosterLearner } from '../../features/coach/learners/rosterFilter.js';
 import { logAuditEvent } from '../../utils/auditLogger.js';
 import { listMaterialRequests, createMaterialRequest } from '../../services/api/endpoints.js';
+import { fetchCoachRoster } from '../../services/coachRoster.js';
 
 export class CoachDashboard {
   constructor(options = {}) {
@@ -119,18 +120,17 @@ export class CoachDashboard {
       const studentDocs = [];
 
       if (this.classIds.length > 0) {
-        const userSnaps = await Promise.all(
-          CoachDashboard.chunk(this.classIds).map((ids) =>
-            getDocs(query(collection(db, 'users'), where('classIds', 'array-contains-any', ids)))
-          )
+        const rosterBatches = await Promise.all(
+          CoachDashboard.chunk(this.classIds).map((ids) => fetchCoachRoster({ classIds: ids }))
         );
 
-        userSnaps.forEach((snap) => {
-          if (!snap) return;
-          snap.docs.forEach((d) => {
-            if (seen.has(d.id)) return;
-            seen.add(d.id);
-            if (isRosterLearner(d.data())) studentDocs.push(d);
+        rosterBatches.forEach((batch) => {
+          if (!batch) return;
+          batch.forEach((data) => {
+            const uid = data.uid || data.id;
+            if (!uid || seen.has(uid)) return;
+            seen.add(uid);
+            if (isRosterLearner(data)) studentDocs.push({ id: uid, data: () => data });
           });
         });
       }

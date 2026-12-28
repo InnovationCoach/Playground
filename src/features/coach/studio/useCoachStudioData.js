@@ -5,7 +5,8 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
-import { db, collection, query, where, getDocs, getAuthClaims } from '../../../firebase.js';
+import { getAuthClaims } from '../../../firebase.js';
+import { fetchCoachRoster } from '../../../services/coachRoster.js';
 import { loadClasses } from '../classCodes.js';
 import { isTestAccount } from '../learners/rosterFilter.js';
 
@@ -76,7 +77,7 @@ export function useClassLearners(classId, { includeTest = false, fallbackClassId
     setError(null);
 
     try {
-      let q;
+      let targetClassIds = [];
       if (classId === 'all') {
         // Fetch for all coach classIds
         const claims = await getAuthClaims().catch(() => ({}));
@@ -89,19 +90,19 @@ export function useClassLearners(classId, { includeTest = false, fallbackClassId
           setLoading(false);
           return;
         }
-        q = query(collection(db, 'users'), where('classIds', 'array-contains-any', ids.slice(0, 10)));
+        targetClassIds = ids.slice(0, 10);
       } else {
-        q = query(collection(db, 'users'), where('classIds', 'array-contains', classId));
+        targetClassIds = [classId];
       }
 
-      const snap = await getDocs(q);
+      const rosterItems = await fetchCoachRoster({ classIds: targetClassIds });
       const list = [];
       const seen = new Set();
 
-      snap.forEach((docSnap) => {
-        if (seen.has(docSnap.id)) return;
-        seen.add(docSnap.id);
-        const data = docSnap.data();
+      rosterItems.forEach((data) => {
+        const docId = data.uid || data.id;
+        if (!docId || seen.has(docId)) return;
+        seen.add(docId);
 
         // Privilege & role check: strictly learners (or legacy student)
         const role = data.role;
@@ -129,8 +130,8 @@ export function useClassLearners(classId, { includeTest = false, fallbackClassId
           : (data.consumingPassions || data.interests || '');
 
         list.push({
-          id: docSnap.id,
-          uid: docSnap.id,
+          id: docId,
+          uid: docId,
           name: data.displayName || data.email?.split('@')[0] || 'Learner',
           displayName: data.displayName || data.email?.split('@')[0] || 'Learner',
           email: data.email || '',

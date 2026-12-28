@@ -24,6 +24,116 @@ const route = fn => async (req, res, next) => {
   }
 };
 
+const ROSTER_STAFF_ROLES = new Set(['admin', 'supervisor', 'coach', 'teacher']);
+const LEARNER_ROLES = new Set(['student', 'learner']);
+
+function pickRosterFields(uid, u = {}) {
+  const out = { uid, id: uid };
+  for (const key of [
+    'displayName', 'email', 'avatar', 'role', 'status', 'isTest',
+    'classIds', 'cohortId', 'cohort', 'cohortIds', 'groupName',
+    'gradeLevel', 'yearLevel', 'grade', 'ageBand', 'createdAt',
+    'diagnosisTraits', 'traitBadges', 'consumingPassions', 'interests',
+    'executiveFunctionHurdles', 'hurdleBadges', 'goalPlan',
+    'activeProgramId', 'currentStageIndex', 'layoutOverride'
+  ]) {
+    if (u[key] !== undefined) out[key] = u[key];
+  }
+  return out;
+}
+
+function parseRosterClassIds(query = {}) {
+  const raw = [];
+  if (typeof query.classId === 'string' && query.classId.trim()) {
+    raw.push(query.classId.trim());
+  }
+  if (typeof query.classIds === 'string' && query.classIds.trim()) {
+    raw.push(...query.classIds.split(',').map((s) => s.trim()).filter(Boolean));
+  }
+  const unique = [...new Set(raw)];
+  if (unique.length > 50) fail(400, 'VALIDATION', 'Too many class IDs requested.');
+  return unique.map((id) => requireId(id));
+}
+
+router.get('/roster', async (req, res, next) => {
+  try {
+    const caller = await schoolCaller(req);
+    if (!ROSTER_STAFF_ROLES.has(caller.role)) {
+      fail(403, 'FORBIDDEN', 'Only assigned staff can view learner rosters.');
+    }
+    const liveOrgId = typeof caller.profile?.orgId === 'string' && caller.profile.orgId.trim()
+      ? caller.profile.orgId.trim()
+      : null;
+    const claimOrgId = typeof req.caller.signedClaims?.orgId === 'string' && req.caller.signedClaims.orgId.trim()
+      ? req.caller.signedClaims.orgId.trim()
+      : null;
+    if (
+      caller.profile?.status !== 'active'
+      || !liveOrgId
+      || (claimOrgId && claimOrgId !== liveOrgId)
+      || caller.schoolIds.length === 0
+    ) {
+      fail(403, 'FORBIDDEN', 'Your staff scope is incomplete or revoked.');
+    }
+
+    const requestedClassIds = parseRosterClassIds(req.query);
+    const isCoach = caller.role === 'coach' || caller.role === 'teacher';
+
+    if (isCoach) {
+      if (requestedClassIds.length > 0 && requestedClassIds.some((id) => !caller.classIds.includes(id))) {
+        fail(403, 'FORBIDDEN', 'One or more requested classes are not assigned to you.');
+      }
+      if (requestedClassIds.length === 0 && caller.classIds.length === 0 && caller.cohortIds.length === 0) {
+        return res.set('Cache-Control', 'no-store').json({ items: [] });
+      }
+    }
+
+    const db = getFirestore();
+    const snaps = await Promise.all(
+      caller.schoolIds.map((schoolId) =>
+        db.collection('users')
+          .where('orgId', '==', liveOrgId)
+          .where('schoolIds', 'array-contains', schoolId)
+          .get()
+      )
+    );
+
+    const seen = new Set();
+    const items = [];
+    for (const snap of snaps) {
+      for (const d of snap.docs) {
+        if (seen.has(d.id)) continue;
+        seen.add(d.id);
+        const u = d.data() || {};
+        if (!LEARNER_ROLES.has(u.role)) continue;
+        if (u.status === 'suspended' || u.status === 'rejected') continue;
+        if (u.orgId !== liveOrgId) continue;
+        if (!Array.isArray(u.schoolIds) || !u.schoolIds.some((s) => caller.schoolIds.includes(s))) continue;
+
+        const learnerClasses = Array.isArray(u.classIds) ? u.classIds : [];
+        if (requestedClassIds.length > 0) {
+          if (!learnerClasses.some((c) => requestedClassIds.includes(c))) continue;
+        } else if (isCoach) {
+          const sharesClass = learnerClasses.some((c) => caller.classIds.includes(c));
+          const sharesCohort = Boolean(
+            (u.cohortId && caller.cohortIds.includes(u.cohortId))
+            || (Array.isArray(u.cohortIds) && u.cohortIds.some((c) => caller.cohortIds.includes(c)))
+          );
+          if (!sharesClass && !sharesCohort) continue;
+        }
+
+        items.push(pickRosterFields(d.id, u));
+      }
+    }
+
+    items.sort((a, b) => (a.displayName || a.email || '').localeCompare(b.displayName || b.email || ''));
+    return res.set('Cache-Control', 'no-store').json({ items });
+  } catch (error) {
+    if (error.status) return sendError(res, error.status, error.code, error.message);
+    return next(error);
+  }
+});
+
 router.get('/classes', route(async (req, res, caller) => {
   const db = getFirestore();
   const classes = [];

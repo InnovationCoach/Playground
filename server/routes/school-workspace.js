@@ -1060,7 +1060,10 @@ router.get('/schools/:schoolId/learners', wrap(async (req, res) => {
     id: caller.uid
   }];else {
     const snap = await db.collection('users').where('schoolIds', 'array-contains', req.schoolId).get();
-    list = items(snap).filter(l => l.role === 'student' && (caller.role === 'admin' || staff(caller) && l.classIds?.some(c => caller.classIds.includes(c))));
+    list = items(snap).filter(l => l.role === 'student'
+      && l.status !== 'suspended'
+      && Boolean(caller.profile.orgId && l.orgId === caller.profile.orgId)
+      && (caller.role === 'admin' || staff(caller) && l.classIds?.some(c => caller.classIds.includes(c))));
   }
   res.json({
     items: list.map(l => ({

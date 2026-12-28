@@ -37,27 +37,39 @@ service cloud.firestore {
       return request.auth.token.get('cohortIds', []);
     }
 
+    function coachSharesLiveAssignment(staffData, learnerData) {
+      let staffClasses = staffData.get('classIds', []);
+      let learnerClasses = learnerData.get('classIds', []);
+      let staffCohorts = staffData.get('cohortIds', []);
+      let learnerCohortId = learnerData.get('cohortId', '');
+      let learnerCohorts = learnerData.get('cohortIds', []);
+      return (
+        staffClasses is list && staffClasses.size() > 0
+        && learnerClasses is list && learnerClasses.size() > 0
+        && staffClasses.hasAny(learnerClasses)
+        && (!('classIds' in request.auth.token) || myClassIds().hasAny(learnerClasses))
+      ) || (
+        staffCohorts is list && staffCohorts.size() > 0
+        && (
+          (learnerCohortId is string && learnerCohortId != '' && staffCohorts.hasAny([learnerCohortId])
+            && (!('cohortIds' in request.auth.token) || myCohortIds().hasAny([learnerCohortId])))
+          || (learnerCohorts is list && learnerCohorts.size() > 0 && staffCohorts.hasAny(learnerCohorts)
+            && (!('cohortIds' in request.auth.token) || myCohortIds().hasAny(learnerCohorts)))
+        )
+      );
+    }
+
     // Tenancy check against a user document that is already loaded as
     // `resource` - i.e. rules on /users/{userId} itself.
     //
-    // This must NOT be done with get() on /users/$(userId): during a `list`
-    // operation that is a read of the very document being evaluated, and the
-    // query is rejected with "Null value error". It also happens to be free,
-    // where the get() form costs a document read per candidate row.
+    // Requires a live active staff profile, matching role & non-empty orgId,
+    // overlapping non-empty schoolIds, and live class/cohort assignment.
     function coachSharesClassWith(userData) {
-      return isTeacher() && (
-        userData.get('classIds', []).hasAny(myClassIds())
-        || myCohortIds().hasAny([userData.get('cohortId', '')])
-        || userData.get('cohortIds', []).hasAny(myCohortIds())
-        || (
-          exists(/databases/$(database)/documents/users/$(request.auth.uid))
-          && (
-            get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('classIds', []).hasAny(userData.get('classIds', []))
-            || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('cohortIds', []).hasAny([userData.get('cohortId', '')])
-            || userData.get('cohortIds', []).hasAny(get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('cohortIds', []))
-          )
-        )
-      );
+      return isActiveTeacher()
+        && userData.get('role', 'student') in ['student', 'learner']
+        && userData.get('status', 'active') == 'active'
+        && sameOrgAndSchool(staffProfile(request.auth.uid), userData)
+        && coachSharesLiveAssignment(staffProfile(request.auth.uid), userData);
     }
 
     // Tenancy check from the learner's perspective: does the learner share at least one
@@ -66,6 +78,11 @@ service cloud.firestore {
       return isAuthenticated()
         && exists(/databases/$(database)/documents/users/$(coachId))
         && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(coachId)).data.get('status', '') == 'active'
+        && sameOrgAndSchool(
+          get(/databases/$(database)/documents/users/$(coachId)).data,
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data
+        )
         && (
           get(/databases/$(database)/documents/users/$(request.auth.uid))
             .data.get('classIds', []).hasAny(get(/databases/$(database)/documents/users/$(coachId)).data.get('classIds', []))
@@ -76,44 +93,110 @@ service cloud.firestore {
         );
     }
 
-    // Same check for SUBcollection rules, where the parent user document is not
-    // `resource` and genuinely has to be fetched. Costs one document read, and
-    // is only ever paid on coach-initiated access.
-    function isCoachOf(userId) {
-      return isTeacher()
-        && exists(/databases/$(database)/documents/users/$(userId))
+    function activeUserDoc(uid) {
+      return exists(/databases/$(database)/documents/users/$(uid));
+    }
+
+    function staffProfile(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)).data;
+    }
+
+    function rolesMatch(claimRole, docRole) {
+      return claimRole is string && docRole is string
+        && claimRole != '' && docRole != ''
         && (
-          get(/databases/$(database)/documents/users/$(userId)).data.get('classIds', []).hasAny(myClassIds())
-          || myCohortIds().hasAny([get(/databases/$(database)/documents/users/$(userId)).data.get('cohortId', '')])
-          || get(/databases/$(database)/documents/users/$(userId)).data.get('cohortIds', []).hasAny(myCohortIds())
-          || (
-            exists(/databases/$(database)/documents/users/$(request.auth.uid))
-            && (
-              get(/databases/$(database)/documents/users/$(userId)).data.get('classIds', [])
-                .hasAny(get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('classIds', []))
-              || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('cohortIds', [])
-                .hasAny([get(/databases/$(database)/documents/users/$(userId)).data.get('cohortId', '')])
-              || get(/databases/$(database)/documents/users/$(userId)).data.get('cohortIds', [])
-                .hasAny(get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('cohortIds', []))
-            )
-          )
+          claimRole == docRole
+          || (claimRole in ['teacher', 'coach'] && docRole in ['teacher', 'coach'])
+          || (claimRole in ['student', 'learner'] && docRole in ['student', 'learner'])
         );
     }
 
-    // A removed assignment or suspension must stop assessment writes even
-    // while the coach still holds a previously issued token.
+    function tokenOrgMatchesLive(staffData) {
+      return !('orgId' in request.auth.token)
+        || request.auth.token.orgId == ''
+        || request.auth.token.orgId == staffData.get('orgId', '');
+    }
+
+    function isActiveTeacher() {
+      return isTeacher()
+        && activeUserDoc(request.auth.uid)
+        && staffProfile(request.auth.uid).get('status', '') == 'active'
+        && rolesMatch(request.auth.token.get('role', ''), staffProfile(request.auth.uid).get('role', ''))
+        && tokenOrgMatchesLive(staffProfile(request.auth.uid));
+    }
+
+    function isActiveAdmin() {
+      return isAuthenticated()
+        && request.auth.token.get('role', 'student') == 'admin'
+        && activeUserDoc(request.auth.uid)
+        && staffProfile(request.auth.uid).get('status', '') == 'active'
+        && staffProfile(request.auth.uid).get('role', '') == 'admin'
+        && tokenOrgMatchesLive(staffProfile(request.auth.uid));
+    }
+
+    function isActiveSupervisor() {
+      return isAuthenticated()
+        && request.auth.token.get('role', 'student') == 'supervisor'
+        && activeUserDoc(request.auth.uid)
+        && staffProfile(request.auth.uid).get('status', '') == 'active'
+        && staffProfile(request.auth.uid).get('role', '') == 'supervisor'
+        && tokenOrgMatchesLive(staffProfile(request.auth.uid));
+    }
+
+    function isActiveLearner(userId) {
+      return isOwner(userId)
+        && activeUserDoc(userId)
+        && staffProfile(userId).get('role', 'student') in ['student', 'learner']
+        && staffProfile(userId).get('status', '') == 'active';
+    }
+
+    function sameOrgAndSchool(staffData, learnerData) {
+      let staffOrg = staffData.get('orgId', '');
+      let learnerOrg = learnerData.get('orgId', '');
+      let staffSchools = staffData.get('schoolIds', []);
+      let learnerSchools = learnerData.get('schoolIds', []);
+      return staffOrg is string && staffOrg != ''
+        && staffOrg == learnerOrg
+        && staffSchools is list && staffSchools.size() > 0
+        && learnerSchools is list && learnerSchools.size() > 0
+        && staffSchools.hasAny(learnerSchools);
+    }
+
+    // Subcollection tenancy check: strictly fails closed on deleted staff profile,
+    // non-active status, role/org mismatch, empty/absent orgId or schoolIds, or
+    // removed live class/cohort assignments — zero fallback to stale JWT claims.
+    function isCoachOf(userId) {
+      return isActiveTeacher()
+        && activeUserDoc(userId)
+        && staffProfile(userId).get('role', 'student') in ['student', 'learner']
+        && staffProfile(userId).get('status', 'active') == 'active'
+        && sameOrgAndSchool(staffProfile(request.auth.uid), staffProfile(userId))
+        && coachSharesLiveAssignment(staffProfile(request.auth.uid), staffProfile(userId));
+    }
+
+    // Authoritative write (and sensitive read) check: identical fail-closed
+    // live authority enforcement as isCoachOf().
     function canWriteCoachRecord(userId) {
-      let coach = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
-      let learner = get(/databases/$(database)/documents/users/$(userId)).data;
-      return isCoachOf(userId)
-        && learner.role == 'student'
-        && coach.role == request.auth.token.role
-        && coach.get('status', 'active') != 'suspended'
-        && (
-          coach.get('classIds', []).hasAny(learner.get('classIds', []))
-          || coach.get('cohortIds', []).hasAny([learner.get('cohortId', '')])
-          || coach.get('cohortIds', []).hasAny(learner.get('cohortIds', []))
-        );
+      return isActiveTeacher()
+        && activeUserDoc(userId)
+        && staffProfile(userId).get('role', 'student') in ['student', 'learner']
+        && staffProfile(userId).get('status', 'active') == 'active'
+        && sameOrgAndSchool(staffProfile(request.auth.uid), staffProfile(userId))
+        && coachSharesLiveAssignment(staffProfile(request.auth.uid), staffProfile(userId));
+    }
+
+    // Same-org administrator read/write authority.
+    function canAdministerLearner(userId) {
+      return isActiveAdmin()
+        && activeUserDoc(userId)
+        && sameOrgAndSchool(staffProfile(request.auth.uid), staffProfile(userId));
+    }
+
+    // Same-org supervisor read-only oversight authority.
+    function canOverseeLearner(userId) {
+      return isActiveSupervisor()
+        && activeUserDoc(userId)
+        && sameOrgAndSchool(staffProfile(request.auth.uid), staffProfile(userId));
     }
 
     // A join code the learner typed, resolved through classCodes/{CODE}.
@@ -141,7 +224,16 @@ service cloud.firestore {
 
       return code is string
         && code.size() > 0
+        && resource.data.get('role', 'student') in ['student', 'learner']
+        && resource.data.get('status', 'active') == 'active'
         && exists(/databases/$(database)/documents/classCodes/$(code))
+        && get(/databases/$(database)/documents/classCodes/$(code)).data.get('active', true) == true
+        && get(/databases/$(database)/documents/classCodes/$(code)).data.get('revoked', false) == false
+        && exists(/databases/$(database)/documents/classes/$(codeClassId()))
+        && (
+          resource.data.get('orgId', '') == ''
+          || get(/databases/$(database)/documents/classes/$(codeClassId())).data.get('orgId', '') == resource.data.get('orgId', '')
+        )
         && request.resource.data.role == resource.data.role
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['classIds', 'groupName', 'enrolledVia', 'updatedAt'])
@@ -159,25 +251,40 @@ service cloud.firestore {
     function isCohortSelfEnrolment() {
       let code = request.resource.data.get('enrolledVia', '');
       let targetCohortId = request.resource.data.get('cohortId', '');
+      let beforeCohorts = resource.data.get('cohortIds', []);
+      let afterCohorts = request.resource.data.get('cohortIds', []);
 
       return code is string
         && code.size() > 0
+        && resource.data.get('role', 'student') in ['student', 'learner']
+        && resource.data.get('status', 'active') == 'active'
         && targetCohortId is string
         && targetCohortId.size() > 0
         && targetCohortId != 'cohort-test'
         && exists(/databases/$(database)/documents/cohorts/$(targetCohortId))
         && get(/databases/$(database)/documents/cohorts/$(targetCohortId)).data.get('joinCode', '') == code
+        && get(/databases/$(database)/documents/cohorts/$(targetCohortId)).data.get('active', true) == true
+        && get(/databases/$(database)/documents/cohorts/$(targetCohortId)).data.get('status', 'active') == 'active'
+        && (
+          resource.data.get('orgId', '') == ''
+          || get(/databases/$(database)/documents/cohorts/$(targetCohortId)).data.get('orgId', '') == resource.data.get('orgId', '')
+        )
         && request.resource.data.role == resource.data.role
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['cohortId', 'cohortIds', 'groupName', 'enrolledVia', 'updatedAt'])
         && (
           !request.resource.data.diff(resource.data).affectedKeys().hasAny(['cohortIds'])
-          || request.resource.data.get('cohortIds', []).hasAll(resource.data.get('cohortIds', []))
+          || (
+            afterCohorts.hasAll(beforeCohorts)
+            && afterCohorts.hasOnly(beforeCohorts.concat([targetCohortId]))
+          )
         );
     }
 
     function teachesClass(classId) {
-      return isTeacher() && myClassIds().hasAny([classId]);
+      return isActiveTeacher()
+        && staffProfile(request.auth.uid).get('classIds', []).hasAny([classId])
+        && (!('classIds' in request.auth.token) || myClassIds().hasAny([classId]));
     }
 
     function inClass(classId) {
@@ -466,24 +573,76 @@ service cloud.firestore {
     match /schools/{schoolId}/programOfferings/{offeringId}/activityDrafts/{draftId} { allow read, write: if false; }
     match /schools/{schoolId}/aiUsage/{month} { allow read, write: if false; }
 
+    function staffHasValidScope(staffData) {
+      let staffOrg = staffData.get('orgId', '');
+      let staffSchools = staffData.get('schoolIds', []);
+      return staffOrg is string && staffOrg != ''
+        && staffSchools is list && staffSchools.size() > 0;
+    }
+
+    function coachMatchesLiveClassForList(userData) {
+      let staffClasses = staffProfile(request.auth.uid).get('classIds', []);
+      return staffClasses is list && staffClasses.size() > 0
+        && userData.classIds.hasAny(staffClasses)
+        && (!('classIds' in request.auth.token) || userData.classIds.hasAny(myClassIds()));
+    }
+
+    function coachMatchesLiveCohortForList(userData) {
+      let staffCohorts = staffProfile(request.auth.uid).get('cohortIds', []);
+      return staffCohorts is list && staffCohorts.size() > 0
+        && (
+          (userData.cohortId in staffCohorts
+            && (!('cohortIds' in request.auth.token) || userData.cohortId in myCohortIds()))
+          || (userData.cohortIds.hasAny(staffCohorts)
+            && (!('cohortIds' in request.auth.token) || userData.cohortIds.hasAny(myCohortIds())))
+        );
+    }
+
     // User profiles
     // ---------------------------------------------------------------------
     match /users/{userId} {
-      // Reads are limited to the owner, admin/supervisor, and to coaches who share a class with that student.
-      // NOTE for queries: a coach listing students MUST constrain the query,
-      // e.g. .where('classIds', 'array-contains-any', myClassIds) - an
-      // unconstrained collection read is rejected in full.
-      allow read: if isOwner(userId) || isAdminOrSupervisor() || coachSharesClassWith(resource.data);
+      // Reads are limited to the owner, tenant-scoped active admin/supervisor, and live assigned coaches.
+      // Listing strictly requires orgId + schoolIds (or scalar schoolId) matching live staff scope,
+      // plus live class/cohort assignment for coaches. Unscoped classId-only queries are denied.
+      allow get: if isOwner(userId)
+        || (isActiveAdmin() && sameOrgAndSchool(staffProfile(request.auth.uid), resource.data))
+        || (isActiveSupervisor() && sameOrgAndSchool(staffProfile(request.auth.uid), resource.data))
+        || coachSharesClassWith(resource.data);
+
+      allow list: if (isActiveAdmin() || isActiveSupervisor())
+        && staffHasValidScope(staffProfile(request.auth.uid))
+        && resource.data.orgId == staffProfile(request.auth.uid).orgId
+        && resource.data.schoolIds.hasAny(staffProfile(request.auth.uid).schoolIds);
+
+      allow list: if isActiveTeacher()
+        && staffHasValidScope(staffProfile(request.auth.uid))
+        && resource.data.orgId == staffProfile(request.auth.uid).orgId
+        && resource.data.schoolIds.hasAny(staffProfile(request.auth.uid).schoolIds)
+        && coachMatchesLiveClassForList(resource.data);
+
+      allow list: if isActiveTeacher()
+        && staffHasValidScope(staffProfile(request.auth.uid))
+        && resource.data.orgId == staffProfile(request.auth.uid).orgId
+        && resource.data.schoolId in staffProfile(request.auth.uid).schoolIds
+        && coachMatchesLiveClassForList(resource.data);
+
+      allow list: if isActiveTeacher()
+        && staffHasValidScope(staffProfile(request.auth.uid))
+        && resource.data.orgId == staffProfile(request.auth.uid).orgId
+        && resource.data.schoolIds.hasAny(staffProfile(request.auth.uid).schoolIds)
+        && coachMatchesLiveCohortForList(resource.data);
 
       // New accounts are always learners/students. Coach access and tenant/class
       // authority are granted out-of-band with the Admin SDK, never self-assigned on create.
       allow create: if isOwner(userId)
         && request.resource.data.get('role', 'student') in ['student', 'learner']
-        && !request.resource.data.keys().hasAny(['orgId', 'status', 'publicId', 'consent', 'enrolledVia', 'masteryLearnerId', 'masteryExternalId', 'mastery'])
+        && !request.resource.data.keys().hasAny(['orgId', 'cohortId', 'status', 'publicId', 'consent', 'enrolledVia', 'masteryLearnerId', 'masteryExternalId', 'mastery'])
         && request.resource.data.get('classIds', []) is list
         && request.resource.data.get('classIds', []).size() == 0
         && request.resource.data.get('schoolIds', []) is list
-        && request.resource.data.get('schoolIds', []).size() == 0;
+        && request.resource.data.get('schoolIds', []).size() == 0
+        && request.resource.data.get('cohortIds', []) is list
+        && request.resource.data.get('cohortIds', []).size() == 0;
 
       // `role` may never be self-assigned or changed - it is the privilege boundary.
       // `classIds` is the tenancy boundary and is equally closed, with one
@@ -502,7 +661,7 @@ service cloud.firestore {
           || isCohortSelfEnrolment()
         )
       ) || (
-        isCoachOf(userId)
+        canWriteCoachRecord(userId)
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['activeProgramId', 'updatedAt'])
       );
@@ -673,134 +832,163 @@ service cloud.firestore {
     }
 
     match /enrolments/{enrolmentId} {
-      // Read: learner owns it or coach of learner
+      // Read: learner owner, assigned active coach, same-org admin, or same-org supervisor
       allow read: if isAuthenticated() && (
         resource.data.learnerId == request.auth.uid
-        || isCoachOf(resource.data.learnerId)
-        || isAdminOrSupervisor()
+        || canWriteCoachRecord(resource.data.learnerId)
+        || canAdministerLearner(resource.data.learnerId)
+        || canOverseeLearner(resource.data.learnerId)
       );
 
-      // Create: learner self-enrolls or coach assigns to learner in coach's class
+      // Create: active learner self-enrols, or live assigned coach / same-org+school admin assigns.
+      // Never trusts a teacher-supplied classId alone without learner membership.
       allow create: if isAuthenticated() && (
         (
-          request.resource.data.learnerId == request.auth.uid
+          isActiveLearner(request.resource.data.learnerId)
           && enrolmentId == request.auth.uid + '_' + request.resource.data.programId
+          && request.resource.data.get('source', 'self-added') == 'self-added'
           && isValidEnrolmentStatus(request.resource.data.get('status', 'active'))
+          && (
+            !('orgId' in request.resource.data)
+            || request.resource.data.orgId == staffProfile(request.resource.data.learnerId).get('orgId', '')
+          )
+          && (
+            !('schoolId' in request.resource.data)
+            || request.resource.data.schoolId == null
+            || staffProfile(request.resource.data.learnerId).get('schoolIds', []).hasAny([request.resource.data.schoolId])
+          )
+          && (
+            !('classId' in request.resource.data)
+            || request.resource.data.classId == null
+            || staffProfile(request.resource.data.learnerId).get('classIds', []).hasAny([request.resource.data.classId])
+          )
         )
         ||
         (
-          isTeacher()
-          && (isCoachOf(request.resource.data.learnerId) || (('classId' in request.resource.data) && request.resource.data.classId != null && teachesClass(request.resource.data.classId)))
+          (canWriteCoachRecord(request.resource.data.learnerId) || canAdministerLearner(request.resource.data.learnerId))
           && enrolmentId == request.resource.data.learnerId + '_' + request.resource.data.programId
           && isValidEnrolmentStatus(request.resource.data.get('status', 'active'))
+          && (
+            !('orgId' in request.resource.data)
+            || request.resource.data.orgId == staffProfile(request.resource.data.learnerId).get('orgId', '')
+          )
+          && (
+            !('schoolId' in request.resource.data)
+            || request.resource.data.schoolId == null
+            || (
+              staffProfile(request.resource.data.learnerId).get('schoolIds', []).hasAny([request.resource.data.schoolId])
+              && staffProfile(request.auth.uid).get('schoolIds', []).hasAny([request.resource.data.schoolId])
+            )
+          )
+          && (
+            !('classId' in request.resource.data)
+            || request.resource.data.classId == null
+            || (
+              staffProfile(request.resource.data.learnerId).get('classIds', []).hasAny([request.resource.data.classId])
+              && (
+                isActiveAdmin()
+                || (
+                  staffProfile(request.auth.uid).get('classIds', []).hasAny([request.resource.data.classId])
+                  && (!('classIds' in request.auth.token) || myClassIds().hasAny([request.resource.data.classId]))
+                )
+              )
+            )
+          )
         )
       );
 
-      // Update: learner can update own enrolment fields (status, currentPhaseId, updatedAt); coach can update
+      // Update: lock learnerId, programId, orgId, source, and schoolId immutable.
       allow update: if isAuthenticated() && (
         (
-          resource.data.learnerId == request.auth.uid
-          && request.resource.data.learnerId == request.auth.uid
+          isActiveLearner(resource.data.learnerId)
+          && request.resource.data.learnerId == resource.data.learnerId
           && request.resource.data.programId == resource.data.programId
+          && request.resource.data.get('orgId', '') == resource.data.get('orgId', '')
           && request.resource.data.get('source', '') == resource.data.get('source', '')
+          && request.resource.data.get('schoolId', '') == resource.data.get('schoolId', '')
           && isValidEnrolmentStatus(request.resource.data.get('status', resource.data.status))
           && request.resource.data.diff(resource.data).affectedKeys()
                .hasOnly(['status', 'currentPhaseId', 'updatedAt'])
         )
         ||
         (
-          isTeacher()
-          && (isCoachOf(resource.data.learnerId) || (('classId' in resource.data) && resource.data.classId != null && teachesClass(resource.data.classId)))
+          (canWriteCoachRecord(resource.data.learnerId) || canAdministerLearner(resource.data.learnerId))
           && request.resource.data.learnerId == resource.data.learnerId
           && request.resource.data.programId == resource.data.programId
+          && request.resource.data.get('orgId', '') == resource.data.get('orgId', '')
+          && request.resource.data.get('source', '') == resource.data.get('source', '')
+          && request.resource.data.get('schoolId', '') == resource.data.get('schoolId', '')
           && isValidEnrolmentStatus(request.resource.data.get('status', resource.data.status))
+          && (
+            !request.resource.data.diff(resource.data).affectedKeys().hasAny(['classId'])
+            || request.resource.data.get('classId', null) == null
+            || (
+              staffProfile(resource.data.learnerId).get('classIds', []).hasAny([request.resource.data.classId])
+              && (
+                isActiveAdmin()
+                || (
+                  staffProfile(request.auth.uid).get('classIds', []).hasAny([request.resource.data.classId])
+                  && (!('classIds' in request.auth.token) || myClassIds().hasAny([request.resource.data.classId]))
+                )
+              )
+            )
+          )
         )
       );
 
       allow delete: if false;
 
       // Subcollection: phaseProgress
+      // Parent enrolment MUST be canonical and exist on read (exists) and after
+      // the write/batch (existsAfter/getAfter) — blocks all orphaned phaseProgress
+      // records while preserving atomic writeBatch creation in publishProgram and addToMyCourse.
       match /phaseProgress/{phaseId} {
-        allow read: if isAuthenticated() && (
-          (
-            exists(/databases/$(database)/documents/enrolments/$(enrolmentId))
-            && (
-              get(/databases/$(database)/documents/enrolments/$(enrolmentId)).data.learnerId == request.auth.uid
-              || isCoachOf(get(/databases/$(database)/documents/enrolments/$(enrolmentId)).data.learnerId)
-            )
-          )
-          ||
-          (
-            !exists(/databases/$(database)/documents/enrolments/$(enrolmentId))
-            && (enrolmentId.matches('^' + request.auth.uid + '_.*') || isTeacher())
-          )
-          || isAdminOrSupervisor()
-        );
+        allow read: if isAuthenticated()
+          && exists(/databases/$(database)/documents/enrolments/$(enrolmentId))
+          && enrolmentId == get(/databases/$(database)/documents/enrolments/$(enrolmentId)).data.learnerId + '_' + get(/databases/$(database)/documents/enrolments/$(enrolmentId)).data.programId
+          && get(/databases/$(database)/documents/enrolments/$(enrolmentId)).data.get('status', '') in ['active', 'completed']
+          && (
+            get(/databases/$(database)/documents/enrolments/$(enrolmentId)).data.learnerId == request.auth.uid
+            || canWriteCoachRecord(get(/databases/$(database)/documents/enrolments/$(enrolmentId)).data.learnerId)
+            || canAdministerLearner(get(/databases/$(database)/documents/enrolments/$(enrolmentId)).data.learnerId)
+            || canOverseeLearner(get(/databases/$(database)/documents/enrolments/$(enrolmentId)).data.learnerId)
+          );
 
-        allow create: if isAuthenticated() && (
-          // Learner creating/initializing phase progress
-          (
+        allow create: if isAuthenticated()
+          && existsAfter(/databases/$(database)/documents/enrolments/$(enrolmentId))
+          && enrolmentId == getAfter(/databases/$(database)/documents/enrolments/$(enrolmentId)).data.learnerId + '_' + getAfter(/databases/$(database)/documents/enrolments/$(enrolmentId)).data.programId
+          && getAfter(/databases/$(database)/documents/enrolments/$(enrolmentId)).data.get('status', '') == 'active'
+          && (
             (
-              (
-                exists(/databases/$(database)/documents/enrolments/$(enrolmentId))
-                && get(/databases/$(database)/documents/enrolments/$(enrolmentId)).data.learnerId == request.auth.uid
-              )
-              ||
-              (
-                !exists(/databases/$(database)/documents/enrolments/$(enrolmentId))
-                && enrolmentId.matches('^' + request.auth.uid + '_.*')
-              )
+              isActiveLearner(getAfter(/databases/$(database)/documents/enrolments/$(enrolmentId)).data.learnerId)
+              && !('coachFeedback' in request.resource.data)
+              && request.resource.data.get('status', 'in_progress') in ['not_started', 'in_progress', 'submitted']
             )
-            && !('coachFeedback' in request.resource.data)
-            && request.resource.data.get('status', 'in_progress') in ['not_started', 'in_progress', 'submitted']
-          )
-          ||
-          // Coach creating/initializing phase progress
-          (
-            isTeacher()
-            && (
-              (
-                exists(/databases/$(database)/documents/enrolments/$(enrolmentId))
-                && isCoachOf(get(/databases/$(database)/documents/enrolments/$(enrolmentId)).data.learnerId)
-              )
-              || !exists(/databases/$(database)/documents/enrolments/$(enrolmentId))
+            ||
+            (
+              canWriteCoachRecord(getAfter(/databases/$(database)/documents/enrolments/$(enrolmentId)).data.learnerId)
+              || canAdministerLearner(getAfter(/databases/$(database)/documents/enrolments/$(enrolmentId)).data.learnerId)
             )
-          )
-        );
+          );
 
-        allow update: if isAuthenticated() && (
-          // Learner update: allowed ONLY for evidence & learner fields, MUST NOT touch coachFeedback,
-          // and CANNOT set status == 'reviewed'
-          (
+        allow update: if isAuthenticated()
+          && existsAfter(/databases/$(database)/documents/enrolments/$(enrolmentId))
+          && enrolmentId == getAfter(/databases/$(database)/documents/enrolments/$(enrolmentId)).data.learnerId + '_' + getAfter(/databases/$(database)/documents/enrolments/$(enrolmentId)).data.programId
+          && getAfter(/databases/$(database)/documents/enrolments/$(enrolmentId)).data.get('status', '') == 'active'
+          && (
             (
-              (
-                exists(/databases/$(database)/documents/enrolments/$(enrolmentId))
-                && get(/databases/$(database)/documents/enrolments/$(enrolmentId)).data.learnerId == request.auth.uid
-              )
-              ||
-              (
-                !exists(/databases/$(database)/documents/enrolments/$(enrolmentId))
-                && enrolmentId.matches('^' + request.auth.uid + '_.*')
-              )
+              isActiveLearner(getAfter(/databases/$(database)/documents/enrolments/$(enrolmentId)).data.learnerId)
+              && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['coachFeedback'])
+              && request.resource.data.get('status', '') != 'reviewed'
+              && request.resource.data.diff(resource.data).affectedKeys()
+                   .hasOnly(['status', 'evidence', 'updatedAt', 'notes', 'reflection', 'deliverables'])
             )
-            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['coachFeedback'])
-            && request.resource.data.get('status', '') != 'reviewed'
-            && request.resource.data.diff(resource.data).affectedKeys()
-                 .hasOnly(['status', 'evidence', 'updatedAt', 'notes', 'reflection', 'deliverables'])
-          )
-          ||
-          // Coach update: coaches can write coachFeedback and set status == 'reviewed'
-          (
-            isTeacher()
-            && (
-              (
-                exists(/databases/$(database)/documents/enrolments/$(enrolmentId))
-                && isCoachOf(get(/databases/$(database)/documents/enrolments/$(enrolmentId)).data.learnerId)
-              )
-              || !exists(/databases/$(database)/documents/enrolments/$(enrolmentId))
+            ||
+            (
+              canWriteCoachRecord(getAfter(/databases/$(database)/documents/enrolments/$(enrolmentId)).data.learnerId)
+              || canAdministerLearner(getAfter(/databases/$(database)/documents/enrolments/$(enrolmentId)).data.learnerId)
             )
-          )
-        );
+          );
 
         allow delete: if false;
       }
@@ -1284,8 +1472,9 @@ service cloud.firestore {
     // ---------------------------------------------------------------------
     match /submissions/{submissionId} {
       allow read: if (isAuthenticated() && resource.data.studentId == request.auth.uid)
-        || (isTeacher() && myClassIds().hasAny([resource.data.classId]))
-        || isAdminOrSupervisor();
+        || canWriteCoachRecord(resource.data.studentId)
+        || canAdministerLearner(resource.data.studentId)
+        || canOverseeLearner(resource.data.studentId);
 
       allow create: if isAuthenticated()
         && request.resource.data.studentId == request.auth.uid
@@ -1299,15 +1488,14 @@ service cloud.firestore {
         && request.resource.data.activityId is string
         && request.resource.data.createdAt is number;
 
-      allow update: if isTeacher()
-        && myClassIds().hasAny([resource.data.classId])
+      allow update: if (canWriteCoachRecord(resource.data.studentId) || canAdministerLearner(resource.data.studentId))
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'coachFeedback', 'xpAwarded', 'evaluatedBy', 'evaluatedAt'])
         && request.resource.data.status in ['pending', 'approved', 'revision_requested']
         && request.resource.data.evaluatedBy == request.auth.uid
         && request.resource.data.xpAwarded is int
         && request.resource.data.coachFeedback is string;
 
-      allow delete: if isAdminOrSupervisor()
+      allow delete: if canAdministerLearner(resource.data.studentId)
         || (isAuthenticated()
             && resource.data.studentId == request.auth.uid
             && resource.data.status == 'pending');

@@ -42,21 +42,38 @@ const input = async (element,value) => act(async()=>{
 
 describe('coach workspace pilot fixes', () => {
   it('shows a real load error when every roster batch fails', async () => {
-    getDocs.mockRejectedValue({code:'permission-denied'});
+    schoolRequest.mockImplementation(async (_method, path) => {
+      if (String(path).startsWith('/api/coach/students/roster')) {
+        throw { code: 'permission-denied', message: 'Forbidden' };
+      }
+      return { items: [] };
+    });
     await render(<CoachWorkspace coachUser={{uid:'coach-1'}} />);
     expect(host.textContent).toContain('Class records are unavailable');
     expect(host.textContent).not.toContain('No learners found');
+    expect(getDocs).not.toHaveBeenCalled();
   });
   it('labels partial rosters and totals as incomplete', async () => {
     auth.currentUser.getIdTokenResult.mockResolvedValue({claims:{role:'teacher',classIds:Array.from({length:11},(_,i)=>`class-${i}`)}});
-    getDocs.mockResolvedValueOnce(snapshot([])).mockRejectedValueOnce({code:'unavailable'});
+    let rosterCalls = 0;
+    schoolRequest.mockImplementation(async (_method, path) => {
+      if (String(path).startsWith('/api/coach/students/roster')) {
+        rosterCalls += 1;
+        if (rosterCalls === 2) throw { code: 'unavailable', message: 'Temporary error' };
+        return { items: [] };
+      }
+      return { items: [] };
+    });
     await render(<CoachWorkspace coachUser={{uid:'coach-1'}} />);
     expect(host.textContent).toContain('Learners loaded (incomplete)');
     expect(host.textContent).toContain('Some class rosters could not be loaded');
+    expect(rosterCalls).toBe(2);
+    expect(getDocs).not.toHaveBeenCalled();
   });
   it('does not query with class assignments supplied only by the UI profile', async () => {
     auth.currentUser.getIdTokenResult.mockResolvedValue({claims:{role:'teacher',classIds:[]}});
     await render(<CoachWorkspace coachUser={{uid:'coach-1',classIds:['forged']}} />);
+    expect(schoolRequest).not.toHaveBeenCalledWith('GET', expect.stringContaining('/api/coach/students/roster'));
     expect(getDocs).not.toHaveBeenCalled();
     expect(host.textContent).toContain('class access needs checking');
   });
@@ -147,9 +164,13 @@ describe('coach workspace pilot fixes', () => {
     expect(host.textContent).toContain('Rating saved (4 of 5)');
   });
   it('delivers unified Today home with pending reviews, project check-ins, messages, and no legacy management tools', async () => {
-    getDocs
-      .mockResolvedValueOnce(snapshot([['learner-1', { role: 'student', displayName: 'Alex', classIds: ['class-1'], status: 'pending' }]]))
-      .mockResolvedValueOnce(snapshot([])); // activityProgress
+    schoolRequest.mockImplementation(async (_method, path) => {
+      if (String(path).startsWith('/api/coach/students/roster')) {
+        return { items: [{ uid: 'learner-1', role: 'student', displayName: 'Alex', classIds: ['class-1'], status: 'pending' }] };
+      }
+      return { items: [] };
+    });
+    getDocs.mockResolvedValueOnce(snapshot([])); // activityProgress
     await render(<CoachWorkspace coachUser={{ uid: 'coach-1' }} />);
     // Verify Today section is active
     expect(host.textContent).toContain('Today');
@@ -161,10 +182,13 @@ describe('coach workspace pilot fixes', () => {
     expect(host.textContent).not.toContain('Management tools');
   });
   it('renders Studio Supervision section with 8-stage PBL cycle tracking', async () => {
-    schoolRequest.mockResolvedValue({items:[{classId:'class-1',studentId:'learner-1',status:'pending'}]});
-    getDocs
-      .mockResolvedValueOnce(snapshot([['learner-1', { role: 'student', displayName: 'Maya', classIds: ['class-1'], status: 'active', currentStageIndex: 2, avatar: {mode:'character', character:'fox', eyes:'happy'} }]]))
-      .mockResolvedValueOnce(snapshot([]));
+    schoolRequest.mockImplementation(async (_method, path) => {
+      if (String(path).startsWith('/api/coach/students/roster')) {
+        return { items: [{ uid: 'learner-1', role: 'student', displayName: 'Maya', classIds: ['class-1'], status: 'active', currentStageIndex: 2, avatar: { mode: 'character', character: 'fox', eyes: 'happy' } }] };
+      }
+      return { items: [{ classId: 'class-1', studentId: 'learner-1', status: 'pending' }] };
+    });
+    getDocs.mockResolvedValueOnce(snapshot([]));
     await render(<CoachWorkspace coachUser={{ uid: 'coach-1' }} />);
     const supervisionBtn = Array.from(host.querySelectorAll('nav.cw-sections button')).find(b => b.textContent.includes('Studio Supervision'));
     expect(supervisionBtn).toBeDefined();

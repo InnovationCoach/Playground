@@ -85,19 +85,54 @@ async function getActiveParentUids(db, learnerUid) {
   return snap.docs.map((d) => d.data()?.parentUid).filter(Boolean);
 }
 
+function nonEmptyString(v) {
+  return typeof v === 'string' && v.trim() ? v.trim() : null;
+}
+
+function nonEmptyIdList(v) {
+  if (!Array.isArray(v)) return [];
+  return v.filter((id) => typeof id === 'string' && id.trim() !== '').map((id) => id.trim());
+}
+
+function sameOrgAndSchool(caller, learner) {
+  const callerOrg = nonEmptyString(caller?.orgId);
+  const learnerOrg = nonEmptyString(learner?.orgId);
+  if (!callerOrg || !learnerOrg || callerOrg !== learnerOrg) return false;
+  const callerSchools = nonEmptyIdList(caller?.schoolIds);
+  const learnerSchools = nonEmptyIdList(learner?.schoolIds);
+  if (callerSchools.length === 0 || learnerSchools.length === 0) return false;
+  return learnerSchools.some((id) => callerSchools.includes(id));
+}
+
 async function canReadLearnerProfile(db, caller, learnerUid) {
   if (caller.uid === learnerUid) return true;
-  if (caller.role === 'admin' || caller.role === 'supervisor') return true;
-  if (caller.role === 'coach' || caller.role === 'teacher') {
+  if (caller.role === 'admin' || caller.role === 'supervisor') {
+    if (caller.hasLiveProfile !== true || caller.liveStatus !== 'active') return false;
     const userSnap = await db.collection('users').doc(learnerUid).get();
     if (!userSnap.exists) return false;
     const learner = userSnap.data() || {};
-    const sharesClass = Array.isArray(learner.classIds) && Array.isArray(caller.classIds)
-      && learner.classIds.some((id) => caller.classIds.includes(id));
-    const sharesSchool = Array.isArray(learner.schoolIds) && Array.isArray(caller.schoolIds)
-      && learner.schoolIds.some((id) => caller.schoolIds.includes(id));
-    const sharesOrg = caller.orgId && learner.orgId && caller.orgId === learner.orgId;
-    return sharesClass || sharesSchool || sharesOrg;
+    if (!['student', 'learner'].includes(learner.role) || learner.status === 'suspended') return false;
+    return sameOrgAndSchool(caller, learner);
+  }
+  if (caller.role === 'coach' || caller.role === 'teacher') {
+    if (caller.hasLiveProfile !== true || caller.liveStatus !== 'active') return false;
+    const userSnap = await db.collection('users').doc(learnerUid).get();
+    if (!userSnap.exists) return false;
+    const learner = userSnap.data() || {};
+    if (!['student', 'learner'].includes(learner.role) || learner.status === 'suspended') return false;
+    if (!sameOrgAndSchool(caller, learner)) return false;
+    const callerClasses = nonEmptyIdList(caller.classIds);
+    const learnerClasses = nonEmptyIdList(learner.classIds);
+    const sharesClass = callerClasses.length > 0 && learnerClasses.length > 0
+      && learnerClasses.some((id) => callerClasses.includes(id));
+    const callerCohorts = nonEmptyIdList(caller.cohortIds);
+    const learnerCohorts = nonEmptyIdList(learner.cohortIds);
+    const learnerCohortId = nonEmptyString(learner.cohortId);
+    const sharesCohort = callerCohorts.length > 0 && Boolean(
+      (learnerCohortId && callerCohorts.includes(learnerCohortId))
+      || (learnerCohorts.length > 0 && learnerCohorts.some((id) => callerCohorts.includes(id)))
+    );
+    return sharesClass || sharesCohort;
   }
   if (caller.role === 'parent') {
     const links = await db.collection('parentLinks')
@@ -109,6 +144,10 @@ async function canReadLearnerProfile(db, caller, learnerUid) {
     return !links.empty;
   }
   return false;
+}
+
+function canEditLearnerProfileRole(role) {
+  return role === 'coach' || role === 'teacher' || role === 'admin';
 }
 
 function buildProfileRecord(learnerUid, userData = {}, profileData = {}) {
@@ -142,7 +181,13 @@ function toParentSafeView(rec) {
       name: rec.mentor?.name || 'WeLearn Academic Coach',
       teamsUrl: rec.mentor?.teamsUrl || null
     },
-    academicProgress: rec.academicProgress || null,
+    academicProgress: rec.academicProgress
+      ? {
+          percent: rec.academicProgress.percent,
+          note: rec.academicProgress.note ?? null,
+          setAt: rec.academicProgress.setAt ?? null
+        }
+      : null,
     grades: (rec.grades || []).map(({ subject, term, grade, comment }) => ({
       subject,
       term,
@@ -181,7 +226,7 @@ router.get('/student-profiles/:learnerUid', requireClaims, async (req, res) => {
 
 router.get('/student-profiles/:learnerUid/edit', requireClaims, async (req, res) => {
   try {
-    if (!isStaffRole(req.caller.role)) {
+    if (!canEditLearnerProfileRole(req.caller.role)) {
       return sendError(res, 403, 'FORBIDDEN', 'Only coaches and administrators can edit profiles.');
     }
     const db = getFirestore();
@@ -209,7 +254,7 @@ router.get('/student-profiles/:learnerUid/edit', requireClaims, async (req, res)
 
 router.patch('/student-profiles/:learnerUid', requireClaims, async (req, res) => {
   try {
-    if (!isStaffRole(req.caller.role)) {
+    if (!canEditLearnerProfileRole(req.caller.role)) {
       return sendError(res, 403, 'FORBIDDEN', 'Only coaches and administrators can edit profiles.');
     }
     const db = getFirestore();
