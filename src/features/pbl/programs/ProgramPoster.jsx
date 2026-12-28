@@ -6,10 +6,11 @@ import { ProgramIcon } from './ProgramIcon.jsx';
  * no program ever shows an empty box.
  */
 export function ProgramPoster({ program: p, cover, size = 'card' }) {
-  if (cover?.url) {
+  const coverUrl = cover?.url || p.defaultCoverUrl;
+  if (coverUrl) {
     return (
       <div className={`pg-poster pg-poster-${size} pg-poster-img`} data-tone={p.identity.tone}>
-        <img src={cover.url} alt={`${p.title} poster`} loading={size === 'card' ? 'lazy' : 'eager'} referrerPolicy="no-referrer" />
+        <img src={coverUrl} alt={`${p.title} poster`} loading={size === 'card' ? 'lazy' : 'eager'} referrerPolicy="no-referrer" />
       </div>
     );
   }

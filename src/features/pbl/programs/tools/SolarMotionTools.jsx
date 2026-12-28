@@ -20,6 +20,7 @@ import { getSolarMotionModeForStage } from '../../../../../shared/solarMotionAiM
 import { Seg, Tile, Check, Vocab, BadgeLine, ModelNote } from './ToolBits.jsx';
 import { VOCAB } from './solarMotion.js';
 import { hrefFor } from '../../../../app/routes.js';
+import { SolarMotion3DViewer } from './SolarMotion3DViewer.jsx';
 
 const TONE = 'amber';
 const badge = (id) => BADGES.find((b) => b.id === id);
@@ -288,6 +289,15 @@ function SolarCircuitLab({ data, save, onAttachPortfolio, onSaveAiSummary }) {
         Voc × Isc readings are scaled by fill factor FF = {s.fillFactor} to estimate loaded power. The optimal tilt guide ({s.optimalTiltDeg}°) assumes clear-sky direct rays at {s.sunAltitudeDeg}° sun altitude; real reflection and haze differ.
       </ModelNote>
 
+      <SolarMotion3DViewer
+        mode="solar"
+        tiltDeg={Number(draft.tiltDeg) || 0}
+        shadingPct={Number(draft.shadingPct) || 0}
+        sunAltitudeDeg={s.sunAltitudeDeg}
+        condition={draft.condition}
+        readout={`Tilt ${Number(draft.tiltDeg) || 0}° · Shade ${Number(draft.shadingPct) || 0}% · ${((Number(draft.voltageV) || 0) * ((Number(draft.currentMa) || 0) / 1000)).toFixed(2)} W`}
+      />
+
       <div className="pt-tiles" style={{ marginTop: '0.6rem' }}>
         <Tile label="Measured trials" value={sum.measuredStats.count} tone={sum.measuredStats.count >= 3 ? 'ok' : undefined} />
         <Tile label="Measured peak power" value={`${sum.measuredStats.peakW} W`} strong />
@@ -497,6 +507,14 @@ function DrivetrainCalc({ data, save, onAttachPortfolio, onSaveAiSummary }) {
         Ideal geometric speed assumes steady voltage, constant loaded RPM ({s.loadedFraction * 100}% of no-load), and zero wheel slip. Real standing-start runs on a 5–10 m lane are slower because of acceleration, heat, gear mesh, and axle friction.
       </ModelNote>
 
+      <SolarMotion3DViewer
+        mode="drivetrain"
+        driverTeeth={s.driverTeeth}
+        drivenTeeth={s.drivenTeeth}
+        wheelDiameterMm={s.wheelDiameterMm}
+        readout={rep.valid ? `${s.driverTeeth}T → ${s.drivenTeeth}T · Ratio ${rep.gearRatio}:1 · Ideal ${rep.idealSpeedMs} m/s` : 'Adjust gear inputs to preview ratio'}
+      />
+
       <div className="pt-split" style={{ marginTop: '0.6rem' }}>
         <fieldset className="pt-fieldset">
           <legend>Drivetrain & wheel inputs</legend>
@@ -678,6 +696,19 @@ function DrawingWorkspace({ data, save, onAttachPortfolio, onSaveAiSummary }) {
           <Box size={14} aria-hidden="true" /> Open 3D Tinker Studio <ExternalLink size={12} aria-hidden="true" />
         </a>
       </p>
+
+      <SolarMotion3DViewer
+        mode="assembly"
+        chassisLengthMm={s.chassisLengthMm}
+        chassisWidthMm={s.chassisWidthMm}
+        overallHeightMm={s.overallHeightMm}
+        wheelDiameterMm={s.wheelDiameterMm}
+        wheelWidthMm={s.wheelWidthMm}
+        wheelClearanceMm={s.wheelClearanceMm}
+        axleDiameterMm={s.axleDiameterMm}
+        exceedsEnvelope={check.overallLengthMm > 300 || check.overallWidthMm > 200 || check.overallHeightMm > 150}
+        readout={`${check.overallLengthMm}×${check.overallWidthMm}×${check.overallHeightMm} mm (classroom limit 300×200×150 mm)`}
+      />
 
       <div className="pt-split" style={{ marginTop: '0.6rem' }}>
         <fieldset className="pt-fieldset">

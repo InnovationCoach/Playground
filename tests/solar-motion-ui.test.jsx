@@ -33,8 +33,9 @@ import {
   GATE_TO_PHASE_ID,
   buildCoachGatePhaseDoc
 } from '../src/features/pbl/programs/tools/solarMotion.js';
-import { SOLAR_MOTION_PROGRAM_ID } from '../src/features/pbl/programs/solarMotionProgram.js';
+import { SOLAR_MOTION_PROGRAM, SOLAR_MOTION_PROGRAM_ID } from '../src/features/pbl/programs/solarMotionProgram.js';
 import { ProgramDetail } from '../src/features/pbl/programs/ProgramDetail.jsx';
+import { ProgramPoster } from '../src/features/pbl/programs/ProgramPoster.jsx';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
@@ -232,5 +233,47 @@ describe('Solar Motion Creative Space Tools UI', () => {
     } finally {
       window.location.hash = prevHash;
     }
+  });
+
+  it('renders all 3 interactive 3D studio modes with graceful 2D fallback, toggles, and draft 3D poster asset', async () => {
+    const save = vi.fn();
+    await act(async () => {
+      root.render(
+        <div>
+          <ProgramPoster program={SOLAR_MOTION_PROGRAM} size="hero" />
+          <ToolFor id="solar-circuit-lab" data={null} save={save} peek={() => null} />
+          <ToolFor id="drivetrain-calc" data={null} save={save} peek={() => null} />
+          <ToolFor id="drawing-workspace" data={null} save={save} peek={() => null} />
+        </div>
+      );
+    });
+
+    // Program stays strictly draft and exposes its new 3D WebP cover URL
+    expect(SOLAR_MOTION_PROGRAM.status).toBe('draft');
+    expect(SOLAR_MOTION_PROGRAM.defaultCoverUrl).toBeTruthy();
+    const img = host.querySelector('img[alt*="poster"]');
+    expect(img?.getAttribute('src')).toBeTruthy();
+
+    // All three 3D viewers display clear model disclaimer badge + calm 2D fallback in jsdom
+    const badges = [...host.querySelectorAll('section[aria-label^="Solar Motion 3D"]')];
+    expect(badges.length).toBe(3);
+    for (const sec of badges) {
+      expect(sec.textContent).toContain('3D Engineering Visual (Model)');
+      expect(sec.textContent).toContain('never counts as proof of physical construction or safety approval');
+      expect(sec.querySelector('[role="img"]')).toBeTruthy();
+    }
+
+    // Exploded view toggle and 2D Calm View toggle work without throwing
+    const explodeBtn = [...host.querySelectorAll('button')].find((b) => b.textContent.includes('Exploded view'));
+    expect(explodeBtn).toBeTruthy();
+    await act(async () => { explodeBtn.click(); });
+    expect(explodeBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(explodeBtn.textContent).toContain('Assembled view');
+
+    const calmBtn = [...host.querySelectorAll('button')].find((b) => b.textContent.includes('2D Calm View'));
+    expect(calmBtn).toBeTruthy();
+    await act(async () => { calmBtn.click(); });
+    expect(calmBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(calmBtn.textContent).toContain('Show 3D view');
   });
 });

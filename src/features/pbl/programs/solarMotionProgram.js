@@ -10,6 +10,7 @@
  */
 
 import { SOLAR_MOTION_PROGRAM_ID, getSolarMotionModeForStage } from '../../../../shared/solarMotionAiModes.js';
+import solarMotionHeroWebp from './art/solar-motion-solar-car-2026.webp';
 
 export { SOLAR_MOTION_PROGRAM_ID };
 
@@ -1167,6 +1168,7 @@ export const SOLAR_MOTION_PROGRAM = {
     tone: 'amber',
     short: 'Solar Motion'
   },
+  defaultCoverUrl: solarMotionHeroWebp,
   issues: [],
   createdAt: 1798362000000,
   updatedAt: 1798362000000,
