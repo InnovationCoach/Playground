@@ -43,6 +43,7 @@ describe('Lower-secondary trusted layout-selection contract (unit + API + rules)
 
     it('classifies SCHOOL_COHORTS against 11..14 rollout bounds', () => {
       const byId = Object.fromEntries(SCHOOL_COHORTS.map((c) => [c.cohortId, c]));
+      expect(evaluateCohortRange(byId['cohort-wpr']).status).toBe('ambiguous');
       expect(evaluateCohortRange(byId['cohort-lower-primary']).classification).toBe('outside-rollout');
       expect(evaluateCohortRange(byId['cohort-higher-primary']).classification).toBe('outside-rollout');
       expect(evaluateCohortRange(byId['cohort-wls'])).toEqual({
@@ -462,7 +463,7 @@ describe('Lower-secondary trusted layout-selection contract (unit + API + rules)
         classIds: [classLowerSec], // self-written / self-enrolled on profile doc
         enrolledVia: { method: 'joinCode', classId: classLowerSec },
         dateOfBirth: '2013-05-10', // self-written 13yo DOB
-        cohortId: 'cohort-lower-secondary', // self-written cohortId
+        cohortId: 'cohort-wls', // self-written cohortId
         cohort: 'lower-secondary',
         ageBand: '13-15',
         layoutOverride: 'lower-secondary' // self-written override
@@ -617,12 +618,12 @@ describe('Lower-secondary trusted layout-selection contract (unit + API + rules)
     });
   });
 
-  describe('3. Firestore Security Rules Verification (Current & Proposed Diff)', () => {
+  describe('3. Firestore Security Rules Verification', () => {
     beforeAll(() => {
       setLogLevel('error');
     });
 
-    it('denies all client read/write access to userLayoutAuthority/{uid} under current firestore.rules', async () => {
+    it('denies all client read/write access to userLayoutAuthority/{uid} under firestore.rules', async () => {
       const currentRules = fs.readFileSync(RULES_PATH, 'utf8');
       const testEnv = await initializeTestEnvironment({
         projectId: 'demo-hearisland-layout-rules-current',
@@ -655,60 +656,70 @@ describe('Lower-secondary trusted layout-selection contract (unit + API + rules)
       }
     });
 
-    it('verifies the proposed firestore.rules diff blocks client writes to age/DOB/cohort/layoutOverride on users/{uid}', async () => {
+    it('blocks client writes to age/DOB/cohort/layoutOverride on users/{uid} while allowing cohort join-code self-enrolment', async () => {
       const currentRules = fs.readFileSync(RULES_PATH, 'utf8');
 
-      // Apply the exact proposed rules diff for users/{userId} in memory
-      const proposedRules = currentRules
-        .replace(
-          /&& !request\.resource\.data\.keys\(\)\.hasAny\(\[([^\]]+)\]\)/,
-          `&& !request.resource.data.keys().hasAny([$1, 'dateOfBirth', 'cohortId', 'cohort', 'yearLevel', 'layoutOverride', 'layoutSelection', 'createdBy', 'updatedBy'])\n        && (!('ageBand' in request.resource.data) || request.resource.data.ageBand in ['13-15', '16-18'])`
-        )
-        .replace(
-          /\.hasAny\(\['role', 'orgId', 'schoolIds', 'classIds',([^\]]+)\]\)/,
-          `.hasAny(['role', 'orgId', 'schoolIds', 'classIds',$1, 'dateOfBirth', 'cohort', 'ageBand', 'yearLevel', 'layoutOverride', 'layoutSelection', 'createdBy', 'updatedBy'])`
-        );
-
-      expect(proposedRules).not.toBe(currentRules);
-
       const testEnv = await initializeTestEnvironment({
-        projectId: 'demo-hearisland-layout-rules-proposed',
-        firestore: { rules: proposedRules }
+        projectId: 'demo-hearisland-layout-rules-hardened',
+        firestore: { rules: currentRules }
       });
 
       try {
+        await testEnv.withSecurityRulesDisabled(async (ctx) => {
+          await setDoc(doc(ctx.firestore(), 'cohorts/cohort-wls'), {
+            cohortId: 'cohort-wls',
+            code: 'WLS',
+            joinCode: 'WLS-7K2M',
+            status: 'active'
+          });
+        });
+
         const newStudentDb = testEnv.authenticatedContext('student-signup', { role: 'student' }).firestore();
 
         // Allowed self-signup create with '13-15' ageBand and no protected age/layout fields
         await assertSucceeds(
           setDoc(doc(newStudentDb, 'users/student-signup'), {
+            role: 'student',
             displayName: 'New Student',
             email: 'new@welearn.test',
             ageBand: '13-15'
           })
         );
 
-        // Blocked self-signup create with dateOfBirth, cohortId, layoutOverride, or primary ageBand
+        // Allowed self-signup create with '16-18' ageBand
+        const olderStudentDb = testEnv.authenticatedContext('student-signup-1618', { role: 'student' }).firestore();
+        await assertSucceeds(
+          setDoc(doc(olderStudentDb, 'users/student-signup-1618'), {
+            role: 'student',
+            displayName: 'Older Student',
+            email: 'older@welearn.test',
+            ageBand: '16-18'
+          })
+        );
+
+        // Blocked self-signup create with dateOfBirth, cohortId, cohort, yearLevel, layoutOverride, layoutSelection, createdBy, updatedBy, or primary ageBand
         const blockedCreateDb = testEnv.authenticatedContext('student-bad-create', { role: 'student' }).firestore();
         for (const forbiddenField of [
           { dateOfBirth: '2013-01-01' },
-          { cohortId: 'cohort-lower-secondary' },
+          { cohortId: 'cohort-wls' },
           { cohort: 'lower-secondary' },
           { yearLevel: 8 },
           { layoutOverride: 'lower-secondary' },
           { layoutSelection: { verified: true, age: 12 } },
           { createdBy: { uid: 'admin-1' } },
+          { updatedBy: { uid: 'admin-1' } },
           { ageBand: 'primary' }
         ]) {
           await assertFails(
             setDoc(doc(blockedCreateDb, 'users/student-bad-create'), {
+              role: 'student',
               displayName: 'Bad Create',
               ...forbiddenField
             })
           );
         }
 
-        // Allowed profile update (e.g., displayName, avatarUrl)
+        // Allowed profile update (e.g., displayName)
         await assertSucceeds(
           updateDoc(doc(newStudentDb, 'users/student-signup'), {
             displayName: 'Updated Name'
@@ -718,18 +729,31 @@ describe('Lower-secondary trusted layout-selection contract (unit + API + rules)
         // Blocked profile updates on protected age/cohort/override fields
         for (const forbiddenUpdate of [
           { dateOfBirth: '2013-01-01' },
-          { cohortId: 'cohort-lower-secondary' },
+          { cohortId: 'cohort-wls' },
           { cohort: 'lower-secondary' },
           { ageBand: 'primary' },
+          { ageBand: '16-18' },
           { yearLevel: 8 },
           { layoutOverride: 'lower-secondary' },
           { layoutSelection: { verified: true, age: 12 } },
+          { createdBy: { uid: 'admin-1' } },
           { updatedBy: { uid: 'admin-1' } }
         ]) {
           await assertFails(
             updateDoc(doc(newStudentDb, 'users/student-signup'), forbiddenUpdate)
           );
         }
+
+        // Cohort join-code self-enrolment exception still succeeds
+        await assertSucceeds(
+          updateDoc(doc(newStudentDb, 'users/student-signup'), {
+            cohortId: 'cohort-wls',
+            cohortIds: ['cohort-wls'],
+            groupName: 'WeLearn Lower Secondary',
+            enrolledVia: 'WLS-7K2M',
+            updatedAt: '2026-12-13T00:00:00.000Z'
+          })
+        );
       } finally {
         await testEnv.cleanup();
       }

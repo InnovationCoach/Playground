@@ -2,7 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const adminMocks = vi.hoisted(() => ({
   verifyIdToken: vi.fn(),
-  aiUsageAdd: vi.fn()
+  aiUsageAdd: vi.fn(),
+  userProfiles: new Map()
 }));
 
 vi.mock('firebase-admin/app', () => ({
@@ -23,8 +24,14 @@ vi.mock('firebase-admin/firestore', () => ({
   getFirestore: vi.fn(() => ({
     collection: (name) => ({
       add: name === 'ai_usage' ? adminMocks.aiUsageAdd : vi.fn().mockResolvedValue({ id: 'doc-1' }),
-      doc: () => ({
-        get: vi.fn().mockResolvedValue({ exists: false }),
+      doc: (id) => ({
+        get: vi.fn().mockImplementation(async () => {
+          if (name === 'users' && adminMocks.userProfiles.has(id)) {
+            const profile = adminMocks.userProfiles.get(id);
+            return profile ? { exists: true, data: () => profile } : { exists: false };
+          }
+          return { exists: false };
+        }),
         set: vi.fn().mockResolvedValue(undefined),
         update: vi.fn().mockResolvedValue(undefined),
         collection: () => ({ add: vi.fn().mockResolvedValue({ id: 'sub-1' }) })
@@ -183,6 +190,18 @@ describe('PBL Synthesize Actual Route & Backend Contract Suite', () => {
   beforeEach(() => {
     adminMocks.verifyIdToken.mockReset();
     adminMocks.aiUsageAdd.mockReset();
+    adminMocks.userProfiles.clear();
+    adminMocks.userProfiles.set('coach-1', { role: 'coach', status: 'active', orgId: 'org-welearn', schoolIds: ['sch-1'] });
+    adminMocks.userProfiles.set('teacher-1', { role: 'teacher', status: 'active', orgId: 'org-welearn', schoolIds: ['sch-1'] });
+    adminMocks.userProfiles.set('admin-1', { role: 'admin', status: 'active', orgId: 'org-welearn', schoolIds: ['sch-1'] });
+    adminMocks.userProfiles.set('sup-1', { role: 'supervisor', status: 'active', orgId: 'org-welearn', schoolIds: ['sch-1'] });
+    adminMocks.userProfiles.set('student-1', { role: 'student', status: 'active', orgId: 'org-welearn', schoolIds: ['sch-1'] });
+    adminMocks.userProfiles.set('parent-1', { role: 'parent', status: 'active', orgId: 'org-welearn', schoolIds: ['sch-1'] });
+    adminMocks.userProfiles.set('coach-default', { role: 'coach', status: 'active', orgId: 'org-welearn', schoolIds: ['sch-1'] });
+    adminMocks.userProfiles.set('coach-missing', null);
+    adminMocks.userProfiles.set('coach-inactive', { role: 'coach', status: 'pending', orgId: 'org-welearn', schoolIds: ['sch-1'] });
+    adminMocks.userProfiles.set('coach-no-status', { role: 'coach', orgId: 'org-welearn', schoolIds: ['sch-1'] });
+    adminMocks.userProfiles.set('coach-suspended', { role: 'coach', status: 'suspended', orgId: 'org-welearn', schoolIds: ['sch-1'] });
     adminMocks.verifyIdToken.mockImplementation(async (token) => {
       if (token === 'coach-token') return { uid: 'coach-1', email: 'coach@welearn.test', role: 'coach' };
       if (token === 'teacher-token') return { uid: 'teacher-1', email: 'teacher@welearn.test', role: 'teacher' };
@@ -190,6 +209,10 @@ describe('PBL Synthesize Actual Route & Backend Contract Suite', () => {
       if (token === 'supervisor-token') return { uid: 'sup-1', email: 'sup@welearn.test', role: 'supervisor' };
       if (token === 'student-token') return { uid: 'student-1', email: 'student@welearn.test', role: 'student' };
       if (token === 'parent-token') return { uid: 'parent-1', email: 'parent@welearn.test', role: 'parent' };
+      if (token === 'missing-profile-token') return { uid: 'coach-missing', email: 'missing@welearn.test', role: 'coach' };
+      if (token === 'inactive-staff-token') return { uid: 'coach-inactive', email: 'inactive@welearn.test', role: 'coach' };
+      if (token === 'no-status-staff-token') return { uid: 'coach-no-status', email: 'nostatus@welearn.test', role: 'coach' };
+      if (token === 'suspended-staff-token') return { uid: 'coach-suspended', email: 'suspended@welearn.test', role: 'coach' };
       return { uid: 'coach-default', email: 'coach@welearn.test', role: 'coach' };
     });
     adminMocks.aiUsageAdd.mockResolvedValue({ id: 'audit-1' });
@@ -259,6 +282,14 @@ describe('PBL Synthesize Actual Route & Backend Contract Suite', () => {
       expect(okRes.status).toBe(200);
       expect(okRes.body.unit.unitTitle).toBe(VALID_MODEL_UNIT.unitTitle);
     }
+
+    // Fail-closed: staff missing a profile, non-active status, missing status, or suspended are refused
+    adapter.mockClear();
+    expect((await activeServer.postSynthesize({}, { token: 'missing-profile-token' })).status).toBe(403);
+    expect((await activeServer.postSynthesize({}, { token: 'inactive-staff-token' })).status).toBe(403);
+    expect((await activeServer.postSynthesize({}, { token: 'no-status-staff-token' })).status).toBe(403);
+    expect((await activeServer.postSynthesize({}, { token: 'suspended-staff-token' })).status).toBe(401);
+    expect(adapter).not.toHaveBeenCalled();
   });
 
   it('returns valid normalized output, strips PII/diagnosis labels from prompt, and persists validated competency mappings', async () => {

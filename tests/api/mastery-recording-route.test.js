@@ -56,6 +56,7 @@ describe('API: Mastery Recording Route & Controlled Failure Adapter', () => {
     await env.db.collection('users').doc(COACH_UID).set({
       uid: COACH_UID,
       role: 'coach',
+      status: 'active',
       schoolIds: [SCHOOL_ID],
       classIds: [CLASS_ID],
       displayName: 'Coach Mars'
@@ -70,6 +71,7 @@ describe('API: Mastery Recording Route & Controlled Failure Adapter', () => {
     await env.db.collection('users').doc(STUDENT_A).set({
       uid: STUDENT_A,
       role: 'student',
+      status: 'active',
       schoolIds: [SCHOOL_ID],
       classIds: [CLASS_ID],
       displayName: 'Alice Mars'
@@ -385,6 +387,50 @@ describe('API: Mastery Recording Route & Controlled Failure Adapter', () => {
       const savedDoc = (await env.db.collection('submissions').doc(subE2E).get()).data();
       expect(savedDoc.mastery.status).toBe('recorded');
       expect(savedDoc.mastery.commentPosted).toBe(true);
+    });
+  });
+
+  describe('Fail-Closed Live Staff Status & Profile Checks', () => {
+    it('refuses staff missing a profile, missing active status, or suspended', async () => {
+      const missingUid = 'coach-missing-profile';
+      const noStatusUid = 'coach-no-status';
+      const suspendedUid = 'coach-suspended';
+
+      await env.db.collection('users').doc(noStatusUid).set({
+        uid: noStatusUid,
+        role: 'coach',
+        schoolIds: [SCHOOL_ID],
+        classIds: [CLASS_ID]
+      });
+      await env.db.collection('users').doc(suspendedUid).set({
+        uid: suspendedUid,
+        role: 'coach',
+        status: 'suspended',
+        schoolIds: [SCHOOL_ID],
+        classIds: [CLASS_ID]
+      });
+
+      const missingToken = await env.getIdToken(missingUid, { role: 'coach', schoolIds: [SCHOOL_ID], classIds: [CLASS_ID] });
+      const noStatusToken = await env.getIdToken(noStatusUid, { role: 'coach', schoolIds: [SCHOOL_ID], classIds: [CLASS_ID] });
+      const suspendedToken = await env.getIdToken(suspendedUid, { role: 'coach', schoolIds: [SCHOOL_ID], classIds: [CLASS_ID] });
+
+      const missingRes = await env.request('POST', '/api/mastery/evaluations/sub-any/record', {
+        token: missingToken,
+        body: { competency: '1.1.1 Goal Setting' }
+      });
+      expect(missingRes.status).toBe(403);
+
+      const noStatusRes = await env.request('POST', '/api/mastery/evaluations/sub-any/record', {
+        token: noStatusToken,
+        body: { competency: '1.1.1 Goal Setting' }
+      });
+      expect(noStatusRes.status).toBe(403);
+
+      const suspendedRes = await env.request('POST', '/api/mastery/evaluations/sub-any/record', {
+        token: suspendedToken,
+        body: { competency: '1.1.1 Goal Setting' }
+      });
+      expect(suspendedRes.status).toBe(401);
     });
   });
 });
