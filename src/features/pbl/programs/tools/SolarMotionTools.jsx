@@ -286,7 +286,7 @@ function SolarCircuitLab({ data, save, onAttachPortfolio, onSaveAiSummary }) {
       />
 
       <ModelNote>
-        Voc × Isc readings are scaled by fill factor FF = {s.fillFactor} to estimate loaded power. The optimal tilt guide ({s.optimalTiltDeg}°) assumes clear-sky direct rays at {s.sunAltitudeDeg}° sun altitude; real reflection and haze differ.
+        Voc × Isc readings are scaled by fill factor FF = {s.fillFactor} to estimate loaded power. The optimal tilt guide ({sum.optimalTiltDeg}°) assumes clear-sky direct rays at {s.sunAltitudeDeg}° sun altitude; real reflection and haze differ.
       </ModelNote>
 
       <SolarMotion3DViewer
@@ -295,6 +295,8 @@ function SolarCircuitLab({ data, save, onAttachPortfolio, onSaveAiSummary }) {
         shadingPct={Number(draft.shadingPct) || 0}
         sunAltitudeDeg={s.sunAltitudeDeg}
         condition={draft.condition}
+        panelLengthMm={s.panelLengthMm}
+        panelWidthMm={s.panelWidthMm}
         readout={`Tilt ${Number(draft.tiltDeg) || 0}° · Shade ${Number(draft.shadingPct) || 0}% · ${((Number(draft.voltageV) || 0) * ((Number(draft.currentMa) || 0) / 1000)).toFixed(2)} W`}
       />
 
@@ -511,8 +513,9 @@ function DrivetrainCalc({ data, save, onAttachPortfolio, onSaveAiSummary }) {
         mode="drivetrain"
         driverTeeth={s.driverTeeth}
         drivenTeeth={s.drivenTeeth}
+        driveType={s.driveType}
         wheelDiameterMm={s.wheelDiameterMm}
-        readout={rep.valid ? `${s.driverTeeth}T → ${s.drivenTeeth}T · Ratio ${rep.gearRatio}:1 · Ideal ${rep.idealSpeedMs} m/s` : 'Adjust gear inputs to preview ratio'}
+        readout={rep.valid ? s.driveType === 'direct' ? `Direct drive · Ideal ${rep.idealSpeedMs} m/s` : `${s.driverTeeth}T → ${s.drivenTeeth}T · Ratio ${rep.gearRatio}:1 · Ideal ${rep.idealSpeedMs} m/s` : 'Adjust gear inputs to preview ratio'}
       />
 
       <div className="pt-split" style={{ marginTop: '0.6rem' }}>
@@ -701,6 +704,10 @@ function DrawingWorkspace({ data, save, onAttachPortfolio, onSaveAiSummary }) {
         mode="assembly"
         chassisLengthMm={s.chassisLengthMm}
         chassisWidthMm={s.chassisWidthMm}
+        chassisThicknessMm={s.chassisThicknessMm}
+        panelLengthMm={s.panelLengthMm}
+        panelWidthMm={s.panelWidthMm}
+        tiltDeg={s.panelTiltDeg}
         overallHeightMm={s.overallHeightMm}
         wheelDiameterMm={s.wheelDiameterMm}
         wheelWidthMm={s.wheelWidthMm}

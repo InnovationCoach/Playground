@@ -276,4 +276,27 @@ describe('Solar Motion Creative Space Tools UI', () => {
     expect(calmBtn.getAttribute('aria-pressed')).toBe('true');
     expect(calmBtn.textContent).toContain('Show 3D view');
   });
+
+  it('shows the best tilt, draws what the learner typed, and keeps the car in the poster', async () => {
+    const save = vi.fn();
+    await act(async () => {
+      root.render(
+        <div>
+          <ProgramPoster program={SOLAR_MOTION_PROGRAM} size="hero" />
+          <ProgramPoster program={SOLAR_MOTION_PROGRAM} cover={{ url: 'https://example.com/coach-cover.png' }} size="hero" />
+          <ToolFor id="solar-circuit-lab" data={null} save={save} peek={() => null} />
+          <ToolFor id="drivetrain-calc" data={{ driveType: 'direct' }} save={save} peek={() => null} />
+          <ToolFor id="drawing-workspace" data={{ overallHeightMm: 20 }} save={save} peek={() => null} />
+        </div>
+      );
+    });
+    expect(host.textContent).toMatch(/optimal tilt guide \(15°\)/);
+    const [own, coach] = host.querySelectorAll('img[alt*="poster"]');
+    expect(own.style.objectPosition).toBe('77% 50%');
+    expect(coach.style.objectPosition).toBe('');
+    const [, drive, drawing] = host.querySelectorAll('section[aria-label^="Solar Motion 3D"]');
+    expect(drive.querySelector('[role="img"]').getAttribute('aria-label')).toContain('Direct drive');
+    expect(drive.textContent).not.toMatch(/\d+T →/);
+    expect(drawing.textContent).toMatch(/These parts need at least \d+ mm of height/);
+  });
 });

@@ -10,7 +10,7 @@ export function ProgramPoster({ program: p, cover, size = 'card' }) {
   if (coverUrl) {
     return (
       <div className={`pg-poster pg-poster-${size} pg-poster-img`} data-tone={p.identity.tone}>
-        <img src={coverUrl} alt={`${p.title} poster`} loading={size === 'card' ? 'lazy' : 'eager'} referrerPolicy="no-referrer" />
+        <img src={coverUrl} alt={`${p.title} poster`} style={cover?.url ? undefined : { objectPosition: p.defaultCoverPosition }} loading={size === 'card' ? 'lazy' : 'eager'} referrerPolicy="no-referrer" />
       </div>
     );
   }

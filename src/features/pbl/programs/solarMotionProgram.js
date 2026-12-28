@@ -1169,6 +1169,7 @@ export const SOLAR_MOTION_PROGRAM = {
     short: 'Solar Motion'
   },
   defaultCoverUrl: solarMotionHeroWebp,
+  defaultCoverPosition: '77% 50%', // keeps the whole car in the tall poster
   issues: [],
   createdAt: 1798362000000,
   updatedAt: 1798362000000,
