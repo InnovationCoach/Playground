@@ -248,7 +248,7 @@
 @media (max-width: 900px) { .ls-progress-row { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) {
   .ls-dash-side > * { flex: none; width: 100%; }
-  .ls-top { gap: 6px; } .ls-brand > span { display: none; } .ls-tools { margin-left: auto; }
+  .ls-top { gap: 6px; } .ls-brand > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .ls-tools { margin-left: auto; }
   .ls-hero .ls-hero-art { display: none; }
   .ls-done-today, .ls-feedback { padding: 16px; }
 }
@@ -262,6 +262,16 @@ body:has(.ls-shell) .sk-launcher { display: none; }
   .ls-help-menu .ls-disclosure-button { padding-inline: 12px; white-space: nowrap; }
 }
 @media (max-width: 420px) { .ls-tools { gap: 6px; min-width: 0; } html[lang="th"] .ls-help-menu .ls-disclosure-button svg { display: none; } .ls-help-menu .ls-disclosure-button { font-size: 15px; padding-inline: 10px; } }
+/* Small phones: every label stays whole. Bottom labels may take two lines, and the
+   top bar drops only decoration (the help icon and the account arrow). */
+@media (max-width: 420px) {
+  .ls-shell .ls-nav > a, .ls-more .ls-disclosure-button { justify-content: flex-start; padding-top: 6px; line-height: 1.2; text-align: center; white-space: normal; }
+}
+@media (max-width: 380px) {
+  .ls-top { padding-inline: 10px; }
+  .ls-help-menu .ls-disclosure-button svg, .ls-account .ls-chev { display: none; }
+}
+@media (max-width: 340px) { .ls-tools, .ls-top { gap: 4px; } .ls-help-menu .ls-disclosure-button { padding-inline: 8px; font-size: 14px; } .ls-calm-toggle { gap: 4px; padding-inline: 6px; } .ls-account .ls-disclosure-button { padding-inline: 2px; } }
 /* The bar now also holds "I need help", so between tablet and wide screens the sections take their own row. */
 @media (min-width: 1181px) and (max-width: 1440px) {
   .ls-top { flex-wrap: wrap; gap: 6px 12px; padding: 8px 28px; }
