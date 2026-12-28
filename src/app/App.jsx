@@ -48,7 +48,9 @@ import { CommunityFeed } from '../features/community/CommunityFeed.jsx';
 import { MessagesScreen } from '../features/messages/MessagesScreen.jsx';
 import { AdminAuditView } from '../features/messages/AdminAuditView.jsx';
 import { usingEmulators } from '../firebase.js';
-import { pilotContract, readLayoutContract, selectLayout, shellSection } from '../features/lowerSecondary/layoutSelector.js';
+import { pilotContract, selectLayout, shellSection } from '../features/lowerSecondary/layoutSelector.js';
+import { showsSkyline, skylinePilot } from '../features/skyline/skylineSwitch.js';
+import { useLayoutContract } from '../features/lowerSecondary/useLayoutContract.js';
 import { isPrimaryProfile } from '../auth.js';
 import { API_BASE } from '../services/apiBase.js';
 import { AssistantButton } from '../features/shell/AssistantButton.jsx';
@@ -57,6 +59,7 @@ import { createGoalSettingModal } from '../components/Goals/GoalSettingModal.js'
 import { showGoalsPanel } from '../integrations/goalSettingIntegration.js';
 
 const LowerSecondaryShell = lazy(() => import('../features/lowerSecondary/LowerSecondaryShell.jsx').then((m) => ({ default: m.LowerSecondaryShell })));
+const SkylineShell = lazy(() => import('../features/skyline/SkylineShell.jsx').then((m) => ({ default: m.SkylineShell })));
 const TinkerStudio = lazy(() => import('../features/tinker/TinkerStudio.jsx'));
 
 const KNOWN_VIEWS = new Set(ACTIVITY_NAV.map((a) => a.id));
@@ -74,6 +77,8 @@ export function App() {
   const isPrimary = role === 'student' && isPrimaryProfile(profile);
 
   const route = parseRoute(hash);
+  const onDashboard = route?.screen === 'dashboard' || (!route && isPrimary);
+  const layoutAnswer = useLayoutContract({ uid: user?.uid, isStudent: status === 'ready' && role === 'student', onDashboard });
   useEffect(() => { setMenuOpen(false); }, [hash, view]);
   const hashScreen = route?.screen || null;
 
@@ -518,8 +523,20 @@ export function App() {
   }
 
   // The lower-secondary layout replaces My Dashboard only, after the guarded
-  // screens above. Off for every account until the verified contract ships.
-  const lowerSecondary = shellSection({ layout: selectLayout({ role, contract: readLayoutContract() || pilotContract({ uid: user?.uid, emulators: usingEmulators, uids: import.meta.env.VITE_EXPLORER_PILOT_UIDS }) }).layout, route, isPrimary });
+  // screens above, and only for a learner the server chose it for.
+  const pilot = pilotContract({ uid: user?.uid, emulators: usingEmulators, uids: import.meta.env.VITE_EXPLORER_PILOT_UIDS });
+  if (layoutAnswer.pending && !pilot && onDashboard) {
+    return (
+      <>
+        <Header {...headerProps} />
+        {sidebar}
+        <div className="gh-app" role="status" aria-label="Loading" style={{ display: 'grid', placeItems: 'center', minHeight: 'calc(100vh - 64px)' }}>
+          <div className="gh-skel" style={{ width: 180, height: 10 }} />
+        </div>
+      </>
+    );
+  }
+  const lowerSecondary = shellSection({ layout: selectLayout({ role, contract: layoutAnswer.contract || pilot }).layout, route, isPrimary });
   const effectiveOrgId = orgId || profile?.orgId || null;
   if (lowerSecondary) {
     // No welcome tour here: it describes the other layout's screens.
@@ -530,6 +547,16 @@ export function App() {
                                onOpenActivity={navigate} onJoined={refreshProfile} onSignOut={signOut} />
         </Suspense>
       </>
+    );
+  }
+
+  // Ages 15–18, made-up accounts on the emulators only (docs/skyline/README.md).
+  const skyline = skylinePilot({ uid: user?.uid, emulators: usingEmulators, uids: import.meta.env.VITE_SKYLINE_PILOT_UIDS });
+  if (showsSkyline({ pilot: skyline, role, isPrimary, route })) {
+    return (
+      <Suspense fallback={<div className="gh-app" role="status" aria-label="Loading" />}>
+        <SkylineShell uid={user.uid} profile={profile} classIds={profile?.classIds || []} onJoined={refreshProfile} onSignOut={signOut} />
+      </Suspense>
     );
   }
 

@@ -2,11 +2,9 @@
  * Which student layout a signed-in account gets. Pure, unit-tested in
  * tests/lower-secondary-selector.test.js.
  *
- * The selector only trusts a verified server contract, and that contract does
- * not exist yet: the backend owner has still to establish which age, cohort and
- * override fields are staff-controlled (firestore.rules lets a learner write
- * their own age band, date of birth and cohort today). Until it ships,
- * readLayoutContract returns null and every account keeps the existing layout.
+ * The answer comes from the server (GET /api/me, server/lib/layoutSelection.js),
+ * which uses only staff-verified ages, class cohorts and overrides. No answer, a
+ * failed read or anything unexpected keeps the existing layout.
  *
  * Never select from ageBand (a missing band reads back as '13-15'), date of
  * birth, year level or email, and never from a query parameter or localStorage.
@@ -20,20 +18,33 @@ export const ROLLOUT_MIN_AGE = 11;
 export const ROLLOUT_MAX_AGE = 14;
 export const SECTIONS = Object.freeze(['dashboard', 'learning', 'universe', 'portfolio']);
 
+/** The only version of the server's contract this app understands. */
+export const CONTRACT_VERSION = 1;
+
 /**
- * The verified contract from the server. Deliberately ignores the profile until
- * a protected field exists: the profile document is learner-writable, so reading
- * a layout or age field from it here would let a learner choose their own layout.
+ * The verified contract from a GET /api/me response, or null. It is null unless
+ * the server itself chose the lower-secondary layout for this same account on
+ * verified evidence; selectLayout then checks the age and override again, so both
+ * must agree. Takes the response only, never the profile: a learner can write
+ * parts of their own profile.
  */
-export function readLayoutContract() { return null; }
+export function readLayoutContract(session, uid) {
+  const answer = session?.layoutSelection;
+  if (!uid || !answer || typeof answer !== 'object' || session.uid !== uid) return null;
+  if (answer.contractVersion !== CONTRACT_VERSION || answer.layout !== 'lower-secondary') return null;
+  if (answer.verified !== true || answer.evidenceVerified !== true || answer.overrideBlocked !== false) return null;
+  const contract = { verified: true };
+  for (const field of ['age', 'ageRange', 'override']) if (answer[field] !== undefined) contract[field] = answer[field];
+  return contract;
+}
 
 /**
  * The pilot switch for testing SPARK Explorer with made-up accounts. It gives a
  * contract only when all three are true: the page talks to the local Firebase
  * emulators, the build was made with VITE_EXPLORER_PILOT_UIDS, and this account
  * is named in that list. A production build has neither, so no real learner can
- * be switched on here, by a coach, a link or the learner. Real accounts wait for
- * the server contract (docs/explorer/README.md).
+ * be switched on here, by a coach, a link or the learner. Real accounts use the
+ * server contract above (docs/explorer/README.md).
  */
 export function pilotContract({ uid, emulators, uids = '' } = {}) {
   if (emulators !== true || !uid) return null;

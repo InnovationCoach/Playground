@@ -1,0 +1,224 @@
+// @vitest-environment jsdom
+import { readFileSync, readdirSync } from 'node:fs';
+import React, { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const data = vi.hoisted(() => ({}));
+vi.mock('../src/firebase.js', () => ({ db: {}, auth: {}, usingEmulators: false, doc: (...a) => a, collection: (...a) => a, query: (...a) => a, orderBy: () => {}, limit: () => {}, where: () => {}, getDocs: async () => ({ docs: [], forEach() {} }), getDoc: async () => ({ exists: false }), setDoc: async () => {}, deleteDoc: async () => {}, onSnapshot: () => () => {} }));
+vi.mock('../src/auth.js', () => ({ saveUserProfile: vi.fn(), createNote: vi.fn(), fetchNotes: async () => [], deleteNote: vi.fn() }));
+vi.mock('../src/app/i18n/LocaleProvider.jsx', () => ({ useLocale: () => ({ locale: data.locale, t: (key) => key }) }));
+vi.mock('../src/features/dashboard/dashboardStore.js', () => ({ deviceStorage: () => ({ getItem: () => null }), useCloudProject: () => data.project, useDashboardPrefs: () => ({ prefs: { calm: data.calm }, update: data.update }) }));
+vi.mock('../src/features/dashboard/useLearningCourses.js', () => ({ useLearningCourses: () => data.courses }));
+vi.mock('../src/features/dashboard/useNextAction.js', async (original) => ({ ...(await original()), useMySubmissions: () => data.submissions }));
+vi.mock('../src/features/goals/useGoalPlan.js', () => ({ useGoalPlan: () => data.goals }));
+vi.mock('../src/features/edmentum/useEdmentumDashboard.js', () => ({ useEdmentumDashboard: () => data.edmentum }));
+vi.mock('../src/features/messages/CoachHelp.jsx', () => ({ CoachHelp: () => <p>coach help</p> }));
+vi.mock('../src/features/enrolment/JoinClassPanel.jsx', () => ({ JoinClassPanel: () => <div className="join-panel"><input /></div> }));
+vi.mock('../src/features/shell/useLearnerAvatar.js', () => ({ useLearnerAvatar: () => null }));
+
+import { hydratePlan } from '../src/features/goals/goalPlan.js';
+import { hydrateProject, newProject } from '../src/features/pbl/engine/pblProject.js';
+import { TERM } from '../src/features/pbl/content/pblModel.js';
+import { SkylineShell } from '../src/features/skyline/SkylineShell.jsx';
+import { greetingKey, latestFeedback, moreItems, pictureFor, projectCard, weekPlan } from '../src/features/skyline/skylineModel.js';
+import { SKYLINE_TEXT } from '../src/features/skyline/skylineText.js';
+import { showsSkyline, skylinePilot } from '../src/features/skyline/skylineSwitch.js';
+import { LAYOUTS, readLayoutContract, selectLayout } from '../src/features/lowerSecondary/layoutSelector.js';
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+const TODAY = '2026-12-28';
+const goal = (id, extra = {}, steps = []) => ({ id, explore: `Goal ${id}`, steps, supports: [], createdAt: 1, ...extra });
+const step = (id, extra = {}) => ({ id, text: `Step ${id}`, done: false, ...extra });
+const plan = (goals, extra = {}) => hydratePlan({ version: 2, updatedAt: 1, goals, ...extra });
+const course = (id = 'net-zero-microgrid', extra = {}) => ({
+  program: { id, title: `Project ${id}`, drivingQuestion: 'Can we cut demand?', phases: ['Audit', 'Sizing', 'Defence'].map((title, i) => ({ id: `p${i}`, title, sessions: [{ sessionNumber: i + 1 }] })) },
+  summary: { done: 1, total: 3, pct: 33, next: { title: 'Compare batteries', phaseId: 'p1', sessionNumber: 2, activities: [] }, byPhase: { p0: { complete: true } } }, ...extra
+});
+
+describe('who sees Skyline', () => {
+  const pilot = { uid: 'a', emulators: true, uids: 'x, a' };
+  it('needs the emulators and a named account; a production build has neither', () => {
+    expect(skylinePilot(pilot)).toBe(true);
+    for (const off of [{ emulators: false }, { emulators: undefined }, { emulators: 'true' }, { uids: '' }, { uids: undefined }, { uids: 'ab' }, { uid: undefined }]) expect(skylinePilot({ ...pilot, ...off })).toBe(false);
+    expect(skylinePilot()).toBe(false);
+  });
+  it('replaces only the front of My Dashboard, for a secondary student', () => {
+    const ok = { pilot: true, role: 'student', isPrimary: false, route: { screen: 'dashboard' } };
+    expect(showsSkyline(ok)).toBe(true);
+    for (const off of [{ pilot: false }, { role: 'teacher' }, { role: undefined }, { isPrimary: true }, { route: null }, { route: { screen: 'courses' } }, { route: { screen: 'dashboard', section: 'universe' } }]) expect(showsSkyline({ ...ok, ...off })).toBe(false);
+  });
+  it('leaves the 11 to 14 choice alone: an older learner still gets the existing layout', () => {
+    expect(selectLayout({ role: 'student', contract: { verified: true, age: 16 } }).layout).toBe(LAYOUTS.EXISTING);
+    const session = { uid: 'a', layoutSelection: { contractVersion: 1, layout: 'higher-secondary', verified: true, evidenceVerified: true, overrideBlocked: false, age: 16 } };
+    expect(readLayoutContract(session, 'a')).toBeNull();
+  });
+});
+
+describe('the week', () => {
+  it('shows today and six more days, each dated item on its day', () => {
+    const week = weekPlan(plan([goal('g1', { targetDate: '2027-01-02' }, [step('s1', { dueDate: '2026-12-29' })])]), TODAY);
+    expect(week.days.map((d) => d.day)).toEqual(['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03']);
+    expect(week.days[1].items).toMatchObject([{ text: 'Step s1', goal: 'Goal g1' }]);
+    expect(week.days[5].items).toMatchObject([{ text: 'Goal g1', goal: null }]);
+  });
+  it('lists an undated step today, and a dated one only on its own day', () => {
+    const week = weekPlan(plan([goal('g1', {}, [step('s1')]), goal('g2', {}, [step('s2', { dueDate: '2026-12-30' })])]), TODAY);
+    expect(week.days[0].items.map((i) => i.text)).toEqual(['Step s1']);
+    expect(week.days[2].items.map((i) => i.text)).toEqual(['Step s2']);
+  });
+  it('leaves out finished work, and work ticked today', () => {
+    const week = weekPlan(plan([goal('g1', { done: true, targetDate: TODAY }), goal('g2', {}, [step('s1', { done: true, dueDate: TODAY })]), goal('g3', {}, [step('s2')])], { days: { [TODAY]: ['step:g3:s2'] } }), TODAY);
+    expect(week.empty).toBe(true);
+    expect(week.earlier).toEqual([]);
+  });
+  it('keeps unfinished work whose date has passed, oldest first', () => {
+    const week = weekPlan(plan([goal('g1', { targetDate: '2026-12-20' }, [step('s1', { dueDate: '2026-12-10' })])]), TODAY);
+    expect(week.earlier.map((i) => i.text)).toEqual(['Step s1', 'Goal g1']);
+    expect(week.empty).toBe(true);
+  });
+  it('never invents anything for an empty or missing plan', () => {
+    expect(weekPlan(plan([]), TODAY).empty).toBe(true);
+    expect(weekPlan(null, TODAY).days).toHaveLength(7);
+  });
+  it('does not skip or repeat a day when the clocks change', () => {
+    expect(new Set(weekPlan(plan([]), '2026-03-26').days.map((d) => d.day)).size).toBe(7);
+    expect(new Set(weekPlan(plan([]), '2026-10-22').days.map((d) => d.day)).size).toBe(7);
+  });
+});
+
+describe('cards', () => {
+  it('names the stage a learner is in, or says why it cannot', () => {
+    expect(projectCard(course()).stage).toEqual({ n: 2, total: 3, title: 'Sizing' });
+    expect(projectCard(course('x', { summary: null })).status.kind).toBe('unstarted');
+    expect(projectCard(course('x', { summary: null, needsRecheck: true })).status.kind).toBe('recheck');
+    expect(projectCard(course('x', { summary: null, progressUnavailable: true })).status.kind).toBe('unavailable');
+    expect(projectCard(course('x', { summary: { done: 3, total: 3, pct: 100, next: null, byPhase: {} } })).finished).toBe(true);
+  });
+  it('shares the campus picture between projects without their own', () => {
+    expect(pictureFor('project-arachne')).not.toBe(pictureFor('net-zero-microgrid'));
+    expect(pictureFor('unknown')).toBe(pictureFor('constructor'));
+    expect(pictureFor('unknown')).toBe(pictureFor(undefined));
+  });
+  it('shows only feedback a coach has written', () => {
+    expect(latestFeedback(null)).toBeNull();
+    expect(latestFeedback([{ status: 'pending', coachFeedback: 'draft' }, { status: 'approved' }])).toBeNull();
+    expect(latestFeedback([{ id: 1, status: 'revision_requested', coachFeedback: 'Add data' }]).id).toBe(1);
+  });
+  it('keeps every other student page within reach, each with a real address', () => {
+    const items = moreItems();
+    expect(items[0].key).toBe('goals');
+    expect(items.map((i) => i.key)).toEqual(expect.arrayContaining(['universe', 'messages', 'pbl', 'competencies', 'space', 'journey', 'canva', 'community', 'homeSearch']));
+    expect(items.every((i) => i.href?.startsWith('#/'))).toBe(true);
+  });
+  it('greets by the time of day', () => {
+    expect([0, 11, 12, 17, 18, 23].map(greetingKey)).toEqual(['morning', 'morning', 'afternoon', 'afternoon', 'evening', 'evening']);
+  });
+  it('has the same words and blanks in all three languages', () => {
+    const blanks = (text) => (text.match(/\{\w+\}/g) || []).sort();
+    for (const lang of ['zh', 'th']) {
+      expect(Object.keys(SKYLINE_TEXT[lang])).toEqual(Object.keys(SKYLINE_TEXT.en));
+      for (const [key, text] of Object.entries(SKYLINE_TEXT.en)) expect(blanks(SKYLINE_TEXT[lang][key]), `${lang} ${key}`).toEqual(blanks(text));
+    }
+  });
+});
+
+it('shares no class name with another feature, whose styles would leak in', () => {
+  const names = (css) => new Set((css.replace(/\/\*[\s\S]*?\*\//g, '').match(/\.sky-[\w-]+/g) || []));
+  const mine = names(readFileSync('src/features/skyline/skyline.css', 'utf8'));
+  expect(mine.size).toBeGreaterThan(20);
+  const others = readdirSync('src', { recursive: true }).map(String).filter((f) => f.endsWith('.css') && !f.includes('skyline'));
+  for (const file of others) for (const name of names(readFileSync(`src/${file}`, 'utf8'))) expect(mine.has(name), `${name} in ${file}`).toBe(false);
+  const used = readFileSync('src/features/skyline/SkylineShell.jsx', 'utf8').match(/(?<![\w-])sk-[a-z]+/g);
+  expect(used).toBeNull();
+});
+
+describe('the screen', () => {
+  let host, root;
+  const show = (props = {}) => act(async () => root.render(<SkylineShell uid="a" profile={{ displayName: 'Tom Adeyemi' }} classIds={['c1']} {...props} />));
+  const section = (id) => host.querySelector(`[aria-labelledby="${id}"]`);
+  beforeEach(() => {
+    Object.assign(data, { locale: 'en', calm: false, update: vi.fn(), project: null, submissions: [], goals: { loaded: true, plan: plan([]) },
+      courses: { state: 'ready', courses: [course()], warnings: [], retry: vi.fn() }, edmentum: { data: { providerStatus: 'not_connected', enrolledClasses: [] }, loading: false, refresh: vi.fn() } });
+    host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host);
+  });
+  afterEach(async () => { await act(async () => root.unmount()); host.remove(); });
+
+  it('has one heading, one next action and one main button', async () => {
+    await show();
+    expect(host.querySelectorAll('h1')).toHaveLength(1);
+    expect(host.querySelector('h1').textContent).toBe('Compare batteries');
+    expect(host.querySelectorAll('.ls-primary')).toHaveLength(1);
+    expect(host.querySelector('.ls-primary').getAttribute('href')).toBe('#/pbl/programs/net-zero-microgrid/plan');
+    expect(host.querySelector('.sky-hello').textContent).toMatch(/^Good (morning|afternoon|evening), Tom$/);
+  });
+  it('gives every menu item and link a place to go', async () => {
+    await show();
+    expect([...host.querySelectorAll('.ls-nav > a')].map((a) => a.getAttribute('href'))).toEqual(['#/dashboard', '#/courses', '#/portfolio', '#/future-skills']);
+    expect(host.querySelector('.ls-nav [aria-current=page]').textContent).toBe('Today');
+    expect([...host.querySelectorAll('a')].every((a) => a.getAttribute('href')?.startsWith('#'))).toBe(true);
+  });
+  it('says the stage in words; the bar and pictures are decoration', async () => {
+    await show();
+    expect(section('sky-projects').textContent).toContain('Stage 2 of 3: Sizing');
+    expect(host.querySelectorAll('.sky-project .sky-parts .is-on')).toHaveLength(2);
+    expect([...host.querySelectorAll('img')].every((img) => img.getAttribute('alt') === '')).toBe(true);
+    expect(host.querySelector('.sky-parts').getAttribute('aria-hidden')).toBe('true');
+  });
+  it('leaves every picture out of calm view and keeps the words', async () => {
+    data.calm = true;
+    await show();
+    expect(host.querySelectorAll('img, picture')).toHaveLength(0);
+    expect(host.querySelectorAll('.ls-primary')).toHaveLength(1);
+  });
+  it('turns calm view on from the account menu', async () => {
+    await show();
+    await act(async () => host.querySelector('.ls-account button').click());
+    await act(async () => host.querySelector('#sky-account [role=switch]').click());
+    expect(data.update.mock.calls[0][0]({ other: 1 })).toEqual({ other: 1, calm: true });
+  });
+  it('waits for the plan instead of calling it empty', async () => {
+    data.goals = { loaded: false, plan: plan([]) }; data.submissions = null;
+    await show();
+    expect(section('sky-week').textContent).toContain('Loading your plan');
+    expect(section('sky-week').textContent).not.toContain('Nothing has a date');
+    expect(section('sky-coach').textContent).toContain('Loading your feedback');
+  });
+  it('offers a retry when projects fail, and does not say there are none', async () => {
+    data.courses = { state: 'error', courses: [], warnings: ['Your courses could not be loaded. Please try again.'], retry: vi.fn() };
+    await show();
+    expect(section('sky-projects').textContent).not.toContain('You don’t have a project');
+    await act(async () => section('sky-projects').querySelector('.ls-retry').click());
+    expect(data.courses.retry).toHaveBeenCalledTimes(1);
+  });
+  it('shows a coach’s words with a link to that work', async () => {
+    data.submissions = [{ id: 1, status: 'approved', programId: 'net-zero-microgrid', milestoneTitle: 'Audit', coachFeedback: 'Strong audit.' }];
+    await show();
+    expect(section('sky-coach').querySelector('blockquote').textContent).toBe('Strong audit.');
+    expect(section('sky-coach').querySelector('a').getAttribute('href')).toBe('#/pbl/programs/net-zero-microgrid/plan');
+  });
+  it('counts showcase parts only for a project the learner has started', async () => {
+    await show();
+    expect(section('sky-ready').textContent).toContain('Start your term project');
+    data.project = hydrateProject({ ...newProject(TERM.id), updatedAt: 5, finalFormat: 'showcase' }, TERM.id);
+    await show({ profile: { displayName: 'Tom B' } });
+    expect(section('sky-ready').textContent).toMatch(/\d+ of 10 parts ready/);
+  });
+  it('shows Edmentum courses only when linked, and never turns a missing figure into 0%', async () => {
+    await show();
+    expect(section('sky-courses')).toBeNull();
+    data.edmentum = { ...data.edmentum, data: { providerStatus: 'connected', enrolledClasses: [{ classId: 1, courseName: 'Algebra II', progressPercent: 0 }, { classId: 2, courseName: 'Chemistry', progressPercent: null }] } };
+    await show({ profile: {} });
+    expect([...section('sky-courses').querySelectorAll('li')].map((li) => li.querySelector('div span').textContent)).toEqual(['0% complete', 'No progress recorded yet']);
+    data.edmentum = { ...data.edmentum, data: { providerStatus: 'sync_failed', enrolledClasses: [] } };
+    await show({ profile: { displayName: 'x' } });
+    await act(async () => section('sky-courses').querySelector('.ls-retry').click());
+    expect(data.edmentum.refresh).toHaveBeenCalledTimes(1);
+  });
+  it('lets a learner without a class join one here', async () => {
+    data.courses = { ...data.courses, courses: [] };
+    await show({ classIds: [] });
+    await act(async () => host.querySelector('.sky-hero .ls-primary').click());
+    expect(document.activeElement).toBe(host.querySelector('.join-panel input'));
+  });
+});

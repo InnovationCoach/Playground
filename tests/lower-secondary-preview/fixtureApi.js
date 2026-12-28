@@ -40,3 +40,4 @@ export async function schoolRequest(method, path, { body } = {}) {
   }
   throw new ApiError({ code: 'NOT_FOUND', message: `No fixture for ${method} ${path}`, status: 404 });
 }
+export const apiRequest = (...args) => schoolRequest(...args);
