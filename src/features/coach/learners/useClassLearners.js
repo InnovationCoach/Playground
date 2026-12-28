@@ -13,6 +13,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { db, collection, getDocs, getAuthClaims } from '../../../firebase.js';
 import { fetchCoachRoster } from '../../../services/coachRoster.js';
+import { readAllLearnerProgramProgress } from '../../pbl/programs/programProgressReader.js';
 import { loadClasses } from '../classCodes.js';
 import { learnerRow } from './learnersModel.js';
 
@@ -47,12 +48,17 @@ export function useClassLearners() {
         }
       }
       const rows = await Promise.all(users.map(async (user) => {
-        // A learner whose records cannot be read still appears, with "no data yet".
-        const [stats, progress] = await Promise.all([
+        // A learner whose records cannot be read still appears, marked unavailable instead of 0.
+        const [stats, progressRes] = await Promise.all([
           getDocs(collection(db, 'users', user.uid, 'dailyStats')).catch(() => null),
-          getDocs(collection(db, 'users', user.uid, 'activityProgress')).catch(() => null)
+          readAllLearnerProgramProgress(user.uid)
         ]);
-        return learnerRow({ user, stats: docsOf(stats).map((s) => ({ id: s.id, ...s.data })), progress: docsOf(progress) });
+        return learnerRow({
+          user,
+          stats: docsOf(stats).map((s) => ({ id: s.id, ...s.data })),
+          progress: progressRes.unavailable ? [] : progressRes.docs,
+          progressUnavailable: progressRes.unavailable
+        });
       }));
       setState({ status: 'ready', classes: classes.filter((c) => classIds.includes(c.id)), rows, error: null, loadedAt: Date.now() });
     } catch (err) {

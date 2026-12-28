@@ -6,7 +6,8 @@ import { MediaImage } from '../media/MediaViewer.jsx';
 import { useActivityText } from '../activities/builder/activityMessages.js';
 import { useEffect, useState } from 'react';
 import { BookOpen, FlaskConical, GraduationCap, LayoutDashboard, Search, RefreshCw, ArrowUpRight, FileText, Users, ChevronRight, X, Sparkles, Clock, MessageSquare } from 'lucide-react';
-import { auth, db, collection, getDocs, getDoc, doc, query, where, usingEmulators } from '../../firebase.js';
+import { auth, db, getDoc, doc, usingEmulators } from '../../firebase.js';
+import { readAllLearnerProgramProgress } from '../pbl/programs/programProgressReader.js';
 import { TERM, PHASES } from '../pbl/content/pblModel.js';
 import { safeLink } from '../pbl/engine/pblProject.js';
 import { activityProgress, dateLabel, projectProgress, STEAM_ACTIVITIES } from './progressModel.js';
@@ -145,10 +146,9 @@ export function CoachWorkspace({ coachUser, onAddStudent, rosterVersion = 0, ini
           learners = FALLBACK_LEARNERS;
         } else {
           learners = await Promise.all([...unique.values()].map(async learner => {
-            try {
-              const snap = await getDocs(collection(db, 'users', learner.uid, 'activityProgress'));
-              return { ...learner, records: Object.fromEntries(snap.docs.map(d => [d.id, d.data()])) };
-            } catch (err) { return { ...learner, records: {}, recordError: describeError(err) }; }
+            const res = await readAllLearnerProgramProgress(learner.uid);
+            if (res.unavailable) return { ...learner, records: {}, recordError: describeError(res.error) };
+            return { ...learner, records: res.records };
           }));
           learners.sort((a, b) => (a.displayName || a.email || '').localeCompare(b.displayName || b.email || ''));
         }

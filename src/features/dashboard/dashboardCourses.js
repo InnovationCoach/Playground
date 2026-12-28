@@ -2,7 +2,8 @@ import { db, collection, query, where, getDocs, doc, getDoc } from '../../fireba
 import { getProgram } from '../../services/pblService.js';
 import { loadClasses } from '../coach/classCodes.js';
 import { readLocalProgress } from '../pbl/programs/useProgramProgress.js';
-import { hydrateProgress, progressDocId, programProgress, needsRecheck } from '../pbl/programs/progress.js';
+import { programProgress } from '../pbl/programs/progress.js';
+import { readSingleProgramProgress } from '../pbl/programs/programProgressReader.js';
 
 export function readLocalAddedPrograms(uid) {
   const ids = [];
@@ -70,19 +71,18 @@ export async function loadDashboardCourses(uid, classIds, activeProgramId, servi
       return null;
     }
     const program = result.program;
-    let progress = api.readLocalProgress(uid, program);
-    let progressUnavailable = false;
-    try {
-      const snap = await api.getDoc(doc(db, 'users', uid, 'activityProgress', progressDocId(id)));
-      const exists = typeof snap.exists === 'function' ? snap.exists() : snap.exists;
-      if (exists) {
-        const remote = hydrateProgress(snap.data(), program);
-        if (!progress || (remote.updatedAt || 0) > (progress.updatedAt || 0)) progress = remote;
-      }
-    } catch { progressUnavailable = true; }
+    const localProgress = api.readLocalProgress(uid, program);
+    const readResult = await readSingleProgramProgress(uid, program, {
+      getDocFn: api.getDoc,
+      docFn: doc,
+      database: db,
+      localProgress
+    });
+    const progress = readResult.progress;
+    const progressUnavailable = readResult.unavailable;
     // Progress saved under the old per-stage numbers can't be counted honestly until the learner re-checks it.
-    const recheck = !progressUnavailable && needsRecheck(progress);
-    return { program, enrolment: enrolments.get(id), summary: progress && !recheck ? programProgress(progress, program) : null, progressUnavailable, needsRecheck: recheck };
+    const recheck = !progressUnavailable && readResult.needsRecheck;
+    return { program, enrolment: enrolments.get(id), summary: !progressUnavailable && progress && !recheck ? programProgress(progress, program) : null, progressUnavailable, needsRecheck: recheck };
   }))).filter(Boolean);
   courses.sort((a, b) => Number(b.program.id === activeProgramId) - Number(a.program.id === activeProgramId));
   return { courses, warnings: [...new Set(warnings)] };

@@ -197,10 +197,11 @@ export function MyCourses({ onOpenActivity, isPrimary, displayName, uid, classId
 
   const { byProgram } = useClassPrograms(isPrimary ? [] : classIds);
   const summaries = useProgramSummaries(uid, allPrograms, !isPrimary);
-  const continuing = allPrograms.filter((p) => byProgram[p.id] || summaries[p.id]?.startedAt);
+  const continuing = allPrograms.filter((p) => byProgram[p.id] || summaries[p.id]?.startedAt || summaries[p.id]?.unavailable);
+  const anyProgressUnavailable = allPrograms.some((p) => summaries[p.id]?.unavailable);
   const stats = {
-    started: allPrograms.filter((p) => summaries[p.id]?.startedAt).length,
-    sessions: allPrograms.reduce((n, p) => n + (summaries[p.id]?.done || 0), 0)
+    started: anyProgressUnavailable ? '–' : allPrograms.filter((p) => summaries[p.id]?.startedAt).length,
+    sessions: anyProgressUnavailable ? '–' : allPrograms.reduce((n, p) => n + (summaries[p.id]?.done || 0), 0)
   };
 
   const { keys: path, added: saved, toggle: onToggleSave } = useAddedCourses(uid, isPrimary ? NO_COURSES : catalog);
@@ -293,6 +294,7 @@ export function MyCourses({ onOpenActivity, isPrimary, displayName, uid, classId
           <ul className="mc-progress-list">
             {continuing.map((p) => {
               const s = summaries[p.id];
+              const isUnavailable = Boolean(s?.unavailable);
               const pct = s?.pct || 0;
               return (
                 <li key={p.id}>
@@ -301,14 +303,20 @@ export function MyCourses({ onOpenActivity, isPrimary, displayName, uid, classId
                     <span className="mc-progress-body">
                       <span className="mc-progress-top">
                         <strong>{p.title}</strong>
-                        {!s?.needsRecheck && <span className="mc-progress-pct">{pct}%</span>}
+                        {!isUnavailable && !s?.needsRecheck && <span className="mc-progress-pct">{pct}%</span>}
                       </span>
-                      <span className="mc-bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}
-                            aria-label={p.title}><i style={{ width: `${pct}%` }} /></span>
+                      {!isUnavailable && (
+                        <span className="mc-bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}
+                              aria-label={p.title}><i style={{ width: `${pct}%` }} /></span>
+                      )}
                       <span className="mc-progress-meta">
-                        {s?.needsRecheck ? t('courses.recheckSessions') : t('courses.sessionsDone', { done: s?.done || 0, total: s?.total ?? p.sessions?.length ?? 0 })}
+                        {isUnavailable
+                          ? 'Progress unavailable right now'
+                          : s?.needsRecheck
+                            ? t('courses.recheckSessions')
+                            : t('courses.sessionsDone', { done: s?.done || 0, total: s?.total ?? p.sessions?.length ?? 0 })}
                         {byProgram[p.id] && <> · {t('courses.classProgram', { className: byProgram[p.id].join(', ') })}</>}
-                        {s?.next && <> · {t('courses.nextSession', { title: s.next.title })}</>}
+                        {!isUnavailable && s?.next && <> · {t('courses.nextSession', { title: s.next.title })}</>}
                       </span>
                     </span>
                     <ArrowRight size={16} aria-hidden="true" className="mc-progress-go" />

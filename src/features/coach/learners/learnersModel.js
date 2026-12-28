@@ -9,7 +9,7 @@
  */
 import { hydratePlan, todayItems, checkedToday, dayKey } from '../../goals/goalPlan.js';
 import { programById } from '../../pbl/programs/catalog.js';
-import { hydrateProgress, programProgress } from '../../pbl/programs/progress.js';
+import { hydrateProgress, needsRecheck, programProgress } from '../../pbl/programs/progress.js';
 
 export const QUIET_DAYS = 7;
 export const CHART_DAYS = 14;
@@ -52,13 +52,15 @@ export function programSummaries(progressDocs) {
     if (!program) continue;
     const progress = hydrateProgress(d.data, program);
     if (!progress.startedAt && !Object.keys(progress.sessions).length) continue;
-    const sum = programProgress(progress, program);
+    const recheck = needsRecheck(progress);
+    const sum = recheck ? { done: 0, total: program.sessions?.length || 0, pct: 0, next: null } : programProgress(progress, program);
     const ratings = Object.values(progress.sessions).map((e) => e.confidence).filter(Boolean);
     const reflections = program.sessions
       .filter((s) => progress.sessions[s.sessionNumber]?.reflection)
       .map((s) => ({ session: s.sessionNumber, title: s.title, text: progress.sessions[s.sessionNumber].reflection }));
     out.push({
       id: program.id, title: program.identity?.short || program.title, done: sum.done, total: sum.total, pct: sum.pct,
+      needsRecheck: recheck,
       next: sum.next ? { number: sum.next.sessionNumber, title: sum.next.title } : null,
       ratings, reflections, updatedAt: progress.updatedAt
     });
@@ -72,7 +74,7 @@ const avg = (xs) => (xs.length ? Math.round((xs.reduce((a, b) => a + b, 0) / xs.
  * One learner row. `user` is the users/{uid} document data plus `uid`;
  * `stats` the dailyStats docs; `progress` the activityProgress docs.
  */
-export function learnerRow({ user, stats = [], progress = [] }, today = new Date()) {
+export function learnerRow({ user, stats = [], progress = [], progressUnavailable = false }, today = new Date()) {
   const plan = user.goalPlan ? hydratePlan(user.goalPlan) : null;
   const day = dayKey(today);
   const items = plan ? todayItems(plan, day) : [];
@@ -83,7 +85,7 @@ export function learnerRow({ user, stats = [], progress = [] }, today = new Date
   const minutes = minutesByDay(stats);
   const days = lastDays(CHART_DAYS, today);
   const week = days.slice(-7);
-  const programs = programSummaries(progress);
+  const programs = progressUnavailable ? [] : programSummaries(progress);
   const ratings = programs.flatMap((p) => p.ratings);
 
   // Last activity: the latest of a day with minutes, a goal-plan save and a program save.
@@ -98,7 +100,8 @@ export function learnerRow({ user, stats = [], progress = [] }, today = new Date
   const flags = [];
   if (user.status === 'suspended') flags.push({ id: 'suspended', label: 'Account suspended' });
   if (user.status === 'pending' || user.consent?.status === 'required') flags.push({ id: 'consent', label: 'Waiting for parent consent' });
-  if (lastActive == null) flags.push({ id: 'new', label: 'No activity yet' });
+  if (progressUnavailable) flags.push({ id: 'progress-unavailable', label: 'Progress unavailable' });
+  else if (lastActive == null) flags.push({ id: 'new', label: 'No activity yet' });
   else if (quietDays >= QUIET_DAYS) flags.push({ id: 'quiet', label: `Quiet for ${quietDays} days` });
   const lowConfidence = ratings.length >= 2 && avg(ratings.slice(-3)) <= 2;
   if (lowConfidence) flags.push({ id: 'confidence', label: 'Low confidence lately' });
@@ -116,6 +119,7 @@ export function learnerRow({ user, stats = [], progress = [] }, today = new Date
     goals,
     focusSkill: plan?.focus ? plan.focus.habit : null,
     programs,
+    progressUnavailable,
     confidence: avg(ratings),
     minutesByDay: days.map((d) => minutes[d] || 0),
     minutesWeek: week.reduce((s, d) => s + (minutes[d] || 0), 0),
@@ -133,12 +137,16 @@ export function classSummary(rows, today = new Date()) {
   const active7 = rows.filter((r) => r.quietDays != null && r.quietDays < 7).length;
   const minutesPerDay = days.map((d, i) => ({ day: d, minutes: rows.reduce((s, r) => s + r.minutesByDay[i], 0) }));
   const withToday = rows.filter((r) => r.today.total > 0);
+  const progressUnavailableCount = rows.filter((r) => r.progressUnavailable).length;
   return {
     learners: rows.length,
     active7,
     needsCheckIn: rows.filter((r) => r.needsCheckIn).length,
     stepsToday: { done: withToday.reduce((s, r) => s + r.today.done, 0), total: withToday.reduce((s, r) => s + r.today.total, 0) },
-    missionsDone: rows.reduce((s, r) => s + r.programs.reduce((n, p) => n + p.done, 0), 0),
+    missionsDone: progressUnavailableCount > 0 && rows.every((r) => r.progressUnavailable)
+      ? null
+      : rows.reduce((s, r) => s + r.programs.reduce((n, p) => n + p.done, 0), 0),
+    progressUnavailableCount,
     minutesPerDay,
     hasMinutes: minutesPerDay.some((d) => d.minutes > 0)
   };

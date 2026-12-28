@@ -77,7 +77,10 @@ export function LearnersPage({ coachName }) {
             <Tile icon={CheckCircle2} label="Goal steps today" tone="green"
                   value={summary.stepsToday.total ? `${summary.stepsToday.done}/${summary.stepsToday.total}` : '–'}
                   note={summary.stepsToday.total ? 'ticked off across the class' : 'No goal steps set for today'} />
-            <Tile icon={Rocket} label="PBL missions done" value={summary.missionsDone} tone="purple" note="across every program" />
+            <Tile icon={Rocket} label="PBL missions done"
+                  value={summary.missionsDone == null ? '–' : summary.missionsDone}
+                  tone="purple"
+                  note={summary.progressUnavailableCount ? `Unavailable for ${summary.progressUnavailableCount} learner${summary.progressUnavailableCount === 1 ? '' : 's'}` : 'across every program'} />
           </div>
 
           <MinutesChart summary={summary} />
@@ -195,7 +198,7 @@ function LearnerCard({ row: r, className, onOpen }) {
           {r.today.total ? <><b>{r.today.done}/{r.today.total}</b><Meter pct={(r.today.done / r.today.total) * 100} /></> : <em>no steps set</em>}
         </span>
         <span className="cl-metric" style={{ gridArea: 'goals' }}><small>Goals</small>{r.goals.length ? <b>{r.goals.filter((g) => !g.done).length} open</b> : <em>none</em>}</span>
-        <span className="cl-metric" style={{ gridArea: 'missions' }}><small>Missions</small>{r.programs.length ? <b>{mission}</b> : <em>none</em>}</span>
+        <span className="cl-metric" style={{ gridArea: 'missions' }}><small>Missions</small>{r.progressUnavailable ? <em>unavailable</em> : r.programs.length ? <b>{mission}</b> : <em>none</em>}</span>
         <span className="cl-metric" style={{ gridArea: 'conf' }}><small>Confidence</small>
           {r.confidence != null ? <b title={`Average ${r.confidence} of 5`}>{FACES[Math.round(r.confidence)]} {r.confidence}</b> : <em>not rated</em>}
         </span>
@@ -217,6 +220,7 @@ const SUGGEST = {
   confidence: 'Their last missions felt hard. A quick 1:1 on the next step may unblock them.',
   'no-goal': 'Help them pick one big goal on Goal setting; it builds their daily list.',
   new: 'They have not saved anything yet. Make sure they can sign in and know where to start.',
+  'progress-unavailable': 'Cloud progress could not be read for this learner. Try refreshing before following up.',
   consent: 'The school is waiting for a parent to give consent.',
   suspended: 'This account is suspended by the school.'
 };
@@ -268,10 +272,10 @@ function LearnerDrawer({ row: r, className, onClose }) {
 
         <section className="cl-section">
           <h3><Rocket size={16} aria-hidden="true" />PBL programs</h3>
-          {r.programs.length ? r.programs.map((p) => (
+          {r.progressUnavailable ? <p className="cl-muted">Progress is unavailable right now. Refresh to try again.</p> : r.programs.length ? r.programs.map((p) => (
             <div key={p.id} className="cl-program">
-              <div className="cl-program-head"><strong>{p.title}</strong><small>{p.done} of {p.total} missions</small></div>
-              <Meter pct={p.pct} />
+              <div className="cl-program-head"><strong>{p.title}</strong><small>{p.needsRecheck ? 'Needs re-check' : `${p.done} of ${p.total} missions`}</small></div>
+              {!p.needsRecheck && <Meter pct={p.pct} />}
               {p.next && <p className="cl-muted">Next: mission {p.next.number}, {p.next.title}</p>}
               {p.ratings.length > 0 && <p className="cl-muted">Confidence by mission: {p.ratings.map((n) => FACES[n]).join(' ')}</p>}
               {p.reflections.slice(-3).reverse().map((x) => (
