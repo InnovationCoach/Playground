@@ -2,13 +2,20 @@
 import { ARACHNE_STAGES } from './arachneProgram.js';
 
 const CODING_LAB = { id: 'coding', label: '🤖 Micro:bit & Coding Lab', phaseTarget: 'coding', toolKind: 'microbit' };
+const BALANCE_LAB = { id: 'balance', label: 'Balance Lab', toolKind: 'balanceLab' };
 const microbit = (label, description) => ({ toolKind: 'microbit', label, description, actionType: 'phase', phaseTarget: 'coding' });
 const route = (toolKind, routeHash) => (label, description) => ({ toolKind, label, description, actionType: 'route', routeHash });
 const tinker = route('tinker', '#/tinker'), canva = route('canva', '#/canva'), edmentum = route('edmentum', '#/edmentum');
 
 const EXTRA = {
   'phase-1': {
-    lab: null,
+    guided: {
+      picture: 'balance',
+      idea: 'A robot stands only while its weight is above the triangle made by the feet on the ground. So it leans before it lifts.',
+      tryTitle: 'Can you keep it standing?',
+      tryNote: 'Move the robot, lift a foot and see what happens. Tipping over is part of finding out.'
+    },
+    lab: BALANCE_LAB,
     minutes: '4 min visual brief',
     steps: {
       guided: ['Watch one animal walk in slow motion and shade when each foot is down.', 'Mark the support triangle for one lifted foot on the grid.', 'Measure the margin with a ruler and send your drawing.'],
@@ -21,6 +28,12 @@ const EXTRA = {
     universe: 'See how explorers plan safe routes over ground they have never touched.'
   },
   'phase-2': {
+    guided: {
+      picture: 'power',
+      idea: 'Eight servos need far more current than a micro:bit can give. So the servos get their own supply, and the micro:bit only sends the signal.',
+      tryTitle: 'Practise servos on a simulated robot',
+      tryNote: 'This lab uses a rover with wheels. It does not walk, but its pulses and loops are the ones you will use on real servos.'
+    },
     lab: CODING_LAB,
     minutes: '4 min visual brief',
     steps: {
@@ -34,6 +47,12 @@ const EXTRA = {
     universe: 'Spacecraft engineers make the same kind of power budget before launch.'
   },
   'phase-3': {
+    guided: {
+      picture: 'feet',
+      idea: 'The same weight on a wider foot presses less on each square centimetre, so the foot sinks less.',
+      tryTitle: 'Design your first foot',
+      tryNote: 'Pick a tool and make one foot for one kind of ground. Write down what you expect it to do before you test it.'
+    },
     lab: null,
     minutes: '3 min visual brief',
     steps: {
@@ -47,6 +66,12 @@ const EXTRA = {
     universe: 'Rover wheels and lander feet are shaped for the ground they will meet.'
   },
   'phase-4': {
+    guided: {
+      picture: 'crawl',
+      idea: 'A crawl moves one foot at a time, in a fixed order. The other three hold the robot up and push it forward.',
+      tryTitle: 'Practise loops and the tilt sensor',
+      tryNote: 'This lab uses a rover with wheels. The loop and the tilt check work the same way in your walking code.'
+    },
     lab: CODING_LAB,
     minutes: '4 min visual brief',
     steps: {
@@ -60,6 +85,12 @@ const EXTRA = {
     universe: 'Engineers fix distant rovers this way: one careful change at a time.'
   },
   'phase-5': {
+    guided: {
+      picture: 'claim',
+      idea: 'A strong defence says what your robot can do, shows the runs that prove it, and says where it stops working.',
+      tryTitle: 'Rehearse with the simulator',
+      tryNote: 'Practise explaining code while it runs. This also gives you something to show if the robot cannot run on the day.'
+    },
     lab: CODING_LAB,
     minutes: '3 min visual brief',
     steps: {
@@ -77,6 +108,7 @@ const EXTRA = {
 export const ARACHNE_PHASES = Object.fromEntries(ARACHNE_STAGES.map((stage) => {
   const x = EXTRA[stage.id];
   return [stage.id, {
+    guided: x.guided,
     embeddedSteamLab: x.lab,
     introHook: stage.intro,
     videoSpotlight: { title: stage.miniLesson.title, duration: x.minutes, keyTakeaways: stage.learn },

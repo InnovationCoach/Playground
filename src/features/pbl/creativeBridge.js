@@ -145,6 +145,7 @@ export function artifactToPortfolioEvidence(artifact) {
     canva: 'media',
     urbanHeat: 'data',
     plantLab: 'data',
+    balanceLab: 'data',
     microbit: 'code'
   };
   return {

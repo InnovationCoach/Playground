@@ -33,7 +33,7 @@ import { ProgramPoster } from './ProgramPoster.jsx';
 import { ProgramMediaProvider, MediaGallery, MediaManager, SessionMedia } from './ProgramMediaPanel.jsx';
 import { RichContentRenderer } from './RichContentRenderer.jsx';
 import { InteractiveStagePanel } from './InteractiveStagePanel.jsx';
-import { hasInteractiveExperience } from './ecocoolInteractive.js';
+import { hasInteractiveExperience, resolveInteractiveStagePack } from './ecocoolInteractive.js';
 import { createSubmission } from '../../coach/evaluation/evaluationsStore.js';
 import '../../coach/studio/richEditor.css';
 
@@ -1023,6 +1023,48 @@ function TermPlan({ program: p, isCoach, progress, apply, kit, tools, say, class
     aiPromptStarters: []
   };
 
+  const renderBlocks = (blocks) => (
+    <RichContentRenderer
+              blocks={blocks}
+              checkedMap={progress?.stages?.[phase.id || phase.phaseId]?.checkedItems || {}}
+              onToggleCheck={apply ? (itemKey) => {
+                const stageKey = phase.id || phase.phaseId;
+                apply((prevProg) => {
+                  const curStage = prevProg.stages?.[stageKey] || {};
+                  const curChecks = curStage.checkedItems || {};
+                  return {
+                    ...prevProg,
+                    stages: {
+                      ...prevProg.stages,
+                      [stageKey]: {
+                        ...curStage,
+                        checkedItems: {
+                          ...curChecks,
+                          [itemKey]: !curChecks[itemKey]
+                        }
+                      }
+                    }
+                  };
+                });
+              } : null}
+            />
+  );
+  // Guided stages show the lesson, missions and checkpoint inside their own steps.
+  // Coaches keep the full list below as well, so they can review everything at once.
+  const hasGuide = Boolean(resolveInteractiveStagePack(p, phase)?.guided);
+  const guided = hasGuide && !isCoach;
+  const forCheckpoint = (block) => /-(ready|gate|send)$/.test(block.id);
+  const lesson = guided ? {
+    reading: renderBlocks((phase.contentBlocks || []).filter((b) => !forCheckpoint(b))),
+    checkpoint: <div className="gh-card">{renderBlocks((phase.contentBlocks || []).filter(forCheckpoint))}</div>,
+    openMission: (phase.sessions || []).some((s) => s.sessionNumber === selectedSessionNum) ? selectedSessionNum : null,
+    missions: (phase.sessions || []).map((s) => ({
+      number: s.sessionNumber, title: s.title, done: isSessionDone(progress?.sessions?.[s.sessionNumber], s),
+      node: <SessionCard deliveryClass={deliveryClass} key={JSON.stringify([uid,p.id,open,s.sessionNumber || s.title])} program={p} session={s} isCoach={isCoach} progress={progress} apply={apply}
+          kit={kit} tools={tools} say={say} uid={uid} verifiedGates={verifiedGates} onPersistCoachGate={onPersistCoachGate} defaultOpen />
+    }))
+  } : null;
+
   return (
     <div className="pb-journey">
       <ol className="pb-steps" aria-label="Program phases">
@@ -1089,6 +1131,7 @@ function TermPlan({ program: p, isCoach, progress, apply, kit, tools, say, class
           tools={tools}
           phases={phases}
           onSelectPhase={setOpen}
+          lesson={lesson}
           say={say}
           deliveryReady={Boolean(deliveryClass)}
           onSaveArtifactToPortfolio={async (evItem, artifact) => {
@@ -1114,7 +1157,7 @@ function TermPlan({ program: p, isCoach, progress, apply, kit, tools, say, class
           }}
         />
 
-        {phase.approvalGate && (
+        {!guided && phase.approvalGate && (
           <div className="pb-sync pb-sync-warn" role="note" style={{ marginBottom: '1rem', display: 'flex', gap: '0.6rem', alignItems: 'flex-start' }}>
             <ShieldAlert size={18} aria-hidden="true" style={{ flexShrink: 0 }} />
             <div>
@@ -1139,36 +1182,13 @@ function TermPlan({ program: p, isCoach, progress, apply, kit, tools, say, class
           );
         })()}
 
-        {Array.isArray(phase.contentBlocks) && phase.contentBlocks.length > 0 && (
+        {!guided && Array.isArray(phase.contentBlocks) && phase.contentBlocks.length > 0 && (
           <div className="gh-card" style={{ marginBottom: '1rem' }}>
-            <RichContentRenderer
-              blocks={phase.contentBlocks}
-              checkedMap={progress?.stages?.[phase.id || phase.phaseId]?.checkedItems || {}}
-              onToggleCheck={apply ? (itemKey) => {
-                const stageKey = phase.id || phase.phaseId;
-                apply((prevProg) => {
-                  const curStage = prevProg.stages?.[stageKey] || {};
-                  const curChecks = curStage.checkedItems || {};
-                  return {
-                    ...prevProg,
-                    stages: {
-                      ...prevProg.stages,
-                      [stageKey]: {
-                        ...curStage,
-                        checkedItems: {
-                          ...curChecks,
-                          [itemKey]: !curChecks[itemKey]
-                        }
-                      }
-                    }
-                  };
-                });
-              } : null}
-            />
+            {renderBlocks(phase.contentBlocks)}
           </div>
         )}
 
-        {!isCoach && hasInteractivePack ? (
+        {guided ? null : !isCoach && hasInteractivePack ? (
           (phase.sessions || []).length > 0 && (
             <details className="gh-card" style={{ marginTop: '0.75rem', padding: '0.85rem 1rem' }}>
               <summary style={{ cursor: 'pointer', fontWeight: 700, fontSize: '0.88rem', color: 'var(--gh-text-1)' }}>

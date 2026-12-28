@@ -1,0 +1,58 @@
+/* One step at a time. Built on .mc-cockpit, so Easy-Read keeps working. */
+.mc-cockpit.gs { --gs-violet: #5a2fd0; scroll-margin-top: 84px; padding: 20px 24px 24px; border-top-width: 1px; border-radius: 20px; font-size: 1rem; }
+.gs-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.gs button:focus-visible, .gs summary:focus-visible { outline: 3px solid var(--gs-violet); outline-offset: 2px; }
+.gs-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; }
+.gs .gs-stage-name { margin: 0; font-weight: 700; }
+.gs-tools > summary, .gs-more > summary { min-height: 44px; padding: 10px 0; color: var(--gs-violet); font-weight: 700; cursor: pointer; }
+.gs-tools[open] { flex: 1 1 100%; }
+.gs-tools summary svg { vertical-align: -3px; }
+
+.gs-path { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 10px 0 22px; padding: 0; list-style: none; }
+.gs-path li { position: relative; }
+.gs-path li + li::before { content: ''; position: absolute; top: 23px; right: calc(50% + 27px); left: calc(-50% + 27px); height: 3px; border-radius: 2px; background: #d6d1e6; }
+.gs-path button { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; padding: 0; border: 0; background: none; color: #4f4b70; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.gs-dot { display: grid; place-items: center; width: 48px; height: 48px; border: 2px solid #cfcade; border-radius: 50%; background: #fff; color: #4f4b70; }
+.gs-path [data-done] .gs-dot { border-color: #1f7a48; background: #e2f5e9; color: #176238; }
+.gs-path [aria-current] { color: #41209c; font-weight: 800; }
+.gs-path [aria-current] .gs-dot { border-color: var(--gs-violet); background: var(--gs-violet); color: #fff; }
+
+.gs .gs-title { margin: 0 0 8px; font-size: clamp(1.4rem, 1.1rem + 1.2vw, 1.85rem); line-height: 1.25; font-weight: 800; text-wrap: balance; }
+.gs-title:focus { outline: none; }
+.gs .gs-lead { max-width: 66ch; margin: 0 0 18px; font-size: 1.06rem; }
+.gs-idea { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: center; gap: 24px; margin: 0 0 12px; padding: 20px; border-radius: 18px; background: #f1edfc; color: #1b1838; }
+.gs-idea svg { display: block; width: 100%; height: auto; }
+.gs-idea figcaption { font-size: 1.15rem; line-height: 1.5; font-weight: 600; text-wrap: pretty; }
+.gs-more { border-top: 1px solid var(--gh-border); } .gs-more[open] { padding-bottom: 16px; }
+
+.gs-dots, .gs-missions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.gs-dots button, .gs-missions button { min-height: 44px; border: 1px solid #cfcade; border-radius: 12px; background: #fff; color: #1b1838; font: inherit; font-weight: 700; cursor: pointer; }
+.gs-dots button { display: grid; place-items: center; width: 44px; }
+.gs-missions button { display: inline-flex; align-items: center; gap: 10px; padding: 6px 14px 6px 8px; text-align: start; }
+.gs-num { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #efeafd; color: #41209c; }
+.gs [aria-pressed='true']:is(.gs-dots *, .gs-missions *) { border-color: var(--gs-violet); background: #efeafd; }
+.gs-question { max-width: 720px; } .gs-question > div { margin: 0 !important; } .gs-question p { font-size: 1.12rem; } .gs-question button { min-height: 52px; font-size: 1rem; }
+/* Stays in sight when the button that caused it is further down the page. */
+.gs-notice { position: sticky; top: 76px; z-index: 5; }
+.gs .gs-win, .gs .gs-notice { padding: 12px 16px; border-radius: 12px; background: #e2f5e9; color: #0f4d2b; font-weight: 600; } .gs .gs-notice[role='alert'] { background: #fde7e4; color: #7d1d15; }
+.gs-moves { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; } .gs-moves label { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; cursor: pointer; } .gs-moves input { flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--gs-violet); }
+
+.gs-nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 24px; padding: 18px 84px 0 0; border-top: 1px solid var(--gh-border); }
+.gs-next, .gs-back { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 10px 24px; border: 0; border-radius: 14px; background: #a4d93f; color: #1c2b05; font: inherit; font-weight: 800; cursor: pointer; }
+.gs-next:hover { background: #b2e552; } .gs-back { background: none; padding-inline: 8px; color: var(--gs-violet); } .gs-next.is-small { min-height: 44px; margin-top: 14px; }
+
+/* Ask Spark shrinks to a round button here, so it stops covering the lesson. Its name stays for screen readers. */
+body:has(.gs) .sk-launcher { width: 52px; height: 52px; padding: 0; justify-content: center; gap: 0; font-size: 0; }
+body:has(.gs) .sk-launcher svg { width: 24px; height: 24px; } body:has(.gs) .sk-badge { display: none; }
+
+@media (max-width: 700px) {
+  .gs .gs-nav { padding-right: 60px; }
+  .mc-cockpit.gs { padding: 16px 14px 84px; }
+  .gs-idea { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 14px; }
+  .gs-idea svg text { font-size: 19px; }
+  .gs-nav .gs-next { flex: 1; } .gs-missions { flex-direction: column; }
+  .gs .mc-card:has(.bl-lab) { padding: 0; border: 0; background: none; }
+}
+@media (prefers-reduced-motion: no-preference) { .gs-next, .gs-dot { transition: background .15s, border-color .15s; } }
+/* On small phones the shared top bar is 27px too wide and shifts the whole page sideways. */
+@media (max-width: 430px) { body:has(.gs) .gh-topbar-right { gap: 2px; } body:has(.gs) .gh-user-btn { padding-inline: 4px; } body:has(.gs) .gh-user-btn > svg:last-child { display: none; } }

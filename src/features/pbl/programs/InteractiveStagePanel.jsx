@@ -24,6 +24,7 @@ import { apiRequest } from '../../../services/api/apiClient.js';
 import { hrefFor } from '../../../app/routes.js';
 import { fetchMySubmissions, createSubmission } from '../../coach/evaluation/evaluationsStore.js';
 import { confettiFrom, buzz } from '../../goals/celebrate.js';
+import { GuidedStage } from './GuidedStage.jsx';
 import './missionCockpit.css';
 
 const STEAM_LAB_KEY = '__steam_lab__';
@@ -31,6 +32,7 @@ const EMBEDDED_STEAM_LABS = {
   phase1: lazy(() => import('../../activities/urbanHeat/UrbanHeatDesigner.jsx').then((m) => ({ default: m.UrbanHeatDesigner }))),
   plants: lazy(() => import('../../activities/plantLab/PlantMicroscopeLab.jsx').then((m) => ({ default: m.PlantMicroscopeLab }))),
   coding: lazy(() => import('../../activities/microbit/MicrobitRobotLab.jsx').then((m) => ({ default: m.MicrobitRobotLab }))),
+  balance: lazy(() => import('../../activities/balance/BalanceLab.jsx').then((m) => ({ default: m.BalanceLab }))),
   hexgrid: lazy(() => import('../../activities/hexGrid/ProjectHexGrid.jsx').then((m) => ({ default: m.ProjectHexGrid })))
 };
 
@@ -429,6 +431,7 @@ export function InteractiveStagePanel({
   onSelectPhase = null,
   deliveryReady = true,
   onSaveArtifactToPortfolio = null,
+  lesson = null,
   say = null
 }) {
   const phaseId = phase?.id || phase?.phaseId || 'explore';
@@ -444,6 +447,7 @@ export function InteractiveStagePanel({
   };
   const [activeStep, setActiveStep] = useState(1);
   const [mounted, setMounted] = useState(false);
+  const [labDone, setLabDone] = useState(false);
   const [learningMode, setLearningMode] = useState(() => readStored(MODE_STORAGE_KEY + ':' + uid, 'guided'));
   const [evidenceMode, setEvidenceMode] = useState(() => readStored(EVIDENCE_STORAGE_KEY + ':' + uid, 'prototype'));
   const [easyRead, setEasyRead] = useState(() => readStored(EASY_READ_STORAGE_KEY + ':' + uid, 'false') === 'true');
@@ -783,27 +787,7 @@ export function InteractiveStagePanel({
     { n: 4, label: 'Submit & Level Up', icon: Rocket, done: step4Done }
   ];
 
-  return (
-    <section
-      className={`mc-cockpit${easyRead ? ' mc-easy-read' : ''}`}
-      aria-label="Interactive Self-Paced Stage Experience"
-    >
-      {deliveryError && <p role="alert" className="mc-card">{deliveryError}</p>}
-      {localNotice && !submittedNotice && <p role="status" className="mc-card">{localNotice}</p>}
-      {submittedNotice && <p role="status" className="mc-card">{submittedNotice}</p>}
-      <div className="mc-head">
-        <div>
-          <span className="pb-kicker" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', textTransform: 'none', letterSpacing: 'normal', fontSize: '0.82rem' }}>
-            <Sparkles size={14} aria-hidden="true" />
-            {currentPhaseIdx >= 0 ? `Stage ${currentPhaseIdx + 1} of ${phases.length} · ` : ''}WeLearn Academy Bangkok
-          </span>
-          <h3 className="mc-title">{phase.title}</h3>
-          <p className="mc-hook">{stagePack.introHook}</p>
-        </div>
-      </div>
-
-      {/* 2e Focus & Dyslexia Support Bar (Audio, Easy-Read, 5-Min ADHD Sprint Timer, Collapsible Pace) */}
-      <div className="mc-support-bar" role="region" aria-label="Focus and reading supports">
+  const supportBar = (<div className="mc-support-bar" role="region" aria-label="Focus and reading supports">
         <button
           type="button"
           className="mc-chip-btn"
@@ -886,64 +870,9 @@ export function InteractiveStagePanel({
             </div>
           </div>
         </details>
-      </div>
+      </div>);
 
-      {/* Single-Row Accessible Mission Stepper Tabs */}
-      <div className="mc-stepper" role="tablist" aria-label="Mission steps">
-        {cockpitSteps.map(({ n, label, icon: Icon, done }) => (
-          <button
-            key={n}
-            id={`mc-tab-${n}`}
-            type="button"
-            role="tab"
-            aria-selected={activeStep === n}
-            className="mc-step-tab"
-            onClick={() => setActiveStep(n)}
-          >
-            <span className={`mc-step-num${done ? ' is-done' : ''}`}>{done ? '✓' : n}</span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
-              <Icon size={15} aria-hidden="true" /> {label}
-            </span>
-          </button>
-        ))}
-      </div>
-
-      {/* ==================== STEP 1: DISCOVER & QUICK CHECK ==================== */}
-      <div role="tabpanel" aria-labelledby="mc-tab-1" hidden={activeStep !== 1}>
-        <div className="mc-stage-stack">
-          {stagePack.videoSpotlight && (
-            <div className="mc-card">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.55rem', gap: '0.5rem', flexWrap: 'wrap' }}>
-                <strong style={{ fontSize: '0.96rem' }}>{stagePack.videoSpotlight.title}</strong>
-                <span className="gh-badge">Visual Brief</span>
-              </div>
-              <div style={{ marginBottom: '0.65rem' }}>
-                <VisualBriefDiagram programId={program.id} phaseId={phaseId} program={program} />
-              </div>
-              <ul className="pb-bullets" style={{ margin: 0 }}>
-                {stagePack.videoSpotlight.keyTakeaways.map((kt) => <li key={kt} style={{ marginBottom: '0.25rem' }}>{kt}</li>)}
-              </ul>
-            </div>
-          )}
-
-          <div className="mc-card">
-            <strong style={{ fontSize: '0.94rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.45rem' }}>
-              <Compass size={15} aria-hidden="true" /> Your 3 Quick Moves
-            </strong>
-            <ol style={{ margin: '0.25rem 0 0', paddingLeft: '1.3rem' }}>
-              {steps.map((st, idx) => <li key={idx} style={{ marginBottom: '0.35rem' }}>{st}</li>)}
-            </ol>
-          </div>
-
-          {conceptQuiz.length > 0 && (
-            <div className="mc-card">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.6rem' }}>
-                <strong style={{ fontSize: '0.94rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-                  <HelpCircle size={15} aria-hidden="true" /> Interactive Concept Check
-                </strong>
-                <span className="gh-badge">{quizDoneCount}/{conceptQuiz.length} checked</span>
-              </div>
-              {conceptQuiz.map((q, idx) => {
+  const quizQuestion = (q, idx) => {
                 const picked = quizAnswers[q.id];
                 const submitted = Boolean(quizSubmitted[q.id]);
                 const correct = picked === q.correctIndex;
@@ -991,23 +920,9 @@ export function InteractiveStagePanel({
                     )}
                   </div>
                 );
-              })}
-            </div>
-          )}
-        </div>
+              };
 
-        <div className="mc-footer-nav">
-          <span />
-          <button type="button" className="gh-btn gh-btn-primary" onClick={() => setActiveStep(2)}>
-            Next · Step 2: Hands-On Lab <ArrowRight size={15} aria-hidden="true" />
-          </button>
-        </div>
-      </div>
-
-      {/* ==================== STEP 2: HANDS-ON LAB & STUDY BOOST ==================== */}
-      <div role="tabpanel" aria-labelledby="mc-tab-2" hidden={activeStep !== 2}>
-        <div className="mc-stage-stack">
-          {planner ? (
+  const labCard = (planner ? (
             <PassionPlanner key={draftKey || phaseId} onReview={plan => {
               const notes = evNotes.includes(plan) ? evNotes : [evNotes, plan].filter(Boolean).join('\n');
               setEvNotes(notes);
@@ -1018,9 +933,9 @@ export function InteractiveStagePanel({
           ) : (embeddedSteamLab || (kit && tools && availableToolIds.length > 0)) ? (
             <div className="mc-card">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.65rem' }}>
-                <strong style={{ fontSize: '0.96rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+                {!stagePack.guided && <strong style={{ fontSize: '0.96rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
                   <FlaskConical size={16} aria-hidden="true" /> Hands-On Interactive Simulator
-                </strong>
+                </strong>}
                 {(embeddedSteamLab ? availableToolIds.length > 0 : availableToolIds.length > 1) && (
                   <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
                     {embeddedSteamLab && (
@@ -1054,7 +969,7 @@ export function InteractiveStagePanel({
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', padding: '0.55rem 0.75rem', marginBottom: '0.65rem', borderRadius: '8px', background: 'rgba(130, 80, 160, 0.08)', border: '1px solid var(--gh-border)' }}>
                     <span style={{ fontSize: '0.84rem', fontWeight: 600 }}>
-                      {embeddedSteamLab.label} — live inside {program.title.split(':')[0]}
+                      {stagePack.guided ? 'Got a result you like? Save it, then send it to your coach in the last step.' : `${embeddedSteamLab.label} — live inside ${program.title.split(':')[0]}`}
                     </span>
                     <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
                       {!isCoach && (
@@ -1063,7 +978,7 @@ export function InteractiveStagePanel({
                           className="gh-btn gh-btn-primary gh-btn-sm"
                           onClick={() => {
                             const experiment = lab.current?.();
-                            if (!experiment) { setDeliveryError(program.id === 'hex-city-thailand-2026' ? 'Choose a role in the Mission tab, then save your city for comparison.' : 'Run a trial and save a design in the lab first.'); return; }
+                            if (!experiment) { setDeliveryError(program.id === 'hex-city-thailand-2026' ? 'Choose a role in the Mission tab, then save your city for comparison.' : embeddedSteamLab.id === 'balance' ? 'Lift one foot safely first, then save.' : 'Run a trial and save a design in the lab first.'); return; }
                             const saved = saveCreativeArtifact({
                               programId: program.id,
                               phaseId,
@@ -1076,13 +991,13 @@ export function InteractiveStagePanel({
                             if (!saved) { setDeliveryError('Storage unavailable. Keep this experiment open and retry.'); return; }
                             setArtifacts(getCreativeArtifacts(program.id));
                             setDeliveryError('');
-                            setLocalNotice('Trial saved on this device. Review it in step 3 before sending to your coach.');
+                            setLocalNotice('Trial saved on this device. Review it in ' + (stagePack.guided ? 'the Send step' : 'step 3') + ' before sending to your coach.');
                           }}
                         >
                           <Award size={13} aria-hidden="true" /> Save trial to review
                         </button>
                       )}
-                      <button
+                      {embeddedSteamLab.phaseTarget && <button
                         type="button"
                         className="gh-btn gh-btn-secondary gh-btn-sm"
                         onClick={() => handleLaunchCreativeTool({
@@ -1092,7 +1007,7 @@ export function InteractiveStagePanel({
                         })}
                       >
                         <ExternalLink size={13} aria-hidden="true" /> Open Full Screen
-                      </button>
+                      </button>}
                     </div>
                   </div>
                   <div style={{ borderRadius: '10px', overflow: 'auto', border: '1px solid var(--gh-border)' }}>
@@ -1100,7 +1015,7 @@ export function InteractiveStagePanel({
                       <Suspense fallback={<p className="pt-hint" style={{ padding: '1rem' }}>Loading 3D interactive lab…</p>}>
                         {(() => {
                           const EmbeddedLab = EMBEDDED_STEAM_LABS[embeddedSteamLab.id];
-                          return <EmbeddedLab uid={uid} evidenceRef={lab} />;
+                          return <EmbeddedLab uid={uid} evidenceRef={lab} onDone={() => setLabDone(true)} />;
                         })()}
                       </Suspense>
                     ) : (
@@ -1130,10 +1045,9 @@ export function InteractiveStagePanel({
                 Open SPARK Quest Tools <ArrowRight size={14} aria-hidden="true" />
               </button>
             </div>
-          )}
+          ));
 
-          {/* Edmentum Academic Connections */}
-          <div className="mc-card">
+  const academicCard = (<div className="mc-card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem', marginBottom: '0.5rem', flexWrap: 'wrap' }}>
               <strong style={{ fontSize: '0.92rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
                 <BookOpen size={15} aria-hidden="true" /> Edmentum Academic Connections
@@ -1169,30 +1083,9 @@ export function InteractiveStagePanel({
                 Open Edmentum Learning Hub <ExternalLink size={13} aria-hidden="true" />
               </a>
             </div>
-          </div>
-        </div>
+          </div>);
 
-        <div className="mc-footer-nav">
-          <button type="button" className="gh-btn gh-btn-secondary" onClick={() => setActiveStep(1)}>
-            <ArrowLeft size={15} aria-hidden="true" /> Back
-          </button>
-          <button type="button" className="gh-btn gh-btn-primary" onClick={() => setActiveStep(3)}>
-            Next · Step 3: SPARK Quest Tools <ArrowRight size={15} aria-hidden="true" />
-          </button>
-        </div>
-      </div>
-
-      {/* ==================== STEP 3: CROSS-APP SPARK QUEST TOOLS ==================== */}
-      <div role="tabpanel" aria-labelledby="mc-tab-3" hidden={activeStep !== 3}>
-        <div className="mc-stage-stack">
-          <div className="mc-card">
-            <strong style={{ fontSize: '0.96rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.35rem' }}>
-              <Wrench size={16} aria-hidden="true" /> Creative Space Launchpad
-            </strong>
-            <p style={{ margin: '0 0 0.75rem', color: 'var(--gh-text-2)' }}>
-              Pick a tool below to jump straight into My Universe, Maths Lab, 3D TinkerStudio, Micro:bit, or Canva. Tap <strong>Save &amp; Return to Project</strong> when you finish and your work lands right here!
-            </p>
-            <div className="mc-launch-grid">
+  const launchGrid = (<div className="mc-launch-grid">
               {(stagePack.creativeTools || []).map((tool) => (
                 <button
                   key={`${tool.toolKind}-${tool.label}`}
@@ -1207,21 +1100,9 @@ export function InteractiveStagePanel({
                   <ExternalLink size={16} aria-hidden="true" style={{ flexShrink: 0, marginTop: '0.15rem' }} />
                 </button>
               ))}
-            </div>
+            </div>);
 
-            {earlier && <section className="mc-card">
-              <h3>How did your city change?</h3>
-              <table style={{width:'100%',textAlign:'left',overflowWrap:'anywhere'}}>
-                <thead><tr><th>Measure</th><th>Previous</th><th>Latest</th></tr></thead>
-                <tbody>{latest.readings.map(r => <tr key={r.id}>
-                  <th scope="row">{r.label}</th>
-                  <td>{earlier.readings.find(other=>other.id===r.id)?.value ?? '—'}</td>
-                  <td>{r.value}</td>
-                </tr>)}</tbody>
-              </table>
-              <p>What improved? What did it cost your residents? Use one number to defend your next change.</p>
-            </section>}
-            {stageArtifacts.length > 0 && (
+  const savedTrials = (stageArtifacts.length > 0 && (
               <div style={{ marginTop: '0.9rem', paddingTop: '0.75rem', borderTop: '1px dashed var(--gh-border)' }}>
                 <strong style={{ fontSize: '0.88rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', marginBottom: '0.5rem' }}>
                   <Layers size={15} aria-hidden="true" /> Saved from SPARK Tools ({stageArtifacts.length})
@@ -1235,7 +1116,7 @@ export function InteractiveStagePanel({
                       </div>
                       {art.summary && <p style={{ margin: '0.25rem 0 0.5rem', color: 'var(--gh-text-2)', fontSize: '0.85rem' }}>{art.summary}</p>}
                       <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-                        {!canSubmit(art) && <span>Bookmark only. Add measurements or a reflection in step 4.</span>}
+                        {!canSubmit(art) && <span>Bookmark only. Add measurements or a reflection {stagePack.guided ? 'to the form below' : 'in step 4'}.</span>}
                         {!isCoach && canSubmit(art) && onSaveArtifactToPortfolio && (
                           <button type="button" className="gh-btn gh-btn-primary gh-btn-sm" disabled={!deliveryReady} onClick={() => handleAttachArtifact(art)}>
                             <Award size={13} aria-hidden="true" /> Submit to Mastery Portfolio
@@ -1249,24 +1130,10 @@ export function InteractiveStagePanel({
                   ))}
                 </ul>
               </div>
-            )}
-          </div>
-        </div>
+            ));
 
-        <div className="mc-footer-nav">
-          <button type="button" className="gh-btn gh-btn-secondary" onClick={() => setActiveStep(2)}>
-            <ArrowLeft size={15} aria-hidden="true" /> Back
-          </button>
-          <button type="button" className="gh-btn gh-btn-primary" onClick={() => setActiveStep(4)}>
-            Next · Step 4: Submit &amp; Level Up <ArrowRight size={15} aria-hidden="true" />
-          </button>
-        </div>
-      </div>
-
-      {/* ==================== STEP 4: SUBMIT EVIDENCE & LEVEL UP ==================== */}
-      <div role="tabpanel" aria-labelledby="mc-tab-4" hidden={activeStep !== 4}>
-        <div className="mc-stage-stack">
-          {!isCoach && !deliveryReady && <p role="status">Waiting for a project class. If several classes are listed, choose one before sending.</p>}
+  const sendPanel = (<>
+{!isCoach && !deliveryReady && <p role="status">Waiting for a project class. If several classes are listed, choose one before sending.</p>}
           {draftWarning && <p role="status">{draftWarning}</p>}
           <form onSubmit={handleDirectStageSubmit} className="mc-card">
             <strong style={{ fontSize: '0.96rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.35rem' }}>
@@ -1422,38 +1289,9 @@ export function InteractiveStagePanel({
               </ul>
             </div>
           )}
+</>);
 
-          {stagePack.universeLink && (
-            <div className="mc-card" style={{ background: 'linear-gradient(135deg, rgba(0,60,105,0.08), rgba(130,80,160,0.12))', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-              <div>
-                <strong style={{ display: 'block' }}>{stagePack.universeLink.title}</strong>
-                <span style={{ color: 'var(--gh-text-2)', fontSize: '0.86rem' }}>{stagePack.universeLink.description}</span>
-              </div>
-              <a href="#/dashboard/universe" className="gh-btn gh-btn-secondary gh-btn-sm">
-                Explore My Universe <ExternalLink size={13} aria-hidden="true" />
-              </a>
-            </div>
-          )}
-        </div>
-
-        <div className="mc-footer-nav">
-          <button type="button" className="gh-btn gh-btn-secondary" onClick={() => setActiveStep(3)}>
-            <ArrowLeft size={15} aria-hidden="true" /> Back
-          </button>
-          {nextPhase && onSelectPhase && (
-            <button
-              type="button"
-              className="gh-btn gh-btn-primary"
-              onClick={() => onSelectPhase(nextPhase.id || nextPhase.phaseId)}
-            >
-              Next Stage: {nextPhase.title} <ArrowRight size={15} aria-hidden="true" />
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* ==================== COMPACT COLLAPSIBLE SOCRATIC AI COACH ==================== */}
-      <details style={{ marginTop: '1rem', paddingTop: '0.85rem', borderTop: '1px solid var(--gh-border)' }} open={aiOpen} onToggle={(e) => setAiOpen(e.currentTarget.open)}>
+  const aiCoach = (<details style={{ marginTop: '1rem', paddingTop: '0.85rem', borderTop: '1px solid var(--gh-border)' }} open={aiOpen} onToggle={(e) => setAiOpen(e.currentTarget.open)}>
         <summary style={{ cursor: 'pointer', fontWeight: 700, fontSize: '0.88rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
           <Bot size={16} aria-hidden="true" /> Stuck? Ask Context-Aware AI Coach (Hints, Not Answers)
         </summary>
@@ -1505,7 +1343,219 @@ export function InteractiveStagePanel({
             </div>
           )}
         </div>
-      </details>
+      </details>);
+
+  if (stagePack.guided) {
+    return (
+      <GuidedStage
+        storageKey={`spark.guidedStage.v1:${uid}:${program.id}:${phaseId}`}
+        phase={phase}
+        stageNumber={currentPhaseIdx + 1}
+        stageCount={phases.length}
+        pack={stagePack}
+        easyRead={easyRead}
+        notices={[deliveryError && ['alert', deliveryError], (submittedNotice || localNotice) && ['status', submittedNotice || localNotice]].filter(Boolean)}
+        supports={supportBar}
+        lesson={{ ...lesson, quickMoves: steps }}
+        help={academicCard}
+        lab={labCard}
+        questions={conceptQuiz.map((q, i) => ({ id: q.id, right: Boolean(quizSubmitted[q.id]) && quizAnswers[q.id] === q.correctIndex, node: quizQuestion(q, i) }))}
+        tools={launchGrid}
+        savedTrials={savedTrials}
+        send={sendPanel}
+        coachHelp={aiCoach}
+        isCoach={isCoach}
+        labDone={labDone || step3Done}
+        sent={step4Done}
+        nextStage={nextPhase}
+        onNextStage={nextPhase && onSelectPhase ? () => onSelectPhase(nextPhase.id || nextPhase.phaseId) : null}
+      />
+    );
+  }
+
+  return (
+    <section
+      className={`mc-cockpit${easyRead ? ' mc-easy-read' : ''}`}
+      aria-label="Interactive Self-Paced Stage Experience"
+    >
+      {deliveryError && <p role="alert" className="mc-card">{deliveryError}</p>}
+      {localNotice && !submittedNotice && <p role="status" className="mc-card">{localNotice}</p>}
+      {submittedNotice && <p role="status" className="mc-card">{submittedNotice}</p>}
+      <div className="mc-head">
+        <div>
+          <span className="pb-kicker" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', textTransform: 'none', letterSpacing: 'normal', fontSize: '0.82rem' }}>
+            <Sparkles size={14} aria-hidden="true" />
+            {currentPhaseIdx >= 0 ? `Stage ${currentPhaseIdx + 1} of ${phases.length} · ` : ''}WeLearn Academy Bangkok
+          </span>
+          <h3 className="mc-title">{phase.title}</h3>
+          <p className="mc-hook">{stagePack.introHook}</p>
+        </div>
+      </div>
+
+      {/* 2e Focus & Dyslexia Support Bar (Audio, Easy-Read, 5-Min ADHD Sprint Timer, Collapsible Pace) */}
+      {supportBar}
+
+      {/* Single-Row Accessible Mission Stepper Tabs */}
+      <div className="mc-stepper" role="tablist" aria-label="Mission steps">
+        {cockpitSteps.map(({ n, label, icon: Icon, done }) => (
+          <button
+            key={n}
+            id={`mc-tab-${n}`}
+            type="button"
+            role="tab"
+            aria-selected={activeStep === n}
+            className="mc-step-tab"
+            onClick={() => setActiveStep(n)}
+          >
+            <span className={`mc-step-num${done ? ' is-done' : ''}`}>{done ? '✓' : n}</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+              <Icon size={15} aria-hidden="true" /> {label}
+            </span>
+          </button>
+        ))}
+      </div>
+
+      {/* ==================== STEP 1: DISCOVER & QUICK CHECK ==================== */}
+      <div role="tabpanel" aria-labelledby="mc-tab-1" hidden={activeStep !== 1}>
+        <div className="mc-stage-stack">
+          {stagePack.videoSpotlight && (
+            <div className="mc-card">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.55rem', gap: '0.5rem', flexWrap: 'wrap' }}>
+                <strong style={{ fontSize: '0.96rem' }}>{stagePack.videoSpotlight.title}</strong>
+                <span className="gh-badge">Visual Brief</span>
+              </div>
+              <div style={{ marginBottom: '0.65rem' }}>
+                <VisualBriefDiagram programId={program.id} phaseId={phaseId} program={program} />
+              </div>
+              <ul className="pb-bullets" style={{ margin: 0 }}>
+                {stagePack.videoSpotlight.keyTakeaways.map((kt) => <li key={kt} style={{ marginBottom: '0.25rem' }}>{kt}</li>)}
+              </ul>
+            </div>
+          )}
+
+          <div className="mc-card">
+            <strong style={{ fontSize: '0.94rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.45rem' }}>
+              <Compass size={15} aria-hidden="true" /> Your 3 Quick Moves
+            </strong>
+            <ol style={{ margin: '0.25rem 0 0', paddingLeft: '1.3rem' }}>
+              {steps.map((st, idx) => <li key={idx} style={{ marginBottom: '0.35rem' }}>{st}</li>)}
+            </ol>
+          </div>
+
+          {conceptQuiz.length > 0 && (
+            <div className="mc-card">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.6rem' }}>
+                <strong style={{ fontSize: '0.94rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+                  <HelpCircle size={15} aria-hidden="true" /> Interactive Concept Check
+                </strong>
+                <span className="gh-badge">{quizDoneCount}/{conceptQuiz.length} checked</span>
+              </div>
+              {conceptQuiz.map(quizQuestion)}
+            </div>
+          )}
+        </div>
+
+        <div className="mc-footer-nav">
+          <span />
+          <button type="button" className="gh-btn gh-btn-primary" onClick={() => setActiveStep(2)}>
+            Next · Step 2: Hands-On Lab <ArrowRight size={15} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      {/* ==================== STEP 2: HANDS-ON LAB & STUDY BOOST ==================== */}
+      <div role="tabpanel" aria-labelledby="mc-tab-2" hidden={activeStep !== 2}>
+        <div className="mc-stage-stack">
+          {labCard}
+
+          {/* Edmentum Academic Connections */}
+          {academicCard}
+        </div>
+
+        <div className="mc-footer-nav">
+          <button type="button" className="gh-btn gh-btn-secondary" onClick={() => setActiveStep(1)}>
+            <ArrowLeft size={15} aria-hidden="true" /> Back
+          </button>
+          <button type="button" className="gh-btn gh-btn-primary" onClick={() => setActiveStep(3)}>
+            Next · Step 3: SPARK Quest Tools <ArrowRight size={15} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      {/* ==================== STEP 3: CROSS-APP SPARK QUEST TOOLS ==================== */}
+      <div role="tabpanel" aria-labelledby="mc-tab-3" hidden={activeStep !== 3}>
+        <div className="mc-stage-stack">
+          <div className="mc-card">
+            <strong style={{ fontSize: '0.96rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.35rem' }}>
+              <Wrench size={16} aria-hidden="true" /> Creative Space Launchpad
+            </strong>
+            <p style={{ margin: '0 0 0.75rem', color: 'var(--gh-text-2)' }}>
+              Pick a tool below to jump straight into My Universe, Maths Lab, 3D TinkerStudio, Micro:bit, or Canva. Tap <strong>Save &amp; Return to Project</strong> when you finish and your work lands right here!
+            </p>
+            {launchGrid}
+
+            {earlier && <section className="mc-card">
+              <h3>How did your city change?</h3>
+              <table style={{width:'100%',textAlign:'left',overflowWrap:'anywhere'}}>
+                <thead><tr><th>Measure</th><th>Previous</th><th>Latest</th></tr></thead>
+                <tbody>{latest.readings.map(r => <tr key={r.id}>
+                  <th scope="row">{r.label}</th>
+                  <td>{earlier.readings.find(other=>other.id===r.id)?.value ?? '—'}</td>
+                  <td>{r.value}</td>
+                </tr>)}</tbody>
+              </table>
+              <p>What improved? What did it cost your residents? Use one number to defend your next change.</p>
+            </section>}
+            {savedTrials}
+          </div>
+        </div>
+
+        <div className="mc-footer-nav">
+          <button type="button" className="gh-btn gh-btn-secondary" onClick={() => setActiveStep(2)}>
+            <ArrowLeft size={15} aria-hidden="true" /> Back
+          </button>
+          <button type="button" className="gh-btn gh-btn-primary" onClick={() => setActiveStep(4)}>
+            Next · Step 4: Submit &amp; Level Up <ArrowRight size={15} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      {/* ==================== STEP 4: SUBMIT EVIDENCE & LEVEL UP ==================== */}
+      <div role="tabpanel" aria-labelledby="mc-tab-4" hidden={activeStep !== 4}>
+        <div className="mc-stage-stack">
+          {sendPanel}
+
+          {stagePack.universeLink && (
+            <div className="mc-card" style={{ background: 'linear-gradient(135deg, rgba(0,60,105,0.08), rgba(130,80,160,0.12))', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+              <div>
+                <strong style={{ display: 'block' }}>{stagePack.universeLink.title}</strong>
+                <span style={{ color: 'var(--gh-text-2)', fontSize: '0.86rem' }}>{stagePack.universeLink.description}</span>
+              </div>
+              <a href="#/dashboard/universe" className="gh-btn gh-btn-secondary gh-btn-sm">
+                Explore My Universe <ExternalLink size={13} aria-hidden="true" />
+              </a>
+            </div>
+          )}
+        </div>
+
+        <div className="mc-footer-nav">
+          <button type="button" className="gh-btn gh-btn-secondary" onClick={() => setActiveStep(3)}>
+            <ArrowLeft size={15} aria-hidden="true" /> Back
+          </button>
+          {nextPhase && onSelectPhase && (
+            <button
+              type="button"
+              className="gh-btn gh-btn-primary"
+              onClick={() => onSelectPhase(nextPhase.id || nextPhase.phaseId)}
+            >
+              Next Stage: {nextPhase.title} <ArrowRight size={15} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* ==================== COMPACT COLLAPSIBLE SOCRATIC AI COACH ==================== */}
+      {aiCoach}
     </section>
   );
 }
