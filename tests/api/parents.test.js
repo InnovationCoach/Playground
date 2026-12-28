@@ -28,6 +28,12 @@ describe('API: Parent Portal & Invites', () => {
       orgId: 'org-welearn', schoolIds: ['sch-bkk'], classIds: []
     });
 
+    await env.db.collection('users').doc('parent2').set({
+      uid: 'parent2', publicId: 'PAR-2222-3333-4444', email: 'parent2@welearn.test', role: 'parent',
+      givenNames: 'Parent', surname: 'Two', displayName: 'Parent Two', status: 'active',
+      orgId: 'org-welearn', schoolIds: ['sch-bkk'], classIds: []
+    });
+
     await env.db.collection('users').doc('kid1').set({
       uid: 'kid1', publicId: 'KID-1111-2222-3333', email: 'kid1@welearn.test', role: 'student',
       givenNames: 'Kid', surname: 'One', displayName: 'Kid One', status: 'active',

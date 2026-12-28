@@ -41,35 +41,14 @@ export const isPrimaryProfile = (profile) => profile?.ageBand === PRIMARY_AGE_BA
  * (see firestore.rules -> users/{userId}). Coach access is granted out-of-band
  * with the Admin SDK - see scripts/grant-coach.js.
  */
-export async function signUpUser(email, password, displayName = "", _role = "student", groupName = "Climate Champions", ageBand = "13-15") {
-  try {
-    const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-    const user = userCredential.user;
-
-    const userDocRef = doc(db, "users", user.uid);
-    await setDoc(userDocRef, {
-      uid: user.uid,
-      email: user.email,
-      displayName: displayName || email.split("@")[0],
-      role: "student",
-      groupName: groupName || "Climate Champions",
-      // Drives the reading level and vocabulary the AI tutor uses. A platform
-      // spanning ages 6-18 cannot address every child in the same register.
-      ageBand: AGE_BANDS.includes(ageBand) ? ageBand : DEFAULT_AGE_BAND,
-      classIds: [],
-      isFirstTimeUser: true,
-      orgId: "org-welearn",
-      status: "active",
-      isTest: false,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp()
-    });
-
-    return { success: true, user, role: "student" };
-  } catch (error) {
-    console.error("Error signing up:", error);
-    return { success: false, error: error.message };
-  }
+export async function signUpUser(_email, _password, _displayName = "", _role = "student", _groupName = "", _ageBand = DEFAULT_AGE_BAND) {
+  // Self-registration is intentionally disabled. New accounts must be created
+  // by an authorized coach or school administrator.
+  return {
+    success: false,
+    code: "SELF_SIGNUP_DISABLED",
+    error: "Self-registration is disabled. Ask your coach or school administrator for an account invitation."
+  };
 }
 
 /**
@@ -98,34 +77,36 @@ export async function getUserProfile(userId, optionalEmail = null) {
     }
 
     if (!docExists) {
-      // First sign-in for an account whose profile write did not land. Recreate
-      // it as a student; rules reject any other role on create anyway.
-      const defaultData = {
+      // Never fabricate or self-create a fallback learner profile without
+      // authoritative server-created status, organization, and school scope.
+      return {
+        _missingProfile: true,
         uid: userId,
         email: currentEmail,
-        displayName: currentEmail ? currentEmail.split("@")[0] : "Student",
-        role: "student",
-        groupName: "Climate Champions 7A",
-        ageBand: DEFAULT_AGE_BAND,
-        classIds: [],
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp()
+        displayName: currentEmail ? currentEmail.split("@")[0] : "",
+        role: null,
+        status: "missing",
+        orgId: null,
+        schoolIds: [],
+        classIds: []
       };
-      await setDoc(userDocRef, defaultData, { merge: true })
-        .catch((e) => console.warn("[Auth] Failed to create profile:", e.message));
-      return { ...defaultData, role: "student" };
     }
 
     const data = docSnap.data() || {};
-    const role = data.role === "teacher" || data.role === "coach" ? data.role : "student";
+    const validRoles = ["student", "learner", "teacher", "coach", "admin", "supervisor", "parent"];
+    const role = validRoles.includes(data.role) ? data.role : null;
 
     return {
       ...data,
+      _fromFirestore: true,
       uid: userId,
       displayName: data.displayName || (data.email || currentEmail).split("@")[0] || "User",
       email: data.email || currentEmail,
       groupName: data.groupName || "Climate Champions 7A",
+      orgId: typeof data.orgId === "string" && data.orgId.trim() ? data.orgId.trim() : null,
+      schoolIds: Array.isArray(data.schoolIds) ? data.schoolIds : [],
       classIds: Array.isArray(data.classIds) ? data.classIds : [],
+      status: typeof data.status === "string" && data.status.trim() ? data.status.trim() : null,
       ageBand: READABLE_AGE_BANDS.includes(data.ageBand) ? data.ageBand : DEFAULT_AGE_BAND,
       role
     };
@@ -133,6 +114,13 @@ export async function getUserProfile(userId, optionalEmail = null) {
     // Fail closed. Returning a guessed role here was how a failed read could
     // hand out coach access.
     console.error("[Auth] Error fetching user profile:", err);
+    if (err?.code === "permission-denied") {
+      return {
+        _profileError: true,
+        code: "permission-denied",
+        message: err.message || "Access to your profile was denied."
+      };
+    }
     return null;
   }
 }

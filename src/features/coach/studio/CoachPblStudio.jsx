@@ -130,9 +130,16 @@ export function CoachPblStudio({ coachUser, navigate, initialTab = 'supervision'
   const [savingDraft, setSavingDraft] = useState(false);
   const [draftStatusMsg, setDraftStatusMsg] = useState('');
 
-  const DRAFT_KEY = 'hearisland.coachStudio.draftUnit.v1';
-  // Load draft unit from localStorage if available on mount
+  const DRAFT_KEY = coachUser?.uid ? `hearisland.coachStudio.draftUnit.v1:${coachUser.uid}` : null;
+  // Remove legacy unscoped draft key so drafts can never leak between accounts on shared devices.
   useEffect(() => {
+    try {
+      localStorage.removeItem('hearisland.coachStudio.draftUnit.v1');
+    } catch { /* storage unavailable */ }
+  }, []);
+  // Load this coach's UID-scoped draft unit from localStorage if available
+  useEffect(() => {
+    if (!DRAFT_KEY) return;
     try {
       const saved = localStorage.getItem(DRAFT_KEY);
       if (saved && !unit) {
@@ -148,18 +155,18 @@ export function CoachPblStudio({ coachUser, navigate, initialTab = 'supervision'
     } catch {
       // Ignore
     }
-  }, []);
+  }, [DRAFT_KEY]);
 
-  // Persist draft unit to localStorage whenever unit changes
+  // Persist draft unit under this coach's UID only
   useEffect(() => {
-    if (unit) {
+    if (unit && DRAFT_KEY) {
       try {
         localStorage.setItem(DRAFT_KEY, JSON.stringify(unit));
       } catch {
         // Ignore
       }
     }
-  }, [unit]);
+  }, [unit, DRAFT_KEY]);
 
   // Synchronize selected learner when availableLearners changes (no automatic synthesis!)
   useEffect(() => {
@@ -536,9 +543,11 @@ export function CoachPblStudio({ coachUser, navigate, initialTab = 'supervision'
   };
 
   const handleResetForNewUnit = () => {
-    try {
-      localStorage.removeItem(DRAFT_KEY);
-    } catch {}
+    if (DRAFT_KEY) {
+      try {
+        localStorage.removeItem(DRAFT_KEY);
+      } catch {}
+    }
     setUnit(null);
     setTransferredInfo(null);
     setTransferError(null);

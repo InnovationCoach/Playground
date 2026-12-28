@@ -3,6 +3,7 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { initAdmin } from '../auth.js';
 import { sendError } from '../lib/errors.js';
 import { microsoftSessionAllowed } from '../lib/microsoft-sso-auth.js';
+import { maybeActivateCoachProvisionedLearner } from '../lib/learnerActivation.js';
 
 /**
  * Express middleware for Admin, Parent, and Session endpoints.
@@ -26,14 +27,34 @@ export async function requireClaims(req, res, next) {
     const decoded = await getAuth().verifyIdToken(token, true);
 
     // Fetch user profile document for mirror check & full details if needed
-    const userDocSnap = await getFirestore().collection('users').doc(decoded.uid).get();
-    const userData = userDocSnap.exists ? userDocSnap.data() : {};
+    const db = getFirestore();
+    const userDocSnap = await db.collection('users').doc(decoded.uid).get();
+    let userData = userDocSnap.exists ? userDocSnap.data() : {};
 
     req.callerUserData = userData;
 
     // Immediate refusal for suspended accounts
     if (userData.status === 'suspended' || decoded.disabled) {
       return sendError(res, 401, 'UNAUTHENTICATED', 'Your account has been suspended.');
+    }
+
+    // Activate coach-provisioned learners on first password sign-in only when
+    // backed by server-only onboardingApproval and active school/class.
+    if (
+      userDocSnap.exists
+      && userData.status === 'pending'
+      && userData.role === 'student'
+      && decoded.firebase?.sign_in_provider === 'password'
+    ) {
+      const activation = await maybeActivateCoachProvisionedLearner(db, getAuth(), {
+        uid: decoded.uid,
+        decoded,
+        userData
+      });
+      if (activation.activated) {
+        userData = activation.userData;
+        req.callerUserData = userData;
+      }
     }
 
     // Block pending or rejected accounts from all endpoints except access-request and session status
@@ -50,8 +71,32 @@ export async function requireClaims(req, res, next) {
     // server-verified Microsoft identity. A first-time sign-in, or a provider link that was never
     // finalized, reaches the access-request endpoints and nothing else.
     if (decoded.firebase?.sign_in_provider === 'microsoft.com' && !microsoftSessionAllowed(userData)
-        && !['/auth/access-request', '/auth/access-request/me', '/me'].includes(currentPath)) {
+        && !allowedPendingPaths.includes(currentPath)) {
       return sendError(res, 403, 'ACCESS_PENDING', 'Your Microsoft account is not approved for Spark yet.');
+    }
+
+    // Fail closed on missing profile or incomplete account status outside status/onboarding routes.
+    if (!allowedPendingPaths.includes(currentPath)) {
+      if (!userDocSnap.exists) {
+        return sendError(
+          res,
+          403,
+          'FORBIDDEN',
+          'Your school account profile is missing. Ask your coach or school administrator to complete account setup.',
+          null,
+          { reason: 'PROFILE_MISSING' }
+        );
+      }
+      if (userData.status !== 'active') {
+        return sendError(
+          res,
+          403,
+          'FORBIDDEN',
+          'Your account status is incomplete. Ask your school administrator to activate your profile.',
+          null,
+          { reason: 'PROFILE_INCOMPLETE' }
+        );
+      }
     }
 
     const STAFF_ROLES = new Set(['coach', 'teacher', 'admin', 'supervisor']);

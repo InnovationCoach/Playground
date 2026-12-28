@@ -1,3 +1,11 @@
+import {
+  getSessionEpoch,
+  bumpSessionEpoch,
+  registerSnapshotUnsubscribe,
+  unsubscribeAllListeners,
+  emitRevocationSignal
+} from './services/sessionGuard.js';
+
 // Firebase compat SDK (loaded from CDN in index.html)
 // These are available from window.firebase
 
@@ -79,6 +87,8 @@ export function signInWithEmailAndPassword(authInstance, email, password) {
 }
 
 export function signOut(authInstance) {
+  unsubscribeAllListeners();
+  bumpSessionEpoch('sign-out');
   try {
     if (typeof window !== 'undefined') {
       localStorage.removeItem('hi:dev_user');
@@ -225,7 +235,37 @@ export function arrayRemove(...elements) {
 }
 
 export function onSnapshot(queryOrRef, callback, errorCallback) {
-  return queryOrRef.onSnapshot(callback, errorCallback);
+  if (!queryOrRef || typeof queryOrRef.onSnapshot !== 'function') {
+    return () => {};
+  }
+  const epoch = getSessionEpoch();
+  let wrappedUnsub = () => {};
+  const safeNext = (snap) => {
+    if (epoch !== getSessionEpoch()) {
+      wrappedUnsub();
+      return;
+    }
+    callback?.(snap);
+  };
+  const safeError = (err) => {
+    if (epoch !== getSessionEpoch()) {
+      wrappedUnsub();
+      return;
+    }
+    if (err?.code === 'permission-denied') {
+      wrappedUnsub();
+      emitRevocationSignal({
+        code: 'permission-denied',
+        reason: 'FIRESTORE_PERMISSION_DENIED',
+        uid: auth?.currentUser?.uid || null,
+        message: err?.message || 'Access revoked.'
+      });
+    }
+    errorCallback?.(err);
+  };
+  const rawUnsub = queryOrRef.onSnapshot(safeNext, safeError);
+  wrappedUnsub = registerSnapshotUnsubscribe(rawUnsub);
+  return wrappedUnsub;
 }
 
 /**

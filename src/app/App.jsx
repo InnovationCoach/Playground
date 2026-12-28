@@ -65,7 +65,8 @@ const TinkerStudio = lazy(() => import('../features/tinker/TinkerStudio.jsx'));
 const KNOWN_VIEWS = new Set(ACTIVITY_NAV.map((a) => a.id));
 
 export function App() {
-  const { status, user, profile, role, classIds, orgId, error, signOut, refreshProfile } = useAuth();
+  const { status, user, profile, role, classIds, orgId, error, recovery, isOffline, sessionEpoch = 0, signOut, refreshProfile, retryAccess } = useAuth();
+  const sessionRenderKey = `${user?.uid || 'none'}:${role || 'none'}:${orgId || 'none'}:${(classIds || []).join(',')}:${sessionEpoch}`;
   const { effectiveTheme } = useTheme();
   const [hash, setHash, clearHash] = useHashRoute();
   const [view, setView] = useState('home');
@@ -272,7 +273,7 @@ export function App() {
   const spark = isCoachRole ? (
     <div className="gh-app" style={{ minHeight: 'calc(100vh - 64px)' }}>
       <CoachPblStudio
-        key={hash}
+        key={`${sessionRenderKey}:${hash}`}
         initialTab={route?.coachTab}
         initialLearner={route?.learner}
         coachUser={{
@@ -305,6 +306,49 @@ export function App() {
 
   if (status === 'access-pending') {
     return <RequestAccessModal user={user} onClose={signOut} />;
+  }
+
+  if (status === 'access-blocked') {
+    return (
+      <div className="gh-app" role="alert" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: '1.5rem' }}>
+        <div className="gh-card" style={{ maxWidth: 480, width: '100%', padding: '1.75rem' }}>
+          <h1 style={{ margin: '0 0 0.6rem', fontSize: '1.35rem' }}>{recovery?.title || 'Access unavailable'}</h1>
+          <p style={{ margin: '0 0 1rem', lineHeight: 1.5 }}>{recovery?.message || 'Your account setup is incomplete. Contact your coach or school administrator.'}</p>
+          {Array.isArray(recovery?.missingScope) && recovery.missingScope.length > 0 && (
+            <p style={{ margin: '0 0 1rem', fontSize: '0.88rem', opacity: 0.85 }}>
+              Missing setup details: <strong>{recovery.missingScope.join(', ')}</strong>
+            </p>
+          )}
+          <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
+            <button type="button" className="gh-btn gh-btn-primary" onClick={() => retryAccess?.()}>
+              Try again
+            </button>
+            <button type="button" className="gh-btn gh-btn-ghost" onClick={() => signOut?.()}>
+              Sign out
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (isOffline && (CONSOLE_ROLES.includes(role) || role === 'teacher' || role === 'coach')) {
+    return (
+      <>
+        <Header {...headerProps} />
+        <div className="gh-app" role="status" style={{ minHeight: 'calc(100vh - 64px)', display: 'grid', placeItems: 'center', padding: '1.5rem' }}>
+          <div className="gh-card" style={{ maxWidth: 480, width: '100%', padding: '1.5rem' }}>
+            <h1 style={{ margin: '0 0 0.5rem', fontSize: '1.25rem' }}>Offline — staff views paused</h1>
+            <p style={{ margin: '0 0 1rem', lineHeight: 1.5 }}>
+              Learner records and staff tools are hidden while offline so access can be re-verified when you reconnect.
+            </p>
+            <button type="button" className="gh-btn gh-btn-ghost" onClick={() => signOut?.()}>
+              Sign out
+            </button>
+          </div>
+        </div>
+      </>
+    );
   }
 
   if (status === 'signed-out') {
@@ -407,7 +451,7 @@ export function App() {
         <div className="gh-app">
           {owner && role === 'student'
             ? <PortfolioEditor uid={user.uid} />
-            : route.uid ? <PortfolioViewer uid={route.uid} role={role} />
+            : route.uid ? <PortfolioViewer key={`${sessionRenderKey}:${route.uid}`} uid={route.uid} role={role} />
             : <p>Select a learner portfolio link to view shared work.</p>}
         </div>
       </>
@@ -422,7 +466,7 @@ export function App() {
         <Header {...headerProps} />
         {sidebar}
         <div className="gh-app">
-          <CommunityFeed />
+          <CommunityFeed key={sessionRenderKey} />
         </div>
       </>
     );
@@ -441,7 +485,7 @@ export function App() {
             <AdminAuditView />
           </div>
         ) : (
-          <MessagesScreen conversationId={route.conversationId} role={role} isPrimary={isPrimary} uid={user?.uid}
+          <MessagesScreen key={sessionRenderKey} conversationId={route.conversationId} role={role} isPrimary={isPrimary} uid={user?.uid}
                           displayName={profile?.displayName || user?.email?.split('@')[0] || ''}
                           onOpen={(convId) => setHash(hrefFor.messages(convId))} onBack={() => setHash(hrefFor.messages())} />
         )}
@@ -487,7 +531,7 @@ export function App() {
         <Header {...headerProps} />
         {sidebar}
         <div className="gh-app">
-          <AdminConsole route={route} role={role} user={user} profile={profile} navigate={setHash} embedded={Boolean(sidebar)} />
+          <AdminConsole key={sessionRenderKey} route={route} role={role} user={user} profile={profile} navigate={setHash} embedded={Boolean(sidebar)} />
         </div>
       </>
     );
@@ -503,7 +547,7 @@ export function App() {
           <div className="gh-app">
             {parentView === 'settings'
               ? <SettingsPage user={user} profile={profile} role={role} />
-              : <ParentPortal childUid={route.childUid} section={route.section} navigate={setHash} />}
+              : <ParentPortal key={sessionRenderKey} childUid={route.childUid} section={route.section} navigate={setHash} />}
           </div>
         )}
       </>
@@ -543,7 +587,7 @@ export function App() {
     return (
       <>
         <Suspense fallback={<div className="gh-app" role="status" aria-label="Loading" />}>
-          <LowerSecondaryShell uid={user.uid} orgId={effectiveOrgId} profile={profile} classIds={profile?.classIds || []} isPrimary={isPrimary} section={lowerSecondary}
+          <LowerSecondaryShell key={sessionRenderKey} uid={user.uid} orgId={effectiveOrgId} profile={profile} classIds={profile?.classIds || []} isPrimary={isPrimary} section={lowerSecondary}
                                onOpenActivity={navigate} onJoined={refreshProfile} onSignOut={signOut} />
         </Suspense>
       </>
@@ -555,7 +599,7 @@ export function App() {
   if (showsSkyline({ pilot: skyline, role, isPrimary, route })) {
     return (
       <Suspense fallback={<div className="gh-app" role="status" aria-label="Loading" />}>
-        <SkylineShell uid={user.uid} profile={profile} classIds={profile?.classIds || []} onJoined={refreshProfile} onSignOut={signOut} />
+        <SkylineShell key={sessionRenderKey} uid={user.uid} profile={profile} classIds={profile?.classIds || []} onJoined={refreshProfile} onSignOut={signOut} />
       </Suspense>
     );
   }
@@ -572,7 +616,7 @@ export function App() {
 
       {route?.screen === 'spark' ? spark
       : route?.screen === 'dashboard' && role === 'student' ? (
-        <MyDashboard key={user?.uid} uid={user?.uid} orgId={effectiveOrgId} profile={profile} classIds={profile?.classIds || []} onJoined={refreshProfile}
+        <MyDashboard key={sessionRenderKey} uid={user?.uid} orgId={effectiveOrgId} profile={profile} classIds={profile?.classIds || []} onJoined={refreshProfile}
                      onOpenActivity={navigate} isPrimary={isPrimary} initialSlide={route?.section} />
       ) : route?.screen === 'futureSkills' && role === 'student' ? (
         <FutureSkillsPage isPrimary={isPrimary} />
@@ -664,6 +708,7 @@ export function App() {
       ) : (role === 'teacher' || role === 'coach') && (route?.screen === 'coach' || !route?.screen) ? (
         <div className="gh-app" style={{ minHeight: 'calc(100vh - 64px)' }}>
           <CoachDashboardHost
+            key={sessionRenderKey}
             coachUser={{
               uid: user.uid,
               email: user.email,

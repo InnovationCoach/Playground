@@ -25,7 +25,10 @@ vi.mock('firebase-admin/firestore', () => ({
     collection: (name) => ({
       add: name === 'ai_conversations' ? adminMocks.conversationAdd : vi.fn().mockResolvedValue({ id: 'doc-1' }),
       doc: () => ({
-        get: vi.fn().mockResolvedValue({ exists: false }),
+        get: vi.fn().mockResolvedValue({
+          exists: true,
+          data: () => ({ role: 'student', status: 'active', orgId: 'org-welearn', ageBand: '13-15' })
+        }),
         set: vi.fn().mockResolvedValue(undefined),
         update: vi.fn().mockResolvedValue(undefined),
         collection: () => ({ add: vi.fn().mockResolvedValue({ id: 'sub-1' }) })
