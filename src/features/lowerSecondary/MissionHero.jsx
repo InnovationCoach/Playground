@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Check, ChevronDown, Rocket } from 'lucide-react';
 import { hrefFor } from '../../app/routes.js';
 import { programJourney } from '../dashboard/learningGuidance.js';
@@ -8,6 +8,8 @@ import { courseStatus } from './lowerSecondaryModel.js';
 import { ArrowLink } from './common.jsx';
 import { useExplorerText } from './explorerText.js';
 import { missionCourse, sceneFor, shortStage } from './missionScene.js';
+import { StageFinish } from './StageFinish.jsx';
+import { newFinish, readSeen, rememberNewProjects } from './stageFinish.js';
 
 /** The project's own stages. On a phone the full list opens on request. */
 function Journey({ course }) {
@@ -34,12 +36,16 @@ function Journey({ course }) {
  * button. The action is the one Home, My Dashboard and Goals show. The scene is
  * decoration: it carries no information, and calm view doesn't load it.
  */
-export function MissionHero({ name, goals, courses, project, submissions, classIds, calm }) {
+export function MissionHero({ uid, name, goals, courses, project, submissions, classIds, calm }) {
   const x = useExplorerText();
   const next = useLocalNext(nextActionFor({ plan: goals.plan, goalsLoaded: goals.loaded, data: courses, submissions, project, classIds }));
   const target = courses.courses.find((item) => next.href === hrefFor.program(item.program.id, 'plan'));
   const status = target ? courseStatus(target) : null;
   const course = missionCourse(courses.courses, target);
+  const ready = !!uid && courses.state === 'ready';
+  const finish = useMemo(() => (ready ? newFinish(courses.courses, readSeen(uid)) : null), [ready, uid, courses.courses]);
+  useEffect(() => { if (ready) rememberNewProjects(uid, courses.courses); }, [ready, uid, courses.courses]);
+  if (finish) return <StageFinish uid={uid} name={name} finish={finish} next={next} calm={calm} journey={<Journey course={finish.course} />} />;
   return <section className="ls-hero ls-mission" aria-labelledby="ls-hero-title" aria-busy={!!next.loading}>
     <div className="ls-mission-scene">
       {/* Hold the space until the project is known, so no other project's scene loads or shows first. */}

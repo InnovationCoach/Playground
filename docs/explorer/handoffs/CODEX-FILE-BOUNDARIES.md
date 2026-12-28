@@ -6,11 +6,11 @@ Mani assigned the Explorer header and bottom navigation to Claude on 2026-12-27.
 | --- | --- | --- |
 | `LowerSecondaryShell.jsx`: header, menu and phone layout | Claude | Assigned by Mani |
 | `lowerSecondary.css` | Claude | Assigned by Mani for the header and bottom navigation. Send other changes as review comments. |
-| `MissionHero.jsx`, `missionScene.js`, `art/`, `explorerText.js` | Claude | New Horizon work |
+| `MissionHero.jsx`, `StageFinish.jsx`, `stageFinish.js`, `missionScene.js`, `art/`, `explorerText.js` | Claude | New Horizon work. It also passes `uid` to `MissionHero` in `DashboardPage.jsx` (one word). |
 | `DashboardPage.jsx`, `LearningPage.jsx`, `UniversePage.jsx`, `PortfolioPage.jsx`, `common.jsx`, `illustrations.jsx` | Ask first | PR 41 changes these too |
 | `layoutSelector.js`, `layoutContract.js`, the pilot check in `App.jsx` | Codex | Claude makes no changes: Mani ruled out pilot-selection changes |
 | `tests/lower-secondary-selector.test.js`, `tests/lower-secondary-contract.test.jsx`, `tests/lower-secondary-integration/` | Codex | Covers pilot selection |
-| `tests/lower-secondary-ui.test.jsx`, `tests/explorer-mission.test.jsx` | Claude | Codex can ask for cases |
+| `tests/lower-secondary-ui.test.jsx`, `tests/explorer-mission.test.jsx`, `tests/explorer-stage-finish.test.jsx` | Claude | Codex can ask for cases |
 | `package.json`, `vitest.config.js` | Both | Only to add a test file to the list |
 
 Paths without a folder are in `src/features/lowerSecondary/`.

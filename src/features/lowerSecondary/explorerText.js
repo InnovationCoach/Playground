@@ -9,6 +9,7 @@ import { fill } from '../dashboard/nextActionText.js';
 export const EXPLORER_TEXT = {
   en: {
     journey: 'Your journey in {project}', stageOf: 'Stage {n} of {total}', stageDone: 'finished', sessionsDone: '{done} of {total} sessions marked complete', stagesShow: 'See all stages', stagesHide: 'Hide stages',
+    finishStage: 'Stage {n} of {total}, finished', finishAll: 'All {total} stages, finished', finishTitle: 'You finished {stage}', finishText: 'You’ve marked every session in this stage complete.', finishAllText: 'You’ve marked every session in this project complete.', finishNext: 'Up next: {next}', finishWork: 'See my work', finishDid: 'What you did',
     hi: 'Hi', hiName: 'Hi, {name}',
     quest: 'My Quest', questSub: 'Your plan for today, and the projects you’re working on.',
     universe: 'My Universe', universeSub: 'Where will your curiosity take you?',
@@ -24,6 +25,7 @@ export const EXPLORER_TEXT = {
   },
   zh: {
     journey: '你在“{project}”的旅程', stageOf: '第 {n} 阶段，共 {total} 个', stageDone: '已完成', sessionsDone: '共 {total} 节，已完成 {done} 节', stagesShow: '查看所有阶段', stagesHide: '收起阶段',
+    finishStage: '第 {n} 阶段（共 {total} 个）已完成', finishAll: '全部 {total} 个阶段已完成', finishTitle: '你完成了“{stage}”', finishText: '你已把这个阶段的每一节都标记为完成。', finishAllText: '你已把这个项目的每一节都标记为完成。', finishNext: '接下来：{next}', finishWork: '查看我的作品', finishDid: '你做了这些',
     hi: '你好', hiName: '你好，{name}',
     quest: '我的任务', questSub: '今天的计划，以及你正在做的项目。',
     universe: '我的宇宙', universeSub: '你的好奇心会带你去哪里？',
@@ -39,6 +41,7 @@ export const EXPLORER_TEXT = {
   },
   th: {
     journey: 'เส้นทางของคุณใน {project}', stageOf: 'ขั้นที่ {n} จาก {total}', stageDone: 'เสร็จแล้ว', sessionsDone: 'ทำเสร็จแล้ว {done} จาก {total} คาบ', stagesShow: 'ดูทุกขั้น', stagesHide: 'ซ่อนขั้นตอน',
+    finishStage: 'ขั้นที่ {n} จาก {total} เสร็จแล้ว', finishAll: 'ครบทั้ง {total} ขั้นแล้ว', finishTitle: 'คุณทำ {stage} เสร็จแล้ว', finishText: 'คุณทำเครื่องหมายว่าทุกคาบในขั้นนี้เสร็จแล้ว', finishAllText: 'คุณทำเครื่องหมายว่าทุกคาบในโครงงานนี้เสร็จแล้ว', finishNext: 'ต่อไป: {next}', finishWork: 'ดูผลงานของฉัน', finishDid: 'สิ่งที่คุณได้ทำ',
     hi: 'สวัสดี', hiName: 'สวัสดี {name}',
     quest: 'ภารกิจของฉัน', questSub: 'แผนของวันนี้ และโครงงานที่คุณกำลังทำ',
     universe: 'จักรวาลของฉัน', universeSub: 'ความอยากรู้จะพาคุณไปที่ไหน',

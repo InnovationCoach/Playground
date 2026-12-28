@@ -337,4 +337,18 @@ html[lang="th"] .ls-horizon .ls-main { line-height: 1.65; } html[lang="th"] .ls-
   .ls-mission-more { padding: 20px; }
   .ls-calm .ls-mission-copy { padding: 24px 20px 4px; }
 }
-@media (forced-colors: active) { .ls-voyage-dot { forced-color-adjust: none; } .ls-mission-art { display: none; } }
+/* Finishing a stage: the same scene, with a marker for every finished stage. */
+.ls-finish-art { position: absolute; inset: 0; }
+.ls-trail { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ls-trail circle { fill: #8250a0; stroke: #fff; stroke-width: 6; } .ls-trail path { fill: none; stroke: #fff; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.ls-trail .is-new { transform: scale(1.45); } .ls-trail .is-new circle { stroke: #96d700; stroke-width: 8; }
+@media (prefers-reduced-motion: no-preference) { .ls-trail .is-new { animation: ls-arrive .5s ease-out .3s backwards; } }
+@keyframes ls-arrive { from { transform: scale(0); } }
+.ls-shell .ls-finish-work { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; padding: 10px 22px; border-radius: 16px; background: #fff; color: var(--hz-navy); font-family: 'Plus Jakarta Sans', Inter, system-ui, sans-serif; font-size: 18px; font-weight: 700; text-decoration: none; }
+.ls-shell .ls-finish-work:hover { background: var(--ls-lilac); } .ls-calm .ls-finish-work { background: var(--ls-lilac); }
+.ls-finish-did { display: flex; flex-direction: column; gap: 12px; } .ls-finish-did h3 { font-size: 17px; }
+.ls-finish-did ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 10px 32px; }
+.ls-finish-did li { display: flex; gap: 10px; font-size: 16px; overflow-wrap: anywhere; } .ls-finish-did li svg { flex: none; margin-top: 3px; color: var(--ls-purple); }
+@media (max-width: 1180px) { .ls-finish-art { position: relative; } .ls-finish-art .ls-mission-art { width: 100%; object-position: right bottom; } }
+@media (max-width: 640px) { .ls-shell .ls-finish-work { width: 100%; } .ls-trail circle { r: 38px; } }
+@media (forced-colors: active) { .ls-trail { display: none; } .ls-voyage-dot { forced-color-adjust: none; } .ls-mission-art { display: none; } }

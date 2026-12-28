@@ -16,6 +16,10 @@ Owner of EXP-001 to EXP-006: Claude, on `feature/explorer-experience`. "Built" m
 
 A coach's revision request, today's goal step, the project session in progress, then suggestions. The design proposed the project session before the goal step. **Decided by Mani on 2026-12-27: keep the goal step first.** This is the existing order, so older learners see no change in order.
 
+## Finishing a stage
+
+Built, switched off. My Day marks a newly finished stage until the learner opens the next step or their work, with one marker in the scene for every finished stage. The next action keeps its agreed order. The record is kept on the device only, so a stage finished on another device may not be marked.
+
 ## Before any pilot
 
 | Item | Owner |

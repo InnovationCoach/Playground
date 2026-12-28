@@ -55,7 +55,7 @@ function UniverseStrip() {
 export function DashboardPage({ uid, name, classIds, onJoined, goals, courses, project, submissions, calm }) {
   return <div className="ls-page ls-dash">
     <div className="ls-dash-main">
-      <MissionHero name={name} calm={calm} goals={goals} courses={courses} project={project} submissions={submissions} classIds={classIds} />
+      <MissionHero uid={uid} name={name} calm={calm} goals={goals} courses={courses} project={project} submissions={submissions} classIds={classIds} />
       {uid && classIds.length === 0 && <JoinClassPanel uid={uid} classIds={classIds} onJoined={onJoined} />}
     </div>
     <div className="ls-dash-side"><DoneToday goals={goals} /><CoachFeedback submissions={submissions} limit={1} /></div>
