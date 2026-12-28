@@ -8,8 +8,7 @@ import { deviceStorage, useCloudProject, useDashboardPrefs } from '../dashboard/
 import { goToJoinPanel, useLocalNext } from '../dashboard/NextActionCard.jsx';
 import { newerProject, nextActionFor, useMySubmissions } from '../dashboard/useNextAction.js';
 import { useLearningCourses } from '../dashboard/useLearningCourses.js';
-import { openEdmentumLtiCourse } from '../edmentum/edmentumDashboardService.js';
-import { useEdmentumDashboard } from '../edmentum/useEdmentumDashboard.js';
+import { useLinkedCourses } from '../edmentum/useLinkedCourses.js';
 import { JoinClassPanel } from '../enrolment/JoinClassPanel.jsx';
 import '../enrolment/joinPanel.css';
 import { useGoalPlan } from '../goals/useGoalPlan.js';
@@ -140,7 +139,7 @@ function Projects({ courses, submissions, project, calm }) {
     <h2 id="sky-projects">{x('myProjects')}</h2>
     {courses.state === 'loading' && <p className="sky-quiet" role="status">{x('projectsLoading')}</p>}
     {(courses.state === 'error' || courses.warnings.length > 0) && <div className="ls-note ls-note-warn" role="alert"><span>{courses.warnings[0] || x('projectsError')}</span><button type="button" className="ls-retry" onClick={courses.retry}><RefreshCw size={15} aria-hidden="true" />{x('retry')}</button></div>}
-    {courses.state === 'ready' && !courses.courses.length && !courses.warnings.length && <p className="sky-quiet sky-quiet-row"><span>{x('projectsNone')}</span><Go href={hrefFor.courseDiscovery()}>{x('projectsFind')}</Go></p>}
+    {courses.state === 'ready' && !courses.courses.length && !courses.warnings.length && <p className="sky-quiet sky-quiet-row"><span>{x('projectsNone')}</span><Go href={hrefFor.homeSearch()}>{x('projectsFind')}</Go></p>}
     <div className="sky-grid">
       {courses.courses.length > 0 && <ul className="sky-projects">{courses.courses.map((course) => <ProjectCard key={course.program.id} course={course} calm={calm} />)}</ul>}
       <CoachAndShowcase submissions={submissions} project={project} />
@@ -148,20 +147,20 @@ function Projects({ courses, submissions, project, calm }) {
   </section>;
 }
 
-/** Edmentum courses, only for a learner whose account is linked. A figure Edmentum didn't send is never shown as 0%. */
+/** Edmentum courses, only once a coach has linked the account. */
 function Courses({ uid }) {
   const x = useSkylineText();
-  const { data, loading, refresh } = useEdmentumDashboard('student', {}, { enabled: Boolean(uid) });
-  const subjects = data?.enrolledClasses || [], failed = data?.providerStatus === 'sync_failed';
-  if (loading || (!failed && (data?.providerStatus !== 'connected' || !subjects.length))) return null;
+  const { state, courses, retry } = useLinkedCourses(uid);
+  if (state === 'hidden') return null;
   return <section className="sky-section" aria-labelledby="sky-courses">
     <h2 id="sky-courses">{x('courses')}</h2>
-    {failed ? <div className="ls-note ls-note-warn" role="alert"><span>{x('coursesError')}</span><button type="button" className="ls-retry" onClick={refresh}><RefreshCw size={15} aria-hidden="true" />{x('retry')}</button></div>
-      : <ul className="sky-courses">{subjects.map((subject) => { const title = subject.courseName || subject.name; return <li key={subject.classId} className="sky-card">
-        <BookOpen size={22} aria-hidden="true" />
-        <div><strong>{title}</strong><span>{subject.progressPercent != null ? x('progress', { n: subject.progressPercent }) : x('noProgress')}</span></div>
-        <button type="button" className="sky-link" onClick={() => openEdmentumLtiCourse(subject, data?.edmentumPortalUrl)}>{x('openCourse')}<span className="ls-sr">: {title}</span><ExternalLink size={16} aria-hidden="true" /></button>
-      </li>; })}</ul>}
+    {state === 'failed' && <div className="ls-note ls-note-warn" role="alert"><span>{x('coursesError')}</span><button type="button" className="ls-retry" onClick={retry}><RefreshCw size={15} aria-hidden="true" />{x('retry')}</button></div>}
+    {state === 'empty' && <p className="sky-quiet">{x('coursesNone')}</p>}
+    {courses.length > 0 && <ul className="sky-courses">{courses.map((course) => <li key={course.id} className="sky-card">
+      <BookOpen size={22} aria-hidden="true" />
+      <div><strong>{course.title}</strong><span>{course.progress === null ? x('noProgress') : x('progress', { n: course.progress })}</span></div>
+      <button type="button" className="sky-link" onClick={course.open}>{x('openCourse')}<span className="ls-sr">: {course.title}</span><ExternalLink size={16} aria-hidden="true" /></button>
+    </li>)}</ul>}
   </section>;
 }
 

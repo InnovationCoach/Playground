@@ -1,11 +1,13 @@
-import { CheckCircle2, Circle } from 'lucide-react';
+import { CheckCircle2, Circle, ExternalLink } from 'lucide-react';
 import { hrefFor } from '../../app/routes.js';
 import { checkedToday, todayItems, toggleToday } from '../goals/goalPlan.js';
 import { programJourney } from '../dashboard/learningGuidance.js';
 import { JuniorExplorers } from '../primary/JuniorExplorers.jsx';
 import { SchoolLearningPanel } from '../school/SchoolLearningPanel.jsx';
 import { courseStatus } from './lowerSecondaryModel.js';
+import { useLinkedCourses } from '../edmentum/useLinkedCourses.js';
 import { ArrowLink, Failure, Loading, PageTitle } from './common.jsx';
+import { useExplorerText } from './explorerText.js';
 
 const textOf = (value) => (typeof value === 'string' ? value : value?.text || value?.title || '');
 
@@ -53,6 +55,24 @@ function Courses({ courses }) {
   </section>;
 }
 
+/** Edmentum courses, once a coach has linked the account. Before that there is nothing here to explain. */
+function EdmentumCourses({ uid }) {
+  const x = useExplorerText();
+  const { state, courses, retry } = useLinkedCourses(uid);
+  if (state === 'hidden') return null;
+  return <section className="ls-card ls-courses" aria-labelledby="ls-edmentum-title">
+    <div className="ls-card-head"><h2 id="ls-edmentum-title">{x('edmentum')}</h2></div>
+    {state === 'failed' && <Failure onRetry={retry}>{x('edmentumError')}</Failure>}
+    {state === 'empty' && <p className="ls-empty">{x('edmentumNone')}</p>}
+    {courses.length > 0 && <ul className="ls-course-list">{courses.map((course) => <li key={course.id} className="ls-course">
+      <h3>{course.title}</h3>
+      {course.progress !== null && <div className="ls-bar" role="progressbar" aria-label={course.title} aria-valuemin={0} aria-valuemax={100} aria-valuenow={course.progress}><i style={{ width: `${course.progress}%` }} /></div>}
+      <p className="ls-muted">{course.progress === null ? x('edmentumNoProgress') : x('edmentumProgress', { n: course.progress })}</p>
+      <button type="button" className="ls-secondary" onClick={course.open}>{x('edmentumOpen')}<span className="ls-sr">: {course.title}</span><ExternalLink size={18} aria-hidden="true" /></button>
+    </li>)}</ul>}
+  </section>;
+}
+
 /** Shown only where the server gave a quest: quests belong to the term project, not to any course. */
 function TermQuest({ quest }) {
   if (!quest?.todaysQuest) return null;
@@ -65,11 +85,11 @@ function TermQuest({ quest }) {
   </section>;
 }
 
-export function LearningPage({ goals, courses, quest }) {
+export function LearningPage({ uid, goals, courses, quest }) {
   return <div className="ls-page">
     <PageTitle section="quest" />
     <div className="ls-learning">
-      <Courses courses={courses} />
+      <div className="ls-learning-side"><Courses courses={courses} /><EdmentumCourses uid={uid} /></div>
       <div className="ls-learning-side"><TodayPlan goals={goals} /><TermQuest quest={quest} />
         <section className="ls-card ls-learning-links" aria-label="More learning"><ArrowLink href={hrefFor.courseDiscovery()}>Find a course</ArrowLink><ArrowLink href={hrefFor.pbl()}>Project-based learning</ArrowLink><ArrowLink href={hrefFor.pbl('competencies')}>My competencies</ArrowLink></section>
       </div>

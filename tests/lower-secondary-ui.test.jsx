@@ -31,10 +31,11 @@ const questView = () => {
   return { level: levelFor(262), badges: badgeProgress(quest), nextBadge: nextBadge(quest), todaysQuest: { phaseTitle: 'Define', task: 'Name who is affected', done: 1, total: 4 }, revision: 1 };
 };
 
-function api({ questMode = true, quest = questView, items = [] } = {}) {
+function api({ questMode = true, quest = questView, items = [], edmentum = null } = {}) {
   schoolRequest.mockImplementation(async (method, path, options) => {
     if (path === '/api/learning-context') return { schools: [{ id: 's', features: { questMode } }] };
     if (path === '/api/quest/me') { if (quest instanceof Error) throw quest; return quest(); }
+    if (edmentum && path === '/api/edmentum/student/dashboard') return edmentum();
     if (path === '/api/learner-space') return { dashboard: {}, portfolio: { introduction: '' }, items };
     if (path === '/api/learner-space/items') return { dashboard: {}, portfolio: {}, items: [{ ...options.body, id: 'new' }, ...items] };
     throw new Error(`Unexpected ${method} ${path}`);
@@ -324,5 +325,44 @@ describe('primary account in the shell', () => {
     expect(explorer).not.toBeNull();
     expect(explorer.dataset.preview).toBe('false');
     expect(explorer.dataset.arrival).toBe('thalassa');
+  });
+});
+
+describe('Edmentum courses on My Quest', () => {
+  const section = () => host.querySelector('[aria-labelledby="ls-edmentum-title"]');
+  const show = async (answer, props) => { api({ edmentum: () => answer }); await render({ section: 'learning', ...props }); await flush(); };
+  it('shows nothing before a coach has registered the learner, or when the answer cannot be read', async () => {
+    await show({ providerStatus: 'not_connected', enrolledClasses: [] });
+    expect(section()).toBeNull();
+    expect(text()).toContain('River study');
+    api({ edmentum: () => { throw new Error('offline'); } });
+    await render({ section: 'learning', uid: 'learner-2' });
+    expect(section()).toBeNull();
+  });
+  it('appears once the learner is registered, and never turns a missing figure into 0%', async () => {
+    await show({ providerStatus: 'connected', enrolledClasses: [{ classId: 1, courseName: 'Maths 7', progressPercent: 0 }, { classId: 2, name: 'Science 7', progressPercent: null }] });
+    const cards = [...section().querySelectorAll('li')];
+    expect(cards.map((li) => li.querySelector('p').textContent)).toEqual(['0% complete', 'No progress recorded yet']);
+    expect(cards.map((li) => !!li.querySelector('[role=progressbar]'))).toEqual([true, false]);
+    expect(cards[1].querySelector('button').textContent).toBe('Open course: Science 7');
+  });
+  it('opens Edmentum in a new tab', async () => {
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null);
+    await show({ providerStatus: 'connected', edmentumPortalUrl: 'https://portal.example/', enrolledClasses: [{ classId: 1, courseName: 'Maths 7', progressPercent: 20 }] });
+    await act(async () => section().querySelector('button').click());
+    expect(open).toHaveBeenCalledWith('https://portal.example/', '_blank', 'noopener,noreferrer');
+    open.mockRestore();
+  });
+  it('tells a registered learner with no courses yet what happens next', async () => {
+    await show({ providerStatus: 'connected', enrolledClasses: [] });
+    expect(section().textContent).toContain('when your coach adds them');
+  });
+  it('offers a retry when the sync failed, and recovers', async () => {
+    let answer = { providerStatus: 'sync_failed', enrolledClasses: [] };
+    api({ edmentum: () => answer });
+    await render({ section: 'learning' }); await flush();
+    answer = { providerStatus: 'connected', enrolledClasses: [{ classId: 1, courseName: 'Maths 7', progressPercent: 20 }] };
+    await act(async () => section().querySelector('.ls-retry').click()); await flush();
+    expect(section().textContent).toContain('20% complete');
   });
 });

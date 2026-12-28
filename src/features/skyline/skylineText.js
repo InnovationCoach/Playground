@@ -15,7 +15,7 @@ export const SKYLINE_TEXT = {
     projectsError: 'Your projects could not be loaded.', stage: 'Stage {n} of {total}:', finished: 'Every session is marked complete.', unstarted: 'Not started yet.', recheck: 'Session numbers were corrected. Open the project to check which ones you’ve finished.', unavailable: 'Progress could not be loaded right now.', sessions: '{done} of {total} sessions marked complete', open: 'Open project',
     coach: 'From your coach', coachLoading: 'Loading your feedback…', coachNone: 'No feedback yet. When your coach writes back about your work, it shows here.', on: 'On {work}', yourWork: 'your work', reply: 'Open this work',
     showcase: 'Ready to showcase', ready: '{done} of {total} parts ready', readyNone: 'Start your term project in PBL Studio and this shows what is ready for your showcase.', missing: 'See what is missing', allReady: 'See my portfolio', start: 'Open PBL Studio',
-    courses: 'My courses', coursesError: 'Your Edmentum courses can’t be shown right now.', progress: '{n}% complete', noProgress: 'No progress recorded yet', openCourse: 'Open course'
+    courses: 'My courses', coursesError: 'Your Edmentum courses can’t be shown right now.', coursesNone: 'Your account is linked. Your courses show here when your coach adds them.', progress: '{n}% complete', noProgress: 'No progress recorded yet', openCourse: 'Open course'
   },
   zh: {
     today: '今天', projects: '项目', portfolio: '作品集', future: '未来', ask: '问教练', account: '账户', signOut: '退出登录',
@@ -26,7 +26,7 @@ export const SKYLINE_TEXT = {
     projectsError: '无法加载你的项目。', stage: '第 {n} 阶段，共 {total} 个：', finished: '每一节都已标记为完成。', unstarted: '还没有开始。', recheck: '课节编号已更正。打开项目，确认你完成了哪些。', unavailable: '目前无法加载进度。', sessions: '共 {total} 节，已完成 {done} 节', open: '打开项目',
     coach: '教练的反馈', coachLoading: '正在加载反馈…', coachNone: '还没有反馈。教练回复你的作品后，会显示在这里。', on: '关于{work}', yourWork: '你的作品', reply: '打开这份作品',
     showcase: '展示准备情况', ready: '共 {total} 项，已准备好 {done} 项', readyNone: '在 PBL Studio 开始你的学期项目，这里会显示展示已准备好的部分。', missing: '看看还缺什么', allReady: '查看我的作品集', start: '打开 PBL Studio',
-    courses: '我的课程', coursesError: '目前无法显示你的 Edmentum 课程。', progress: '已完成 {n}%', noProgress: '还没有进度记录', openCourse: '打开课程'
+    courses: '我的课程', coursesError: '目前无法显示你的 Edmentum 课程。', coursesNone: '你的账户已关联。教练添加课程后，会显示在这里。', progress: '已完成 {n}%', noProgress: '还没有进度记录', openCourse: '打开课程'
   },
   th: {
     today: 'วันนี้', projects: 'โครงงาน', portfolio: 'แฟ้มผลงาน', future: 'อนาคต', ask: 'ถามโค้ช', account: 'บัญชี', signOut: 'ออกจากระบบ',
@@ -37,7 +37,7 @@ export const SKYLINE_TEXT = {
     projectsError: 'โหลดโครงงานของคุณไม่ได้', stage: 'ขั้นที่ {n} จาก {total}:', finished: 'ทำเครื่องหมายครบทุกคาบแล้ว', unstarted: 'ยังไม่ได้เริ่ม', recheck: 'มีการแก้ไขหมายเลขคาบ เปิดโครงงานเพื่อตรวจว่าคุณทำคาบไหนเสร็จแล้ว', unavailable: 'ตอนนี้โหลดความก้าวหน้าไม่ได้', sessions: 'ทำเสร็จแล้ว {done} จาก {total} คาบ', open: 'เปิดโครงงาน',
     coach: 'จากโค้ชของคุณ', coachLoading: 'กำลังโหลดคำแนะนำ…', coachNone: 'ยังไม่มีคำแนะนำ เมื่อโค้ชตอบกลับเกี่ยวกับผลงานของคุณ จะแสดงที่นี่', on: 'เกี่ยวกับ {work}', yourWork: 'ผลงานของคุณ', reply: 'เปิดผลงานนี้',
     showcase: 'พร้อมนำเสนอ', ready: 'พร้อมแล้ว {done} จาก {total} ส่วน', readyNone: 'เริ่มโครงงานประจำเทอมใน PBL Studio แล้วที่นี่จะแสดงส่วนที่พร้อมนำเสนอ', missing: 'ดูว่ายังขาดอะไร', allReady: 'ดูแฟ้มผลงานของฉัน', start: 'เปิด PBL Studio',
-    courses: 'วิชาของฉัน', coursesError: 'ตอนนี้แสดงวิชา Edmentum ของคุณไม่ได้', progress: 'เสร็จแล้ว {n}%', noProgress: 'ยังไม่มีบันทึกความก้าวหน้า', openCourse: 'เปิดวิชา'
+    courses: 'วิชาของฉัน', coursesError: 'ตอนนี้แสดงวิชา Edmentum ของคุณไม่ได้', coursesNone: 'เชื่อมบัญชีของคุณแล้ว เมื่อโค้ชเพิ่มวิชา จะแสดงที่นี่', progress: 'เสร็จแล้ว {n}%', noProgress: 'ยังไม่มีบันทึกความก้าวหน้า', openCourse: 'เปิดวิชา'
   }
 };
 

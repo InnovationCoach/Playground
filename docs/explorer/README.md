@@ -27,6 +27,10 @@ On `feature/explorer-live-contract` (not released), the app asks `GET /api/me` o
 
 An error, a reply slower than 3 seconds, or a missing, unverified or unknown answer keeps the current layout. A late answer is used the next time the learner opens My Dashboard, so the page never changes while they are using it.
 
+## Edmentum
+
+My Quest shows the learner's own Edmentum courses under their projects. `GET /api/edmentum/student/dashboard` answers `not_connected` until the learner is registered in Edmentum and their account is matched, and the section stays hidden until then. No release is needed when learners are registered later. `useLinkedCourses()` holds the rule for Explorer and Skyline.
+
 ## The pilot switch
 
 `pilotContract()` in `src/features/lowerSecondary/layoutSelector.js` turns it on only when all three are true:

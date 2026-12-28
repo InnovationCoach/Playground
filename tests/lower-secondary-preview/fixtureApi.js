@@ -33,6 +33,13 @@ export async function schoolRequest(method, path, { body } = {}) {
     if (mode === 'loading') await new Promise(() => {});
     return questView();
   }
+  // ?edmentum=on|empty|failed; without it the learner isn't registered yet.
+  if (path.startsWith('/api/edmentum/student/dashboard')) {
+    const linked = params.get('edmentum');
+    if (!linked) return { providerStatus: 'not_connected', enrolledClasses: [] };
+    if (linked === 'failed') return { providerStatus: 'sync_failed', enrolledClasses: [] };
+    return { providerStatus: 'connected', enrolledClasses: linked === 'empty' ? [] : [{ classId: 'm7', courseName: 'Mathematics 7', progressPercent: 38 }, { classId: 's7', courseName: 'Science 7', progressPercent: null }] };
+  }
   if (path.startsWith('/api/learner-space')) {
     if (params.get('space') === 'error') throw new ApiError({ code: 'UNAVAILABLE', message: 'Your portfolio could not be loaded (synthetic failure).', status: 503 });
     if (method === 'POST' && path === '/api/learner-space/items') space.items = [{ ...body, id: `w${Date.now()}`, revision: 1 }, ...space.items];

@@ -21,7 +21,8 @@ export const EXPLORER_TEXT = {
     stripText: 'Places to explore, create and grow across the ideas you love.', stripGo: 'Explore my universe',
     science: 'Science', design: 'Design', technology: 'Technology',
     coach: 'From my coach', coachLoading: 'Loading your feedback…', coachNone: 'No feedback yet. When your coach writes back about your work, it shows here.',
-    approved: 'Approved', change: 'Change suggested', work: 'Your work', open: 'Open this project'
+    approved: 'Approved', change: 'Change suggested', work: 'Your work', open: 'Open this project',
+    edmentum: 'Edmentum courses', edmentumError: 'Your Edmentum courses can’t be shown right now.', edmentumNone: 'Your account is linked. Your courses show here when your coach adds them.', edmentumProgress: '{n}% complete', edmentumNoProgress: 'No progress recorded yet', edmentumOpen: 'Open course'
   },
   zh: {
     journey: '你在“{project}”的旅程', stageOf: '第 {n} 阶段，共 {total} 个', stageDone: '已完成', sessionsDone: '共 {total} 节，已完成 {done} 节', stagesShow: '查看所有阶段', stagesHide: '收起阶段',
@@ -37,7 +38,8 @@ export const EXPLORER_TEXT = {
     stripText: '在你喜欢的领域里探索、创作和成长。', stripGo: '探索我的宇宙',
     science: '科学', design: '设计', technology: '技术',
     coach: '教练的反馈', coachLoading: '正在加载反馈…', coachNone: '还没有反馈。教练回复你的作品后，会显示在这里。',
-    approved: '已通过', change: '建议修改', work: '你的作品', open: '打开这个项目'
+    approved: '已通过', change: '建议修改', work: '你的作品', open: '打开这个项目',
+    edmentum: 'Edmentum 课程', edmentumError: '目前无法显示你的 Edmentum 课程。', edmentumNone: '你的账户已关联。教练添加课程后，会显示在这里。', edmentumProgress: '已完成 {n}%', edmentumNoProgress: '还没有进度记录', edmentumOpen: '打开课程'
   },
   th: {
     journey: 'เส้นทางของคุณใน {project}', stageOf: 'ขั้นที่ {n} จาก {total}', stageDone: 'เสร็จแล้ว', sessionsDone: 'ทำเสร็จแล้ว {done} จาก {total} คาบ', stagesShow: 'ดูทุกขั้น', stagesHide: 'ซ่อนขั้นตอน',
@@ -53,7 +55,8 @@ export const EXPLORER_TEXT = {
     stripText: 'ที่สำหรับสำรวจ สร้างสรรค์ และเติบโตกับสิ่งที่คุณชอบ', stripGo: 'สำรวจจักรวาลของฉัน',
     science: 'วิทยาศาสตร์', design: 'การออกแบบ', technology: 'เทคโนโลยี',
     coach: 'จากโค้ชของฉัน', coachLoading: 'กำลังโหลดคำแนะนำ…', coachNone: 'ยังไม่มีคำแนะนำ เมื่อโค้ชตอบกลับเกี่ยวกับผลงานของคุณ จะแสดงที่นี่',
-    approved: 'ผ่านแล้ว', change: 'แนะนำให้ปรับแก้', work: 'ผลงานของคุณ', open: 'เปิดโครงงานนี้'
+    approved: 'ผ่านแล้ว', change: 'แนะนำให้ปรับแก้', work: 'ผลงานของคุณ', open: 'เปิดโครงงานนี้',
+    edmentum: 'วิชา Edmentum', edmentumError: 'ตอนนี้แสดงวิชา Edmentum ของคุณไม่ได้', edmentumNone: 'เชื่อมบัญชีของคุณแล้ว เมื่อโค้ชเพิ่มวิชา จะแสดงที่นี่', edmentumProgress: 'เสร็จแล้ว {n}%', edmentumNoProgress: 'ยังไม่มีบันทึกความก้าวหน้า', edmentumOpen: 'เปิดวิชา'
   }
 };
 

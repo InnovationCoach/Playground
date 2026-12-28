@@ -10,10 +10,10 @@ It replaces only the front of My Dashboard (`#/dashboard`). `#/dashboard/univers
 | --- | --- | --- |
 | Next step | `nextActionFor()`, the same answer as Home, My Dashboard and Goals | Join a class, or set a first goal |
 | This week | `targetDate` on goals and `dueDate` on goal steps, plus today's undated steps | Says nothing has a date yet |
-| My projects | Enrolled and class projects, their own stages | Offers Find a project; a failed read offers a retry |
+| My projects | Enrolled and class projects, their own stages | Offers Find a project, which opens search; a failed read offers a retry |
 | From your coach | The newest approved or change-requested submission with written feedback | Says there is none yet |
 | Ready to showcase | `readiness()` of the term project in PBL Studio, 10 parts | Invites the learner to start one |
-| My courses | Edmentum courses, only when the account is linked | Hidden; a failed sync offers a retry |
+| My courses | Edmentum courses, only when the account is linked | Hidden until linked; linked with no courses says so; a failed sync offers a retry |
 
 **Projects and Edmentum work have no due dates in SPARK**, so the week shows only dates from the learner's goals. Nothing is estimated.
 
