@@ -13,6 +13,8 @@
  * `tools`, cleaned by the tool that owns it. Evidence stays in the term
  * portfolio for now.
  */
+import { progressVersion } from './programEditions.js';
+
 export const LIMITS = { reflection: 1200, choiceId: 60, sessions: 60, toolBytes: 32000 };
 
 const str = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
@@ -45,7 +47,7 @@ export function confirmRecheck(progress, now = Date.now()) {
 
 /** Whatever came back from storage, return well-formed progress for this program. */
 export function hydrateProgress(stored, program) {
-  const base = newProgress(program?.id);
+  const base = { ...newProgress(program?.id), version: progressVersion(program) };
   if (!stored || typeof stored !== 'object' || !program || stored.programId !== program.id) return base;
   const sessions = {};
   const rawSessions = stored.sessions && typeof stored.sessions === 'object' && !Array.isArray(stored.sessions) ? stored.sessions : {};
@@ -100,7 +102,11 @@ export function hydrateProgress(stored, program) {
   }
   const rawBadges = Array.isArray(stored.badges) ? stored.badges : [];
   const badges = [...new Set(rawBadges.filter((b) => typeof b === 'string' && /^[a-z0-9_-]{1,80}$/i.test(b)))].slice(0, 50);
-  const legacy = stored.sessionKeys !== 'course' && program.renumbered === true && Object.keys(sessions).length > 0;
+  const saved = Object.keys(rawSessions).map(Number);
+  // Saved on another version of the same program. A number past the hand's 7 missions can only be the robot's.
+  const otherVersion = (stored.version || 1) !== base.version && !(base.version === 2 && saved.some((n) => n > 7));
+  const legacy = Object.keys(sessions).length > 0
+    && (stored.sessionKeys === 'legacy' || otherVersion || (stored.sessionKeys !== 'course' && program.renumbered === true));
   return {
     ...base,
     sessionKeys: legacy ? 'legacy' : 'course',

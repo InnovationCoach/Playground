@@ -18,7 +18,7 @@ describe('WeLearn DT Framework and Library Programs', () => {
   });
 
   it('all 8 library programs satisfy the data contract schema', () => {
-    expect(LIBRARY_PROGRAMS).toHaveLength(8);
+    expect(LIBRARY_PROGRAMS).toHaveLength(7);
     for (const prog of LIBRARY_PROGRAMS) {
       const valid = validateProgramContract(prog);
       expect(valid.success).toBe(true);

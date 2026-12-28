@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('../src/firebase.js', () => ({ db: {}, auth: {}, app: {}, storage: {} }));
 
 const { programById } = await import('../src/features/pbl/programs/catalog.js');
-const { LIBRARY_PROGRAMS } = await import('../src/features/pbl/programs/libraryProgramsData.js');
 const { resolveInteractiveStagePack } = await import('../src/features/pbl/programs/ecocoolInteractive.js');
 const { simulateFor } = await import('../src/features/activities/microbit/robotSim.js');
 
@@ -20,8 +19,7 @@ const packs = (id) => Object.fromEntries(programById(id).phases.map((phase) => [
 
 describe('robotics programs use the micro:bit', () => {
   it('names no other board, language or sensor in the bio-inspired robotics program', () => {
-    const library = LIBRARY_PROGRAMS.find((p) => p.id === BIO);
-    expect(strings([programById(BIO), library, packs(BIO)]).filter((s) => OTHER_BOARD.test(s))).toEqual([]);
+    expect(strings([programById(BIO), packs(BIO)]).filter((s) => OTHER_BOARD.test(s))).toEqual([]);
   });
   it('makes the micro:bit the main board in Robo-Buddy and calls any other board an extension', () => {
     const mentions = strings(programById(BUDDY)).filter((s) => /arduino|nano/i.test(s));

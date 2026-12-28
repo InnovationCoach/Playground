@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { KeyRound, Copy, Check, RefreshCw, Ban, Presentation, X, ExternalLink, Library, Users } from 'lucide-react';
 import { PROGRAMS, PUBLISHED_EXTRA_PROGRAMS, programById } from '../pbl/programs/catalog.js';
+import { currentEdition } from '../pbl/programs/programEditions.js';
 import { LIBRARY_PROGRAMS } from '../pbl/programs/libraryProgramsData.js';
 import { getCustomPrograms, isProgramTrashed } from './programs/customProgramsStore.js';
 import { db, collection, getDocs } from '../../firebase.js';
@@ -87,7 +88,7 @@ export function ClassProgramsPanel({ coachUser }) {
         // 1. Remote Firestore custom programs
         if (snap) {
           snap.forEach((d) => {
-            const data = d.data();
+            const data = d.data() && currentEdition({ ...d.data(), id: d.id });
             if (!data || isProgramTrashed({ ...data, id: d.id })) return;
             const title = data.title || d.id;
             const key = norm(title);

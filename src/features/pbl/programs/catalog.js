@@ -22,6 +22,7 @@ import { LIBRARY_PROGRAMS } from './libraryProgramsData.js';
 import { SOLAR_MOTION_PROGRAM } from './solarMotionProgram.js';
 import { ARACHNE_PROGRAM } from './arachneProgram.js';
 import { numberCourseSessions } from './sessionNumbering.js';
+import { currentEdition } from './programEditions.js';
 import { registerProgramLookup } from './progress.js';
 
 export const TERM_WEEKS = SCHOOL_SCHEDULE_CONFIG.weeksPerTerm;
@@ -104,8 +105,9 @@ function cleanIds(ids, unknown) {
 }
 
 /** Normalise and check one raw program. Exported for tests. */
-export function normaliseProgram(raw) {
-  if (!raw || typeof raw !== 'object') return null;
+export function normaliseProgram(saved) {
+  if (!saved || typeof saved !== 'object') return null;
+  const raw = currentEdition(saved);
   const unknown = new Set();
   const rawPhases = Array.isArray(raw.phases) ? raw.phases : [];
   const checkedPhases = rawPhases.map((ph) => ({

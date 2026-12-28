@@ -75,9 +75,9 @@ import { assembleTutorContext, buildTutorSystemPrompt } from '../server/lib/spar
 import { STARTER_TEMPLATES } from '../src/features/coach/studio/starterTemplates.js';
 
 describe('SOLAR MOTION program contract & invariants', () => {
-  it('preserves existing PROGRAMS (12) and LIBRARY_PROGRAMS (8) counts on live baseline', () => {
+  it('preserves existing PROGRAMS (12) and LIBRARY_PROGRAMS (7) counts on live baseline', () => {
     expect(PROGRAMS).toHaveLength(12);
-    expect(LIBRARY_PROGRAMS).toHaveLength(8);
+    expect(LIBRARY_PROGRAMS).toHaveLength(7);
     expect(LIBRARY_PROGRAMS.some((p) => p.id === SOLAR_MOTION_PROGRAM_ID)).toBe(false);
     expect(DRAFT_LIBRARY_PROGRAMS.map((p) => p.id)).toContain(SOLAR_MOTION_PROGRAM_ID);
     expect(PUBLISHED_EXTRA_PROGRAMS.map((p) => p.id)).toContain(SOLAR_MOTION_PROGRAM_ID);

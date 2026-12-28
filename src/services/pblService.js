@@ -12,6 +12,7 @@ import {
 import { WELEARN_DT_FRAMEWORK, LIBRARY_PROGRAMS, generateSearchTokens } from '../features/pbl/programs/libraryProgramsData.js';
 import { SOLAR_MOTION_PROGRAM } from '../features/pbl/programs/solarMotionProgram.js';
 import { numberCourseSessions } from '../features/pbl/programs/sessionNumbering.js';
+import { currentEdition, isRetiredEdition } from '../features/pbl/programs/programEditions.js';
 import { programById, PUBLISHED_EXTRA_PROGRAMS } from '../features/pbl/programs/catalog.js';
 export { needsCourseNumbering } from '../features/pbl/programs/sessionNumbering.js';
 
@@ -88,8 +89,9 @@ export function validateProgramContract(program) {
  * Normalises any program object to guarantee that all contract fields
  * and arrays exist. Never returns undefined for array collections.
  */
-export function normaliseContractProgram(raw) {
-  if (!raw || typeof raw !== 'object') return null;
+export function normaliseContractProgram(saved) {
+  if (!saved || typeof saved !== 'object') return null;
+  const raw = currentEdition(saved);
 
   const rawPhases = Array.isArray(raw.phases)
     ? raw.phases
@@ -259,7 +261,7 @@ export async function getProgram(id, { cohortId = null, dbInstance = db } = {}) 
       const raw = localStorage.getItem('hearisland.custom_pbl_programs.v1');
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed[id]) {
+        if (parsed[id] && !isRetiredEdition(parsed[id])) {
           return { status: 'found', program: applyCohort(normaliseContractProgram(parsed[id])) };
         }
       }
@@ -271,6 +273,7 @@ export async function getProgram(id, { cohortId = null, dbInstance = db } = {}) 
     const snap = await getDoc(doc(dbInstance, 'pbl_programs', id));
     if (snap && (typeof snap.exists === 'function' ? snap.exists() : snap.exists)) {
       const data = snap.data();
+      if (isRetiredEdition({ ...data, id: snap.id })) return { status: 'found', program: applyCohort(programById(id)) };
       return { status: 'found', program: applyCohort(normaliseContractProgram({ id: snap.id, ...data })) };
     }
   } catch (err) {

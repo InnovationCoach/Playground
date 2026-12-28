@@ -7,6 +7,8 @@
  * them. This file has no Firebase import so the catalog stays testable in node.
  */
 
+import { currentEdition } from '../../pbl/programs/programEditions.js';
+
 const STORAGE_KEY = 'hearisland.custom_pbl_programs.v1';
 export const TRASH_KEY = 'hearisland.pbl_program_trash.v1';
 
@@ -72,7 +74,7 @@ export function getCustomPrograms() {
   const index = readTrashIndex();
   const out = {};
   for (const [id, p] of Object.entries(all)) {
-    if (!isProgramTrashed(p ? { ...p, id: p.id || id } : id, index)) out[id] = p;
+    if (!isProgramTrashed(p ? { ...p, id: p.id || id } : id, index)) out[id] = currentEdition(p);
   }
   return out;
 }
@@ -102,7 +104,7 @@ export function saveCustomProgram(program) {
 /** By id, trashed included, so an open link or a class still running it does not break. */
 export function getCustomProgramById(id) {
   const all = readCustomProgramStore();
-  return all[id] || null;
+  return currentEdition(all[id]) || null;
 }
 
 export function getCustomProgramsList() {

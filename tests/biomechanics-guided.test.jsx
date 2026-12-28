@@ -12,7 +12,7 @@ vi.mock('../src/firebase.js', async (original) => ({
 import { programById } from '../src/features/pbl/programs/catalog.js';
 import { ProgramDetail } from '../src/features/pbl/programs/ProgramDetail.jsx';
 import { resolveInteractiveStagePack } from '../src/features/pbl/programs/ecocoolInteractive.js';
-import { LIBRARY_PROGRAMS } from '../src/features/pbl/programs/libraryProgramsData.js';
+import { RETIRED_BIOMECHANICS_HAND } from '../src/features/pbl/programs/retiredBiomechanicsHand.js';
 import { BIOMECHANICS_HAND, BIOMECHANICS_MISSION_NAMES } from '../src/features/pbl/programs/biomechanicsGuided.js';
 import { GUIDED_PICTURES } from '../src/features/pbl/programs/guidedPictures.jsx';
 
@@ -48,8 +48,8 @@ describe('Biomechanics, one step at a time', () => {
     expect(host.querySelector('.gs-dots')).toBeNull();
   });
 
-  it('talks about the robotic hand when the shared library version is showing', () => {
-    const hand = LIBRARY_PROGRAMS.find((p) => p.id === program.id);
+  it('talks about the robotic hand when a coach kept an edited copy of it', () => {
+    const hand = RETIRED_BIOMECHANICS_HAND;
     expect(hand.phases.map((p) => p.title)).toEqual(Object.keys(BIOMECHANICS_HAND));
     for (const phase of hand.phases) {
       const { guided, embeddedSteamLab } = resolveInteractiveStagePack(hand, phase);
