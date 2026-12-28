@@ -23,7 +23,8 @@ import { TERM } from '../src/features/pbl/content/pblModel.js';
 import { SkylineShell } from '../src/features/skyline/SkylineShell.jsx';
 import { greetingKey, latestFeedback, moreItems, pictureFor, projectCard, weekPlan } from '../src/features/skyline/skylineModel.js';
 import { SKYLINE_TEXT } from '../src/features/skyline/skylineText.js';
-import { showsSkyline, skylinePilot } from '../src/features/skyline/skylineSwitch.js';
+import { readSkylineContract, showsSkyline, skylinePilot } from '../src/features/skyline/skylineSwitch.js';
+import { evaluateLayoutSelection } from '../server/lib/layoutSelection.js';
 import { LAYOUTS, readLayoutContract, selectLayout } from '../src/features/lowerSecondary/layoutSelector.js';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -52,6 +53,40 @@ describe('who sees Skyline', () => {
     expect(selectLayout({ role: 'student', contract: { verified: true, age: 16 } }).layout).toBe(LAYOUTS.EXISTING);
     const session = { uid: 'a', layoutSelection: { contractVersion: 1, layout: 'higher-secondary', verified: true, evidenceVerified: true, overrideBlocked: false, age: 16 } };
     expect(readLayoutContract(session, 'a')).toBeNull();
+    expect(readSkylineContract(session, 'a')).toBeNull(); // not an answer the server gives today
+  });
+
+  // The server's own function answers here, so a change to it that breaks the app fails this test.
+  const answer = (input) => ({ uid: 'a', layoutSelection: evaluateLayoutSelection({ role: 'student', ...input }) });
+  const aged = (trustedAge, extra) => answer({ trustedAge, trustedAgeStatus: 'valid', ...extra });
+  const cohort = (min, max) => answer({ trustedCohortStatus: 'valid', trustedAgeRange: { min, max } });
+  const design = (session, role = 'student') => {
+    const contract = readLayoutContract(session, 'a') || readSkylineContract(session, 'a');
+    if (selectLayout({ role, contract }).layout === LAYOUTS.LOWER_SECONDARY) return 'explorer';
+    return showsSkyline({ contract, role, isPrimary: false, route: { screen: 'dashboard' } }) ? 'skyline' : 'current';
+  };
+  it('gives every verified age exactly one design', () => {
+    const got = Object.fromEntries(Array.from({ length: 22 }, (_, i) => i + 4).map((age) => [age, design(aged(age))]));
+    for (const [age, value] of Object.entries(got)) expect([age, value]).toEqual([age, age < 11 || age > 18 ? 'current' : age < 15 ? 'explorer' : 'skyline']);
+  });
+  it('accepts a staff-assigned class only when all of it is 15 to 18', () => {
+    expect([[15, 18], [16, 17], [11, 14], [13, 15], [14, 18], [15, 19], [19, 22], [6, 8]].map(([min, max]) => design(cohort(min, max)))).toEqual(['skyline', 'skyline', 'explorer', 'current', 'current', 'current', 'current', 'current']);
+  });
+  it('keeps the current dashboard for staff overrides, unverified ages, other roles and other accounts', () => {
+    expect(design(aged(16, { staffOverride: 'existing' }))).toBe('current');
+    expect(design(aged(16, { staffOverride: 'lower-secondary' }))).toBe('explorer');
+    expect(design(aged(16, { staffOverride: 'nonsense' }))).toBe('current');
+    expect(design(answer({}))).toBe('current');
+    expect(design(answer({ hasUnverifiedAgeSignal: true }))).toBe('current');
+    expect(design(aged(16, { role: 'teacher' }), 'teacher')).toBe('current');
+    expect(design({ ...aged(16), uid: 'b' })).toBe('current');
+  });
+  it('refuses an answer with any part missing or changed', () => {
+    const good = aged(16).layoutSelection;
+    expect(readSkylineContract({ uid: 'a', layoutSelection: good }, 'a')).toEqual({ verified: true, design: 'skyline' });
+    for (const change of [{ contractVersion: 2 }, { layout: 'lower-secondary' }, { reason: 'ambiguous' }, { verified: 'true' }, { evidenceVerified: false }, { overrideBlocked: undefined }, { override: 'existing' }, { age: '16' }, { age: null }, { age: undefined }, { age: 19 }, { age: undefined, ageRange: { min: 18, max: 15 } }]) expect(readSkylineContract({ uid: 'a', layoutSelection: { ...good, ...change } }, 'a')).toBeNull();
+    for (const session of [null, undefined, 'text', {}, { uid: 'a' }, { uid: 'a', layoutSelection: 'older' }]) expect(readSkylineContract(session, 'a')).toBeNull();
+    expect(readSkylineContract({ uid: 'a', age: 16, layoutOverride: 'skyline' }, 'a')).toBeNull(); // profile fields never count
   });
 });
 

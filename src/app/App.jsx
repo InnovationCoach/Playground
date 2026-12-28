@@ -550,9 +550,9 @@ export function App() {
     );
   }
 
-  // Ages 15–18, made-up accounts on the emulators only (docs/skyline/README.md).
+  // Ages 15–18, only for a learner the server verified (docs/skyline/README.md).
   const skyline = skylinePilot({ uid: user?.uid, emulators: usingEmulators, uids: import.meta.env.VITE_SKYLINE_PILOT_UIDS });
-  if (showsSkyline({ pilot: skyline, role, isPrimary, route })) {
+  if (showsSkyline({ contract: layoutAnswer.contract, pilot: skyline, role, isPrimary, route })) {
     return (
       <Suspense fallback={<div className="gh-app" role="status" aria-label="Loading" />}>
         <SkylineShell uid={user.uid} profile={profile} classIds={profile?.classIds || []} onJoined={refreshProfile} onSignOut={signOut} />

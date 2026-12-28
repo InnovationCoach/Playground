@@ -1,6 +1,6 @@
 # Skyline (ages 15–18)
 
-The first screen for older learners, chosen by the owner on 2026-12-28. Branch `feature/skyline-15-18`, cut from `feature/explorer-live-contract` (`ef25517`). Not merged, not deployed, and **off for everyone**.
+The first screen for older learners, chosen by the owner on 2026-12-28. Branch `feature/skyline-15-18`, cut from `feature/explorer-live-contract` (`ef25517`). Turned on from the server's answer on `feature/skyline-live`, after the owner's request on 2026-12-28; not deployed until the owner approves the release.
 
 It replaces only the front of My Dashboard (`#/dashboard`). `#/dashboard/universe` and every other page keep their current design. Learners aged 11 to 14 get Explorer, which is chosen first; nothing in that choice changed.
 
@@ -16,6 +16,10 @@ It replaces only the front of My Dashboard (`#/dashboard`). `#/dashboard/univers
 | My courses | Edmentum courses, only when the account is linked | Hidden until linked; linked with no courses says so; a failed sync offers a retry |
 
 **Projects and Edmentum work have no due dates in SPARK**, so the week shows only dates from the learner's goals. Nothing is estimated.
+
+## Who gets it
+
+`readSkylineContract()` in `src/features/skyline/skylineSwitch.js` reads `GET /api/me`, the same answer Explorer uses. It needs `reason: 'older'` on verified evidence, with a verified age of 15 to 18 or a staff-assigned class entirely in that range. No server change was needed. An error, a slow answer, an unverified age, or age 19 and over keeps the current dashboard. A staff override of `existing` keeps one learner on it too.
 
 ## The pilot switch
 
@@ -33,15 +37,13 @@ npx vite --config tests/skyline-preview/vite.config.js
 
 Then open `http://127.0.0.1:5197`. Add `?learner=new`, `?learner=quiet`, `?courses=error`, `?courses=loading`, `?courses=mixed`, `?edmentum=off` or `?edmentum=failed` for the other states.
 
-## Before real learners can have it
+## Known gaps
 
-1. **Server answer (Gemini).** `GET /api/me` needs a second value for `layoutSelection.layout`, proposed as `higher-secondary`, for a staff-verified age of 15 to 18 or a staff-assigned class entirely within that range, under the same evidence and override rules as `lower-secondary`. The app ignores that value today, and a test keeps it that way.
-2. **App change.** Read that answer, with the same fail-closed checks as Explorer.
-3. **Projects.** `net-zero-microgrid` and `project-arachne`, the two projects drawn in the design, are outlines in the coach's planning list (`programCatalogue.js`). They have no sessions, so learners can't open them yet.
-4. **Pictures.** Only those two and Biomechanics & Robotics have their own; every other project shows the campus.
-5. **Language.** A fluent speaker checks the Chinese and Thai.
-6. **Welcome tour.** A learner's first visit to any other page opens the current layout's tour, which describes screens they don't have. Explorer has the same gap.
-7. A test with screen readers and real phones, and the owner's written approval for the release.
+1. **Projects.** `net-zero-microgrid` and `project-arachne`, the two projects drawn in the design, are outlines in the coach's planning list (`programCatalogue.js`). They have no sessions, so learners can't open them yet.
+2. **Pictures.** Only those two and Biomechanics & Robotics have their own; every other project shows the campus.
+3. **Language.** A fluent speaker checks the Chinese and Thai.
+4. **Welcome tour.** A learner's first visit to any other page opens the current layout's tour, which describes screens they don't have. Explorer has the same gap.
+5. No test with screen readers or real phones yet.
 
 ## Pictures
 

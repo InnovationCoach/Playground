@@ -1,7 +1,8 @@
 /**
  * Asks the server once per sign-in which layout this learner gets.
  *
- * Returns { pending, contract }. While pending, My Dashboard waits, so a learner
+ * Returns { pending, contract }. The contract is Explorer's (11 to 14), Skyline's
+ * (15 to 18) or null for the existing layout. While pending, My Dashboard waits, so a learner
  * never sees one design replaced by the other. The wait is short: after WAIT_MS,
  * or on any error, contract is null and the existing layout shows. An answer that
  * arrives later is used only once the learner has left the dashboard, never
@@ -9,6 +10,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { schoolRequest } from '../../services/api/apiClient.js';
+import { readSkylineContract } from '../skyline/skylineSwitch.js';
 import { readLayoutContract } from './layoutSelector.js';
 
 export const WAIT_MS = 3000;
@@ -28,7 +30,7 @@ export function useLayoutContract({ uid, isStudent, onDashboard, request = ask }
     let active = true, waiting = true;
     const settle = (contract) => { waiting = false; clearTimeout(timer); setSettled({ uid: account, contract }); };
     const timer = setTimeout(() => settle(null), WAIT_MS);
-    (async () => request())().then((session) => readLayoutContract(session, account)).catch(() => null).then((contract) => {
+    (async () => request())().then((session) => readLayoutContract(session, account) || readSkylineContract(session, account)).catch(() => null).then((contract) => {
       if (!active) return;
       if (waiting || !showing.current) settle(contract);
       else late.current = { uid: account, contract };
