@@ -20,20 +20,109 @@ import { sendError } from '../lib/errors.js';
 
 const router = Router();
 const STAFF_ROLES = new Set(['coach', 'teacher', 'admin', 'supervisor']);
+const EVALUATOR_ROLES = new Set(['coach', 'teacher', 'admin']);
 const LEARNER_ROLES = new Set(['student', 'learner']);
 
 const cleanStr = (v, max = 500) => String(v ?? '').trim().slice(0, max);
+
+function normalizeRoleFamily(r) {
+  if (r === 'learner') return 'student';
+  if (r === 'teacher' || r === 'coach') return 'coach';
+  return r;
+}
+
+function nonEmptyString(v) {
+  return typeof v === 'string' && v.trim() ? v.trim() : null;
+}
+
+function nonEmptyIdList(v) {
+  if (!Array.isArray(v)) return [];
+  return v.filter((id) => typeof id === 'string' && id.trim() !== '').map((id) => id.trim());
+}
+
+function resolveScopeList(claimArr, docArr) {
+  const live = nonEmptyIdList(docArr);
+  if (live.length === 0) return [];
+  if (Array.isArray(claimArr)) {
+    const claimSet = new Set(nonEmptyIdList(claimArr));
+    return live.filter((id) => claimSet.has(id));
+  }
+  return live;
+}
+
+function hasLiveOrgAndSchoolOverlap(staffDoc, learnerDoc) {
+  const staffOrg = nonEmptyString(staffDoc?.orgId);
+  const learnerOrg = nonEmptyString(learnerDoc?.orgId);
+  if (!staffOrg || !learnerOrg || staffOrg !== learnerOrg) return false;
+  const staffSchools = nonEmptyIdList(staffDoc?.schoolIds);
+  const learnerSchools = nonEmptyIdList(learnerDoc?.schoolIds);
+  if (staffSchools.length === 0 || learnerSchools.length === 0) return false;
+  return learnerSchools.some((id) => staffSchools.includes(id));
+}
+
+function canStaffAccessLearnerLive(staffDoc, callerClaims, learnerDoc, submissionClassId = '', { requireEvaluator = false } = {}) {
+  if (!staffDoc || !learnerDoc) return false;
+  if (staffDoc.status !== 'active') return false;
+  const liveRole = nonEmptyString(staffDoc.role);
+  const allowedRoles = requireEvaluator ? EVALUATOR_ROLES : STAFF_ROLES;
+  if (!liveRole || !allowedRoles.has(liveRole)) return false;
+
+  const claimRole = nonEmptyString(callerClaims?.role);
+  if (claimRole && normalizeRoleFamily(claimRole) !== normalizeRoleFamily(liveRole)) return false;
+
+  const claimOrg = nonEmptyString(callerClaims?.orgId);
+  const liveOrg = nonEmptyString(staffDoc.orgId);
+  if (!liveOrg || (claimOrg && claimOrg !== liveOrg)) return false;
+
+  if (!LEARNER_ROLES.has(learnerDoc.role) || learnerDoc.status === 'suspended') return false;
+  if (!hasLiveOrgAndSchoolOverlap(staffDoc, learnerDoc)) return false;
+
+  const effSchools = resolveScopeList(callerClaims?.schoolIds, staffDoc.schoolIds);
+  const learnerSchools = nonEmptyIdList(learnerDoc.schoolIds);
+  if (effSchools.length === 0 || !learnerSchools.some((id) => effSchools.includes(id))) return false;
+
+  if (liveRole === 'admin' || liveRole === 'supervisor') return true;
+
+  const effClasses = resolveScopeList(callerClaims?.classIds, staffDoc.classIds);
+  const learnerClasses = nonEmptyIdList(learnerDoc.classIds);
+  const sharesClass = effClasses.length > 0 && learnerClasses.some((id) =>
+    (!submissionClassId || submissionClassId === id) && effClasses.includes(id)
+  );
+  if (sharesClass) return true;
+
+  const effCohorts = resolveScopeList(callerClaims?.cohortIds, staffDoc.cohortIds);
+  const learnerCohorts = nonEmptyIdList(learnerDoc.cohortIds);
+  const learnerCohortId = nonEmptyString(learnerDoc.cohortId);
+  return effCohorts.length > 0 && Boolean(
+    (learnerCohortId && effCohorts.includes(learnerCohortId))
+    || learnerCohorts.some((id) => effCohorts.includes(id))
+  );
+}
 
 function sanitizeDedupeKey(raw) {
   return cleanStr(raw, 180).replace(/[^a-zA-Z0-9:_-]/g, '_');
 }
 
+function parseIdempotencyKey(raw) {
+  if (raw === undefined || raw === null || raw === '') return null;
+  if (typeof raw !== 'string') {
+    throw Object.assign(new Error('Invalid Idempotency-Key header.'), { status: 400, code: 'VALIDATION' });
+  }
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 128 || !/^[A-Za-z0-9:_-]+$/.test(trimmed)) {
+    throw Object.assign(new Error('Invalid Idempotency-Key header.'), { status: 400, code: 'VALIDATION' });
+  }
+  return trimmed;
+}
+
 async function coachCanAccessLearner(db, caller, studentId, submissionClassId = '') {
   if (!STAFF_ROLES.has(caller.role)) return false;
-  const learner = (await db.collection('users').doc(studentId).get()).data();
-  if (!learner || !caller.orgId || caller.orgId !== learner.orgId || learner.status === 'suspended') return false;
-  if (caller.role === 'admin' || caller.role === 'supervisor') return true;
-  return (learner.classIds || []).some(id => (!submissionClassId || submissionClassId === id) && caller.classIds?.includes(id));
+  const [staffSnap, learnerSnap] = await Promise.all([
+    db.collection('users').doc(caller.uid).get(),
+    db.collection('users').doc(studentId).get()
+  ]);
+  if (!staffSnap.exists || !learnerSnap.exists) return false;
+  return canStaffAccessLearnerLive(staffSnap.data(), caller.signedClaims || caller, learnerSnap.data(), submissionClassId);
 }
 
 /**
@@ -198,7 +287,30 @@ router.get('/', requireClaims, async (req, res) => {
     }
 
     const db = getFirestore();
-    const isAdmin = req.caller.role === 'admin' || req.caller.role === 'supervisor';
+    const staffSnap = await db.collection('users').doc(req.caller.uid).get();
+    if (!staffSnap.exists) {
+      return sendError(res, 403, 'FORBIDDEN', 'Your staff profile is missing or revoked.');
+    }
+    const staffDoc = staffSnap.data() || {};
+    const callerClaims = req.caller.signedClaims || req.caller;
+    const liveRole = nonEmptyString(staffDoc.role);
+    const liveOrgId = nonEmptyString(staffDoc.orgId);
+    const claimOrgId = nonEmptyString(callerClaims?.orgId);
+    const effSchoolIds = resolveScopeList(callerClaims?.schoolIds, staffDoc.schoolIds);
+    if (
+      staffDoc.status !== 'active'
+      || !liveRole
+      || !STAFF_ROLES.has(liveRole)
+      || (nonEmptyString(callerClaims?.role) && normalizeRoleFamily(callerClaims.role) !== normalizeRoleFamily(liveRole))
+      || !liveOrgId
+      || (claimOrgId && claimOrgId !== liveOrgId)
+      || effSchoolIds.length === 0
+    ) {
+      return sendError(res, 403, 'FORBIDDEN', 'Your staff scope is incomplete or revoked.');
+    }
+
+    const isAdmin = liveRole === 'admin' || liveRole === 'supervisor';
+    const effClassIds = resolveScopeList(callerClaims?.classIds, staffDoc.classIds);
     const requestedClassId = cleanStr(req.query?.classId || '', 120);
     const requestedStudentId = cleanStr(req.query?.studentId || '', 120);
 
@@ -208,24 +320,45 @@ router.get('/', requireClaims, async (req, res) => {
       if (!allowed) return sendError(res, 403, 'FORBIDDEN', 'You do not have access to this learner.');
       snap = await db.collection('submissions').where('studentId', '==', requestedStudentId).limit(100).get();
     } else if (requestedClassId) {
-      if (!isAdmin && !req.caller.classIds?.includes(requestedClassId)) {
+      if (!isAdmin && !effClassIds.includes(requestedClassId)) {
         return sendError(res, 403, 'FORBIDDEN', 'You are not assigned to this class.');
       }
       snap = await db.collection('submissions').where('classId', '==', requestedClassId).limit(100).get();
     } else if (isAdmin) {
-      snap = await db.collection('submissions').limit(150).get();
+      snap = await db.collection('submissions').where('orgId', '==', liveOrgId).limit(150).get();
     } else {
-      const coachClassIds = Array.isArray(req.caller.classIds) ? req.caller.classIds.filter(Boolean).slice(0, 10) : [];
+      const coachClassIds = effClassIds.slice(0, 10);
       if (coachClassIds.length === 0) {
         return res.json({ items: [], total: 0 });
       }
       snap = await db.collection('submissions').where('classId', 'in', coachClassIds).limit(150).get();
     }
 
-    const items = snap.docs
+    const candidates = snap.docs
       .map((d) => ({ id: d.id, ...d.data() }))
-      .filter(item => item.orgId === req.caller.orgId && (!requestedClassId || item.classId === requestedClassId)
-        && (isAdmin || req.caller.classIds?.includes(item.classId)))
+      .filter((item) => {
+        const itemSchool = nonEmptyString(item.schoolId);
+        return item.orgId === liveOrgId
+          && Boolean(itemSchool && effSchoolIds.includes(itemSchool))
+          && (!requestedClassId || item.classId === requestedClassId)
+          && (isAdmin || effClassIds.includes(item.classId));
+      });
+
+    // Revalidate each candidate learner's live org/school/class assignment before returning queue items
+    const uniqueStudentIds = [...new Set(candidates.map((it) => nonEmptyString(it.studentId)).filter(Boolean))];
+    const learnerMap = new Map();
+    if (uniqueStudentIds.length > 0) {
+      const learnerSnaps = await db.getAll(...uniqueStudentIds.map((uid) => db.collection('users').doc(uid)));
+      for (const ls of learnerSnaps) {
+        if (ls.exists) learnerMap.set(ls.id, ls.data() || {});
+      }
+    }
+
+    const items = candidates
+      .filter((item) => {
+        const learnerDoc = learnerMap.get(nonEmptyString(item.studentId));
+        return canStaffAccessLearnerLive(staffDoc, callerClaims, learnerDoc, item.classId || '');
+      })
       .sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
 
     return res.json({ items, total: items.length });
@@ -236,36 +369,26 @@ router.get('/', requireClaims, async (req, res) => {
 
 /**
  * POST /api/submissions/:id/evaluate
- * Coach/Admin approves a deliverable (confirming competencies & notifying authorized parents)
- * or requests revisions with formative guidance.
+ * Coach/Admin approves a deliverable (optionally recording explicitly supplied
+ * competencies & notifying active linked parents) or requests revisions with
+ * formative guidance — all inside one atomic, idempotent transaction with live
+ * staff, learner, and parent-link revalidation.
+ *
+ * Plain stage approvals NEVER infer formal competencies from `sub.competencies`
+ * and never modify `sub.mastery`.
  */
 router.post('/:id/evaluate', requireClaims, async (req, res) => {
   try {
-    if (!STAFF_ROLES.has(req.caller.role)) {
+    if (!EVALUATOR_ROLES.has(req.caller.role)) {
       return sendError(res, 403, 'FORBIDDEN', 'Only coaches and administrators can evaluate submissions.');
     }
 
-    const db = getFirestore();
-    const subRef = db.collection('submissions').doc(req.params.id);
-    const subSnap = await subRef.get();
-    if (!subSnap.exists) {
-      return sendError(res, 404, 'NOT_FOUND', 'Submission not found.');
-    }
-
-    const sub = subSnap.data() || {};
-    const allowed = await coachCanAccessLearner(db, req.caller, sub.studentId, sub.classId);
-    if (!allowed) {
-      return sendError(res, 403, 'FORBIDDEN', 'This learner is outside your assigned school/class scope.');
-    }
+    const idempotencyKey = parseIdempotencyKey(req.headers['idempotency-key']);
 
     if (!['approved', 'revision_requested'].includes(req.body?.decision)) {
       return sendError(res, 400, 'DECISION_REQUIRED', 'Choose approval or revision.');
     }
-    if (req.body.expectedUpdatedAt != null && req.body.expectedUpdatedAt !== sub.updatedAt) {
-      return sendError(res,409,'WORK_CHANGED','Refresh and read the latest student work before deciding.');
-    }
-    if (sub.status !== 'pending') return sendError(res, 409, 'REVIEWED', 'Refresh the evaluation desk.');
-    const decision = req.body?.decision === 'revision_requested' ? 'revision_requested' : 'approved';
+    const decision = req.body.decision;
     const feedback = cleanStr(
       req.body?.feedback || req.body?.guidance || (
         decision === 'approved'
@@ -277,73 +400,165 @@ router.post('/:id/evaluate', requireClaims, async (req, res) => {
     const xpAwarded = decision === 'approved'
       ? Math.max(0, Math.min(500, Number(req.body?.xpAwarded ?? req.body?.xp ?? 100) || 100))
       : 0;
-    const verifiedCompetencies = decision === 'approved'
-      ? [...new Set((Array.isArray(req.body?.verifiedCompetencies) ? req.body.verifiedCompetencies : (sub.competencies || []))
-          .map((c) => cleanStr(c, 80)).filter(Boolean))]
+    // Never infer formal competencies from sub.competencies on plain stage approval.
+    // Only record verifiedCompetencies when explicitly supplied in the request body.
+    const verifiedCompetencies = decision === 'approved' && Array.isArray(req.body?.verifiedCompetencies)
+      ? [...new Set(req.body.verifiedCompetencies.map((c) => cleanStr(c, 80)).filter(Boolean))]
       : [];
+    const expectedUpdatedAt = req.body?.expectedUpdatedAt ?? null;
 
-    const now = Date.now();
-    const patch = {
-      status: decision,
-      coachFeedback: feedback,
-      xpAwarded,
-      verifiedCompetencies,
-      evaluatedBy: req.caller.uid,
-      evaluatedByName: req.caller.displayName || 'Coach',
-      evaluatedAt: now,
-      updatedAt: now
-    };
+    const requestDigest = createHash('sha256')
+      .update(JSON.stringify({
+        decision,
+        feedback,
+        xpAwarded,
+        verifiedCompetencies: [...verifiedCompetencies].sort(),
+        expectedUpdatedAt
+      }))
+      .digest('hex');
 
-    try {
-      await subRef.update(patch, { lastUpdateTime: subSnap.updateTime });
-    } catch (err) {
-      if (err.code === 9) return sendError(res, 409, 'WORK_CHANGED', 'The work changed. Review the latest submission.');
-      throw err;
+    const db = getFirestore();
+    const subRef = db.collection('submissions').doc(req.params.id);
+    const preSubSnap = await subRef.get();
+    if (!preSubSnap.exists) {
+      return sendError(res, 404, 'NOT_FOUND', 'Submission not found.');
+    }
+    const initialStudentId = preSubSnap.data()?.studentId;
+    if (!initialStudentId || typeof initialStudentId !== 'string') {
+      return sendError(res, 404, 'NOT_FOUND', 'Submission learner record not found.');
     }
 
-    // Notify student so feedback & revision requests appear immediately
-    const studentNotifRef = db.collection('users').doc(sub.studentId).collection('notifications').doc();
-    await studentNotifRef.set({
-      id: studentNotifRef.id,
-      type: decision === 'approved' ? 'submission_approved' : 'submission_revision',
-      title: decision === 'approved'
-        ? `Coach approved: ${sub.milestoneTitle || 'Project deliverable'}`
-        : `Revision requested: ${sub.milestoneTitle || 'Project deliverable'}`,
-      body: feedback.slice(0, 220),
-      link: sub.programId ? `#/pbl/programs/${encodeURIComponent(sub.programId)}/plan` : '#/pbl/portfolio',
-      submissionId: subSnap.id,
-      createdAt: now,
-      readAt: null
-    });
+    // Pre-query candidate active parent links so every doc can be re-read & revalidated inside tx
+    const candidateLinksSnap = decision === 'approved'
+      ? await db.collection('parentLinks')
+          .where('studentUid', '==', initialStudentId)
+          .where('status', '==', 'active')
+          .get()
+      : null;
+    const candidateLinkRefs = candidateLinksSnap ? candidateLinksSnap.docs.map((d) => d.ref) : [];
 
-    // When approved, update studentProfile verified competencies and notify active linked parents (privacy-safe)
-    if (decision === 'approved') {
-      const profileRef = db.collection('studentProfiles').doc(sub.studentId);
-      await profileRef.set({
-        learnerUid: sub.studentId,
-        verifiedCompetencies: verifiedCompetencies.length > 0 ? FieldValue.arrayUnion(...verifiedCompetencies) : FieldValue.arrayUnion(),
-        lastVerifiedMilestone: {
-          submissionId: subSnap.id,
-          projectTitle: sub.projectTitle || 'PBL Project',
-          milestoneTitle: sub.milestoneTitle || 'Deliverable',
-          stage: sub.milestoneStage || 'prototype',
-          approvedAt: now
-        },
-        updatedAt: now
-      }, { merge: true });
+    const callerRef = db.collection('users').doc(req.caller.uid);
+    const learnerRef = db.collection('users').doc(initialStudentId);
 
-      const linksSnap = await db.collection('parentLinks')
-        .where('studentUid', '==', sub.studentId)
-        .where('status', '==', 'active')
-        .get();
-      if (!linksSnap.empty) {
-        const batch = db.batch();
-        for (const linkDoc of linksSnap.docs) {
-          const parentUid = linkDoc.data()?.parentUid;
-          if (!parentUid) continue;
-          const pNotifRef = db.collection('users').doc(parentUid).collection('notifications').doc();
-          batch.set(pNotifRef, {
-            id: pNotifRef.id,
+    const txResult = await db.runTransaction(async (tx) => {
+      const [subSnap, callerSnap, learnerSnap] = await Promise.all([
+        tx.get(subRef),
+        tx.get(callerRef),
+        tx.get(learnerRef)
+      ]);
+      const linkSnaps = candidateLinkRefs.length > 0
+        ? await Promise.all(candidateLinkRefs.map((ref) => tx.get(ref)))
+        : [];
+
+      if (!subSnap.exists) {
+        throw Object.assign(new Error('Submission not found.'), { status: 404, code: 'NOT_FOUND' });
+      }
+      const sub = subSnap.data() || {};
+      if (sub.studentId !== initialStudentId) {
+        throw Object.assign(new Error('The submission changed. Refresh and try again.'), { status: 409, code: 'WORK_CHANGED' });
+      }
+
+      const callerDoc = callerSnap.exists ? (callerSnap.data() || {}) : null;
+      const learnerDoc = learnerSnap.exists ? (learnerSnap.data() || {}) : null;
+      const allowed = canStaffAccessLearnerLive(
+        callerDoc,
+        req.caller.signedClaims || req.caller,
+        learnerDoc,
+        sub.classId || '',
+        { requireEvaluator: true }
+      );
+      if (!allowed) {
+        throw Object.assign(new Error('This learner is outside your assigned school/class scope.'), { status: 403, code: 'FORBIDDEN' });
+      }
+
+      // Check idempotency AFTER live authorization succeeds
+      if (idempotencyKey && sub.lastEvaluationIdempotencyKey === idempotencyKey) {
+        if (sub.lastEvaluationRequestDigest === requestDigest) {
+          return { id: subSnap.id, ...sub, idempotentReplay: true };
+        }
+        throw Object.assign(
+          new Error('This Idempotency-Key was already used with a different evaluation request.'),
+          { status: 409, code: 'IDEMPOTENCY_KEY_CONFLICT' }
+        );
+      }
+
+      if (expectedUpdatedAt != null && expectedUpdatedAt !== sub.updatedAt) {
+        throw Object.assign(
+          new Error('Refresh and read the latest student work before deciding.'),
+          { status: 409, code: 'WORK_CHANGED' }
+        );
+      }
+      if (sub.status !== 'pending') {
+        throw Object.assign(new Error('Refresh the evaluation desk.'), { status: 409, code: 'REVIEWED' });
+      }
+
+      const now = Date.now();
+      const nextRev = Math.max(0, Number(sub.evaluationRevision || 0)) + 1;
+      const patch = {
+        status: decision,
+        coachFeedback: feedback,
+        xpAwarded,
+        verifiedCompetencies,
+        evaluatedBy: req.caller.uid,
+        evaluatedByName: callerDoc?.displayName || req.caller.displayName || 'Coach',
+        evaluatedAt: now,
+        updatedAt: now,
+        evaluationRevision: nextRev,
+        ...(idempotencyKey ? {
+          lastEvaluationIdempotencyKey: idempotencyKey,
+          lastEvaluationRequestDigest: requestDigest
+        } : {})
+      };
+
+      tx.update(subRef, patch);
+
+      // Deterministic student notification ID prevents duplicate notices on retry
+      const studentNotifId = `sub_${subSnap.id}_rev${nextRev}_${decision}`;
+      const studentNotifRef = db.collection('users').doc(sub.studentId).collection('notifications').doc(studentNotifId);
+      tx.set(studentNotifRef, {
+        id: studentNotifId,
+        type: decision === 'approved' ? 'submission_approved' : 'submission_revision',
+        title: decision === 'approved'
+          ? `Coach approved: ${sub.milestoneTitle || 'Project deliverable'}`
+          : `Revision requested: ${sub.milestoneTitle || 'Project deliverable'}`,
+        body: feedback.slice(0, 220),
+        link: sub.programId ? `#/pbl/programs/${encodeURIComponent(sub.programId)}/plan` : '#/pbl/portfolio',
+        submissionId: subSnap.id,
+        createdAt: now,
+        readAt: null
+      });
+
+      if (decision === 'approved') {
+        const profileRef = db.collection('studentProfiles').doc(sub.studentId);
+        const profilePatch = {
+          learnerUid: sub.studentId,
+          lastVerifiedMilestone: {
+            submissionId: subSnap.id,
+            projectTitle: sub.projectTitle || 'PBL Project',
+            milestoneTitle: sub.milestoneTitle || 'Deliverable',
+            stage: sub.milestoneStage || 'prototype',
+            approvedAt: now
+          },
+          updatedAt: now
+        };
+        if (verifiedCompetencies.length > 0) {
+          profilePatch.verifiedCompetencies = FieldValue.arrayUnion(...verifiedCompetencies);
+        }
+        tx.set(profileRef, profilePatch, { merge: true });
+
+        // Revalidate every candidate parentLink snapshot inside the transaction
+        const notifiedParents = new Set();
+        for (const linkSnap of linkSnaps) {
+          if (!linkSnap.exists) continue;
+          const linkData = linkSnap.data() || {};
+          if (linkData.status !== 'active' || linkData.studentUid !== sub.studentId || !linkData.parentUid) continue;
+          if (notifiedParents.has(linkData.parentUid)) continue;
+          notifiedParents.add(linkData.parentUid);
+
+          const parentNotifId = `parent_${subSnap.id}_rev${nextRev}_approved`;
+          const parentNotifRef = db.collection('users').doc(linkData.parentUid).collection('notifications').doc(parentNotifId);
+          tx.set(parentNotifRef, {
+            id: parentNotifId,
             type: 'milestone_verified',
             title: 'New project milestone verified by coach',
             body: `${sub.projectTitle || 'PBL Project'} — ${sub.milestoneTitle || 'Deliverable'} approved.`,
@@ -353,11 +568,12 @@ router.post('/:id/evaluate', requireClaims, async (req, res) => {
             readAt: null
           });
         }
-        await batch.commit();
       }
-    }
 
-    return res.json({ id: subSnap.id, ...sub, ...patch });
+      return { id: subSnap.id, ...sub, ...patch };
+    });
+
+    return res.json(txResult);
   } catch (err) {
     return sendError(res, err.status || 500, err.code || 'INTERNAL', err.message || 'Could not evaluate submission.');
   }

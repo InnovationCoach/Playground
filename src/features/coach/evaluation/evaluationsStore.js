@@ -231,9 +231,10 @@ export async function createSubmission(submissionData) {
 /**
  * Approve a student submission with formative feedback and verified XP.
  */
-export async function approveSubmission(submissionId, { feedback = '', xp = 100, coachUid = '', coachName = 'Coach', expectedUpdatedAt, verifiedCompetencies = undefined } = {}) {
+export async function approveSubmission(submissionId, { feedback = '', xp = 100, coachUid = '', coachName = 'Coach', expectedUpdatedAt, verifiedCompetencies = undefined, idempotencyKey = undefined } = {}) {
   const apiRes = await callSubmissionsApi(`/${encodeURIComponent(submissionId)}/evaluate`, {
     method: 'POST',
+    headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
     body: JSON.stringify({ decision: 'approved', expectedUpdatedAt, feedback, xpAwarded: xp, verifiedCompetencies })
   });
   if (apiRes && apiRes.id) {
@@ -249,9 +250,10 @@ export async function approveSubmission(submissionId, { feedback = '', xp = 100,
 /**
  * Request revisions on a student submission.
  */
-export async function requestRevisionSubmission(submissionId, { guidance = '', coachUid = '', coachName = 'Coach', expectedUpdatedAt } = {}) {
+export async function requestRevisionSubmission(submissionId, { guidance = '', coachUid = '', coachName = 'Coach', expectedUpdatedAt, idempotencyKey = undefined } = {}) {
   const apiRes = await callSubmissionsApi(`/${encodeURIComponent(submissionId)}/evaluate`, {
     method: 'POST',
+    headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
     body: JSON.stringify({ decision: 'revision_requested', expectedUpdatedAt, guidance })
   });
   if (apiRes && apiRes.id) {
