@@ -19,6 +19,7 @@ import {
 import { competencyById } from '../content/competencies.js';
 import { getCustomPrograms, getCustomProgramById } from '../../coach/programs/customProgramsStore.js';
 import { LIBRARY_PROGRAMS } from './libraryProgramsData.js';
+import { SOLAR_MOTION_PROGRAM } from './solarMotionProgram.js';
 import { numberCourseSessions } from './sessionNumbering.js';
 import { registerProgramLookup } from './progress.js';
 
@@ -50,7 +51,8 @@ const IDENTITY = {
   'ecocool-smart-garden-2026': { icon: 'Sprout', tone: 'green', short: 'EcoCool' },
   'level-up-your-brain-2026': { icon: 'Sparkles', tone: 'purple', short: 'Level Up Your Brain' },
   'neo-bangkok-2040-2026': { icon: 'Zap', tone: 'sky', short: 'Neo-Bangkok 2040' },
-  'cleanstream-stormwater-2026': { icon: 'Droplets', tone: 'sky', short: 'CleanStream' }
+  'cleanstream-stormwater-2026': { icon: 'Droplets', tone: 'sky', short: 'CleanStream' },
+  'solar-motion-solar-car-2026': { icon: 'Sun', tone: 'amber', short: 'Solar Motion' }
 };
 
 /**
@@ -224,8 +226,15 @@ export const PLATFORM_NOTES = [
 export const COACH_PLATFORM_NOTES = PLATFORM_NOTES.filter((n) => !n.internal);
 PLATFORM_NOTES.filter((n) => n.internal).forEach((n) => console.info('[pbl] internal note:', n.text));
 
-/** Programs that ship with the app (Don's prototype and the library). Coaches cannot move these to Trash. */
-export const BUILT_IN_PROGRAM_IDS = new Set([...PROGRAMS.map((p) => p.id), ...LIBRARY_PROGRAMS.map((p) => p.id)]);
+/** Draft programs awaiting coach review & publication (excluded from learner catalog until published). */
+export const DRAFT_LIBRARY_PROGRAMS = [normaliseProgram(SOLAR_MOTION_PROGRAM)].filter(Boolean);
+
+/** Programs that ship with the app (Don's prototype, the library, and reviewable drafts). Coaches cannot move these to Trash. */
+export const BUILT_IN_PROGRAM_IDS = new Set([
+  ...PROGRAMS.map((p) => p.id),
+  ...LIBRARY_PROGRAMS.map((p) => p.id),
+  ...DRAFT_LIBRARY_PROGRAMS.map((p) => p.id)
+]);
 
 export const programById = (id) => {
   if (!id) return null;
@@ -235,6 +244,8 @@ export const programById = (id) => {
   if (found) return found;
   const lib = LIBRARY_PROGRAMS.find((p) => p.id === id || p.slug === id);
   if (lib) return normaliseProgram(lib) || lib;
+  const draft = DRAFT_LIBRARY_PROGRAMS.find((p) => p.id === id || p.slug === id);
+  if (draft) return draft;
   return null;
 };
 
@@ -251,6 +262,9 @@ export function getAllPrograms() {
       const normalised = normaliseProgram(lib);
       if (normalised) map.set(normalised.id, normalised);
     }
+  }
+  for (const p of DRAFT_LIBRARY_PROGRAMS) {
+    map.set(p.id, p);
   }
   for (const p of customNormalized) {
     map.set(p.id, p);

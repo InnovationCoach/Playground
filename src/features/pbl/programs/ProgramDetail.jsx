@@ -6,7 +6,8 @@ import {
   Video, GitBranch, Box, Edit3, Eye, Presentation, HelpCircle, Sparkles
 } from 'lucide-react';
 import { programById, COACH_PLATFORM_NOTES, AGE_TRACKS, programCompetencies, sessionsInWeek, shortAges, isSourcedConfirmation } from './catalog.js';
-import { getProgram, addToMyCourse, getVideoLibrary } from '../../../services/pblService.js';
+import { getProgram, addToMyCourse, getVideoLibrary, publishProgram } from '../../../services/pblService.js';
+import { saveCustomProgram } from '../../coach/programs/customProgramsStore.js';
 import { StudentStageViewer } from './StudentStageViewer.jsx';
 import { StageEditorModal } from '../../coach/programs/StageEditorModal.jsx';
 import {
@@ -15,10 +16,11 @@ import {
 } from './progress.js';
 import { addEvidence, hydrateProject } from '../engine/pblProject.js';
 import { TERM } from '../content/pblModel.js';
-import { db, doc } from '../../../firebase.js';
+import { db, doc, getDoc, setDoc } from '../../../firebase.js';
 import { subscribeToPblTransfers } from '../../coach/studio/pblTransferService.js';
 import { toolkitFor } from './tools/index.js';
 import { KitTool, KitPanel } from './tools/ToolHost.jsx';
+import { GATE_TO_PHASE_ID, buildCoachGatePhaseDoc, evaluateStageGateAccess } from './tools/solarMotion.js';
 import { confettiFrom, buzz } from '../../goals/celebrate.js';
 import { useProgramProgress } from './useProgramProgress.js';
 import { ProgramIcon } from './ProgramIcon.jsx';
@@ -114,13 +116,24 @@ export function ProgramDetail({ programId, section, uid, isCoach, classIds = [] 
       </div>
     );
   }
+  if (program.status === 'draft' && !isCoach) {
+    return (
+      <div className="gh-card" style={{ padding: '1.5rem' }} role="status">
+        <h2 className="pb-h2" style={{ marginTop: 0 }}>Program Draft Awaiting Coach Review</h2>
+        <p className="pb-sub">
+          <strong>{program.title}</strong> is currently saved as a draft. It will appear for learners once a coach reviews the safety rules, kit settings, and curriculum alignment and publishes it.
+        </p>
+        <a className="pb-link" href={hrefFor.pbl('programs')}><ArrowLeft size={15} aria-hidden="true" />Back to all programs</a>
+      </div>
+    );
+  }
   // Media and covers come from the viewer's classes that run this program.
   const running = classes.filter((c) => c.programId === program.id && !c.missing && !c.error);
   const cover = coverFor(program, running.map((c) => c.programCovers));
   return (
     <ProgramMediaProvider value={{ classes: running, isCoach, uid, reload }}>
       {isCoach
-        ? <DetailView program={program} section={section} cover={cover} isCoach classes={running} />
+        ? <DetailView program={program} section={section} cover={cover} isCoach uid={uid} classes={running} />
         : <LearnerDetail classes={running} program={program} section={section} uid={uid} cover={cover} />}
     </ProgramMediaProvider>
   );
@@ -186,6 +199,74 @@ function DetailView({ program: p, section, cover, isCoach = false, progress = nu
 
   const summary = progress ? programProgress(progress, p) : null;
   const [toast, say] = useToast();
+  // Read coach-only Firestore phaseProgress docs for programs with human approval gates.
+  const hasApprovalGates = Array.isArray(p.approvalGates) && p.approvalGates.length > 0;
+  const [verifiedGates, setVerifiedGates] = useState(hasApprovalGates ? {} : null);
+
+  useEffect(() => {
+    if (!hasApprovalGates) {
+      setVerifiedGates(null);
+      return undefined;
+    }
+    const targetLearnerUid = isCoach
+      ? (typeof window !== 'undefined'
+        ? new URLSearchParams((window.location.hash.split('?')[1] || '')).get('learner')
+        : null)
+      : uid;
+    if (!targetLearnerUid) {
+      setVerifiedGates({});
+      return undefined;
+    }
+    let cancelled = false;
+    (async () => {
+      const enrolmentRef = doc(db, 'enrolments', `${targetLearnerUid}_${p.id}`);
+      try {
+        const enrolSnap = await getDoc(enrolmentRef);
+        const enrolExists = typeof enrolSnap.exists === 'function' ? enrolSnap.exists() : Boolean(enrolSnap?.exists);
+        if (!enrolExists) {
+          // Never trust orphaned phaseProgress documents without a parent enrolment record.
+          if (!cancelled) setVerifiedGates({});
+          return;
+        }
+      } catch {
+        // Offline or permission denied — keep strict unverified fallback.
+        if (!cancelled) setVerifiedGates({});
+        return;
+      }
+      const loaded = {};
+      for (const phaseId of Object.values(GATE_TO_PHASE_ID)) {
+        try {
+          const snap = await getDoc(doc(db, 'enrolments', `${targetLearnerUid}_${p.id}`, 'phaseProgress', phaseId));
+          const exists = typeof snap.exists === 'function' ? snap.exists() : Boolean(snap?.exists);
+          if (exists) loaded[phaseId] = snap.data();
+        } catch {
+          // Offline or permission denied — keep strict unverified fallback
+        }
+      }
+      if (!cancelled) setVerifiedGates(loaded);
+    })();
+    return () => { cancelled = true; };
+  }, [hasApprovalGates, uid, isCoach, p.id]);
+
+  const handlePersistCoachGate = isCoach ? async ({ gateId, phaseId, approved, coachName, notes }) => {
+    const targetLearnerUid = typeof window !== 'undefined'
+      ? new URLSearchParams((window.location.hash.split('?')[1] || '')).get('learner')
+      : null;
+    if (!targetLearnerUid || !uid) {
+      return { verified: false, reason: 'open with ?learner=<uid> to persist to coach-only Firestore phaseProgress' };
+    }
+    const enrolmentRef = doc(db, 'enrolments', `${targetLearnerUid}_${p.id}`);
+    const enrolSnap = await getDoc(enrolmentRef);
+    const enrolExists = typeof enrolSnap.exists === 'function' ? enrolSnap.exists() : Boolean(enrolSnap?.exists);
+    if (!enrolExists) {
+      throw new Error('Learner enrolment record not found. Enrol the learner in this program before approving gates.');
+    }
+    const payload = buildCoachGatePhaseDoc({ gateId, approved, coachUid: uid, coachName, notes });
+    await setDoc(doc(db, 'enrolments', `${targetLearnerUid}_${p.id}`, 'phaseProgress', phaseId), payload, { merge: true });
+    setVerifiedGates((prev) => ({ ...(prev || {}), [phaseId]: payload }));
+    return { verified: true };
+  } : null;
+
   // Coaches can try the tools; their changes stay in memory and are never saved.
   const [demo, setDemo] = useState({});
   const tools = {
@@ -335,6 +416,27 @@ function DetailView({ program: p, section, cover, isCoach = false, progress = nu
             <span className="pg-coach-badge">
               <GraduationCap size={16} aria-hidden="true" /> Coach Workspace
             </span>
+            {p.status === 'draft' && (
+              <button
+                type="button"
+                className="gh-btn gh-btn-sm gh-btn-primary"
+                onClick={async () => {
+                  const published = { ...p, status: 'published', visibility: 'centre', publishedAt: Date.now(), updatedAt: Date.now() };
+                  try {
+                    await publishProgram(published, {});
+                  } catch {
+                    // Offline/emulator fallback: still save locally so coach sees published state
+                  }
+                  saveCustomProgram(published);
+                  if (typeof window !== 'undefined') {
+                    window.dispatchEvent(new CustomEvent('pbl-program-published', { detail: { programId: p.id, program: published } }));
+                  }
+                  say('Draft published! Learners can now see this program.');
+                }}
+              >
+                <Rocket size={14} aria-hidden="true" /> Publish Draft
+              </button>
+            )}
             <button
               type="button"
               className="gh-btn gh-btn-sm gh-btn-primary"
@@ -460,13 +562,27 @@ function DetailView({ program: p, section, cover, isCoach = false, progress = nu
           selectedPhase={selectedPhase}
           selectedSessionNum={selectedSessionNum}
           uid={uid}
+          verifiedGates={verifiedGates}
+          onPersistCoachGate={handlePersistCoachGate}
           onEditStage={(idx) => {
             setEditingStageIdx(idx);
             setIsEditingStage(true);
           }}
         />
       )}
-      {active === 'tools' && kit && <Toolkit program={p} kit={kit} tools={tools} />}
+      {active === 'tools' && kit && (
+        <Toolkit
+          program={p}
+          kit={kit}
+          tools={tools}
+          isCoach={isCoach}
+          uid={uid}
+          apply={apply}
+          say={say}
+          verifiedGates={verifiedGates}
+          onPersistCoachGate={handlePersistCoachGate}
+        />
+      )}
       {active === 'kit' && <KitAndSafety program={p} />}
       {active === 'guide' && <TeachingGuide program={p} />}
       {active === 'checks' && <Checks program={p} kit={kit} />}
@@ -594,7 +710,25 @@ function useBadgeCheer(kit, progress, say) {
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
-function Toolkit({ program: p, kit, tools }) {
+function Toolkit({ program: p, kit, tools, isCoach = false, uid = null, apply = null, say = null, verifiedGates = null, onPersistCoachGate = null }) {
+  const attachFromToolkit = (t) => async (item) => {
+    const firstSession = t.sessions?.[0];
+    const phase = (p.phases || []).find((ph) => (ph.sessions || []).some((s) => s.sessionNumber === firstSession));
+    try {
+      await saveToPortfolio(uid, {
+        ...item,
+        phase: item.phase || phase?.portfolioPhaseId || phase?.id || 'explore',
+        competencies: item.competencies || phase?.competencies || []
+      });
+    } catch {
+      say?.('Portfolio sync failed. Keep your work and retry.');
+      return;
+    }
+    if (apply && firstSession) {
+      apply((prev) => setSubmission(prev, firstSession, 'data', item.link || item.title));
+    }
+    say?.(`Saved "${item.title}" to Portfolio!`);
+  };
   return (
     <div className="pt-kit">
       <p className="pb-lead">
@@ -610,7 +744,19 @@ function Toolkit({ program: p, kit, tools }) {
               <p className="pb-sub">{t.blurb} Used in session{t.sessions.length > 1 ? 's' : ''} {t.sessions.length > 2 ? t.sessions.join(', ') : t.sessions.join(' and ')}.</p>
             </div>
           </div>
-          <KitTool programId={p.id} id={t.id} data={tools.data(t.id)} save={(d) => tools.save(t.id, d)} peek={tools.data} />
+          <KitTool
+            programId={p.id}
+            id={t.id}
+            data={tools.data(t.id)}
+            save={(d) => tools.save(t.id, d)}
+            peek={tools.data}
+            saveOther={tools.save}
+            isCoach={isCoach}
+            program={p}
+            onAttachPortfolio={attachFromToolkit(t)}
+            verifiedGates={verifiedGates}
+            onPersistCoachGate={onPersistCoachGate}
+          />
         </section>
       ))}
     </div>
@@ -740,13 +886,106 @@ function Overview({ program: p }) {
           ))}
         </ul>
       </section>
+
+      {Array.isArray(p.teamRoles) && p.teamRoles.length > 0 && (
+        <section className="gh-card" style={{ gridColumn: '1 / -1' }}>
+          <h3 className="pb-h3"><Users size={17} aria-hidden="true" />Rotating Team Roles (4–5 learners)</h3>
+          <ul className="pg-tracks">
+            {p.teamRoles.map((r) => (
+              <li key={r.id} className="pg-track">
+                <span className="pg-track-age">{r.rotateWeeks || 'Rotating'}</span>
+                <strong>{r.title}</strong>
+                <p>{r.summary}</p>
+              </li>
+            ))}
+          </ul>
+          {p.soloLearnerPolicy && <p className="pb-sub" style={{ marginTop: '0.5rem' }}>{p.soloLearnerPolicy}</p>}
+        </section>
+      )}
+
+      {p.referenceSources && (
+        <section className="gh-card" style={{ gridColumn: '1 / -1' }}>
+          <h3 className="pb-h3"><ShieldAlert size={17} aria-hidden="true" />Official Inspiration vs Classroom Rules vs Models</h3>
+          <p className="pb-sub"><strong>Disclaimer:</strong> {p.referenceSources.disclaimer} (Checked {p.referenceSources.checkedDate})</p>
+          <div className="pg-kit-grid" style={{ marginTop: '0.6rem' }}>
+            <div>
+              <h4 className="pg-h4">Verified Official Competition Sources</h4>
+              <ul className="pb-bullets">
+                {(p.referenceSources.verifiedOfficial || []).map((src) => (
+                  <li key={src.url}><a href={src.url} target="_blank" rel="noopener noreferrer">{src.title}</a> — {src.summary}</li>
+                ))}
+              </ul>
+              {p.referenceSources.fullSizeVehicleNote && <p className="pb-sub">{p.referenceSources.fullSizeVehicleNote}</p>}
+            </div>
+            <div>
+              <h4 className="pg-h4">SPARK Classroom Rules (Proposed Draft)</h4>
+              <ul className="pb-bullets">
+                {(p.referenceSources.classroomChallengeRules || []).map((r) => (
+                  <li key={r.id}><strong>{r.label}:</strong> {r.rule}</li>
+                ))}
+              </ul>
+              <h4 className="pg-h4" style={{ marginTop: '0.6rem' }}>Educational Models & Assumptions</h4>
+              <ul className="pb-bullets">
+                {(p.referenceSources.educationalModelsAndAssumptions || []).map((a) => <li key={a}>{a}</li>)}
+              </ul>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {p.standardsAlignment && (
+        <section className="gh-card" style={{ gridColumn: '1 / -1' }}>
+          <h3 className="pb-h3"><GraduationCap size={17} aria-hidden="true" />{p.standardsAlignment.statusLabel}</h3>
+          <p className="pb-sub">{p.standardsAlignment.disclaimer}</p>
+          <div className="pg-kit-grid">
+            <div>
+              <h4 className="pg-h4">NGSS Foundation (MS)</h4>
+              <ul className="pb-bullets">{(p.standardsAlignment.ngssFoundation || []).map((s) => <li key={s.code}><strong>{s.code}</strong>: {s.summary}</li>)}</ul>
+              <h4 className="pg-h4">NGSS Advanced (HS)</h4>
+              <ul className="pb-bullets">{(p.standardsAlignment.ngssAdvanced || []).map((s) => <li key={s.code}><strong>{s.code}</strong>: {s.summary}</li>)}</ul>
+            </div>
+            <div>
+              <h4 className="pg-h4">CCSS Mathematics Foundation</h4>
+              <ul className="pb-bullets">{(p.standardsAlignment.mathFoundation || []).map((s) => <li key={s.code}><strong>{s.code}</strong>: {s.summary}</li>)}</ul>
+              <h4 className="pg-h4">CCSS Mathematics Advanced</h4>
+              <ul className="pb-bullets">{(p.standardsAlignment.mathAdvanced || []).map((s) => <li key={s.code}><strong>{s.code}</strong>: {s.summary}</li>)}</ul>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {p.rubric && Array.isArray(p.rubric.criteria) && (
+        <section className="gh-card" style={{ gridColumn: '1 / -1' }}>
+          <h3 className="pb-h3"><ListChecks size={17} aria-hidden="true" />Four-Level Analytic Rubric</h3>
+          <p className="pb-sub">{p.rubric.scoringNote}</p>
+          <div tabIndex={0} role="region" aria-label="Program analytic rubric" style={{ overflowX: 'auto' }}>
+            <table className="gh-table" style={{ width: '100%', fontSize: '0.8rem', borderCollapse: 'collapse' }}>
+              <caption>{p.title} analytic rubric</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Criterion</th>
+                  {(p.rubric.scale || []).map((sc) => <th key={sc.score} scope="col">{sc.score} · {sc.label}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {p.rubric.criteria.map((c) => (
+                  <tr key={c.id}>
+                    <th scope="row">{c.name}</th>
+                    {(c.levels || []).map((lvl, idx) => <td key={idx}>{lvl}</td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
     </div>
   );
 }
 
 /* ----------------------------------------------------------------- Term plan */
 
-function TermPlan({ program: p, isCoach, progress, apply, kit, tools, say, classes = [], hasInteractivePack = false, selectedPhase, selectedSessionNum, uid, onEditStage }) {
+function TermPlan({ program: p, isCoach, progress, apply, kit, tools, say, classes = [], hasInteractivePack = false, selectedPhase, selectedSessionNum, uid, onEditStage, verifiedGates = null, onPersistCoachGate = null }) {
   const summary = progress ? programProgress(progress, p) : null;
   const phases = Array.isArray(p.phases) && p.phases.length > 0
     ? p.phases
@@ -864,6 +1103,31 @@ function TermPlan({ program: p, isCoach, progress, apply, kit, tools, say, class
           }}
         />
 
+        {phase.approvalGate && (
+          <div className="pb-sync pb-sync-warn" role="note" style={{ marginBottom: '1rem', display: 'flex', gap: '0.6rem', alignItems: 'flex-start' }}>
+            <ShieldAlert size={18} aria-hidden="true" style={{ flexShrink: 0 }} />
+            <div>
+              <strong>{phase.approvalGate.title}</strong>
+              <p style={{ margin: '0.2rem 0 0' }}>{phase.approvalGate.requirement} ({phase.approvalGate.aiRule})</p>
+            </div>
+          </div>
+        )}
+
+        {Array.isArray(p.approvalGates) && p.approvalGates.length > 0 && (() => {
+          const phGate = evaluateStageGateAccess({ stageNumber: phase.stageNumber, verifiedGates, isCoach });
+          if (phGate.allowed) return null;
+          return (
+            <div className="pb-sync pb-sync-warn" role="alert" style={{ marginBottom: '1rem', display: 'flex', gap: '0.6rem', alignItems: 'flex-start', borderLeft: '4px solid #dc2626' }}>
+              <ShieldAlert size={18} aria-hidden="true" style={{ flexShrink: 0 }} />
+              <div>
+                <strong>Stage locked — human coach approval required</strong>
+                <p style={{ margin: '0.2rem 0 0.35rem' }}>{phGate.reason}</p>
+                <a className="pb-link" href={hrefFor.program(p.id, 'tools')}>Open Design Review &amp; Portfolio <ArrowRight size={13} aria-hidden="true" /></a>
+              </div>
+            </div>
+          );
+        })()}
+
         {Array.isArray(phase.contentBlocks) && phase.contentBlocks.length > 0 && (
           <div className="gh-card" style={{ marginBottom: '1rem' }}>
             <RichContentRenderer
@@ -903,6 +1167,7 @@ function TermPlan({ program: p, isCoach, progress, apply, kit, tools, say, class
                 {(phase.sessions || []).map((s) => (
                   <SessionCard deliveryClass={deliveryClass} key={JSON.stringify([uid,p.id,open,s.sessionNumber || s.title])} program={p} session={s} isCoach={isCoach} progress={progress} apply={apply}
                                kit={kit} tools={tools} say={say} uid={uid}
+                               verifiedGates={verifiedGates} onPersistCoachGate={onPersistCoachGate}
                                defaultOpen={Boolean(selectedSessionNum && selectedSessionNum === s.sessionNumber)} />
                 ))}
               </div>
@@ -915,6 +1180,7 @@ function TermPlan({ program: p, isCoach, progress, apply, kit, tools, say, class
             {(phase.sessions || []).map((s) => (
               <SessionCard deliveryClass={deliveryClass} key={JSON.stringify([uid,p.id,open,s.sessionNumber || s.title])} program={p} session={s} isCoach={isCoach} progress={progress} apply={apply}
                            kit={kit} tools={tools} say={say} uid={uid}
+                           verifiedGates={verifiedGates} onPersistCoachGate={onPersistCoachGate}
                            defaultOpen={selectedSessionNum ? selectedSessionNum === s.sessionNumber : (summary ? summary.next?.sessionNumber === s.sessionNumber : false)} />
             ))}
           </div>
@@ -946,10 +1212,54 @@ function TermPlan({ program: p, isCoach, progress, apply, kit, tools, say, class
                 </ul>
               </div>
             )}
+            {Array.isArray(phase.quiz) && phase.quiz.length > 0 && (
+              <StageQuickQuiz items={phase.quiz} phaseKey={phase.id || phase.phaseId} />
+            )}
           </div>
         </div>
         )}
       </section>
+    </div>
+  );
+}
+
+function StageQuickQuiz({ items, phaseKey }) {
+  const [picked, setPicked] = useState({});
+  return (
+    <div className="gh-card">
+      <h3 className="pb-h3"><HelpCircle size={17} aria-hidden="true" />Understanding check</h3>
+      <div style={{ display: 'grid', gap: '0.7rem' }}>
+        {items.map((q, qIdx) => {
+          const id = q.id || `${phaseKey}-q-${qIdx}`;
+          const choice = picked[id];
+          const correctIdx = Array.isArray(q.answers) ? q.answers[0] : 0;
+          const isCorrect = choice === correctIdx;
+          return (
+            <fieldset key={id} className="pt-fieldset" style={{ margin: 0 }}>
+              <legend style={{ fontSize: '0.84rem', fontWeight: 600 }}>{qIdx + 1}. {q.prompt}</legend>
+              <div style={{ display: 'grid', gap: '0.3rem', marginTop: '0.3rem' }}>
+                {(q.options || []).map((opt, oi) => (
+                  <button
+                    key={opt}
+                    type="button"
+                    className="pt-chip"
+                    style={{ textAlign: 'left', justifyContent: 'flex-start' }}
+                    aria-pressed={choice === oi}
+                    onClick={() => setPicked((p) => ({ ...p, [id]: oi }))}
+                  >
+                    {opt}
+                  </button>
+                ))}
+              </div>
+              {choice !== undefined && (
+                <p role="status" className={isCorrect ? 'pt-ok' : 'pt-warn'} style={{ fontSize: '0.8rem', margin: '0.4rem 0 0' }}>
+                  {isCorrect ? '✓ Correct! ' : 'Not quite. '}{q.explanation}
+                </p>
+              )}
+            </fieldset>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -1101,7 +1411,7 @@ function Stage({ icon, title, children }) {
  * (if the program has one), evidence and a reflection with sentence starters
  * and a confidence check. Coaches see the same mission read-only.
  */
-function SessionCard({ deliveryClass, program, session: s, isCoach, progress, apply, defaultOpen, kit, tools, say, uid }) {
+function SessionCard({ deliveryClass, program, session: s, isCoach, progress, apply, defaultOpen, kit, tools, say, uid, verifiedGates = null, onPersistCoachGate = null }) {
   const [expanded, setExpanded] = useState(defaultOpen);
   const entry = progress?.sessions[s.sessionNumber];
   const done = isSessionDone(entry, s);
@@ -1111,6 +1421,12 @@ function SessionCard({ deliveryClass, program, session: s, isCoach, progress, ap
   const bodyId = `pg-session-${s.sessionNumber}`;
   const reflectRef = useRef(null);
   const xp = kit?.sessionXp;
+
+  const hasGates = Array.isArray(program.approvalGates) && program.approvalGates.length > 0;
+  const sessionPhase = (program.phases || []).find((ph) => (ph.id || ph.phaseId) === s.phaseId);
+  const gateAccess = hasGates
+    ? evaluateStageGateAccess({ stageNumber: sessionPhase?.stageNumber, sessionNumber: s.sessionNumber, verifiedGates, isCoach })
+    : { allowed: true, lockedBy: null, physicalTestingAllowed: true, reason: '' };
 
   const isBrainDump = /brain[\s-]*dump/i.test([
     s.title, ...(s.activities || []), s.evidenceToCollect?.prompt,
@@ -1126,6 +1442,10 @@ function SessionCard({ deliveryClass, program, session: s, isCoach, progress, ap
   const [portComps, setPortComps] = useState(() => s.evidenceToCollect?.targetCompetencies || []);
 
   function complete(e) {
+    if (!gateAccess.allowed) {
+      say?.(gateAccess.reason);
+      return;
+    }
     const el = e.currentTarget;
     apply((x) => toggleSession(x, s));
     if (!done) { confettiFrom(el, { big: true }); buzz([20, 40, 20]); say?.(`Mission ${s.sessionNumber} complete!${xp ? ` +${xp} XP` : ''}`); }
@@ -1182,8 +1502,9 @@ function SessionCard({ deliveryClass, program, session: s, isCoach, progress, ap
     <article className="gh-card pg-session pg-mission" id={`pg-session-${s.sessionNumber}`} data-done={done || undefined}>
       <div className="pg-session-head">
         {progress ? (
-          <button type="button" className="pg-done" aria-pressed={done} onClick={() => apply((x) => toggleSession(x, s))}
-                  aria-label={done ? `Mark session ${s.sessionNumber} not done` : `Mark session ${s.sessionNumber} done`}>
+          <button type="button" className="pg-done" aria-pressed={done} disabled={!gateAccess.allowed}
+                  onClick={() => { if (gateAccess.allowed) apply((x) => toggleSession(x, s)); }}
+                  aria-label={!gateAccess.allowed ? `Session ${s.sessionNumber} locked: ${gateAccess.reason}` : done ? `Mark session ${s.sessionNumber} not done` : `Mark session ${s.sessionNumber} done`}>
             {done ? <CircleCheck size={22} aria-hidden="true" /> : <Circle size={22} aria-hidden="true" />}
           </button>
         ) : (
@@ -1203,6 +1524,13 @@ function SessionCard({ deliveryClass, program, session: s, isCoach, progress, ap
 
       {expanded && (
         <div className="pg-session-body pg-stages" id={bodyId}>
+          {!gateAccess.allowed && (
+            <div className="pb-sync pb-sync-warn" role="alert" style={{ marginBottom: '0.75rem', borderLeft: '4px solid #dc2626' }}>
+              <ShieldAlert size={16} aria-hidden="true" />{' '}
+              <span><strong>Mission locked:</strong> {gateAccess.reason}</span>{' '}
+              <a className="pb-link" href={hrefFor.program(program.id, 'tools')}>Review gates</a>
+            </div>
+          )}
           <Stage icon="🎯" title="Your mission">
             <p className="pg-goal">{s.learningGoal}</p>
             <SessionMedia program={program} sessionNumber={s.sessionNumber} />
@@ -1218,7 +1546,8 @@ function SessionCard({ deliveryClass, program, session: s, isCoach, progress, ap
               <ul className="pg-todo">
                 {s.activities.map((a, i) => (
                   <li key={a}>
-                    <button type="button" className="pg-todo-btn" aria-pressed={steps.includes(i)} onClick={() => {
+                    <button type="button" className="pg-todo-btn" aria-pressed={steps.includes(i)} disabled={!gateAccess.allowed} onClick={() => {
+                      if (!gateAccess.allowed) return;
                       apply((x) => toggleStep(x, s, i));
                       if (!steps.includes(i)) buzz(8);
                     }}>
@@ -1251,7 +1580,36 @@ function SessionCard({ deliveryClass, program, session: s, isCoach, progress, ap
 
           {toolId && (
             <Stage icon={toolEmoji} title="Use the tool">
-              <KitTool programId={program.id} id={toolId} data={tools.data(toolId)} save={(d) => tools.save(toolId, d)} peek={tools.data} />
+              <KitTool
+                programId={program.id}
+                id={toolId}
+                data={tools.data(toolId)}
+                save={(d) => tools.save(toolId, d)}
+                peek={tools.data}
+                saveOther={tools.save}
+                isCoach={isCoach}
+                program={program}
+                session={s}
+                verifiedGates={verifiedGates}
+                onPersistCoachGate={onPersistCoachGate}
+                onAttachPortfolio={async (item) => {
+                  const phase = (program.phases || []).find((ph) => (ph.id || ph.phaseId) === s.phaseId);
+                  try {
+                    await saveToPortfolio(uid, {
+                      ...item,
+                      phase: item.phase || phase?.portfolioPhaseId || s.phaseId || 'explore',
+                      competencies: item.competencies || s.evidenceToCollect?.targetCompetencies || []
+                    });
+                  } catch {
+                    say?.('Portfolio sync failed. Keep your work and retry.');
+                    return;
+                  }
+                  if (apply) {
+                    apply((prev) => setSubmission(prev, s.sessionNumber, 'data', item.link || item.title));
+                  }
+                  say?.(`Attached "${item.title}" to Stage Evidence & Portfolio!`);
+                }}
+              />
             </Stage>
           )}
 
@@ -1357,8 +1715,8 @@ function SessionCard({ deliveryClass, program, session: s, isCoach, progress, ap
                   </button>
                 </>
               ) : (
-                <button type="button" className="gh-btn gh-btn-primary" onClick={complete}>
-                  <Rocket size={16} aria-hidden="true" />Complete mission{xp ? ` · +${xp} XP` : ''}
+                <button type="button" className="gh-btn gh-btn-primary" onClick={complete} disabled={!gateAccess.allowed}>
+                  <Rocket size={16} aria-hidden="true" />{gateAccess.allowed ? `Complete mission${xp ? ` · +${xp} XP` : ''}` : 'Awaiting coach approval'}
                 </button>
               )}
             </div>

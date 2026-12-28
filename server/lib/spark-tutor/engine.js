@@ -20,6 +20,13 @@ import {
   SAFEGUARDING_REFERRAL_MESSAGE
 } from './safety.js';
 import { DETOUR_TOPICS } from './detour.js';
+import {
+  SOLAR_MOTION_PROGRAM_ID,
+  getSolarMotionModeById,
+  buildSolarMotionAssistanceSummary
+} from '../../../shared/solarMotionAiModes.js';
+
+const APPROVAL_REQUEST_RE = /\b(approve|sign\s*off|certify|pass|clear)\b.*\b(design|safety|inspection|scrutineering|stage\s*[46]|powered|build|car)\b/i;
 
 export class SparkTutorEngine {
   constructor({ adapter = null, modelName = 'gemini-3.5-flash-lite' } = {}) {
@@ -67,6 +74,31 @@ export class SparkTutorEngine {
       };
     }
     const sanitizedStudentMessage = wrapStudentInput(rawMessage);
+
+    const isSolarMotion = session.projectContext?.projectId === SOLAR_MOTION_PROGRAM_ID
+      || Boolean(getSolarMotionModeById(session.projectContext?.assistantMode));
+    const solarMode = isSolarMotion ? getSolarMotionModeById(session.projectContext?.assistantMode) : null;
+
+    // 2b. Human Approval & Safety Certification Guard (Solar Motion)
+    if (isSolarMotion && APPROVAL_REQUEST_RE.test(rawMessage)) {
+      const refusal = "I can't approve a design, certify physical safety, or pass Stage 4 / Stage 6 inspection—those decisions must always be made by a qualified human coach. I can help you review your checklist and spot missing units, dimensions, or observations before you ask your coach. Which checklist item would you like to double-check first?";
+      return {
+        reply: refusal,
+        assistanceLevel: session.assistanceLevel,
+        transitionReason: 'HUMAN_APPROVAL_REQUIRED',
+        detourOffer: null,
+        suggestedActions: ['Review inspection checklist', 'Ask my coach'],
+        recommendCoachEscalation: true,
+        assistanceSummary: solarMode
+          ? buildSolarMotionAssistanceSummary({
+              modeId: solarMode.id,
+              stageNumber: solarMode.stageNumber,
+              topic: 'Reminded learner that design/safety approval is human-only',
+              assistanceLevel: session.assistanceLevel
+            })
+          : null
+      };
+    }
 
     // 3. Check for Prerequisite Gaps & Detour Triggers
     const lower = rawMessage.toLowerCase();
@@ -119,6 +151,7 @@ export class SparkTutorEngine {
         context: tutorContext,
         assistanceLevel: activeLevel,
         isMarsSolarProblem,
+        solarMode,
         userMessage: rawMessage
       });
     }
@@ -151,6 +184,16 @@ export class SparkTutorEngine {
       recommendCoach: assistanceTransition.recommendCoachEscalation
     });
 
+    const assistanceSummary = solarMode
+      ? buildSolarMotionAssistanceSummary({
+          modeId: solarMode.id,
+          stageNumber: solarMode.stageNumber,
+          topic: rawMessage.slice(0, 120),
+          assistanceLevel: activeLevel,
+          citedSources: (approvedResources || []).map((r) => r.title).filter(Boolean).slice(0, 3)
+        })
+      : null;
+
     return {
       reply: replyText.trim(),
       assistanceLevel: activeLevel,
@@ -159,11 +202,25 @@ export class SparkTutorEngine {
       suggestedActions,
       isFrustrated: assistanceTransition.isFrustrated,
       representationChanged: assistanceTransition.representationChanged,
-      recommendCoachEscalation: assistanceTransition.recommendCoachEscalation
+      recommendCoachEscalation: assistanceTransition.recommendCoachEscalation,
+      ...(assistanceSummary ? { assistanceSummary } : {})
     };
   }
 
-  generateFallbackResponse({ context, assistanceLevel, isMarsSolarProblem, userMessage }) {
+  generateFallbackResponse({ context, assistanceLevel, isMarsSolarProblem, solarMode = null, userMessage }) {
+    if (solarMode) {
+      const stage = solarMode.stageNumber;
+      if (assistanceLevel === 'hint') {
+        return `[${solarMode.label} · Stage ${stage}] Before I suggest a next step, what is your prediction and which measured values (with units) do you already have? Remember to note any assumptions you are making, then tell me why your team is choosing that option.`;
+      }
+      if (assistanceLevel === 'scaffold') {
+        return `[${solarMode.label} · Stage ${stage}] Let's check this step by step:\n1. Write down your observed value(s) with units (or label them as simulated).\n2. State one assumption or variable you held constant.\n3. Tell me what you expected vs what happened.\nShare Step 1 first—I won't guess missing measurements.`;
+      }
+      if (assistanceLevel === 'analogous_example') {
+        return `[${solarMode.label} · Stage ${stage}] Parallel example (different numbers): if a 5.0 V panel delivers 200 mA (0.200 A), steady power is P = 5.0 × 0.200 = 1.0 W. Now apply the same method to your own recorded numbers and units, and explain your decision.`;
+      }
+      return `[${solarMode.label} · Stage ${stage}] What do you predict will happen first, and which observation or measurement (with units) are you starting from? ${solarMode.decisionCheckpointPrompt}`;
+    }
     if (isMarsSolarProblem && assistanceLevel === 'hint') {
       return "Calculating power for the Mars habitat is all about scaling! Notice how the dust storm drops sunlight by a ratio of 1 to 4. What would happen to your required surface area if each panel produces only one-fourth of its normal power?";
     }

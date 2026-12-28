@@ -20,16 +20,33 @@ const SCREENS = {
   'interstellar-ark-horizon-2026': load(() => import('./ExodusTools.jsx')),
   'ecocool-smart-garden-2026': load(() => import('./EcoCoolTools.jsx')),
   'level-up-your-brain-2026': load(() => import('./FocusSuperpowerTools.jsx')),
-  'neo-bangkok-2040-2026': load(() => import('./NeoBangkokTools.jsx'))
+  'neo-bangkok-2040-2026': load(() => import('./NeoBangkokTools.jsx')),
+  'solar-motion-solar-car-2026': load(() => import('./SolarMotionTools.jsx'))
 };
 
 /** `peek(toolId)` lets a tool read a sibling tool's saved state (read-only). */
-export function KitTool({ programId, id, data, save, peek }) {
+export function KitTool({
+  programId, id, data, save, peek, saveOther = null, isCoach = false,
+  program = null, session = null, onAttachPortfolio = null,
+  verifiedGates = null, onPersistCoachGate = null
+}) {
   const Screen = SCREENS[programId];
   if (!Screen) return null;
   return (
     <Suspense fallback={<p className="pt-hint" role="status">Loading the tool…</p>}>
-      <Screen id={id} data={data} save={save} peek={peek} />
+      <Screen
+        id={id}
+        data={data}
+        save={save}
+        peek={peek}
+        saveOther={saveOther}
+        isCoach={isCoach}
+        program={program}
+        session={session}
+        onAttachPortfolio={onAttachPortfolio}
+        verifiedGates={verifiedGates}
+        onPersistCoachGate={onPersistCoachGate}
+      />
     </Suspense>
   );
 }
