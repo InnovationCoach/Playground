@@ -12,7 +12,7 @@ import {
 import { WELEARN_DT_FRAMEWORK, LIBRARY_PROGRAMS, generateSearchTokens } from '../features/pbl/programs/libraryProgramsData.js';
 import { SOLAR_MOTION_PROGRAM } from '../features/pbl/programs/solarMotionProgram.js';
 import { numberCourseSessions } from '../features/pbl/programs/sessionNumbering.js';
-import { programById } from '../features/pbl/programs/catalog.js';
+import { programById, PUBLISHED_EXTRA_PROGRAMS } from '../features/pbl/programs/catalog.js';
 export { needsCourseNumbering } from '../features/pbl/programs/sessionNumbering.js';
 
 // ============================================================================
@@ -552,9 +552,9 @@ export async function searchPrograms(queryText = '') {
   }
 
   // Fallback to library programs
-  return LIBRARY_PROGRAMS
+  return [...LIBRARY_PROGRAMS, ...PUBLISHED_EXTRA_PROGRAMS]
     .filter((p) => p.status === 'published' && p.visibility === 'centre')
-    .filter((p) => !token || p.searchTokens.includes(token) || p.title.toLowerCase().includes(token) || p.theme.toLowerCase().includes(token))
+    .filter((p) => !token || (p.searchTokens || []).includes(token) || (p.title || '').toLowerCase().includes(token) || (p.theme || '').toLowerCase().includes(token))
     .map(normaliseContractProgram);
 }
 

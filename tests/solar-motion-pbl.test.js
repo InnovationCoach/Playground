@@ -10,6 +10,7 @@ import {
 } from '../src/features/pbl/programs/solarMotionProgram.js';
 import {
   DRAFT_LIBRARY_PROGRAMS,
+  PUBLISHED_EXTRA_PROGRAMS,
   PROGRAMS,
   BUILT_IN_PROGRAM_IDS,
   programById,
@@ -17,6 +18,7 @@ import {
   programCompetencies,
   speechToTextOffers
 } from '../src/features/pbl/programs/catalog.js';
+import { buildCatalog, searchCatalog } from '../src/features/courses/catalog.js';
 import { LIBRARY_PROGRAMS } from '../src/features/pbl/programs/libraryProgramsData.js';
 import { competencyById } from '../src/features/pbl/content/competencies.js';
 import { PblUnitSchema } from '../shared/pblUnitSchema.js';
@@ -78,8 +80,21 @@ describe('SOLAR MOTION program contract & invariants', () => {
     expect(LIBRARY_PROGRAMS).toHaveLength(8);
     expect(LIBRARY_PROGRAMS.some((p) => p.id === SOLAR_MOTION_PROGRAM_ID)).toBe(false);
     expect(DRAFT_LIBRARY_PROGRAMS.map((p) => p.id)).toContain(SOLAR_MOTION_PROGRAM_ID);
+    expect(PUBLISHED_EXTRA_PROGRAMS.map((p) => p.id)).toContain(SOLAR_MOTION_PROGRAM_ID);
     expect(BUILT_IN_PROGRAM_IDS.has(SOLAR_MOTION_PROGRAM_ID)).toBe(true);
     expect(getAllPrograms().some((p) => p.id === SOLAR_MOTION_PROGRAM_ID)).toBe(true);
+  });
+
+  it('includes published Solar Motion in the learner search catalog', () => {
+    const catalog = buildCatalog({
+      activities: [],
+      programs: [...PROGRAMS, ...LIBRARY_PROGRAMS, ...PUBLISHED_EXTRA_PROGRAMS],
+      includePartners: true
+    });
+    const motionHits = searchCatalog(catalog, 'solar motion');
+    expect(motionHits.length).toBeGreaterThan(0);
+    expect(motionHits[0].id).toBe(SOLAR_MOTION_PROGRAM_ID);
+    expect(searchCatalog(catalog, 'solar car').some((h) => h.id === SOLAR_MOTION_PROGRAM_ID)).toBe(true);
   });
 
   it('ships as a complete 8-week, 16-session published program with zero blocking checks', () => {

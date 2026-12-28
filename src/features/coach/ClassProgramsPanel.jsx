@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { KeyRound, Copy, Check, RefreshCw, Ban, Presentation, X, ExternalLink, Library, Users } from 'lucide-react';
-import { PROGRAMS, programById } from '../pbl/programs/catalog.js';
+import { PROGRAMS, PUBLISHED_EXTRA_PROGRAMS, programById } from '../pbl/programs/catalog.js';
 import { LIBRARY_PROGRAMS } from '../pbl/programs/libraryProgramsData.js';
 import { getCustomPrograms, isProgramTrashed } from './programs/customProgramsStore.js';
 import { db, collection, getDocs } from '../../firebase.js';
@@ -128,7 +128,7 @@ export function ClassProgramsPanel({ coachUser }) {
             map.set(p.id, p);
           }
         }
-        for (const p of LIBRARY_PROGRAMS) {
+        for (const p of [...LIBRARY_PROGRAMS, ...PUBLISHED_EXTRA_PROGRAMS]) {
           const key = norm(p.title || p.id);
           if (!map.has(p.id) && !seenTitles.has(key)) {
             seenTitles.add(key);

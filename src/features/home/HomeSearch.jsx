@@ -3,7 +3,7 @@ import { Search, SearchX, X, BookOpen, Sparkles } from 'lucide-react';
 import { useLocale } from '../../app/i18n/LocaleProvider.jsx';
 import { ACTIVITY_NAV } from '../activities/activityHost.js';
 import { parseActivityLabel } from '../shell/activityIcons.jsx';
-import { PROGRAMS, programById } from '../pbl/programs/catalog.js';
+import { PROGRAMS, PUBLISHED_EXTRA_PROGRAMS, programById } from '../pbl/programs/catalog.js';
 import { LIBRARY_PROGRAMS } from '../pbl/programs/libraryProgramsData.js';
 import { hrefFor } from '../../app/routes.js';
 import { HOME_HERO_URL } from '../../app/brand.js';
@@ -122,6 +122,7 @@ export function HomeSearch({ uid, displayName, onOpenActivity, initialQuery = ''
     const map = new Map();
     for (const p of PROGRAMS) map.set(p.id, p);
     for (const p of LIBRARY_PROGRAMS) map.set(p.id, p);
+    for (const p of PUBLISHED_EXTRA_PROGRAMS) map.set(p.id, p);
     for (const p of customPrograms) map.set(p.id, p);
     for (const p of remotePrograms) map.set(p.id, p);
     for (const [id, p] of map) if (isProgramTrashed(p)) map.delete(id);

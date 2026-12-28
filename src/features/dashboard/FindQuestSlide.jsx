@@ -3,7 +3,7 @@ import { Search, ArrowRight } from 'lucide-react';
 import { hrefFor } from '../../app/routes.js';
 import { ACTIVITY_NAV } from '../activities/activityHost.js';
 import { parseActivityLabel } from '../shell/activityIcons.jsx';
-import { PROGRAMS, programById } from '../pbl/programs/catalog.js';
+import { PROGRAMS, PUBLISHED_EXTRA_PROGRAMS, programById } from '../pbl/programs/catalog.js';
 import { LIBRARY_PROGRAMS } from '../pbl/programs/libraryProgramsData.js';
 import { buildCatalog } from '../courses/catalog.js';
 import { useAddedCourses } from '../courses/useAddedCourses.js';
@@ -42,6 +42,7 @@ export function FindQuestSlide({ uid, data, plan, interests = [], started = [], 
     const programs = new Map();
     for (const p of PROGRAMS) programs.set(p.id, p);
     for (const p of LIBRARY_PROGRAMS) programs.set(p.id, p);
+    for (const p of PUBLISHED_EXTRA_PROGRAMS) programs.set(p.id, p);
     return buildCatalog({ activities: ACTIVITY_NAV, programs: [...programs.values()], parseLabel: parseActivityLabel, includePartners: true });
   }, []);
   const { keys, toggle } = useAddedCourses(uid, catalog);

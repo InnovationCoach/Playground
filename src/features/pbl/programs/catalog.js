@@ -229,6 +229,9 @@ PLATFORM_NOTES.filter((n) => n.internal).forEach((n) => console.info('[pbl] inte
 /** Draft programs awaiting coach review & publication (excluded from learner catalog until published). */
 export const DRAFT_LIBRARY_PROGRAMS = [normaliseProgram(SOLAR_MOTION_PROGRAM)].filter(Boolean);
 
+/** Published programs from the extra catalog so learner search, My Courses, Find a Quest, and Class Programs include them once approved. */
+export const PUBLISHED_EXTRA_PROGRAMS = DRAFT_LIBRARY_PROGRAMS.filter((p) => p.status === 'published');
+
 /** Programs that ship with the app (Don's prototype, the library, and reviewable drafts). Coaches cannot move these to Trash. */
 export const BUILT_IN_PROGRAM_IDS = new Set([
   ...PROGRAMS.map((p) => p.id),
