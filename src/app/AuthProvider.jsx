@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { subscribeToAuth, getUserProfile, logoutUser, isMicrosoftOnlyUser } from '../auth.js';
-import { auth, db, doc, onSnapshot, getDevStoredUser } from '../firebase.js';
+import { auth, db, doc, onSnapshot, getDevStoredUser, resetFirestoreCache } from '../firebase.js';
 import { startTimeTracking, stopTimeTracking } from '../utils/timeTracker.js';
 import { purgeUnscopedUserData, purgeUserDataFor } from '../utils/deviceData.js';
 import { schoolRequest } from '../services/api/apiClient.js';
@@ -13,7 +13,7 @@ import {
   onRevocationSignal,
   isScopeReduced,
   clearSensitiveRouteHistory,
-  clearFirestoreMemoryCache
+  canResetFirestoreSdkCache
 } from '../services/sessionGuard.js';
 import { resolveRole } from './roles.js';
 import { useLocale } from './i18n/LocaleProvider.jsx';
@@ -166,6 +166,8 @@ export function AuthProvider({ children, onThemeLoaded }) {
               const epoch = revokeSessionViews(user.uid, 'profile-deleted');
               identity.current = { uid: user.uid, ready: false, profile: null, seq: identity.current.seq + 1 };
               broadcastSessionEvent({ type: 'REVOKED', uid: user.uid, reason: 'PROFILE_MISSING' });
+              if (canResetFirestoreSdkCache()) await resetFirestoreCache();
+              if (unmounted) return;
               setState((s) => ({
                 ...s,
                 status: 'access-blocked',
@@ -188,7 +190,7 @@ export function AuthProvider({ children, onThemeLoaded }) {
               const epoch = revokeSessionViews(user.uid, 'suspended');
               identity.current = { uid: null, ready: false, profile: null, seq: identity.current.seq + 1 };
               broadcastSessionEvent({ type: 'REVOKED', uid: user.uid, reason: 'SUSPENDED' });
-              clearFirestoreMemoryCache(db).catch(() => {});
+              if (canResetFirestoreSdkCache()) await resetFirestoreCache();
               await logoutUser();
               if (unmounted) return;
               setState({
@@ -213,6 +215,8 @@ export function AuthProvider({ children, onThemeLoaded }) {
               const epoch = revokeSessionViews(user.uid, diff.reason || 'scope-revoked');
               identity.current = { uid: user.uid, ready: false, profile: null, seq: identity.current.seq + 1 };
               broadcastSessionEvent({ type: 'REVOKED', uid: user.uid, reason: diff.reason || 'SCOPE_REVOKED' });
+              if (canResetFirestoreSdkCache()) await resetFirestoreCache();
+              if (!live(gen)) return;
               if (['ACCESS_PENDING', 'ACCESS_REJECTED', 'PROFILE_INCOMPLETE', 'ROLE_CHANGED', 'ROLE_MISSING'].includes(diff.reason)) {
                 setState((s) => ({
                   ...s,
@@ -241,7 +245,7 @@ export function AuthProvider({ children, onThemeLoaded }) {
               }));
               await claimsOf(user, true);
               if (!live(gen)) return;
-              await signedIn(user, gen);
+              await signedIn(user, gen, { prevUid: user.uid });
             }
           },
           (err) => {
@@ -270,18 +274,22 @@ export function AuthProvider({ children, onThemeLoaded }) {
       }
     };
 
-    async function signedIn(user, gen, { forceClaimsRefresh = false } = {}) {
+    async function signedIn(user, gen, { forceClaimsRefresh = false, prevUid = null } = {}) {
       // Also on sign-IN: switching accounts in one page load fires this with a
       // new user and never passes through the signed-out branch.
-      const prevUid = identity.current.uid;
-      if (prevUid && prevUid !== user.uid) {
-        revokeSessionViews(prevUid, 'account-switch');
+      const priorUid = prevUid !== null ? prevUid : identity.current.uid;
+      setState((s) => ({ ...s, status: 'loading', orgId: null, recovery: null, sessionEpoch: getSessionEpoch() }));
+      if (priorUid && priorUid !== user.uid) {
+        revokeSessionViews(priorUid, 'account-switch');
         broadcastSessionEvent({ type: 'ACCOUNT_SWITCH', uid: user.uid, reason: 'switch' });
+        if (canResetFirestoreSdkCache()) {
+          await resetFirestoreCache();
+          if (!live(gen)) return;
+        }
       } else {
         detachProfileWatch();
         clearImperativeOverlays();
       }
-      setState((s) => ({ ...s, status: 'loading', orgId: null, recovery: null, sessionEpoch: getSessionEpoch() }));
 
       let profile = await getUserProfile(user.uid, user.email);
       if (!profile) {
@@ -568,6 +576,9 @@ export function AuthProvider({ children, onThemeLoaded }) {
         const prevUid = identity.current.uid;
         const epoch = revokeSessionViews(prevUid, 'signed-out');
         identity.current = { uid: null, ready: false, profile: null, seq: identity.current.seq + 1 };
+        if (prevUid && canResetFirestoreSdkCache()) {
+          resetFirestoreCache().catch(() => {});
+        }
         setState({
           status: 'signed-out', user: null, profile: null, role: null, classIds: [], orgId: null,
           error: null, recovery: null, isOffline: latest.current.isOffline, sessionEpoch: epoch, themePreference: 'light'
@@ -576,15 +587,15 @@ export function AuthProvider({ children, onThemeLoaded }) {
       }
 
       if (user.uid === identity.current.uid && identity.current.ready) { tokenChanged(user, gen); return; }
-      if (user.uid !== identity.current.uid) {
-        const prevUid = identity.current.uid;
+      const prevUid = identity.current.uid;
+      if (user.uid !== prevUid) {
         if (prevUid) revokeSessionViews(prevUid, 'account-switch');
         identity.current = { uid: user.uid, ready: false, profile: null, seq: identity.current.seq + 1 };
       }
-      signedIn(user, gen);
+      signedIn(user, gen, { prevUid });
     }, { tokens: true });
 
-    const unsubCrossTab = onSessionEvent((evt) => {
+    const unsubCrossTab = onSessionEvent(async (evt) => {
       if (unmounted) return;
       if (evt.type === 'SIGN_OUT' || evt.type === 'REVOKED' || evt.type === 'ACCOUNT_SWITCH') {
         const currentUid = identity.current.uid;
@@ -592,6 +603,8 @@ export function AuthProvider({ children, onThemeLoaded }) {
         const gen = ++generation.current;
         const epoch = revokeSessionViews(currentUid, `cross-tab-${evt.type.toLowerCase()}`);
         identity.current = { uid: null, ready: false, profile: null, seq: identity.current.seq + 1 };
+        if (canResetFirestoreSdkCache()) await resetFirestoreCache();
+        if (!live(gen)) return;
         if (evt.type === 'SIGN_OUT' || evt.type === 'REVOKED') {
           setState({
             status: 'signed-out',
@@ -608,7 +621,7 @@ export function AuthProvider({ children, onThemeLoaded }) {
           });
           logoutUser().catch(() => {});
         } else if (auth?.currentUser && live(gen)) {
-          signedIn(auth.currentUser, gen, { forceClaimsRefresh: true });
+          signedIn(auth.currentUser, gen, { forceClaimsRefresh: true, prevUid: currentUid });
         }
       }
     });
@@ -621,6 +634,8 @@ export function AuthProvider({ children, onThemeLoaded }) {
       const gen = ++generation.current;
       const epoch = revokeSessionViews(currentUid, signal?.reason || 'api-revoked');
       identity.current = { uid: currentUid, ready: false, profile: null, seq: identity.current.seq + 1 };
+      if (canResetFirestoreSdkCache()) await resetFirestoreCache();
+      if (!live(gen)) return;
       if (signal?.status === 401) {
         await logoutUser().catch(() => {});
         if (!live(gen)) return;
@@ -817,7 +832,7 @@ export function AuthProvider({ children, onThemeLoaded }) {
     purgeUserDataFor(prevUid);
     clearSensitiveRouteHistory();
     broadcastSessionEvent({ type: 'SIGN_OUT', uid: prevUid, reason: 'user-sign-out' });
-    clearFirestoreMemoryCache(db).catch(() => {});
+    await resetFirestoreCache();
     window.dispatchEvent(new CustomEvent('hearisland-auth-changed'));
     await logoutUser();
   };

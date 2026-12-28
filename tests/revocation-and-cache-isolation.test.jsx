@@ -12,6 +12,8 @@ const h = vi.hoisted(() => ({
   schoolRequest: null,
   signUpSpy: null,
   setDocSpy: null,
+  resetCacheSpy: null,
+  events: [],
   mockCurrentUser: null
 }));
 
@@ -27,6 +29,7 @@ vi.mock('../src/firebase.js', () => ({
   },
   doc: (_db, ...parts) => ({ path: parts.join('/') }),
   getDoc: async (ref) => {
+    h.events.push(['getDoc', ref.path]);
     const data = h.profileDocs.get(ref.path);
     return { exists: () => data !== undefined, data: () => data };
   },
@@ -45,6 +48,11 @@ vi.mock('../src/firebase.js', () => ({
   getDevStoredUser: () => null,
   usingEmulators: false,
   getAuthClaims: async () => ({}),
+  resetFirestoreCache: async () => {
+    h.events.push(['resetFirestoreCache']);
+    h.resetCacheSpy?.();
+    return true;
+  },
   onSnapshot: (ref, onNext, onErr) => {
     const entry = { onNext, onErr, active: true };
     h.profileWatchers.set(ref.path, entry);
@@ -131,6 +139,8 @@ beforeEach(async () => {
   h.logout = vi.fn();
   h.signUpSpy = vi.fn();
   h.setDocSpy = vi.fn();
+  h.resetCacheSpy = vi.fn();
+  h.events = [];
   h.schoolRequest = vi.fn(async () => ({ status: 'pending' }));
   h.mockCurrentUser = null;
   window.history.replaceState(null, '', '/#/');
@@ -345,6 +355,44 @@ describe('Revocation, listener cleanup, stale reply rejection, and cross-tab/bac
     expect(isScopeReduced(base, { ...base, role: 'student' })).toMatchObject({ revoked: true, reason: 'ROLE_CHANGED' });
     expect(isScopeReduced(base, { ...base, status: 'suspended' })).toMatchObject({ revoked: true, reason: 'SUSPENDED' });
     expect(isScopeReduced(base, { ...base, classIds: ['c1', 'c2', 'c3'] })).toMatchObject({ changed: true, revoked: false, reason: 'SCOPE_EXPANDED' });
+  });
+
+  it('resets Firestore SDK memory cache BEFORE reading the next user profile on account switch while preserving drafts', async () => {
+    const prevFirebase = globalThis.firebase;
+    globalThis.firebase = { apps: [{}], firestore: () => ({}) };
+    try {
+      await act(async () => root.render(<AuthProvider><Probe /></AuthProvider>));
+      const coachClaims = { role: 'teacher', orgId: 'org-a', schoolIds: ['sch-a'], classIds: ['garden'] };
+      const peerClaims = { role: 'student', orgId: 'org-a', schoolIds: ['sch-a'], classIds: ['other'] };
+      h.profileDocs.set('users/demo-coach', { uid: 'demo-coach', ...coachClaims, status: 'active' });
+      h.profileDocs.set('users/demo-peer', { uid: 'demo-peer', ...peerClaims, status: 'active' });
+      localStorage.setItem('hearisland.pbl.v1:demo-coach:term', '{"notes":"Coach draft"}');
+      localStorage.setItem('hearisland.activeProgram.demo-coach', 'garden');
+
+      const coach = makeUser('demo-coach', coachClaims);
+      h.mockCurrentUser = coach;
+      await act(async () => h.observer(coach));
+      await settle();
+      expect(seen.status).toBe('ready');
+
+      h.events = [];
+      const peer = makeUser('demo-peer', peerClaims);
+      h.mockCurrentUser = peer;
+      await act(async () => h.observer(peer));
+      await settle();
+
+      expect(seen.status).toBe('ready');
+      expect(seen.user?.uid).toBe('demo-peer');
+      expect(h.resetCacheSpy).toHaveBeenCalledTimes(1);
+      const resetIdx = h.events.findIndex(([k]) => k === 'resetFirestoreCache');
+      const peerReadIdx = h.events.findIndex(([k, p]) => k === 'getDoc' && p === 'users/demo-peer');
+      expect(resetIdx).toBeGreaterThanOrEqual(0);
+      expect(peerReadIdx).toBeGreaterThan(resetIdx);
+      expect(localStorage.getItem('hearisland.activeProgram.demo-coach')).toBeNull();
+      expect(localStorage.getItem('hearisland.pbl.v1:demo-coach:term')).toBe('{"notes":"Coach draft"}');
+    } finally {
+      globalThis.firebase = prevFirebase;
+    }
   });
 
   it('clearSensitiveRouteHistory replaces sensitive routes and bumpSessionEpoch invalidates stale epochs', () => {

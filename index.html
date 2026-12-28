@@ -1683,7 +1683,13 @@
     })();
 
     const auth = firebase.auth();
-    const db = firebase.firestore();
+    const db = new Proxy({}, {
+      get(_target, prop) {
+        const inst = firebase.firestore();
+        const val = Reflect.get(inst, prop, inst);
+        return typeof val === 'function' ? val.bind(inst) : val;
+      }
+    });
 
     let currentUser = null;
 
