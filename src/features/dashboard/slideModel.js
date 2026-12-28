@@ -36,10 +36,11 @@ export function moveSlide(prefs, id, direction) {
   [order[index], order[target]] = [order[target], order[index]];
   return { ...prefs, slideOrder: order };
 }
+/** A goal is finished when the learner marks it done, as in Goal setting. Ticking every step isn't enough. */
 export function splitGoals(plan) {
   const completed = [], active = [];
   for (const goal of plan.goals) {
-    (goal.done || (goal.steps.length > 0 && goal.steps.every((step) => step.done)) ? completed : active).push(goal);
+    (goal.done ? completed : active).push(goal);
   }
   return { completed, active };
 }

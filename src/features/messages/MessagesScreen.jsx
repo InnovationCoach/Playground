@@ -3,6 +3,7 @@ import { MessageCircle } from 'lucide-react';
 import { ConversationList } from './ConversationList.jsx';
 import { ConversationView } from './ConversationView.jsx';
 import { StartConversationModal } from './StartConversationModal.jsx';
+import { CoachHelp } from './CoachHelp.jsx';
 import '../admin/admin.css';
 import './messages.css';
 
@@ -45,7 +46,7 @@ export function MessagesScreen({ conversationId, role, isPrimary, uid, displayNa
             <div className="ms-placeholder">
               <span className="ms-placeholder-icon"><MessageCircle size={30} aria-hidden="true" /></span>
               <h2>Your messages</h2>
-              <p>Pick a chat on the left. You can send messages, photos, videos, documents and voice notes.</p>
+              {isCoach ? <p>Pick a chat on the left. You can send messages, photos, videos, documents and voice notes.</p> : <CoachHelp uid={uid} inMessages />}
             </div>
           )}
         </main>

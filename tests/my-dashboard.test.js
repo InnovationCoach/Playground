@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   WIDGETS, DEFAULT_PREFS, MAX_INTERESTS, MAX_TAGLINE, hydratePrefs, toggleHidden, moveWidget, toggleInterest,
   loadSignals, goalSummary, streakDays, recordVisit, dayKey, academicProgress, projectProgress,
-  xpSummary, badgeStatus, nextStep, reflectionPrompt, matchActivities, STORAGE_KEYS, TRACKED_ACTIVITIES, skillOfTheWeek
+  xpSummary, badgeStatus, reflectionPrompt, matchActivities, STORAGE_KEYS, TRACKED_ACTIVITIES, skillOfTheWeek
 } from '../src/features/dashboard/dashboardModel.js';
 import { newPlan, hydratePlan, toggleToday } from '../src/features/goals/goalPlan.js';
 import { SKILLS } from '../src/features/futureSkills/content.js';
@@ -255,30 +255,6 @@ describe('loadSignals', () => {
     expect(s.started).toEqual([]);
     expect(s.goals).toBeNull();
     expect(s.visits).toEqual([]);
-  });
-});
-
-describe('next step', () => {
-  const base = { started: [], goals: null, project: newProject(TERM.id) };
-
-  it('asks for the project problem first when there is none', () => {
-    expect(nextStep(base).id).toBe('problem');
-  });
-
-  it('finishes an unfinished goal ahead of everything else', () => {
-    const goals = goalSummary(planWith({ goals: [bigGoal('a', [false])] }), NOW);
-    const step = nextStep({ ...base, goals, project: hmwProject() });
-    expect(step.id).toBe('goal');
-    expect(step.target).toEqual({ type: 'goals' });
-  });
-
-  it('moves through untried activities, then evidence, then reflection', () => {
-    const goals = goalSummary(planWith({ goals: [bigGoal('a', [true], { done: true })] }), NOW);
-    expect(nextStep({ started: [], goals, project: hmwProject() }).id).toBe('try');
-    const allStarted = TRACKED_ACTIVITIES.map((a) => a.id);
-    expect(nextStep({ started: allStarted, goals, project: hmwProject() }).id).toBe('evidence');
-    const threeEvidence = [1, 2, 3].reduce((p, n) => addEvidence(p, { title: `E${n}`, kind: 'note', phase: PHASES[0].id, body: 'x' }, NOW.getTime() + n).project, hmwProject());
-    expect(nextStep({ started: allStarted, goals, project: threeEvidence }).id).toBe('reflect');
   });
 });
 

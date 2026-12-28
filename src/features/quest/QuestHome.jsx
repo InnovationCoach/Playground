@@ -111,7 +111,7 @@ export function QuestHome({ quest, school, classes, learnerName }) {
         {tabs.map(([id, label, Icon]) => <button key={id} type="button" aria-current={view === id ? 'page' : undefined} onClick={() => setView(id)}><Icon aria-hidden="true" />{label}</button>)}
       </nav>
       <div className="qx-chips">
-        <span className="qx-chip qx-chip-flame"><Flame aria-hidden="true" />{data.streak.count}-day streak</span>
+        <span className="qx-chip qx-chip-flame"><Flame aria-hidden="true" />{data.streak.count} learning day{data.streak.count === 1 ? '' : 's'} in a row</span>
         <span className="qx-chip qx-chip-xp"><Zap aria-hidden="true" />{data.level.xp.toLocaleString('en-US')} XP</span>
         <button type="button" className="qx-btn qx-btn-ghost" style={{ minHeight: 40 }} disabled={quest.busy} onClick={() => quest.setPreferences({ calmView: true })} title="Hide game elements. Your XP and badges stay saved."><Leaf aria-hidden="true" />Calm view</button>
       </div>
@@ -158,13 +158,13 @@ function PlayerCard({ data, name, today, holidays }) {
     </div>
     <div className="qx-meter">
       <div className="qx-streak-head">
-        <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Flame aria-hidden="true" />{data.streak.count > 0 ? `${data.streak.count}-day learning streak` : 'Start a streak today'}</span>
-        <span className="qx-note">{data.streak.freezes ? `${data.streak.freezes} streak freeze${data.streak.freezes > 1 ? 's' : ''} ready` : 'Earn a streak freeze every 5 days'}</span>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Flame aria-hidden="true" />{data.streak.count > 0 ? `${data.streak.count} learning day${data.streak.count === 1 ? '' : 's'} in a row` : 'Learning days this week'}</span>
+        <span className="qx-note">{data.streak.freezes ? `${data.streak.freezes} rest day${data.streak.freezes > 1 ? 's' : ''} saved` : ''}</span>
       </div>
       <ol className="qx-week" aria-label="This week">
         {strip.map(d => <li key={d.date} data-state={d.state}><i aria-hidden="true" />{d.state === 'today' ? 'Today' : d.label}<span className="qx-sr">{d.state === 'done' ? 'learned' : d.state === 'off' ? 'school holiday' : d.state === 'today' ? 'not yet today' : ''}</span></li>)}
       </ol>
-      <span className="qx-note">Weekends and school holidays never break a streak.</span>
+      <span className="qx-note">Weekends and school holidays are rest days.</span>
     </div>
     <div className="qx-wins">
       <h3>Recent wins</h3>

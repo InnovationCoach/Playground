@@ -20,13 +20,20 @@ export const WORLDS = Object.freeze([
     activity: 'coding', action: 'Open coding' }
 ]);
 
-/** Everything the existing student menu offers except the screen the shell replaces. */
+/** Everything the existing student menu offers except the sections the shell already shows. */
 export function moreMenuItems({ isPrimary, onOpenCourses, onOpenGoals }) {
   if (isPrimary) return [
     { key: 'resources', label: 'nav.primaryResources', href: hrefFor.resources() },
     { key: 'settings', label: 'nav.settings', href: hrefFor.settings() }
   ];
-  return menuFor('student', { onOpenCourses, onOpenGoals }).flatMap((group) => group.items).filter((item) => item.key !== 'dashboard');
+  // Creative Space comes first: missions open its tools, and this is the way in for free making.
+  const creative = [
+    { key: 'space', label: 'explorer.creative', href: hrefFor.space() },
+    { key: 'tinker', label: 'explorer.tinker', href: hrefFor.tinker() }
+  ];
+  const rest = menuFor('student', { onOpenCourses, onOpenGoals }).flatMap((group) => group.items)
+    .filter((item) => !['dashboard', 'universe', 'space'].includes(item.key));
+  return [...creative, ...rest];
 }
 
 /** The My progress card: 'off' and 'unknown' are not the same as level 1, 0 XP. */

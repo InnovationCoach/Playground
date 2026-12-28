@@ -78,7 +78,7 @@ describe('Teen Quest home', () => {
     route({ 'GET /api/quest/me': view() });
     await render(<QuestArea school={questSchool} classes={classes} learnerName="Mia Chen" />);
     const text = host.textContent;
-    for (const expected of ['Level 7', 'Systems Thinker', '1,240 XP', '260 XP to Level 8', '2-day learning streak', '1 streak freeze ready',
+    for (const expected of ['Level 7', 'Systems Thinker', '1,240 XP', '260 XP to Level 8', '2 learning days in a row', '1 rest day saved',
       'Complete at least two STEAM activities', 'Write a 2-minute reflection', 'First Evidence', 'Next: Curious Mind', '84 / 120', 'Evidence submitted']) {
       expect(text).toContain(expected);
     }

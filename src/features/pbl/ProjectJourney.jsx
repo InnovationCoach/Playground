@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CircleCheck, Circle, ArrowRight, Lightbulb, ListChecks, Presentation, Rocket } from 'lucide-react';
 import { PHASES, INTERESTS, IMPACT, phaseById } from './content/pblModel.js';
 import { competencyById } from './content/competencies.js';
@@ -15,18 +15,25 @@ import { Copilot } from './Copilot.jsx';
  */
 export function ProjectJourney({ project, apply, onOpenActivity, readOnly = false }) {
   const [open, setOpen] = useState(project?.currentPhase || PHASES[0].id);
+  // The account's copy can arrive after this opens: follow it, so the open stage is the real one.
+  useEffect(() => { if (!readOnly && project?.currentPhase) setOpen(project.currentPhase); }, [readOnly, project?.currentPhase]);
+  // On a phone the stages scroll sideways: bring the open one into view without moving the page.
+  const steps = useRef(null);
+  useEffect(() => {
+    const list = steps.current, current = list?.querySelector('[aria-current="step"]')?.parentElement;
+    if (current) list.scrollLeft = current.offsetLeft - list.offsetLeft - (list.clientWidth - current.offsetWidth) / 2;
+  }, [open]);
   const phase = phaseById(open) || PHASES[0];
   const [draft, setDraft] = useState(null);
 
   function selectPhase(id) {
     setOpen(id);
     setDraft(null);
-    if (!readOnly) apply((p) => (p.currentPhase === id ? p : updateProject(p, { currentPhase: id })));
   }
 
   return (
     <div className="pb-journey">
-      <ol className="pb-steps" aria-label="Design Thinking phases">
+      <ol className="pb-steps" ref={steps} aria-label="Design Thinking phases">
         {PHASES.map((p, i) => {
           const prog = readOnly ? null : phaseProgress(project, p.id);
           return (
@@ -51,6 +58,12 @@ export function ProjectJourney({ project, apply, onOpenActivity, readOnly = fals
             <span className="pb-kicker">Weeks {phase.weeks[0]}–{phase.weeks[1]} · {phase.strap}</span>
             <h2 id="pb-phase-title">{phase.title}</h2>
             <p>{phase.goal}</p>
+            {!readOnly && open !== (project?.currentPhase || PHASES[0].id) && (
+              <button type="button" className="gh-btn gh-btn-primary"
+                onClick={() => apply(p => updateProject(p, {currentPhase: open}))}>
+                Make {phase.title} my current stage
+              </button>
+            )}
           </div>
         </div>
 

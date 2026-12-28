@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Rocket, Compass, NotebookPen, Award, BookOpen, FlaskConical, Library } from 'lucide-react';
 import { TERM, PHASES } from './content/pblModel.js';
 import { usePblProject } from './engine/usePblProject.js';
@@ -43,6 +44,7 @@ const COACH_TABS = [
 
 export function PblStudio({ uid, role, tab, programId, section, classIds, onOpenActivity, displayName }) {
   const isStudent = role === 'student';
+  const [stage, setStage] = useState(null); // the learner's own stage, marked on the term plan
   const tabs = isStudent ? STUDENT_TABS : COACH_TABS;
   const active = tabs.some((t) => t.id === tab) ? tab : tabs[0].id;
 
@@ -67,7 +69,7 @@ export function PblStudio({ uid, role, tab, programId, section, classIds, onOpen
         </div>
         <ol className="pb-term-strip" aria-label={`Term plan, ${TERM.weeks} weeks`}>
           {PHASES.map((p) => (
-            <li key={p.id} style={{ flexGrow: p.weeks[1] - p.weeks[0] + 1 }}>
+            <li key={p.id} style={{ flexGrow: p.weeks[1] - p.weeks[0] + 1 }} aria-current={p.id === stage ? 'step' : undefined}>
               <span>{p.title}</span>
               <small>wk {p.weeks[0]}–{p.weeks[1]}</small>
             </li>
@@ -86,7 +88,7 @@ export function PblStudio({ uid, role, tab, programId, section, classIds, onOpen
       {active === 'programs' ? (
         <ProgramLibrary uid={uid} isCoach={!isStudent} classIds={classIds} />
       ) : isStudent ? (
-        <StudentTabs uid={uid} active={active} onOpenActivity={onOpenActivity} displayName={displayName} />
+        <StudentTabs uid={uid} onStage={setStage} active={active} onOpenActivity={onOpenActivity} displayName={displayName} />
       ) : (
         <>
           {active === 'approach' && <Approach />}
@@ -100,8 +102,9 @@ export function PblStudio({ uid, role, tab, programId, section, classIds, onOpen
 }
 
 /** Split out so the project document is only loaded for a learner. */
-function StudentTabs({ uid, active, onOpenActivity, displayName }) {
+function StudentTabs({ uid, onStage, active, onOpenActivity, displayName }) {
   const { project, apply, syncState } = usePblProject(uid, TERM.id);
+  useEffect(() => { onStage(project.currentPhase); }, [onStage, project.currentPhase]);
   return (
     <>
       <SyncNote state={syncState} />

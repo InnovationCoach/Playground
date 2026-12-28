@@ -287,7 +287,7 @@ describe('dashboard menu', () => {
     const dialog = host.querySelector('dialog.sd-tools');
     expect(dialog.getAttribute('aria-labelledby')).toBe('sd-tools-title');
     expect([...dialog.querySelectorAll('h3')].map((h) => h.textContent)).toEqual(['Learning', 'Goals and skills', 'Creating', 'People and settings']);
-    expect(dialog.querySelectorAll('a').length).toBe(13);
+    expect(dialog.querySelectorAll('a').length).toBe(14);
     act(() => dialog.querySelector('button[aria-label="Close All tools"]').click());
     expect(host.querySelector('dialog.sd-tools')).toBeNull();
   });
@@ -300,7 +300,7 @@ describe('All tools matches the sidebar', () => {
     expect(tools.map((t) => t.key).sort()).toEqual(sidebar.map((i) => i.key).filter((k) => k !== 'dashboard').sort());
   });
   it('matches the live student menu, in order, with no Coach programs', () => {
-    expect(sidebar.map((i) => i.label)).toEqual(['nav.myDashboard', 'nav.myUniverse', 'nav.searchPrograms', 'nav.myCourses', 'nav.pbl', 'nav.myCompetencies', 'nav.canva', 'nav.goals', 'nav.futureSkills', 'nav.mySpace', 'nav.portfolioMaker', 'nav.home', 'nav.community', 'nav.settings']);
+    expect(sidebar.map((i) => i.label)).toEqual(['nav.myDashboard', 'nav.myUniverse', 'nav.searchPrograms', 'nav.myCourses', 'nav.pbl', 'nav.myCompetencies', 'nav.canva', 'nav.goals', 'nav.futureSkills', 'nav.mySpace', 'nav.portfolioMaker', 'nav.home', 'nav.messages', 'nav.community', 'nav.settings']);
     expect(tools.some((t) => t.key === 'programs')).toBe(false);
   });
   it('explains every tool and opens the same route as the sidebar, and that route exists', () => {

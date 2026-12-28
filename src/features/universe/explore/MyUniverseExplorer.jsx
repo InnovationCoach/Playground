@@ -1041,7 +1041,7 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
             <ToolsMenu items={[
               { id: 'origin-story', label: '2060 Story & Role Guide', icon: PlayCircle, onSelect: () => setOriginComicOpen(true) },
               { id: 'playground', label: `Playground (Forge & Maths Lab) · ${playgroundState.credits} Cr`, icon: Sparkles, className: 'upg-toggle-btn', pressed: playgroundOpen, onSelect: togglePlayground },
-              { id: 'comfort', label: '2e Comfort & Focus', icon: Settings2 },
+              { id: 'comfort', label: 'Comfort & Focus', icon: Settings2 },
               { id: 'guide', label: 'Guide', icon: PlayCircle, onSelect: () => setIntroOpen(true) },
               ...(webgl && !contextLost ? [{ id: 'view', label: in3d ? 'Text view' : '3D view', icon: in3d ? List : Box, pressed: !in3d, onSelect: () => setView(in3d ? 'text' : '3d') }] : []),
               ...(in3d ? [{ id: 'reset', label: 'Reset view', icon: RotateCcw, onSelect: () => api.current?.reset() }] : []),

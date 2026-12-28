@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   ArrowRight, Brain, Check, FlaskConical, Rocket, Flag, Unplug,
   Trophy, Target, Users, MessageSquare, Lightbulb, Heart, Sparkles
@@ -7,38 +7,21 @@ import { PHASES } from '../pbl/content/pblModel.js';
 import { phaseProgress } from '../pbl/engine/pblProject.js';
 import { hrefFor } from '../../app/routes.js';
 import { TodayWidget } from './DashboardWidgets.jsx';
-import { startHere, questFromItem, nextGoalStep, programJourney } from './learningGuidance.js';
+import { questFromItem, nextGoalStep, programJourney } from './learningGuidance.js';
 import { QuestScene, YourSky } from './DashboardScenes.jsx';
 import { STRENGTHS } from '../goals/goalPlan.js';
 import { splitGoals } from './slideModel.js';
-import { loadDashboardCourses } from './dashboardCourses.js';
+import { NextActionDetails, goToJoinPanel, useLocalNext } from './NextActionCard.jsx';
+import { CoachHelp } from '../messages/CoachHelp.jsx';
+import { nextActionFor } from './useNextAction.js';
 import { SessionGauge, UnavailableDial, StepMeter, Spark } from './Instruments.jsx';
 import { phaseMilestones, phaseStages, goalSteps, gaugeReading } from './instrumentModel.js';
 import { COMPETENCY_DOMAINS } from '../pbl/content/competencies.js';
 import { providerStatus } from '../edmentum/providerState.js';
 import { openEdmentumLtiCourse } from '../edmentum/edmentumDashboardService.js';
+import { WinsCard } from './Wins.jsx';
 import { PersonalizedMissionCard } from './PersonalizedMissionCard.jsx';
 import './learningHub.css';
-
-/** One account-scoped read shared by the plan and progress slides. */
-export function useLearningCourses(uid, classIds, activeProgramId) {
-  const [data, setData] = useState({ state: 'loading', courses: [], warnings: [] });
-  const [attempt, retry] = useState(0);
-  const key = classIds.join('|');
-  useEffect(() => {
-    let cancelled = false;
-    setData({ state: 'loading', courses: [], warnings: [] });
-    if (!uid) {
-      setData({ state: 'error', courses: [], warnings: ['Sign in to load your courses.'] });
-      return;
-    }
-    loadDashboardCourses(uid, key ? key.split('|') : [], activeProgramId)
-      .then((result) => { if (!cancelled) setData({ ...result, state: 'ready' }); })
-      .catch(() => { if (!cancelled) setData({ state: 'error', courses: [], warnings: ['Your courses could not be loaded. Please try again.'] }); });
-    return () => { cancelled = true; };
-  }, [uid, key, activeProgramId, attempt]);
-  return { ...data, retry: () => retry((n) => n + 1) };
-}
 
 const RECHECK = 'The session numbers in this course changed after you saved, so we can’t count them yet. Open the project and check which sessions you’ve done.';
 
@@ -169,12 +152,12 @@ function AcademicLearning({ status = providerStatus(undefined), edmentum = null 
  * three things close: real progress they can see (Your sky), what they're good at,
  * and a choice when a step feels too big. Everything here comes from their records.
  */
-export function DailyLearningSlide({ uid, learnerInterests, data, model, plan, project, firstName, onToggle, goalsLoaded, goalSync, onOpenActivity, joinPanel = null, edmentumStatus, edmentum = null }) {
+export function DailyLearningSlide({ uid, learnerInterests, data, model, plan, project, firstName, onToggle, goalsLoaded, goalSync, onOpenActivity, joinPanel = null, edmentumStatus, edmentum = null, universeUnavailable = false, wins = [], history = null, submissions = [], classIds = [] }) {
   const [chosenId, setChosenId] = useState(null);
   const [justDone, setJustDone] = useState(false);
   const open = model.today.filter((item) => !model.ticked.has(item.id));
   const chosen = open.find((item) => item.id === chosenId);
-  const guidance = chosen ? questFromItem(chosen) : startHere({ data, today: model.today, checked: model.ticked, goalsLoaded, hasGoals: plan.goals.length > 0, termProject: project });
+  const guidance = useLocalNext(chosen ? questFromItem(chosen) : nextActionFor({ plan, goalsLoaded, data, submissions, project, classIds, items: model.today, ticked: model.ticked }));
   const others = open.filter((item) => item.id !== guidance.item?.id);
   const strengths = (plan.strengths || []).map((id) => STRENGTHS.find((item) => item.id === id)?.label).filter(Boolean).slice(0, 4);
   function done() {
@@ -184,13 +167,15 @@ export function DailyLearningSlide({ uid, learnerInterests, data, model, plan, p
   }
   return <>
     <p className="sd-intro">{firstName ? <><strong className="ig-greeting">Hi, {firstName}.</strong> </> : null}Here’s what to do next.</p>
+    {universeUnavailable && <p role="status">My Universe could not sync. Showing progress saved on this device.</p>}
+    <WinsCard wins={wins} />
     <div className="qb-board">
       <div className="qb-main">
         <section className="sd-start-here qb-hero" aria-label="Your next step" aria-live="polite">
           <QuestScene />
-          <div className="qb-hero-text"><span className="sd-eyebrow"><Spark size={13} /> {guidance.source || 'Your next step'}</span><h3>{guidance.title}</h3><p>{guidance.body}</p></div>
+          <div className="qb-hero-text"><span className="sd-eyebrow"><Spark size={13} /> {guidance.source || 'Your next step'}</span><h3>{guidance.title}</h3><p>{guidance.body}</p><NextActionDetails next={guidance} /></div>
           <div className="qb-hero-actions">
-            {guidance.href && <a className="sd-primary" href={guidance.href}>{guidance.action}<ArrowRight size={16} /></a>}
+            {guidance.href && <a className="sd-primary" href={guidance.href} onClick={(event) => goToJoinPanel(event, guidance)}>{guidance.action}<ArrowRight size={16} /></a>}
             {guidance.item && <button type="button" className="sd-text-button" onClick={done}><Check size={15} aria-hidden="true" /> I’ve done this</button>}
           </div>
         </section>
@@ -200,8 +185,8 @@ export function DailyLearningSlide({ uid, learnerInterests, data, model, plan, p
           <div className="qb-stuck-list">
             {others.slice(0, 2).map((item) => <button type="button" key={item.id} className="qb-choice" onClick={() => setChosenId(item.id)}><strong>Do this instead</strong>{item.text}</button>)}
             <a className="qb-choice" href={hrefFor.goals()}><strong>Make it smaller</strong>Change this into a tiny step you can start now.</a>
-            <a className="qb-choice" href={hrefFor.messages()}><strong>Ask my coach</strong>Send a message. Asking early is a good move.</a>
           </div>
+          <div className="qb-coach"><strong>Ask my coach</strong><CoachHelp uid={uid} /></div>
         </details>
       </div>
       <div className="qb-side">
@@ -218,7 +203,7 @@ export function DailyLearningSlide({ uid, learnerInterests, data, model, plan, p
       project={project}
       courses={data?.courses || []}
       uid={uid} interests={learnerInterests?.length ? learnerInterests : project?.interests || []}
-      edmentum={edmentum}
+      edmentum={edmentum} history={history}
     />
     <details className="lh-full-plan">
       <summary>See my whole plan</summary>
@@ -455,7 +440,7 @@ export function GoalsSlide({ plan, loaded, syncState }) {
       const done = goal.steps.filter((step) => step.done).length;
       return <a className="sd-goal" href={hrefFor.goals()} key={goal.id} aria-label={`Open goal: ${goal.explore}${nextGoalStep(goal) ? `. Next step: ${nextGoalStep(goal).text}` : ''}`}>
         <div className="ig-goal-readout" aria-hidden="true"><strong>{goal.steps.length ? done : '–'}</strong><small>{goal.steps.length ? `of ${goal.steps.length} steps` : 'no steps yet'}</small></div>
-        <div><span className="sd-eyebrow">{view === 'completed' ? 'Finished goal' : 'My goal'}</span><h3>{goal.explore}</h3><StepMeter states={goal.steps.map((step) => step.done)} /><p>{goal.steps.length ? `${goal.done ? 'You marked this goal as done · ' : ''}${done} of ${goal.steps.length} steps ticked` : goal.done ? 'You marked this goal as done.' : 'Add a small step to get going.'}</p>{view === 'active' && nextGoalStep(goal) && <div className="sd-goal-next"><span>Next step</span><strong>{nextGoalStep(goal).text}</strong></div>}</div><ArrowRight size={20} />
+        <div><span className="sd-eyebrow">{view === 'completed' ? 'Finished goal' : 'My goal'}</span><h3>{goal.explore}</h3><StepMeter states={goal.steps.map((step) => step.done)} /><p>{goal.steps.length ? `${goal.done ? 'You marked this goal as done · ' : ''}${done} of ${goal.steps.length} steps ticked${!goal.done && done === goal.steps.length ? ' · Ready to mark as done' : ''}` : goal.done ? 'You marked this goal as done.' : 'Add a small step to get going.'}</p>{view === 'active' && nextGoalStep(goal) && <div className="sd-goal-next"><span>Next step</span><strong>{nextGoalStep(goal).text}</strong></div>}</div><ArrowRight size={20} />
       </a>;
     })}</div>}
     {loaded && !(view === 'active' ? active : completed).length && <div className="sd-empty"><h3>{view === 'active' ? 'What would you like to work towards?' : 'Nothing finished yet'}</h3><p>{view === 'active' ? 'Answer a few short questions and pick a small first step.' : 'Goals you finish stay here.'}</p><a className="sd-primary" href={hrefFor.goals()}>Set a goal <ArrowRight size={16} /></a></div>}
@@ -470,7 +455,7 @@ function TermProjectPlate({ project, renderReadiness }) {
   const done = phases.reduce((n, p) => n + p.tasksDone, 0), total = phases.reduce((n, p) => n + p.tasksTotal, 0);
   return <section className="ig-plate ig-term" aria-labelledby="ig-term-title">
     <div className="sd-section-line"><h3 id="ig-term-title" className="ig-lane-title">My term project</h3><a className="sd-link" href={hrefFor.pbl('project')}>Continue my project <ArrowRight size={16} /></a></div>
-    <div className="ig-goal-readout"><strong>{done}</strong><small>of {total} project tasks ticked</small></div>
+    {done > 0 ? <div className="ig-goal-readout"><strong>{done}</strong><small>of {total} project tasks ticked</small></div> : <p className="sd-caption">Ready to start. Tick your first task in PBL Studio.</p>}
     <ol className="ig-term-phases" aria-label="Project stages">{phases.map((phase) => {
       const state = phase.complete ? 'done' : phase.id === project.currentPhase ? 'current' : 'planned';
       return <li key={phase.id} data-state={state} aria-current={state === 'current' ? 'step' : undefined}>
@@ -483,7 +468,7 @@ function TermProjectPlate({ project, renderReadiness }) {
   </section>;
 }
 
-export function ProgressLearningSlide({ data, project, plan, goalsLoaded, goalSync, renderReadiness, renderExtras = null, edmentum = null }) {
+export function ProgressLearningSlide({ data, project, plan, goalsLoaded, goalSync, renderReadiness, renderExtras = null, edmentum = null, universeUnavailable = false, wins = [] }) {
   const steps = goalSteps(splitGoals(plan).active);
   const edmData = edmentum?.data;
   const edmLoading = Boolean(edmentum?.loading);
@@ -493,6 +478,8 @@ export function ProgressLearningSlide({ data, project, plan, goalsLoaded, goalSy
 
   return <>
     <p className="sd-intro">What you’ve finished so far. This shows what’s done, not how fast you are or how you compare with anyone.</p>
+    {universeUnavailable && <p role="status">My Universe could not sync. Showing progress saved on this device.</p>}
+    <WinsCard wins={wins} max={12} empty={universeUnavailable ? null : "Your first win will show up here. Finish a mission, tick off a goal step or save a piece of work."} />
     <div className="ig-cluster">
       <section className="ig-pbl" aria-labelledby="ig-pbl-title"><h3 id="ig-pbl-title" className="ig-lane-title">My projects</h3><CourseStatus data={data} />
         {data.courses.map(({ program, summary, progressUnavailable, needsRecheck }) => {
@@ -501,7 +488,7 @@ export function ProgressLearningSlide({ data, project, plan, goalsLoaded, goalSy
           const milestones = reading ? phaseMilestones(program.phases, summary).map((mark) => ({ ...mark, complete: stages.find((stage) => stage.id === mark.id)?.complete })) : [];
           return <article className="sd-record ig-plate ig-dial-plate" key={program.id}>
             <div className="ig-plate-head"><span className="sd-eyebrow">Project</span><h4>{program.title}</h4></div>
-            {needsRecheck ? <p className="sd-notice">{RECHECK}</p> : progressUnavailable ? <p className="sd-notice">We can’t load your progress for this course right now.</p> : !summary ? <p className="sd-caption">Nothing marked as done yet. Open your project to begin.</p>
+            {needsRecheck ? <p className="sd-notice">{RECHECK}</p> : progressUnavailable ? <p className="sd-notice">We can’t load your progress for this course right now.</p> : !summary ? <p className="sd-caption">Ready to start. Open your project and pick your first session.</p>
               : !reading ? <p className="sd-notice">This project doesn’t list any sessions yet. Open the project or ask your coach.</p> : <div className="ig-dial-row">
               <SessionGauge label={`${program.title}: project sessions`} done={summary.done} total={summary.total} milestones={milestones} />
               <div className="ig-dial-key"><p className="sd-caption">You mark these as done yourself. Your coach hasn’t checked them, and they aren’t a grade.</p>

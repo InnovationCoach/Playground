@@ -5183,7 +5183,7 @@ export const EXTRA_INTERACTIVE_PROGRAM_PACKS = {
   'passion-project-blueprint-2026': {
     programId: 'passion-project-blueprint-2026',
     featured: false,
-    bangkokContext: 'WeLearn Academy Bangkok — 2e Self-Directed Innovation Studio',
+    bangkokContext: 'WeLearn Academy Bangkok — Self-Directed Innovation Studio',
     phases: PASSION_PHASES
   },
   'biomechanics-robotics-2026': {

@@ -42,10 +42,10 @@ export const LIBRARY_PROGRAMS = [
     slug: 'level-up-your-brain-2026',
     title: 'Level Up Your Brain: Focus, Dyslexia & Gaming Superpower',
     subtitle: 'Hack dopamine loops, tune reading comfort, model your 3D Focus Totem, and master real math & STEM quests across SPARK.',
-    drivingQuestion: 'How might we turn ADHD hyperfocus, dyslexic visual thinking, and gaming habits into a real-world superpower toolkit that helps our minds thrive?',
+    drivingQuestion: 'How might we turn deep focus, visual thinking, and gaming habits into a real-world toolkit that helps different minds thrive?',
     theme: '2e Neuroscience, Design & Self-Mastery',
     impact: {
-      people: 'Equips neurodivergent & 2e teens (ADHD, dyslexia, heavy gamers) with shame-free focus systems, custom sensory tools, and self-advocacy.',
+      people: 'For any learner curious about focus, reading comfort and gaming, including those who have ADHD or dyslexia: shame-free focus systems, custom sensory tools, and self-advocacy.',
       environment: 'Replaces passive doom-scrolling and late-night gaming burnout with intentional creative flow and balanced daily rhythms.'
     },
     frameworkId: 'welearn-dt',
@@ -81,7 +81,7 @@ export const LIBRARY_PROGRAMS = [
       {
         phaseId: 'empathise',
         title: 'Empathise: Read Your Brain’s Superpowers',
-        learningGoal: 'Explore how dyslexic and ADHD brains process visuals, audio, and 3D space — then design your visual Brain User Manual.',
+        learningGoal: 'Explore how different brains, including those with dyslexia or ADHD, process visuals, audio, and 3D space — then design your visual Brain User Manual.',
         sessions: [
           {
             title: 'Sensory Reading Comfort & Brain User Manual',
@@ -101,7 +101,7 @@ export const LIBRARY_PROGRAMS = [
       {
         phaseId: 'define',
         title: 'Define: Map Your Real-Life Numbers',
-        learningGoal: 'Turn ADHD time-blindness into clear math using ratios, percentages, and My Universe Maths Lab + Edmentum Math.',
+        learningGoal: 'Turn the feeling of losing track of time into clear math using ratios, percentages, and My Universe Maths Lab + Edmentum Math.',
         sessions: [
           {
             title: 'Time-Blindness Audit & Focus Ratios',

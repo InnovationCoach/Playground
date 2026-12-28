@@ -39,7 +39,7 @@ describe('course competencies are course outcomes from explicit mappings', () =>
     expect(list[0]).toMatchObject({ id: expect.any(String), title: expect.any(String), statement: expect.stringMatching(/^I can/) });
   });
   it('invents nothing when an outline lists no competencies, and drops unknown ids', () => {
-    expect(courseCompetencies(LIBRARY_PROGRAMS[0])).toEqual([]);
+    expect(courseCompetencies({ phases: [{ sessions: [] }] })).toEqual([]);
     expect(courseCompetencies({ phases: [{ competencies: ['not-a-real-id'], sessions: [] }] })).toEqual([]);
   });
 });

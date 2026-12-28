@@ -15,7 +15,7 @@ export function PassionPlanner({ onReview }) {
   return <section className="mc-card" aria-label="Project planner">
     <div style={{background:'linear-gradient(112deg,#312466,#075d63)',color:'white',padding:'1.2rem',borderRadius:16}}>
       <strong style={{fontSize:'1.25rem'}}>Build your first project idea</strong>
-      <p>Start with something you love. Pick one person to help and one small thing to try.</p>
+      <p style={{color:'white'}}>Start with something you love. Pick one person to help and one small thing to try.</p>
       <div style={{display:'flex',gap:6}} aria-hidden="true">{answers.map((a,i)=>
         <span key={i} style={{flex:1,height:7,borderRadius:6,background:a.trim()?'#80f6cd':'#ffffff44'}} />)}</div>
       <small role="status">{count} of 4 ideas ready</small>

@@ -47,11 +47,12 @@ import { getActiveCreativeLaunch, clearCreativeLaunch, saveCreativeArtifact } fr
 import { CommunityFeed } from '../features/community/CommunityFeed.jsx';
 import { MessagesScreen } from '../features/messages/MessagesScreen.jsx';
 import { AdminAuditView } from '../features/messages/AdminAuditView.jsx';
-import { readLayoutContract, selectLayout, shellSection } from '../features/lowerSecondary/layoutSelector.js';
+import { usingEmulators } from '../firebase.js';
+import { pilotContract, readLayoutContract, selectLayout, shellSection } from '../features/lowerSecondary/layoutSelector.js';
 import { isPrimaryProfile } from '../auth.js';
 import { API_BASE } from '../services/apiBase.js';
+import { AssistantButton } from '../features/shell/AssistantButton.jsx';
 import { initializeSENGlobally } from '../integrations/senIntegration.js';
-import { renderSENToggle } from '../components/SEN/SENPreferenceToggle.js';
 import { createGoalSettingModal } from '../components/Goals/GoalSettingModal.js';
 import { showGoalsPanel } from '../integrations/goalSettingIntegration.js';
 
@@ -155,9 +156,8 @@ export function App() {
       geminiEndpoint: `${API_BASE}/api`
     });
 
-    try { renderSENToggle('sen-preference-toggle'); } catch { /* optional widget */ }
     // Goal setting no longer opens itself here: learners get the
-    // daily goals notification (DailyGoalsNotice) and the #/goals page instead.
+    // today's goals button in the top bar (DailyGoalsNotice) and the #/goals page instead.
   }, [status, role, user, isPrimary]);
 
   // Students (including Primary) land on My Dashboard; other roles keep SPARK Home, once per
@@ -249,6 +249,15 @@ export function App() {
              onOpenGoals={openGoals} open={menuOpen} onClose={closeMenu} collapsed={collapsed}
              onToggleCollapsed={() => setCollapsed((c) => { writeCollapsed(!c); return !c; })} />
   ) : null;
+  // On every learner screen: the assistant has no other button since the floating one went.
+  if (status === 'ready' && role === 'student' && user && !isPrimary) {
+    headerProps.assistant = <AssistantButton key={`assistant-${user.uid}`} />;
+  }
+  // Not on Goal setting, My Dashboard or Home: they show today's checklist themselves, and two
+  // copies of the plan on one screen would overwrite each other.
+  if (status === 'ready' && role === 'student' && user && !['goals', 'dashboard', 'spark', 'homeSearch'].includes(route?.screen)) {
+    headerProps.goals = <DailyGoalsNotice key={user.uid} uid={user.uid} />;
+  }
   if (sidebar) {
     headerProps.onMenu = () => setMenuOpen((o) => !o);
     headerProps.menuOpen = menuOpen;
@@ -274,7 +283,7 @@ export function App() {
   ) : (
     <div className="gh-app">
       <SparkHome role={role} uid={user?.uid} displayName={profile?.displayName || user?.email?.split('@')[0] || ''}
-                 navigate={setHash} onOpenActivity={navigate} />
+                 navigate={setHash} classIds={profile?.classIds || []} activeProgramId={profile?.activeProgramId} />
     </div>
   );
 
@@ -510,12 +519,12 @@ export function App() {
 
   // The lower-secondary layout replaces My Dashboard only, after the guarded
   // screens above. Off for every account until the verified contract ships.
-  const lowerSecondary = shellSection({ layout: selectLayout({ role, contract: readLayoutContract() }).layout, route, isPrimary });
+  const lowerSecondary = shellSection({ layout: selectLayout({ role, contract: readLayoutContract() || pilotContract({ uid: user?.uid, emulators: usingEmulators, uids: import.meta.env.VITE_EXPLORER_PILOT_UIDS }) }).layout, route, isPrimary });
   const effectiveOrgId = orgId || profile?.orgId || null;
   if (lowerSecondary) {
+    // No welcome tour here: it describes the other layout's screens.
     return (
       <>
-        {!isPrimary && <StudentOnboardingModal user={user} profile={profile} />}
         <Suspense fallback={<div className="gh-app" role="status" aria-label="Loading" />}>
           <LowerSecondaryShell uid={user.uid} orgId={effectiveOrgId} profile={profile} classIds={profile?.classIds || []} isPrimary={isPrimary} section={lowerSecondary}
                                onOpenActivity={navigate} onJoined={refreshProfile} onSignOut={signOut} />
@@ -533,9 +542,6 @@ export function App() {
       {role === 'student' && user && (
         <StudentOnboardingModal user={user} profile={profile} />
       )}
-
-      {/* Not on Goal setting or My Dashboard: both show today's checklist, and two copies of the plan on one screen would overwrite each other. */}
-      {role === 'student' && user && !['goals', 'dashboard', 'spark'].includes(route?.screen) && <DailyGoalsNotice uid={user.uid} />}
 
       {route?.screen === 'spark' ? spark
       : route?.screen === 'dashboard' && role === 'student' ? (

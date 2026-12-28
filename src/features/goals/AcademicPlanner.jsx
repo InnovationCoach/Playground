@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { GraduationCap, Sparkles, CalendarRange, BookOpen, Rocket, Award, Target, AlertTriangle } from 'lucide-react';
+import { GraduationCap, Sparkles, CalendarRange, BookOpen, Rocket, Award, Target } from 'lucide-react';
 import { dayKey } from './goalPlan.js';
 import { academicLanes, roadmapWeeks } from './goalCoach.js';
 import { MANUAL_SUBJECT_OPTIONS } from './adventumGoalIntegration.js';
@@ -7,7 +7,7 @@ import { MANUAL_SUBJECT_OPTIONS } from './adventumGoalIntegration.js';
 const CAT_ICON = { academic: GraduationCap, pbl: Rocket, skills: Award, personal: Target };
 
 function dueLabel(days) {
-  if (days < 0) return `${Math.abs(days)}d overdue`;
+  if (days < 0) return 'Past its planned date';
   if (days === 0) return 'Due today';
   if (days === 1) return 'Tomorrow';
   return `${days} days`;
@@ -87,7 +87,7 @@ export function AcademicPlanner({ plan, academicContext, onPlanSubject, onOpenCo
           <div className="ap-weeks" role="list">
             {weeks.filter((w) => w.id !== 'overdue' || w.items.length).map((w) => (
               <div key={w.id} role="listitem" className={`ap-week ${w.id === 'overdue' ? 'is-overdue' : ''} ${w.items.length ? 'has-items' : ''}`}>
-                <span className="ap-week-label">{w.id === 'overdue' && w.items.length ? <AlertTriangle size={12} aria-hidden="true" /> : null}{w.label}</span>
+                <span className="ap-week-label">{w.label}</span>
                 <div className="ap-week-items">
                   {w.items.map(({ goal, days }) => {
                     const Icon = CAT_ICON[goal.category || 'academic'] || Target;

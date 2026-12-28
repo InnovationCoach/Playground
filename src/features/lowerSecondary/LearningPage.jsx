@@ -67,7 +67,7 @@ function TermQuest({ quest }) {
 
 export function LearningPage({ goals, courses, quest }) {
   return <div className="ls-page">
-    <PageTitle title="My Learning" subtitle="Your plan for today, and the projects you’re working on." />
+    <PageTitle section="quest" />
     <div className="ls-learning">
       <Courses courses={courses} />
       <div className="ls-learning-side"><TodayPlan goals={goals} /><TermQuest quest={quest} />
@@ -78,7 +78,7 @@ export function LearningPage({ goals, courses, quest }) {
 }
 
 export function PrimaryLearningPage({ uid, profile }) {
-  return <div className="ls-page ls-embed"><PageTitle title="My Learning" subtitle="Your investigations and your school’s calendar." />
+  return <div className="ls-page ls-embed"><PageTitle title="My Quest" subtitle="Your investigations and your school’s calendar." />
     <JuniorExplorers uid={uid} displayName={profile?.displayName} />
     <SchoolLearningPanel initialArea="calendar" hideTabs />
   </div>;

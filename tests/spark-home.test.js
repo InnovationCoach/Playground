@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { SPARK_ROLES, sparkRoleFor, cardHref, cardsFor, pushRecent, RECENT_LIMIT, STATUSES, TONES } from '../src/features/spark/sparkConfig.js';
-import { studentContext, parentContext, consoleContext, nextStepHref } from '../src/features/spark/sparkContext.js';
+import { studentContext, parentContext, consoleContext } from '../src/features/spark/sparkContext.js';
 import { parseRoute, hrefFor } from '../src/app/routes.js';
 import { messages, translate } from '../src/app/i18n/messages.js';
 import { menuFor } from '../src/features/shell/Sidebar.jsx';
@@ -10,7 +10,7 @@ import { childRecords } from '../src/services/api/mockChildRecords.js';
 
 // The screens App.jsx renders for each role. A SPARK card may only point at one of these.
 const ALLOWED = {
-  student: ['courses', 'programs', 'space', 'journey', 'portfolio', 'pbl', 'goals', 'dashboard', 'futureSkills', 'homeSearch', 'community', 'spark', 'settings', 'canva'],
+  student: ['courses', 'programs', 'space', 'journey', 'portfolio', 'pbl', 'goals', 'dashboard', 'futureSkills', 'homeSearch', 'community', 'spark', 'settings', 'canva', 'messages'],
   teacher: ['coach', 'pbl', 'resources', 'community', 'spark', 'settings', 'canva', 'messages'],
   parent: ['parent', 'settings', 'spark'],
   supervisor: ['admin', 'pbl', 'settings', 'resources', 'spark', 'canva'],
@@ -144,13 +144,6 @@ describe('context lines', () => {
     expect(consoleContext({ pending: 0 }, t)).toEqual({});
     expect(consoleContext(null, t)).toEqual({});
   });
-
-  it('next-step targets become links or activities', () => {
-    expect(nextStepHref({ type: 'goals' }, hrefFor)).toEqual({ href: '#/goals' });
-    expect(nextStepHref({ type: 'pbl', tab: 'portfolio' }, hrefFor)).toEqual({ href: '#/pbl/portfolio' });
-    expect(nextStepHref({ type: 'activity', id: 'solar' }, hrefFor)).toEqual({ activity: 'solar' });
-    expect(nextStepHref(null, hrefFor)).toBeNull();
-  });
 });
 
 describe('sidebar menu', () => {
@@ -166,7 +159,8 @@ describe('sidebar menu', () => {
         else expect(typeof i.onClick).toBe('function');
         for (const locale of ['en', 'zh', 'th']) expect(messages[locale][i.label], `${locale} ${i.label}`).toBeTruthy();
       }
-      if (role === 'teacher') expect(keys).toContain('messages');
+      // EXP-003: learners reach their existing coach chats from the menu. Parents and admins have no messages screen here.
+      if (role === 'teacher' || role === 'student') expect(keys).toContain('messages');
       else expect(keys.some((k) => k.includes('messages'))).toBe(false);
       if (role === 'student') expect(items.find((i) => i.key === 'competencies')?.href).toBe(hrefFor.pbl('competencies'));
     });

@@ -1,0 +1,5 @@
+.spark-assistant-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; min-width: 44px; min-height: 44px; padding: 0 0.7rem; border: 1px solid #d9c8e8; border-radius: 999px; background: #f7f1fb; color: #5a2f7c; font: 600 0.82rem 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
+.spark-assistant-btn:hover { background: #efe4f7; }
+.spark-assistant-btn:focus-visible { outline: 2px solid #8250a0; outline-offset: 2px; }
+[data-theme="dark"] .spark-assistant-btn { background: #2b2140; border-color: #57407a; color: #e6d5f6; }
+@media (max-width: 640px) { .spark-assistant-btn { padding: 0; border-radius: 12px; } .spark-assistant-btn span { display: none; } }

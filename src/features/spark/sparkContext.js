@@ -19,7 +19,8 @@ export function studentContext(signals, t) {
   if (p?.updatedAt) {
     const done = PHASES.reduce((n, ph) => n + (p.tasksDone[ph.id] || []).length, 0);
     const total = PHASES.reduce((n, ph) => n + ph.tasks.length, 0);
-    out.project = t('spark.ctx.phase', { phase: phaseTitle(p.currentPhase), done, total });
+    const phase = phaseTitle(p.currentPhase);
+    out.project = done ? t('spark.ctx.phase', { phase, done, total }) : t('spark.ctx.nowIn', { phase });
   }
   if (p?.evidence?.length) out.evidence = t('spark.ctx.evidence', { count: p.evidence.length });
   if (signals.started?.length) out.activities = t('spark.ctx.activities', { count: signals.started.length });
@@ -42,13 +43,4 @@ export function parentContext(progress, t, ago) {
 export function consoleContext(data, t) {
   if (!data || !Number.isFinite(data.pending)) return {};
   return data.pending > 0 ? { pendingAccounts: t('spark.ctx.pending', { count: data.pending }) } : {};
-}
-
-/** Where a dashboard next-step target goes, as an href (or an activity id for the legacy view switcher). */
-export function nextStepHref(target, hrefFor) {
-  if (!target) return null;
-  if (target.type === 'goals') return { href: hrefFor.goals() };
-  if (target.type === 'pbl') return { href: hrefFor.pbl(target.tab) };
-  if (target.type === 'activity') return { activity: target.id };
-  return null;
 }

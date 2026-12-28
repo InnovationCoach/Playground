@@ -235,6 +235,23 @@ describe('SmartSENChatbot on Student Dashboard', () => {
     expect(reply).not.toContain('chassis weight');
   });
 
+  it('has no floating button in the app, and opens only when asked', async () => {
+    vi.useFakeTimers();
+    const { initializeSENGlobally } = await import('../src/integrations/senIntegration.js');
+    const app = initializeSENGlobally({ userId: 'u1' });
+    app.startActivity('bunker', 'Bunker');
+    vi.advanceTimersByTime(3600000);
+    vi.useRealTimers();
+    expect(document.getElementById('sen-fab-btn')).toBeNull();
+    expect(document.getElementById('sen-modal').classList.contains('hidden')).toBe(true);
+    app.manualHelpTrigger();
+    expect(document.getElementById('sen-modal').classList.contains('hidden')).toBe(false);
+    expect(document.activeElement.id).toBe('sen-close-btn');
+    document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(document.getElementById('sen-modal').classList.contains('hidden')).toBe(true);
+    expect(initializeSENGlobally({ userId: 'u1', senEnabled: false }).chatbot).toBeNull();
+  });
+
   it('renders Spark AI Assistant FAB and opens via window.openSparkAssistant()', () => {
     const bot = new SmartSENChatbot({ userId: 'u1', senEnabled: true });
     const fabBtn = document.getElementById('sen-fab-btn');

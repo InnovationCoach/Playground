@@ -170,7 +170,7 @@ export function StudentOnboardingModal({ user, profile, onDismiss }) {
                           {demoChecked && <Check size={14} />}
                         </div>
                         <span style={{ textDecoration: demoChecked ? 'line-through' : 'none', color: demoChecked ? '#16a34a' : '#1e293b' }}>
-                          Review Term Project brief with Coach Sam
+                          Look at my project’s first step
                         </span>
                       </div>
                       <span style={{ fontSize: '0.78rem', color: demoChecked ? '#16a34a' : '#64748b', fontWeight: 600 }}>
@@ -304,7 +304,7 @@ export function StudentOnboardingModal({ user, profile, onDismiss }) {
                     <div>
                       <h3 className="spark-tour-step-heading">4. Coaches & Community Support</h3>
                       <p className="spark-tour-step-desc">
-                        You have dedicated mentors guiding you every step of the way. Connect with Coach Sam and Coach Alex whenever you need feedback.
+                        Your coach reads the work you send and writes back. Your coach starts chats, so if you need to talk and don’t see one, tell them in class.
                       </p>
                     </div>
                   </div>
@@ -312,17 +312,17 @@ export function StudentOnboardingModal({ user, profile, onDismiss }) {
                   <div className="spark-interactive-widget">
                     <div className="spark-widget-label">
                       <Users size={12} />
-                      <span>Message from your Coach:</span>
+                      <span>What coach feedback looks like (example):</span>
                     </div>
 
                     <div className="spark-demo-coach-card">
                       <div className="spark-demo-coach-avatar">
-                        CS
+                        C
                       </div>
                       <div>
-                        <div className="spark-demo-coach-name">Coach Sam · High School PBL Lead</div>
+                        <div className="spark-demo-coach-name">Your coach</div>
                         <div className="spark-demo-coach-msg">
-                          "Welcome to WeLearn SPARK, {firstName}! We're thrilled to have you in Cohort WHS Grade 10. Check out the project library to get your first project underway, and feel free to reach out anytime!"
+                          "I like how you compared two materials. What would you change if you tested them again?"
                         </div>
                       </div>
                     </div>

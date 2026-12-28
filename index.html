@@ -606,20 +606,6 @@
   <!-- SEN Chatbot Container -->
   <div id="sen-chatbot-container"></div>
 
-  <!-- SEN Preference Toggle -->
-  <div id="sen-preference-toggle" style="position: fixed; top: 80px; right: 20px; z-index: 900; display: none;">
-    <div class="sen-preference-toggle" style="padding: 1rem; background: rgba(168, 85, 247, 0.1); border: 1px solid rgba(168, 85, 247, 0.3); border-radius: 12px; width: 300px;">
-      <label style="display: flex; align-items: center; gap: 0.75rem; cursor: pointer; user-select: none;">
-        <input type="checkbox" id="sen-toggle-checkbox" style="display: none;" />
-        <span id="sen-toggle-switch" style="display: inline-block; width: 44px; height: 24px; background: #cbd5e1; border-radius: 12px; position: relative; transition: background 0.3s ease; flex-shrink: 0; position: relative;">
-          <span id="sen-toggle-circle" style="content: ''; position: absolute; width: 20px; height: 20px; background: white; border-radius: 50%; top: 2px; left: 2px; transition: left 0.3s ease; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);"></span>
-        </span>
-        <span style="font-weight: 600; color: #e9d5ff; font-size: 0.95rem;">🤖 SEN Support</span>
-      </label>
-      <small style="display: block; margin-top: 0.5rem; color: #a78bfa; font-size: 0.85rem;">Auto-help when stuck</small>
-    </div>
-  </div>
-
   <!-- React owns the application shell: coach banner, navigation, header, the
        auth screen and both dashboards. See src/main.jsx. The activity markup
        below stays as-is - it is replaced by the Phase 2 content model, not by a
@@ -2866,82 +2852,6 @@
     });
 
     window.addEventListener("hashchange", handleHashRouting);
-
-    // ============================================================
-    // SEN SYSTEM INITIALIZATION (Simple Vanilla JS)
-    // ============================================================
-    const senToggleCheckbox = document.getElementById('sen-toggle-checkbox');
-    const senToggleSwitch = document.getElementById('sen-toggle-switch');
-    const senToggleCircle = document.getElementById('sen-toggle-circle');
-
-    if (senToggleCheckbox) {
-      // Check if SEN is enabled
-      try {
-        const senEnabled = localStorage.getItem('senEnabled') === 'true';
-        senToggleCheckbox.checked = senEnabled;
-        updateToggleUI(senEnabled);
-      } catch (e) {
-        console.log('[SEN] localStorage unavailable, SEN disabled');
-      }
-
-      // Handle toggle change
-      senToggleCheckbox.addEventListener('change', (e) => {
-        const enabled = e.target.checked;
-        try {
-          localStorage.setItem('senEnabled', enabled ? 'true' : 'false');
-        } catch (e) {
-          console.log('[SEN] Could not save to localStorage');
-        }
-        updateToggleUI(enabled);
-        console.log('[SEN] Toggle:', enabled ? 'ENABLED ✅' : 'DISABLED');
-
-        // Show feedback
-        showSENFeedback(enabled);
-      });
-    }
-
-    function updateToggleUI(enabled) {
-      if (enabled) {
-        senToggleSwitch.style.background = '#a855f7';
-        senToggleCircle.style.left = '22px';
-      } else {
-        senToggleSwitch.style.background = '#cbd5e1';
-        senToggleCircle.style.left = '2px';
-      }
-    }
-
-    function showSENFeedback(enabled) {
-      const msg = enabled ? '✅ SEN Support enabled!' : '⭕ SEN Support disabled';
-      const feedback = document.createElement('div');
-      feedback.textContent = msg;
-      feedback.style.cssText = 'position:fixed;top:20px;right:20px;background:' + (enabled ? '#10b981' : '#ef4444') + ';color:white;padding:12px 20px;border-radius:8px;font-weight:600;z-index:10000;animation:slideIn 0.3s ease;';
-      document.body.appendChild(feedback);
-      setTimeout(() => feedback.remove(), 3000);
-
-      // Show/hide chatbot button
-      updateChatbotButton(enabled);
-    }
-
-    // Create and manage chatbot button
-    function updateChatbotButton(show) {
-      let chatbotBtn = document.getElementById('sen-chatbot-fab-btn');
-      if (show && !chatbotBtn) {
-        // Create chatbot FAB button
-        const fab = document.createElement('div');
-        fab.id = 'sen-chatbot-fab-btn';
-        fab.style.cssText = 'position:fixed;bottom:20px;right:20px;z-index:1000;';
-        fab.innerHTML = `
-          <button style="background:linear-gradient(135deg,#a855f7 0%,#7c3aed 100%);color:white;border:none;border-radius:50%;width:60px;height:60px;font-size:24px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(168,85,247,0.4);transition:all 0.3s ease;" onmouseover="this.style.transform='scale(1.1)'" onmouseout="this.style.transform='scale(1)'">
-            💬
-          </button>
-        `;
-        document.body.appendChild(fab);
-        console.log('[Chatbot] FAB button created');
-      } else if (!show && chatbotBtn) {
-        chatbotBtn.remove();
-        console.log('[Chatbot] FAB button removed');
-      }
-    }
 
     // Auth Tab Switching
     function switchAuthTab(tab) {

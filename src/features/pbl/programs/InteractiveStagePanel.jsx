@@ -167,7 +167,7 @@ function VisualBriefDiagram({ programId, phaseId, program }) {
         <text x="86" y="90" textAnchor="middle" fontSize="8.5" fill="#881337">Fast spike → Energy crash</text>
 
         <rect x="176" y="16" width="150" height="80" rx="10" fill="#ecfdf5" stroke="#6ee7b7" strokeWidth="1.5" />
-        <text x="251" y="34" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#065f46">2e Superpower Flow</text>
+        <text x="251" y="34" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#065f46">Focus flow</text>
         <path d="M190 76 Q220 52 250 54 T312 44" fill="none" stroke="#059669" strokeWidth="3" strokeLinecap="round" />
         <text x="251" y="76" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#047857">5–10m Sprint + Active Build</text>
         <text x="251" y="90" textAnchor="middle" fontSize="8.5" fill="#065f46">Steady XP + Zero burnout</text>
@@ -803,7 +803,7 @@ export function InteractiveStagePanel({
       </div>
 
       {/* 2e Focus & Dyslexia Support Bar (Audio, Easy-Read, 5-Min ADHD Sprint Timer, Collapsible Pace) */}
-      <div className="mc-support-bar" role="region" aria-label="2e Focus and reading supports">
+      <div className="mc-support-bar" role="region" aria-label="Focus and reading supports">
         <button
           type="button"
           className="mc-chip-btn"

@@ -485,7 +485,7 @@ export function goalDeadlineStatus(goal, today = dayKey()) {
   const isDueToday = daysLeft === 0;
   const isApproaching = daysLeft >= 0 && daysLeft <= 3;
   let label = `Due ${goal.targetDate}`;
-  if (isOverdue) label = `Overdue by ${Math.abs(daysLeft)} day${Math.abs(daysLeft) === 1 ? '' : 's'}`;
+  if (isOverdue) label = `Planned for ${goal.targetDate}`;
   else if (isDueToday) label = 'Due today';
   else if (daysLeft === 1) label = 'Due tomorrow';
   else if (daysLeft <= 7) label = `${daysLeft} days left`;

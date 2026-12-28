@@ -21,6 +21,7 @@ vi.mock('firebase-admin/auth', () => ({
 vi.mock('firebase-admin/firestore', () => ({
   FieldValue: { serverTimestamp: () => 'SERVER_TIMESTAMP' },
   getFirestore: vi.fn(() => ({
+    doc: () => ({ get: async () => ({ data: () => ({ ageBand: "13-15" }) }) }),
     collection: (name) => ({
       add: name === 'ai_conversations' ? adminMocks.conversationAdd : vi.fn().mockResolvedValue({ id: 'doc-1' }),
       doc: () => ({

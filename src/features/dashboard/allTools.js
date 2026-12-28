@@ -10,7 +10,7 @@ const GROUPS = [
   { id: 'learning', label: 'Learning', keys: ['universe', 'courses', 'pbl', 'homeSearch'] },
   { id: 'skills', label: 'Goals and skills', keys: ['goals', 'competencies', 'futureSkills'] },
   { id: 'creating', label: 'Creating', keys: ['canva', 'space', 'journey'] },
-  { id: 'more', label: 'People and settings', keys: ['community', 'spark', 'settings'] }
+  { id: 'more', label: 'People and settings', keys: ['messages', 'community', 'spark', 'settings'] }
 ];
 
 const ABOUT = {
@@ -24,6 +24,7 @@ const ABOUT = {
   canva: 'Design posters, slides and more in Canva.',
   space: 'Your own page, with your cover and profile pictures.',
   journey: 'Collect your work into a portfolio you can share.',
+  messages: 'Read and answer chats your coach has started.',
   community: 'See what other students are posting.',
   spark: 'Go to the SPARK home page.',
   settings: 'Change your password, language and light or dark look.'
