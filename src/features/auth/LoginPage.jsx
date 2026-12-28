@@ -4,8 +4,7 @@ import { SparkWordmark } from '../spark/SparkMark.jsx';
 import { useLocale } from '../../app/i18n/LocaleProvider.jsx';
 import { LOCALES } from '../../app/i18n/messages.js';
 import { LOGO_URL } from '../../app/brand.js';
-import { signUpUser, signInUser, signInWithMicrosoft, logoutUser, AGE_BANDS, DEFAULT_AGE_BAND } from '../../auth.js';
-import { joinClassWithCode, JOIN_RESULT } from '../enrolment/joinClass.js';
+import { signInUser, signInWithMicrosoft, logoutUser } from '../../auth.js';
 import { PasswordResetPanel } from './PasswordResetPanel.jsx';
 import { Alert, Field } from '../admin/ui/bits.jsx';
 import '../admin/admin.css';
@@ -25,15 +24,15 @@ import '../admin/admin.css';
  */
 export function LoginPage({ initialError, onBackToLanding }) {
   const { t, locale, setLocale } = useLocale();
-  const [mode, setMode] = useState('signin');
-  const [form, setForm] = useState({ email: '', password: '', displayName: '', classCode: '', ageBand: DEFAULT_AGE_BAND });
+  const [form, setForm] = useState({ email: '', password: '' });
   const [alert, setAlert] = useState(initialError ? { type: 'error', text: initialError } : null);
   const [busy, setBusy] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [showPw, setShowPw] = useState(false);
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
-  const isSignUp = mode === 'signup';
+  // Self-registration is disabled; accounts are created by coaches or school administrators.
+  const isSignUp = false;
 
   async function handleMicrosoftSignIn() {
     setBusy(true);
@@ -137,43 +136,26 @@ export function LoginPage({ initialError, onBackToLanding }) {
     setAlert(null);
 
     try {
-      if (isSignUp) {
-        const result = await signUpUser(form.email, form.password, form.displayName, 'student', form.classCode, form.ageBand);
-
-        // A class code is optional at sign-up - an account is useful without
-        // one, and a learner who mistypes it should still end up registered
-        // rather than bounced back to an empty form. They can join later from
-        // the dashboard.
-        let joinNote = '';
-        if (result.success && form.classCode.trim() && result.user) {
-          const join = await joinClassWithCode(result.user.uid, form.classCode, []);
-          joinNote = join.status === JOIN_RESULT.OK ? ` ${join.message}` : ` ${t('auth.classCodeFailed', { message: join.message })}`;
-        }
-        setAlert(result.success
-          ? { type: 'success', text: `${t('auth.created')}${joinNote}` }
-          : { type: 'error', text: friendlyAuthError(result.error, t) });
-      } else {
-        const result = await signInUser(form.email, form.password);
-        if (!result.success) {
-          if (import.meta.env.DEV && isLocalDev && (
-            form.email.toLowerCase().includes('marketing') ||
-            form.email.toLowerCase().includes('admin') ||
-            form.email.includes('coach') ||
-            form.email.includes('teacher') ||
-            form.email.includes('school.edu') ||
-            form.password === 'review123'
-          )) {
-            if (form.email.toLowerCase().includes('marketing') || form.email.toLowerCase().includes('admin')) {
-              handleDevLogin('admin');
-              return;
-            }
-            handleDevLogin(form.email.includes('okafor') ? 'coach_okafor' : 'coach_rivera');
+      const result = await signInUser(form.email, form.password);
+      if (!result.success) {
+        if (import.meta.env.DEV && isLocalDev && (
+          form.email.toLowerCase().includes('marketing') ||
+          form.email.toLowerCase().includes('admin') ||
+          form.email.includes('coach') ||
+          form.email.includes('teacher') ||
+          form.email.includes('school.edu') ||
+          form.password === 'review123'
+        )) {
+          if (form.email.toLowerCase().includes('marketing') || form.email.toLowerCase().includes('admin')) {
+            handleDevLogin('admin');
             return;
           }
-          setAlert({ type: 'error', text: friendlyAuthError(result.error, t) });
+          handleDevLogin(form.email.includes('okafor') ? 'coach_okafor' : 'coach_rivera');
+          return;
         }
-        // On success AuthProvider takes over and this component unmounts.
+        setAlert({ type: 'error', text: friendlyAuthError(result.error, t) });
       }
+      // On success AuthProvider takes over and this component unmounts.
     } catch (err) {
       if (import.meta.env.DEV && isLocalDev && (
         form.email.toLowerCase().includes('marketing') ||
@@ -408,25 +390,16 @@ export function LoginPage({ initialError, onBackToLanding }) {
                 </button>
               </form>
 
-              {isSignUp ? (
-                <>
-                  <p className="gh-auth-switch">
-                    {t('auth.haveAccount')}{' '}
-                    <button type="button" className="gh-linkish" onClick={() => { setMode('signin'); setAlert(null); }}>
-                      {t('auth.signInLink')}
-                    </button>
-                  </p>
-                  <p className="gh-hint" style={{ textAlign: 'center' }}>{t('auth.staffNote')}</p>
-                </>
-              ) : (
-                <p className="gh-auth-switch">
-                  {t('auth.needHelp')}{' '}
-                  {t('auth.contactAdmin')}{' '}
-                  <a href="mailto:mani@welearn.org" className="gh-linkish">
-                    mani@welearn.org
-                  </a>
-                </p>
-              )}
+              <p className="gh-auth-switch">
+                {t('auth.needHelp')}{' '}
+                {t('auth.contactAdmin')}{' '}
+                <a href="mailto:mani@welearn.org" className="gh-linkish">
+                  mani@welearn.org
+                </a>
+              </p>
+              <p className="gh-hint" style={{ textAlign: 'center' }}>
+                New accounts are created by your coach or school administrator. Self-registration is disabled.
+              </p>
             </>
           )}
         </div>

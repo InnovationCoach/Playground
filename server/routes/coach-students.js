@@ -200,10 +200,20 @@ router.post('/', route(async (req, res, caller) => {
       uid: created.uid, role: 'student', status: 'pending', isTest: false, displayName, email,
       orgId: orgId || 'org-welearn', schoolIds: [schoolId], classIds: [classId], groupName: cls.name || classId,
       ageBand: body.ageBand,
+      onboarding: {
+        mode: 'coach-provisioned',
+        approvedBy: caller.uid,
+        approvedByRole: caller.role,
+        approvedAt: new Date().toISOString(),
+        schoolId,
+        classId,
+        activatedAt: null
+      },
       ...(gradeLevel !== null ? { gradeLevel } : {}),
       ...(cohortId ? { cohortId, cohortIds: [cohortId] } : {}),
       createdAt: new Date().toISOString(), createdBy: { uid: caller.uid }
     };
+    student.onboarding.approvedAt = student.createdAt;
     await db.runTransaction(async tx => {
       // Recheck current access after provisioning, including reassignment or
       // suspension while Auth operations were in flight.
@@ -233,6 +243,17 @@ router.post('/', route(async (req, res, caller) => {
         cohortId: cohortId || c.cohortId || null,
         cohort: null,
         ageBand: body.ageBand,
+        onboardingApproval: {
+          mode: 'coach-provisioned',
+          approvedBy: caller.uid,
+          approvedByRole: caller.role,
+          approvedAt: student.createdAt,
+          orgId: student.orgId,
+          schoolId,
+          classId,
+          consumed: false,
+          activatedAt: null
+        },
         overrideVerified: true,
         layoutOverride: null,
         updatedAt: student.createdAt,

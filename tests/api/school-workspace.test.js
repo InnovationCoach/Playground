@@ -83,7 +83,7 @@ describe('School workspace: scoped programs, lessons, goals, academics and calen
       token: noClaims
     })).status).toBe(403);
     const studentToken=await env.getIdToken('workspace-unsigned-school',{role:'student'});
-    await env.db.collection('users').doc('workspace-unsigned-school').set({role:'student',schoolIds:[school],classIds:[cls]});
+    await env.db.collection('users').doc('workspace-unsigned-school').set({role:'student',status:'active',schoolIds:[school],classIds:[cls]});
     expect((await env.request('GET',`${base}/calendar-events?from=2026-10-01&to=2026-10-31`,{token:studentToken})).status).toBe(403);
     expect((await env.request('GET','/api/learning-context',{token:studentToken})).body.schools).toEqual([]);
     await env.db.collection('users').doc('workspace-unsigned-school').delete();

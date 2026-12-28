@@ -13,6 +13,7 @@
 import { initializeApp, getApps, cert, applicationDefault } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
+import { maybeActivateCoachProvisionedLearner } from './lib/learnerActivation.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -93,16 +94,46 @@ export function requireAuth(req, res, next) {
   getAuth().verifyIdToken(token, true)
     .then(async (decoded) => {
       try {
-        const userSnap = await getFirestore().collection('users').doc(decoded.uid).get();
-        const userData = userSnap.exists ? (userSnap.data() || {}) : {};
+        const db = getFirestore();
+        const userSnap = await db.collection('users').doc(decoded.uid).get();
+        let userData = userSnap.exists ? (userSnap.data() || {}) : {};
         if (userData.status === 'suspended' || decoded.disabled) {
           return res.status(401).json({ error: 'Your account has been suspended.', code: 'UNAUTHENTICATED' });
+        }
+        if (
+          userSnap.exists
+          && userData.status === 'pending'
+          && userData.role === 'student'
+          && decoded.firebase?.sign_in_provider === 'password'
+        ) {
+          const activation = await maybeActivateCoachProvisionedLearner(db, getAuth(), {
+            uid: decoded.uid,
+            decoded,
+            userData
+          });
+          if (activation.activated) {
+            userData = activation.userData;
+          }
         }
         if (userData.status === 'pending') {
           return res.status(403).json({ error: 'Your account access request is pending administrator approval.', code: 'ACCESS_PENDING' });
         }
         if (userData.status === 'rejected') {
           return res.status(403).json({ error: 'Your access request was rejected by platform administration.', code: 'ACCESS_REJECTED' });
+        }
+        if (!userSnap.exists) {
+          return res.status(403).json({
+            error: 'Your school account profile is missing. Ask your coach or school administrator to complete account setup.',
+            code: 'FORBIDDEN',
+            details: { reason: 'PROFILE_MISSING' }
+          });
+        }
+        if (userData.status !== 'active') {
+          return res.status(403).json({
+            error: 'Your account status is incomplete. Ask your school administrator to activate your profile.',
+            code: 'FORBIDDEN',
+            details: { reason: 'PROFILE_INCOMPLETE' }
+          });
         }
         const STAFF_ROLES = new Set(['coach', 'teacher', 'admin', 'supervisor']);
         const normalizeRoleFamily = (r) => {

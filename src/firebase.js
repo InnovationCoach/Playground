@@ -1,3 +1,12 @@
+import {
+  getSessionEpoch,
+  bumpSessionEpoch,
+  registerSnapshotUnsubscribe,
+  unsubscribeAllListeners,
+  emitRevocationSignal,
+  resetFirestoreSdkCache
+} from './services/sessionGuard.js';
+
 // Firebase compat SDK (loaded from CDN in index.html)
 // These are available from window.firebase
 
@@ -58,7 +67,25 @@ const auth = rawAuth ? new Proxy(rawAuth, {
     return typeof val === 'function' ? val.bind(target) : val;
   }
 }) : null;
-const db = (typeof firebase !== 'undefined' && firebase.firestore) ? firebase.firestore() : null;
+function getLiveFirestore() {
+  if (typeof firebase === 'undefined' || !firebase.firestore) return null;
+  if (Array.isArray(firebase.apps) && firebase.apps.length === 0) return null;
+  return firebase.firestore();
+}
+
+const hasFirestoreCompat = typeof firebase !== 'undefined' && Boolean(firebase.firestore);
+const db = hasFirestoreCompat ? new Proxy({}, {
+  get(_target, prop) {
+    const inst = getLiveFirestore();
+    if (!inst) return undefined;
+    const val = Reflect.get(inst, prop, inst);
+    return typeof val === 'function' ? val.bind(inst) : val;
+  }
+}) : null;
+
+export function resetFirestoreCache() {
+  return resetFirestoreSdkCache(typeof firebase !== 'undefined' ? firebase : null);
+}
 const storage = (typeof firebase !== 'undefined' && firebase.storage) ? firebase.storage() : null;
 
 export const usingEmulators = USE_EMULATORS;
@@ -78,7 +105,9 @@ export function signInWithEmailAndPassword(authInstance, email, password) {
   return targetAuth.signInWithEmailAndPassword(targetEmail, targetPassword);
 }
 
-export function signOut(authInstance) {
+export async function signOut(authInstance) {
+  unsubscribeAllListeners();
+  bumpSessionEpoch('sign-out');
   try {
     if (typeof window !== 'undefined') {
       localStorage.removeItem('hi:dev_user');
@@ -86,6 +115,7 @@ export function signOut(authInstance) {
       window.dispatchEvent(new CustomEvent('hearisland-auth-changed'));
     }
   } catch {}
+  await resetFirestoreCache();
   const targetAuth = (authInstance && authInstance.signOut) ? authInstance : auth;
   return targetAuth?.signOut ? targetAuth.signOut() : Promise.resolve();
 }
@@ -225,7 +255,37 @@ export function arrayRemove(...elements) {
 }
 
 export function onSnapshot(queryOrRef, callback, errorCallback) {
-  return queryOrRef.onSnapshot(callback, errorCallback);
+  if (!queryOrRef || typeof queryOrRef.onSnapshot !== 'function') {
+    return () => {};
+  }
+  const epoch = getSessionEpoch();
+  let wrappedUnsub = () => {};
+  const safeNext = (snap) => {
+    if (epoch !== getSessionEpoch()) {
+      wrappedUnsub();
+      return;
+    }
+    callback?.(snap);
+  };
+  const safeError = (err) => {
+    if (epoch !== getSessionEpoch()) {
+      wrappedUnsub();
+      return;
+    }
+    if (err?.code === 'permission-denied') {
+      wrappedUnsub();
+      emitRevocationSignal({
+        code: 'permission-denied',
+        reason: 'FIRESTORE_PERMISSION_DENIED',
+        uid: auth?.currentUser?.uid || null,
+        message: err?.message || 'Access revoked.'
+      });
+    }
+    errorCallback?.(err);
+  };
+  const rawUnsub = queryOrRef.onSnapshot(safeNext, safeError);
+  wrappedUnsub = registerSnapshotUnsubscribe(rawUnsub);
+  return wrappedUnsub;
 }
 
 /**

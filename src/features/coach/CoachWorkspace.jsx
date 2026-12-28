@@ -1,4 +1,5 @@
 import { schoolRequest } from '../../services/api/apiClient.js';
+import { getSessionEpoch } from '../../services/sessionGuard.js';
 import { fetchCoachRoster } from '../../services/coachRoster.js';
 import { LearnerFeedback } from './LearnerFeedback.jsx';
 import { StudentSetupLink } from './StudentInviteDialog.jsx';
@@ -43,7 +44,8 @@ export function CoachWorkspace({ coachUser, onAddStudent, rosterVersion = 0, ini
 
   useEffect(() => {
     let cancelled = false;
-    const commit = value => { if (!cancelled) setData(value); };
+    const epoch = getSessionEpoch();
+    const commit = value => { if (!cancelled && epoch === getSessionEpoch()) setData(value); };
     commit({ state: 'loading', learners: [], classes: [] });
     (async () => {
       try {
@@ -185,11 +187,20 @@ export function CoachWorkspace({ coachUser, onAddStudent, rosterVersion = 0, ini
   useEffect(() => {
     if (data.state !== 'ready') return;
     let active = true;
+    const epoch = getSessionEpoch();
     const query = scope === 'all' || scope.startsWith('cohort:') ? {} : { classId: scope };
     schoolRequest('GET', '/api/submissions', { query }).then(result => {
       if (!Array.isArray(result?.items)) throw new Error('Missing review queue');
-      if (active) setQueue({key:queueKey, items:result.items, limited:(!query.classId && data.classes.length > 10) || result.items.length >= (query.classId ? 100 : 150)});
-    }).catch(() => { if (active) setQueue({key:queueKey, error:true}); });
+      if (active && epoch === getSessionEpoch()) setQueue({key:queueKey, items:result.items, limited:(!query.classId && data.classes.length > 10) || result.items.length >= (query.classId ? 100 : 150)});
+    }).catch((err) => {
+      if (!active || epoch !== getSessionEpoch()) return;
+      if (err?.status === 401 || err?.status === 403) {
+        setData({ state: 'error', learners: [], classes: [], error: describeError({ code: 'permission-denied' }) });
+        setQueue(null);
+        return;
+      }
+      setQueue({key:queueKey, error:true});
+    });
     return () => { active = false; };
   }, [queueKey, data.state, scope]);
   const currentQueue = queue?.key === queueKey ? queue : null;

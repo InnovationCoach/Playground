@@ -15,6 +15,7 @@
 import { auth, getAuthClaims, usingEmulators } from '../../firebase.js';
 import { API_BASE } from '../apiBase.js';
 import { handleSchoolFallback } from './schoolFallback.js';
+import { getSessionEpoch, emitRevocationSignal } from '../sessionGuard.js';
 
 export class ApiError extends Error {
   constructor({ code = 'INTERNAL', message = '', field = null, status = 0, details = undefined } = {}) {
@@ -69,19 +70,29 @@ async function mockRequest(method, path, { query, body }) {
   return res.body;
 }
 
-async function liveRequest(method, path, { query, body, refreshToken = false, isRetry = false } = {}) {
+async function liveRequest(method, path, { query, body, refreshToken = false, isRetry = false, _epoch = null, _uid = null } = {}) {
   const user = auth.currentUser;
   if (!user) throw new ApiError({ code: 'UNAUTHENTICATED', status: 401 });
+  const reqUid = _uid || user.uid;
+  const reqEpoch = _epoch !== null ? _epoch : getSessionEpoch();
+  const isStale = () => reqEpoch !== getSessionEpoch() || (auth.currentUser && auth.currentUser.uid !== reqUid);
 
   let token;
   try {
     token = await user.getIdToken(refreshToken);
   } catch (err) {
+    if (isStale()) {
+      throw new ApiError({ code: 'STALE_RESPONSE', message: 'Session changed while request was in flight.', status: 0 });
+    }
     if (err?.code === 'auth/invalid-refresh-token' || err?.message?.includes('invalid-refresh-token') || err?.code === 'auth/user-token-expired') {
+      emitRevocationSignal({ status: 401, code: 'UNAUTHENTICATED', reason: 'TOKEN_EXPIRED', uid: reqUid, message: 'Session expired. Please sign in again.' });
       await auth.signOut().catch(() => {});
       throw new ApiError({ code: 'UNAUTHENTICATED', message: 'Session expired. Please sign in again.', status: 401 });
     }
     throw err;
+  }
+  if (isStale()) {
+    throw new ApiError({ code: 'STALE_RESPONSE', message: 'Session changed while request was in flight.', status: 0 });
   }
   const claims = await getAuthClaims().catch(() => ({}));
   const callerRole = claims?.role || (typeof window !== 'undefined' && window.currentUserRole) || 'teacher';
@@ -101,21 +112,31 @@ async function liveRequest(method, path, { query, body, refreshToken = false, is
       body: body ? JSON.stringify(body) : undefined
     });
   } catch {
+    if (isStale()) {
+      throw new ApiError({ code: 'STALE_RESPONSE', message: 'Session changed while request was in flight.', status: 0 });
+    }
     const fb = mockAllowed ? handleSchoolFallback(method, path, body, callerRole) : null;
     if (fb !== null) return fb;
     throw new ApiError({ code: 'UNAVAILABLE', message: 'The school service could not be reached. Please try again.', status: 0 });
   }
 
+  if (isStale()) {
+    throw new ApiError({ code: 'STALE_RESPONSE', message: 'Session changed while request was in flight.', status: 0 });
+  }
+
   // Automatic single retry with fresh ID token if 401 returned for a signed-in user
-  if (res.status === 401 && !isRetry && auth.currentUser) {
+  if (res.status === 401 && !isRetry && auth.currentUser && !isStale()) {
     try {
-      return await liveRequest(method, path, { query, body, refreshToken: true, isRetry: true });
+      return await liveRequest(method, path, { query, body, refreshToken: true, isRetry: true, _epoch: reqEpoch, _uid: reqUid });
     } catch {
       // Fallthrough to standard error processing if retry also fails
     }
   }
 
   const text = await res.text();
+  if (isStale()) {
+    throw new ApiError({ code: 'STALE_RESPONSE', message: 'Session changed while request was in flight.', status: 0 });
+  }
   let data = null;
   try { data = text ? JSON.parse(text) : null; } catch { data = null; }
 
@@ -125,14 +146,32 @@ async function liveRequest(method, path, { query, body, refreshToken = false, is
       if (fb !== null) return fb;
     }
     const err = data?.error;
-    if (err?.code) throw new ApiError({ ...err, status: res.status });
-    const fallback = res.status === 401 ? 'UNAUTHENTICATED'
+    const errCode = err?.code || (res.status === 401 ? 'UNAUTHENTICATED'
       : res.status === 403 ? 'FORBIDDEN'
       : res.status === 404 ? 'NOT_FOUND'
       : res.status === 429 ? 'RATE_LIMITED'
       : !res.headers.get('content-type')?.includes('application/json') ? 'UNAVAILABLE'
-      : 'INTERNAL';
-    throw new ApiError({ code: fallback, status: res.status });
+      : 'INTERNAL');
+    if (
+      !isStale()
+      && path !== '/api/me'
+      && (
+        res.status === 401
+        || errCode === 'ACCESS_PENDING'
+        || errCode === 'ACCESS_REJECTED'
+        || (res.status === 403 && ['PROFILE_MISSING', 'PROFILE_INCOMPLETE'].includes(err?.details?.reason))
+      )
+    ) {
+      emitRevocationSignal({
+        status: res.status,
+        code: errCode,
+        reason: err?.details?.reason || errCode,
+        uid: reqUid,
+        message: err?.message || 'Access revoked.'
+      });
+    }
+    if (err?.code) throw new ApiError({ ...err, status: res.status });
+    throw new ApiError({ code: errCode, status: res.status });
   }
   return data;
 }

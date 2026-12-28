@@ -25,14 +25,37 @@ router.get('/me', requireClaims, async (req, res) => {
     userData
   });
 
-  return res.json({
+  const hasProfile = Boolean(req.caller.hasLiveProfile);
+  const status = hasProfile && typeof userData.status === 'string' && userData.status.trim()
+    ? userData.status.trim()
+    : 'missing';
+  const schoolIds = Array.isArray(req.caller.schoolIds) ? req.caller.schoolIds : [];
+  const classIds = Array.isArray(req.caller.classIds) ? req.caller.classIds : [];
+  const cohortIds = Array.isArray(req.caller.cohortIds) ? req.caller.cohortIds : [];
+  const missingScope = [];
+  if (!hasProfile) {
+    missingScope.push('profile');
+  } else {
+    if (status !== 'active') missingScope.push('status');
+    if (!req.caller.orgId) missingScope.push('orgId');
+    if (['coach', 'teacher', 'admin', 'supervisor', 'student', 'learner'].includes(req.caller.role) && schoolIds.length === 0) {
+      missingScope.push('schoolIds');
+    }
+    if (['coach', 'teacher'].includes(req.caller.role) && classIds.length === 0 && cohortIds.length === 0) {
+      missingScope.push('classIds');
+    }
+  }
+
+  return res.set('Cache-Control', 'no-store').json({
     uid: req.caller.uid,
     publicId: userData.publicId || req.caller.publicId || null,
     role: req.caller.role,
-    orgId: req.caller.orgId,
-    schoolIds: userData.schoolIds || req.caller.schoolIds || [],
-    classIds: userData.classIds || req.caller.classIds || [],
-    status: userData.status || 'active',
+    orgId: req.caller.orgId || null,
+    schoolIds,
+    classIds,
+    hasProfile,
+    status,
+    missingScope,
     displayName: userData.displayName || req.caller.displayName,
     email: userData.email || req.caller.email || null,
     locale: userData.locale || 'en',
