@@ -1,10 +1,10 @@
 /** Which picture and which project My Day opens on. Pure, tested in tests/explorer-mission.test.jsx. */
 import neoBangkok from './art/neo-bangkok-2040-2026.webp?url&no-inline';
-import openCountry from './art/open-country.svg?url&no-inline';
+import sharedScene from './art/shared.webp?url&no-inline';
 
-/** Programs without their own scene share the open landscape, never another program's picture. */
+/** Programs without their own scene share one landscape, never another program's picture. */
 const SCENES = { 'neo-bangkok-2040-2026': neoBangkok };
-export const sceneFor = (programId) => (Object.hasOwn(SCENES, programId || '') ? SCENES[programId] : openCountry);
+export const sceneFor = (programId) => (Object.hasOwn(SCENES, programId || '') ? SCENES[programId] : sharedScene);
 
 /** The project the next action opens, or else the first project whose progress can be trusted. */
 export const missionCourse = (courses, target) => target

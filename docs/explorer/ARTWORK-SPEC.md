@@ -24,9 +24,9 @@ The prompt wording describes that picture. Where the two differ, follow the pict
 
 | Check | Result |
 | --- | --- |
-| Status | Candidate. Waiting for Mani to approve it, and not in the app. |
+| Status | Approved by Mani on 2026-12-28 and in the app |
 | Received | Original PNG, 1774 × 887 pixels, already 2:1 |
-| Test export | 2400 × 1200 pixels, WebP at quality 90, 219 KB, enlarged 1.35 times. No visible compression loss. |
+| Exported | 2400 × 1200 pixels, WebP at quality 90, 219 KB, enlarged 1.35 times. No visible compression loss. |
 | Text on the picture | At least 8.5 to 1 in the same 30 views, tested with EcoCool |
 | Cropping | Flag, hill and path stay visible at every width |
 | Calm view | Downloaded no picture in tests, including after a reload and on a new device |
@@ -53,7 +53,7 @@ Join three parts: the opening, one scene, then the ending.
 | Program | Scene | Landmark | When |
 | --- | --- | --- | --- |
 | Neo-Bangkok 2040 | Approved. A riverside deck with green-roofed Thai-inspired pavilions, purple shade sails, a raised walkway and a small temple-inspired tower with a gold spire. Calm river in front and open sky on the left. | Purple sails below the spire | Done, waiting for review |
-| Shared scene | Rounded green hills and pale blue mountains. A cream path winds from the bottom centre up to a small purple flag on a hill. A few round trees. | Purple flag at the end of the path | Candidate, waiting for approval |
+| Shared scene | Rounded green hills and pale blue mountains. A cream path winds from the bottom centre up to a small purple flag on a hill. A few round trees. | Purple flag at the end of the path | Done, waiting for review |
 | EcoCool | A community garden in strong heat. A purple shade sail protects thriving seedlings beside a post with a small sensor box. The unshaded row next to it droops. Low Bangkok shop-houses in the distance. | Shade sail over the seedlings | Now |
 | Hex-City Thailand | Five hexagon platforms float on wide calm flood water, joined by flexible bridges. Each holds a small Thai-inspired house with a purple or apricot roof and a garden. One platform rides slightly higher. Nobody is in danger. | The linked hexagons | Now |
 | Level Up Your Brain | A teenager seen from behind at a wide desk by a large window, adjusting three big dials for light, sound and time, like a studio engineer. Headphones, a plant and an open notebook. Quiet morning city outside. No brain pictures and nothing that suggests a diagnosis. | The three dials | Now |
