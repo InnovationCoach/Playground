@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -99,4 +100,11 @@ describe('scene and stage helpers', () => {
     expect(shortStage('Explore: Hack the Loop')).toBe('Explore: Hack the Loop');
     expect(shortStage('Stage 5')).toBe('Stage 5');
   });
+});
+
+it('keeps the menu bar solid, so page text never shows through it while scrolling', () => {
+  const css = readFileSync('src/features/lowerSecondary/lowerSecondary.css', 'utf8');
+  const bars = [...css.matchAll(/\.ls-(?:top|nav) \{([^}]*)\}/g)].map((m) => m[1].match(/background: ([^;]+)/)?.[1]).filter(Boolean);
+  expect(bars.length).toBeGreaterThan(1);
+  for (const colour of bars) expect(colour).toMatch(/^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i);
 });
