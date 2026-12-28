@@ -49,6 +49,7 @@ import { MessagesScreen } from '../features/messages/MessagesScreen.jsx';
 import { AdminAuditView } from '../features/messages/AdminAuditView.jsx';
 import { usingEmulators } from '../firebase.js';
 import { pilotContract, selectLayout, shellSection } from '../features/lowerSecondary/layoutSelector.js';
+import { showsSkyline, skylinePilot } from '../features/skyline/skylineSwitch.js';
 import { useLayoutContract } from '../features/lowerSecondary/useLayoutContract.js';
 import { isPrimaryProfile } from '../auth.js';
 import { API_BASE } from '../services/apiBase.js';
@@ -58,6 +59,7 @@ import { createGoalSettingModal } from '../components/Goals/GoalSettingModal.js'
 import { showGoalsPanel } from '../integrations/goalSettingIntegration.js';
 
 const LowerSecondaryShell = lazy(() => import('../features/lowerSecondary/LowerSecondaryShell.jsx').then((m) => ({ default: m.LowerSecondaryShell })));
+const SkylineShell = lazy(() => import('../features/skyline/SkylineShell.jsx').then((m) => ({ default: m.SkylineShell })));
 const TinkerStudio = lazy(() => import('../features/tinker/TinkerStudio.jsx'));
 
 const KNOWN_VIEWS = new Set(ACTIVITY_NAV.map((a) => a.id));
@@ -545,6 +547,16 @@ export function App() {
                                onOpenActivity={navigate} onJoined={refreshProfile} onSignOut={signOut} />
         </Suspense>
       </>
+    );
+  }
+
+  // Ages 15–18, made-up accounts on the emulators only (docs/skyline/README.md).
+  const skyline = skylinePilot({ uid: user?.uid, emulators: usingEmulators, uids: import.meta.env.VITE_SKYLINE_PILOT_UIDS });
+  if (showsSkyline({ pilot: skyline, role, isPrimary, route })) {
+    return (
+      <Suspense fallback={<div className="gh-app" role="status" aria-label="Loading" />}>
+        <SkylineShell uid={user.uid} profile={profile} classIds={profile?.classIds || []} onJoined={refreshProfile} onSignOut={signOut} />
+      </Suspense>
     );
   }
 

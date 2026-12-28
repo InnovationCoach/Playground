@@ -1,0 +1,48 @@
+# Skyline (ages 15–18)
+
+The first screen for older learners, chosen by the owner on 2026-12-28. Branch `feature/skyline-15-18`, cut from `feature/explorer-live-contract` (`ef25517`). Not merged, not deployed, and **off for everyone**.
+
+It replaces only the front of My Dashboard (`#/dashboard`). `#/dashboard/universe` and every other page keep their current design. Learners aged 11 to 14 get Explorer, which is chosen first; nothing in that choice changed.
+
+## What each part reads
+
+| Part | Record | When there is nothing |
+| --- | --- | --- |
+| Next step | `nextActionFor()`, the same answer as Home, My Dashboard and Goals | Join a class, or set a first goal |
+| This week | `targetDate` on goals and `dueDate` on goal steps, plus today's undated steps | Says nothing has a date yet |
+| My projects | Enrolled and class projects, their own stages | Offers Find a project; a failed read offers a retry |
+| From your coach | The newest approved or change-requested submission with written feedback | Says there is none yet |
+| Ready to showcase | `readiness()` of the term project in PBL Studio, 10 parts | Invites the learner to start one |
+| My courses | Edmentum courses, only when the account is linked | Hidden; a failed sync offers a retry |
+
+**Projects and Edmentum work have no due dates in SPARK**, so the week shows only dates from the learner's goals. Nothing is estimated.
+
+## The pilot switch
+
+`skylinePilot()` in `src/features/skyline/skylineSwitch.js` needs all three: the local Firebase emulators, a build made with `VITE_SKYLINE_PILOT_UIDS` (a comma-separated list of account ids), and the signed-in student in that list. A production build has neither, so no link, coach or learner can open it.
+
+```
+VITE_API_MODE=live VITE_SKYLINE_PILOT_UIDS=<seeded learner id> npm run dev
+```
+
+Open the app with `?emulators=1`. To see the screen with made-up records and no services at all:
+
+```
+npx vite --config tests/skyline-preview/vite.config.js
+```
+
+Then open `http://127.0.0.1:5197`. Add `?learner=new`, `?learner=quiet`, `?courses=error`, `?courses=loading`, `?courses=mixed`, `?edmentum=off` or `?edmentum=failed` for the other states.
+
+## Before real learners can have it
+
+1. **Server answer (Gemini).** `GET /api/me` needs a second value for `layoutSelection.layout`, proposed as `higher-secondary`, for a staff-verified age of 15 to 18 or a staff-assigned class entirely within that range, under the same evidence and override rules as `lower-secondary`. The app ignores that value today, and a test keeps it that way.
+2. **App change.** Read that answer, with the same fail-closed checks as Explorer.
+3. **Projects.** `net-zero-microgrid` and `project-arachne`, the two projects drawn in the design, are outlines in the coach's planning list (`programCatalogue.js`). They have no sessions, so learners can't open them yet.
+4. **Pictures.** Only those two and Biomechanics & Robotics have their own; every other project shows the campus.
+5. **Language.** A fluent speaker checks the Chinese and Thai.
+6. **Welcome tour.** A learner's first visit to any other page opens the current layout's tour, which describes screens they don't have. Explorer has the same gap.
+7. A test with screen readers and real phones, and the owner's written approval for the release.
+
+## Pictures
+
+Rendered for SPARK from original three.js models on 2026-12-28; no outside artwork. `campus.webp` 2560 × 880, `campus-phone.webp` 780 × 1220, `microgrid.webp` and `robot.webp` 960 × 560.
