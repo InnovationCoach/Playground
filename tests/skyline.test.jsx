@@ -212,6 +212,20 @@ describe('the screen', () => {
     await act(async () => host.querySelector('#sky-account [role=switch]').click());
     expect(data.update.mock.calls[0][0]({ other: 1 })).toEqual({ other: 1, calm: true });
   });
+  it('keeps the learner\'s sky: one star a step, lit only when done, and the words say so', async () => {
+    data.goals = { ...data.goals, loaded: true, plan: plan([goal('g', {}, [step('a', { done: true }), step('b')]), goal('h', {}, [step('c')])]) };
+    await show();
+    expect(host.querySelectorAll('.sky-stars g')).toHaveLength(3);
+    expect(host.querySelectorAll('.sky-stars g[data-lit]')).toHaveLength(1);
+    expect(host.querySelector('.sky-night').textContent).toContain('Every bright star is a step you finished.');
+    expect([...host.querySelectorAll('.sky-night li')].map((li) => li.textContent)).toEqual(['Step a']);
+  });
+  it('invites a learner with no goals to set one, and draws no made-up stars', async () => {
+    data.goals = { ...data.goals, loaded: true, plan: plan([]) };
+    await show();
+    expect(host.querySelector('.sky-stars')).toBeNull();
+    expect(host.querySelector('.sky-night').textContent).toContain('Set a goal and its steps appear here');
+  });
   it('waits for the plan instead of calling it empty', async () => {
     data.goals = { loaded: false, plan: plan([]) }; data.submissions = null;
     await show();

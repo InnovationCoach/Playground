@@ -3,7 +3,7 @@
  *
  * Returns { pending, contract }. The contract is Explorer's (11 to 14), Skyline's
  * (15 to 18) or null for the existing layout. While pending, My Dashboard waits, so a learner
- * never sees one design replaced by the other. The wait is short: after WAIT_MS,
+ * never sees one design replaced by the other. The wait has an end: after WAIT_MS,
  * or on any error, contract is null and the existing layout shows. An answer that
  * arrives later is used only once the learner has left the dashboard, never
  * while they are using it.
@@ -13,7 +13,9 @@ import { schoolRequest } from '../../services/api/apiClient.js';
 import { readSkylineContract } from '../skyline/skylineSwitch.js';
 import { readLayoutContract } from './layoutSelector.js';
 
-export const WAIT_MS = 3000;
+/* The server sleeps when idle and can take several seconds to wake. Giving up sooner
+   kept verified learners on the old dashboard for that visit. */
+export const WAIT_MS = 10000;
 const ask = () => schoolRequest('GET', '/api/me');
 
 export function useLayoutContract({ uid, isStudent, onDashboard, request = ask }) {

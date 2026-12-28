@@ -5,8 +5,10 @@ import { useLocale } from '../../app/i18n/LocaleProvider.jsx';
 import { SparkGlyph } from '../spark/SparkMark.jsx';
 import { loadSignals } from '../dashboard/dashboardModel.js';
 import { deviceStorage, useCloudProject, useDashboardPrefs } from '../dashboard/dashboardStore.js';
+import { scatterStars } from '../dashboard/DashboardScenes.jsx';
 import { goToJoinPanel, useLocalNext } from '../dashboard/NextActionCard.jsx';
 import { newerProject, nextActionFor, useMySubmissions } from '../dashboard/useNextAction.js';
+import { buildSky, SKY } from '../dashboard/skyModel.js';
 import { useLearningCourses } from '../dashboard/useLearningCourses.js';
 import { useLinkedCourses } from '../edmentum/useLinkedCourses.js';
 import { JoinClassPanel } from '../enrolment/JoinClassPanel.jsx';
@@ -93,6 +95,32 @@ function Week({ goals }) {
         {items.length ? <ul>{items.map((item) => <li key={item.id}><span>{item.text}</span>{item.goal && <em>{item.goal}</em>}</li>)}</ul> : <span className="sky-none">{x('nothing')}</span>}
       </li>)}</ol>}
     </>}
+  </section>;
+}
+
+const DUST = scatterStars(70, 19);
+
+/** The learner's own goal steps as stars, the same sky as the other dashboard. The words say what the drawing shows. */
+function YourSky({ goals, calm }) {
+  const x = useSkylineText();
+  const sky = useMemo(() => buildSky(goals.plan?.goals), [goals.plan]);
+  const recent = sky.lit.slice(-3).reverse(), any = sky.stars.length > 0;
+  return <section className="sky-section" aria-labelledby="sky-stars">
+    <div className="sky-night">
+      {!calm && <svg className="sky-dust" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">{DUST.map((s, i) => <path key={i} d={`M${s.x.toFixed(1)} ${s.y.toFixed(1)}h0`} strokeWidth={s.r * 8} />)}</svg>}
+      <div className="sky-night-words">
+        <h2 id="sky-stars">{x('skyTitle')}</h2>
+        {!goals.loaded ? <p role="status">{x('skyLoading')}</p> : <>
+          <p>{recent.length ? x('skyLit') : x(any ? 'skyUnlit' : 'skyEmpty')}</p>
+          {recent.length > 0 && <ul aria-label={x('skyRecent')}>{recent.map((star) => <li key={star.id}>{star.text}</li>)}</ul>}
+          <Go href={hrefFor.goals()}>{x(any ? 'skyGoals' : 'skyStart')}</Go>
+        </>}
+      </div>
+      {!calm && goals.loaded && any && <svg className="sky-stars" viewBox={`0 0 ${SKY.width} ${SKY.height}`} aria-hidden="true" focusable="false">
+        {sky.links.map((link) => <line key={link.id} x1={link.x1} y1={link.y1} x2={link.x2} y2={link.y2} data-lit={link.lit || undefined} />)}
+        {sky.stars.map((star) => <g key={star.id} data-lit={star.lit || undefined}>{star.lit && <circle className="sky-glow" cx={star.x} cy={star.y} r="17" />}<circle cx={star.x} cy={star.y} r={star.lit ? 7 : 5} /></g>)}
+      </svg>}
+    </div>
   </section>;
 }
 
@@ -184,6 +212,7 @@ function Shell({ uid, profile, classIds = [], onJoined, onSignOut }) {
       <Hero name={firstNameOf(profile)} next={next} calm={calm} />
       {uid && classIds.length === 0 && <div className="sky-section"><JoinClassPanel uid={uid} classIds={classIds} onJoined={onJoined} /></div>}
       <Week goals={goals} />
+      <YourSky goals={goals} calm={calm} />
       <Projects courses={courses} submissions={submissions} project={project} calm={calm} />
       <Courses uid={uid} />
     </main>

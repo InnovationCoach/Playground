@@ -25,7 +25,7 @@ On `feature/explorer-live-contract` (not released), the app asks `GET /api/me` o
 
 **Releasing that branch switches Explorer on for every learner who meets those rules. There is no separate pilot list for real accounts.** A staff override to `existing` keeps one learner on the current layout.
 
-An error, a reply slower than 3 seconds, or a missing, unverified or unknown answer keeps the current layout. A late answer is used the next time the learner opens My Dashboard, so the page never changes while they are using it.
+An error, a reply slower than 10 seconds, or a missing, unverified or unknown answer keeps the current layout. A late answer is used the next time the learner opens My Dashboard, so the page never changes while they are using it.
 
 ## Edmentum
 
