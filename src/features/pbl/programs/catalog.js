@@ -20,6 +20,7 @@ import { competencyById } from '../content/competencies.js';
 import { getCustomPrograms, getCustomProgramById } from '../../coach/programs/customProgramsStore.js';
 import { LIBRARY_PROGRAMS } from './libraryProgramsData.js';
 import { SOLAR_MOTION_PROGRAM } from './solarMotionProgram.js';
+import { ARACHNE_PROGRAM } from './arachneProgram.js';
 import { numberCourseSessions } from './sessionNumbering.js';
 import { registerProgramLookup } from './progress.js';
 
@@ -227,7 +228,7 @@ export const COACH_PLATFORM_NOTES = PLATFORM_NOTES.filter((n) => !n.internal);
 PLATFORM_NOTES.filter((n) => n.internal).forEach((n) => console.info('[pbl] internal note:', n.text));
 
 /** Draft programs awaiting coach review & publication (excluded from learner catalog until published). */
-export const DRAFT_LIBRARY_PROGRAMS = [normaliseProgram(SOLAR_MOTION_PROGRAM)].filter(Boolean);
+export const DRAFT_LIBRARY_PROGRAMS = [normaliseProgram(SOLAR_MOTION_PROGRAM), normaliseProgram(ARACHNE_PROGRAM)].filter(Boolean);
 
 /** Published programs from the extra catalog so learner search, My Courses, Find a Quest, and Class Programs include them once approved. */
 export const PUBLISHED_EXTRA_PROGRAMS = DRAFT_LIBRARY_PROGRAMS.filter((p) => p.status === 'published');

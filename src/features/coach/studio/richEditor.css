@@ -990,6 +990,9 @@
   padding: 0.15rem 0.35rem;
   font-size: 0.85em;
 }
+/* Long code scrolls inside its own box instead of widening the page. */
+.rc-richtext pre { padding: 0.75rem 0.9rem; overflow-x: auto; white-space: pre; line-height: 1.55; }
+.rc-richtext pre code { padding: 0; background: none; font-size: 1em; }
 
 .rc-figure {
   margin: 0;

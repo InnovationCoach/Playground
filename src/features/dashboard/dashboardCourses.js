@@ -66,7 +66,8 @@ export async function loadDashboardCourses(uid, classIds, activeProgramId, servi
   } else warnings.push('Your class assignments could not be loaded.');
   const courses = (await Promise.all([...ids].map(async (id) => {
     const result = await api.getProgram(id);
-    if (result.status !== 'found' || !result.program) {
+    // A draft cannot be opened by a learner, so a card for it would lead nowhere.
+    if (result.status !== 'found' || !result.program || result.program.status === 'draft') {
       warnings.push('An assigned project is unavailable. Open My Courses or ask your coach.');
       return null;
     }

@@ -12,6 +12,8 @@
  * concepts, search keywords, and coach-managed fallback guides only.
  */
 
+import { ARACHNE_PHASES } from './arachneInteractive.js';
+
 const TOOL = {
   tinker: (label, description) => ({
     toolKind: 'tinker',
@@ -5193,5 +5195,11 @@ export const EXTRA_INTERACTIVE_PROGRAM_PACKS = {
     featured: false,
     bangkokContext: 'WeLearn Academy Bangkok — Biomimicry & Embedded Control Lab',
     phases: BIOMECHANICS_PHASES
+  },
+  'project-arachne': {
+    programId: 'project-arachne',
+    featured: false,
+    bangkokContext: 'WeLearn Academy Bangkok — Legged Robotics Lab',
+    phases: ARACHNE_PHASES
   }
 };

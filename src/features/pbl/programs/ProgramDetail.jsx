@@ -416,7 +416,10 @@ function DetailView({ program: p, section, cover, isCoach = false, progress = nu
             <span className="pg-coach-badge">
               <GraduationCap size={16} aria-hidden="true" /> Coach Workspace
             </span>
-            {p.status === 'draft' && (
+            {p.status === 'draft' && p.publishInRelease && (
+              <span className="pb-draft">Review it first. The platform team publishes it in a release.</span>
+            )}
+            {p.status === 'draft' && !p.publishInRelease && (
               <button
                 type="button"
                 className="gh-btn gh-btn-sm gh-btn-primary"
@@ -863,8 +866,8 @@ function Overview({ program: p }) {
 
       <section className="gh-card">
         <h3 className="pb-h3"><Users size={17} aria-hidden="true" />Who it is for · {shortAges(p.targetAgeRange || p.ageBand)}</h3>
-        <p className="pb-sub">The same program runs at three levels. Your coach places you on a track.</p>
-        <ul className="pg-tracks">
+        <p className="pb-sub">{p.levelsNote || 'The same program runs at three levels. Your coach places you on a track.'}</p>
+        {!p.levelsNote && <ul className="pg-tracks">
           {AGE_TRACKS.map((t) => (
             <li key={t.tierId} className="pg-track" data-tier={t.tierId}>
               <span className="pg-track-age">{t.ageBand}</span>
@@ -874,7 +877,7 @@ function Overview({ program: p }) {
               <p className="pb-muted"><Cpu size={13} aria-hidden="true" /> {t.programmingPlatform}</p>
             </li>
           ))}
-        </ul>
+        </ul>}
       </section>
 
       <section className="gh-card">
@@ -889,7 +892,7 @@ function Overview({ program: p }) {
 
       {Array.isArray(p.teamRoles) && p.teamRoles.length > 0 && (
         <section className="gh-card" style={{ gridColumn: '1 / -1' }}>
-          <h3 className="pb-h3"><Users size={17} aria-hidden="true" />Rotating Team Roles (4–5 learners)</h3>
+          <h3 className="pb-h3"><Users size={17} aria-hidden="true" />{p.teamRolesHeading || 'Rotating Team Roles (4–5 learners)'}</h3>
           <ul className="pg-tracks">
             {p.teamRoles.map((r) => (
               <li key={r.id} className="pg-track">
@@ -905,11 +908,11 @@ function Overview({ program: p }) {
 
       {p.referenceSources && (
         <section className="gh-card" style={{ gridColumn: '1 / -1' }}>
-          <h3 className="pb-h3"><ShieldAlert size={17} aria-hidden="true" />Official Inspiration vs Classroom Rules vs Models</h3>
+          <h3 className="pb-h3"><ShieldAlert size={17} aria-hidden="true" />{p.referenceHeadings?.title || 'Official Inspiration vs Classroom Rules vs Models'}</h3>
           <p className="pb-sub"><strong>Disclaimer:</strong> {p.referenceSources.disclaimer} (Checked {p.referenceSources.checkedDate})</p>
           <div className="pg-kit-grid" style={{ marginTop: '0.6rem' }}>
             <div>
-              <h4 className="pg-h4">Verified Official Competition Sources</h4>
+              <h4 className="pg-h4">{p.referenceHeadings?.sources || 'Verified Official Competition Sources'}</h4>
               <ul className="pb-bullets">
                 {(p.referenceSources.verifiedOfficial || []).map((src) => (
                   <li key={src.url}><a href={src.url} target="_blank" rel="noopener noreferrer">{src.title}</a> — {src.summary}</li>
@@ -918,13 +921,13 @@ function Overview({ program: p }) {
               {p.referenceSources.fullSizeVehicleNote && <p className="pb-sub">{p.referenceSources.fullSizeVehicleNote}</p>}
             </div>
             <div>
-              <h4 className="pg-h4">SPARK Classroom Rules (Proposed Draft)</h4>
+              <h4 className="pg-h4">{p.referenceHeadings?.rules || 'SPARK Classroom Rules (Proposed Draft)'}</h4>
               <ul className="pb-bullets">
                 {(p.referenceSources.classroomChallengeRules || []).map((r) => (
                   <li key={r.id}><strong>{r.label}:</strong> {r.rule}</li>
                 ))}
               </ul>
-              <h4 className="pg-h4" style={{ marginTop: '0.6rem' }}>Educational Models & Assumptions</h4>
+              <h4 className="pg-h4" style={{ marginTop: '0.6rem' }}>{p.referenceHeadings?.models || 'Educational Models & Assumptions'}</h4>
               <ul className="pb-bullets">
                 {(p.referenceSources.educationalModelsAndAssumptions || []).map((a) => <li key={a}>{a}</li>)}
               </ul>
@@ -939,16 +942,24 @@ function Overview({ program: p }) {
           <p className="pb-sub">{p.standardsAlignment.disclaimer}</p>
           <div className="pg-kit-grid">
             <div>
-              <h4 className="pg-h4">NGSS Foundation (MS)</h4>
-              <ul className="pb-bullets">{(p.standardsAlignment.ngssFoundation || []).map((s) => <li key={s.code}><strong>{s.code}</strong>: {s.summary}</li>)}</ul>
-              <h4 className="pg-h4">NGSS Advanced (HS)</h4>
-              <ul className="pb-bullets">{(p.standardsAlignment.ngssAdvanced || []).map((s) => <li key={s.code}><strong>{s.code}</strong>: {s.summary}</li>)}</ul>
+              {p.standardsAlignment.ngssFoundation?.length > 0 && <>
+                <h4 className="pg-h4">NGSS Foundation (MS)</h4>
+                <ul className="pb-bullets">{(p.standardsAlignment.ngssFoundation || []).map((s) => <li key={s.code}><strong>{s.code}</strong>: {s.summary}</li>)}</ul>
+              </>}
+              {p.standardsAlignment.ngssAdvanced?.length > 0 && <>
+                <h4 className="pg-h4">NGSS Advanced (HS)</h4>
+                <ul className="pb-bullets">{(p.standardsAlignment.ngssAdvanced || []).map((s) => <li key={s.code}><strong>{s.code}</strong>: {s.summary}</li>)}</ul>
+              </>}
             </div>
             <div>
-              <h4 className="pg-h4">CCSS Mathematics Foundation</h4>
-              <ul className="pb-bullets">{(p.standardsAlignment.mathFoundation || []).map((s) => <li key={s.code}><strong>{s.code}</strong>: {s.summary}</li>)}</ul>
-              <h4 className="pg-h4">CCSS Mathematics Advanced</h4>
-              <ul className="pb-bullets">{(p.standardsAlignment.mathAdvanced || []).map((s) => <li key={s.code}><strong>{s.code}</strong>: {s.summary}</li>)}</ul>
+              {p.standardsAlignment.mathFoundation?.length > 0 && <>
+                <h4 className="pg-h4">CCSS Mathematics Foundation</h4>
+                <ul className="pb-bullets">{(p.standardsAlignment.mathFoundation || []).map((s) => <li key={s.code}><strong>{s.code}</strong>: {s.summary}</li>)}</ul>
+              </>}
+              {p.standardsAlignment.mathAdvanced?.length > 0 && <>
+                <h4 className="pg-h4">CCSS Mathematics Advanced</h4>
+                <ul className="pb-bullets">{(p.standardsAlignment.mathAdvanced || []).map((s) => <li key={s.code}><strong>{s.code}</strong>: {s.summary}</li>)}</ul>
+              </>}
             </div>
           </div>
         </section>
