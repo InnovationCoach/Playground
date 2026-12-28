@@ -1,6 +1,6 @@
 import { LearnerBadge } from '../LearnerBadge.jsx';
 import { competencyById } from '../../pbl/content/competencies.js';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Video, GitBranch, Box, FileText, CheckCircle2, Clock, Sparkles,
   ExternalLink, Award, AlertCircle, MessageSquare, Send, Check, Play
@@ -73,6 +73,18 @@ export function EvaluationDeskView({ coachUser, onOpenStudioWithLearner, learner
   const [competencyMappings, setCompetencyMappings] = useState({});
   const [masteryStatus, setMasteryStatus] = useState({});
   const [submittingIds, setSubmittingIds] = useState({});
+  const idempotencyKeysRef = useRef({});
+
+  const getAttemptIdempotencyKey = (item, decision, text) => {
+    const scope = `${item.id}:${item.updatedAt ?? ''}:${decision}:${text}`;
+    if (!idempotencyKeysRef.current[scope]) {
+      const rand = (typeof crypto !== 'undefined' && crypto.randomUUID)
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+      idempotencyKeysRef.current[scope] = `eval-${rand}`.replace(/[^A-Za-z0-9:_-]/g, '_').slice(0, 128);
+    }
+    return idempotencyKeysRef.current[scope];
+  };
 
   const loadLiveSubmissions = useCallback(async () => {
     setLoading(true);
@@ -116,6 +128,8 @@ export function EvaluationDeskView({ coachUser, onOpenStudioWithLearner, learner
   const handleApprove = async (item, e) => {
     const triggerEl = e.currentTarget;
     const text = feedbackTexts[item.id] || item.coachCue || '';
+    const hasMappedCompetencies = Boolean(item.competencies && item.competencies.length > 0);
+    const idempotencyKey = getAttemptIdempotencyKey(item, 'approved', text);
     setActionError(null);
     setSubmittingIds((prev) => ({ ...prev, [item.id]: true }));
 
@@ -125,7 +139,8 @@ export function EvaluationDeskView({ coachUser, onOpenStudioWithLearner, learner
         xp: 100,
         expectedUpdatedAt: item.updatedAt,
         coachUid: coachUser?.uid || '',
-        coachName: coachUser?.displayName || 'Coach'
+        coachName: coachUser?.displayName || 'Coach',
+        idempotencyKey
       });
       confettiFrom(triggerEl, { big: true });
       buzz([25, 50, 25]);
@@ -136,8 +151,8 @@ export function EvaluationDeskView({ coachUser, onOpenStudioWithLearner, learner
       return;
     }
 
-    // Explicit Mastery Transcript Recording (if opted-in)
-    if (recordToMastery[item.id]) {
+    // Explicit Mastery Transcript Recording (only if competencies exist and coach opted in)
+    if (hasMappedCompetencies && recordToMastery[item.id]) {
       try {
         const res = await recordToMasteryTranscript(item.id, {
           feedback: text,
@@ -235,13 +250,15 @@ export function EvaluationDeskView({ coachUser, onOpenStudioWithLearner, learner
 
   const handleRequestRevision = async (item) => {
     const text = feedbackTexts[item.id] || 'Please refine telemetry or add brief notes.';
+    const idempotencyKey = getAttemptIdempotencyKey(item, 'revision_requested', text);
     setActionError(null);
     try {
       await requestRevisionSubmission(item.id, {
         guidance: text,
         expectedUpdatedAt: item.updatedAt,
         coachUid: coachUser?.uid || '',
-        coachName: coachUser?.displayName || 'Coach'
+        coachName: coachUser?.displayName || 'Coach',
+        idempotencyKey
       });
       buzz(30);
       loadLiveSubmissions();
@@ -494,8 +511,29 @@ export function EvaluationDeskView({ coachUser, onOpenStudioWithLearner, learner
                       {/* Mastery Transcript recording toggle (unchecked by default) */}
                       {(() => {
                         const targetComp = item.competencies?.[0];
+                        const hasMappedCompetencies = Boolean(item.competencies && item.competencies.length > 0);
                         const mapping = competencyMappings[item.id];
-                        const isUnavailable = !mapping?.canRecord;
+                        const isUnavailable = !hasMappedCompetencies || !mapping?.canRecord;
+
+                        if (!hasMappedCompetencies) {
+                          return (
+                            <div
+                              className="cp-mastery-toggle-card"
+                              style={{
+                                background: 'rgba(148, 163, 184, 0.08)',
+                                border: '1px solid rgba(148, 163, 184, 0.25)',
+                                borderRadius: 8,
+                                padding: '0.65rem 0.85rem',
+                                marginTop: '0.6rem',
+                                marginBottom: '0.6rem'
+                              }}
+                            >
+                              <p style={{ margin: 0, fontSize: '0.82rem' }}>
+                                Stage approval only — no formal Mastery competency mapped.
+                              </p>
+                            </div>
+                          );
+                        }
 
                         return (
                           <div
