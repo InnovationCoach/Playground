@@ -25,13 +25,14 @@ Built, switched off. My Day marks a newly finished stage until the learner opens
 
 | Item | Owner |
 | --- | --- |
-| Resolve the blockers in draft PR 46, then connect the server contract | GPT |
+| Server contract: connected on `feature/explorer-live-contract`, not released. Decide who gets Explorer first: releasing it switches on every verified learner aged 11–14 | Mani |
+| Confirm the blockers in draft PR 46 are resolved by the live server | GPT and Gemini |
 | Merge overlap: `codex/lower-secondary-followup` (PR 41) changes the same `src/features/lowerSecondary/` files | GPT and Claude |
 | Fix the coach approval defect ([handoff](handoffs/GEMINI-COACH-APPROVAL-DEFECT.md)) | Gemini |
 | A fluent speaker checks the new Thai and Chinese text | Mani to assign |
 | Translate the cards in My Quest, My Universe and My Progress (still English) | Claude |
 | Replace the stand-in scenes in `src/features/lowerSecondary/art/` with final artwork | ChatGPT |
-| Test with VoiceOver and TalkBack, and on real phones and tablets | Claude with a tester |
+| Test with VoiceOver and TalkBack, and on real phones and tablets (checked only in a 360px browser window so far) | Claude with a tester |
 | Try it with learners aged 11–14, with consent | Mani |
 
 ## Later

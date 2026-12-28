@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 vi.mock('../src/firebase.js', () => ({ auth: {}, db: {}, storage: {} }));
-import { pilotContract, LAYOUTS, readLayoutContract, selectLayout, shellSection } from '../src/features/lowerSecondary/layoutSelector.js';
+import { CONTRACT_VERSION, pilotContract, LAYOUTS, readLayoutContract, selectLayout, shellSection } from '../src/features/lowerSecondary/layoutSelector.js';
 import { continueCourse, courseStatus, moreMenuItems, progressView, reflectionItem, WORLDS } from '../src/features/lowerSecondary/lowerSecondaryModel.js';
 import { hrefFor, parseRoute } from '../src/app/routes.js';
+import { evaluateLayoutSelection, LAYOUT_CONTRACT_VERSION } from '../server/lib/layoutSelection.js';
 import { signInDestination } from '../src/app/landing.js';
 import { menuFor } from '../src/features/shell/Sidebar.jsx';
 
@@ -51,11 +52,60 @@ describe('layout selection', () => {
     expect(pick(verified({ age: 'x', override: 'lowerSecondary' })).reason).toBe('invalid');
     expect(pick(verified({ age: 12, override: 'junior' })).reason).toBe('invalid');
   });
-  it('is off for every account until the verified contract ships, including spoofed profiles', () => {
+  it('reads only the server\'s answer, so a spoofed profile never switches the layout', () => {
     for (const profile of [{ ageBand: '13-15' }, { ageBand: 'primary', dateOfBirth: '2014-01-01', yearLevel: 7 }, { layoutOverride: 'lowerSecondary', age: 12, verified: true }, { layout: { verified: true, age: 12 } }]) {
-      expect(readLayoutContract(profile)).toBeNull();
-      expect(selectLayout({ role: 'student', contract: readLayoutContract(profile) }).layout).toBe(LAYOUTS.EXISTING);
+      expect(readLayoutContract({ uid: 'learner-1', ...profile }, 'learner-1')).toBeNull();
+      expect(readLayoutContract(profile, 'learner-1')).toBeNull();
     }
+  });
+});
+
+describe('the server contract', () => {
+  const uid = 'learner-1';
+  const student = (extra) => evaluateLayoutSelection({ role: 'student', ...extra });
+  const layoutOf = (layoutSelection, role = 'student') => selectLayout({ role, contract: readLayoutContract({ uid, layoutSelection }, uid) }).layout;
+  const range = (min, max) => ({ trustedAgeRange: { min, max }, trustedCohortStatus: 'valid' });
+  const good = () => student({ trustedAge: 13, trustedAgeStatus: 'valid' });
+
+  it('understands the version the server sends', () => expect(CONTRACT_VERSION).toBe(LAYOUT_CONTRACT_VERSION));
+  it.each([
+    ['a verified age of 11', { trustedAge: 11, trustedAgeStatus: 'valid', isPrimary: true }],
+    ['a verified age of 14', { trustedAge: 14, trustedAgeStatus: 'valid' }],
+    ['a verified 11-14 class', range(11, 14)],
+    ['a staff override with no age on record', { staffOverride: 'lower-secondary' }]
+  ])('switches on for %s', (_, input) => expect(layoutOf(student(input))).toBe(LAYOUTS.LOWER_SECONDARY));
+  it.each([
+    ['a verified age of 10', { trustedAge: 10, trustedAgeStatus: 'valid' }],
+    ['a verified age of 15', { trustedAge: 15, trustedAgeStatus: 'valid' }],
+    ['a 10-year-old with an override', { trustedAge: 10, trustedAgeStatus: 'valid', staffOverride: 'lower-secondary' }],
+    ['a class that starts under 11, with an override', { ...range(9, 12), staffOverride: 'lower-secondary' }],
+    ['a primary learner of unverified age, with an override', { isPrimary: true, staffOverride: 'lower-secondary' }],
+    ['a class that crosses 14', range(13, 15)],
+    ['an unverified age', { trustedAgeStatus: 'unverified' }],
+    ['an invalid age', { trustedAge: 'x', trustedAgeStatus: 'valid' }],
+    ['no age at all', {}],
+    ['a staff override to the existing layout', { trustedAge: 13, trustedAgeStatus: 'valid', staffOverride: 'existing' }],
+    ['an unknown override', { trustedAge: 13, trustedAgeStatus: 'valid', staffOverride: 'junior' }]
+  ])('stays off for %s', (_, input) => expect(layoutOf(student(input))).toBe(LAYOUTS.EXISTING));
+  it('stays off for every other role, whatever the answer says', () => {
+    for (const role of ['teacher', 'coach', 'admin', 'supervisor', 'parent', null]) {
+      expect(layoutOf(evaluateLayoutSelection({ role, trustedAge: 13, trustedAgeStatus: 'valid' }), role)).toBe(LAYOUTS.EXISTING);
+      expect(layoutOf(good(), role)).toBe(LAYOUTS.EXISTING);
+    }
+  });
+  it('checks the age itself, even if the server says lower secondary', () => {
+    for (const age of [10, 15, null, '13']) expect(layoutOf({ ...good(), age })).toBe(LAYOUTS.EXISTING);
+    expect(layoutOf({ ...good(), age: 10, override: 'lowerSecondary' })).toBe(LAYOUTS.EXISTING);
+  });
+  it('refuses anything missing, unverified, malformed or from another version', () => {
+    for (const change of [{ contractVersion: 2 }, { contractVersion: undefined }, { verified: false }, { verified: 'true' }, { evidenceVerified: false }, { evidenceVerified: undefined }, { layout: 'existing' }, { layout: 'lowerSecondary' }, { layout: undefined }, { overrideBlocked: true }, { overrideBlocked: undefined }]) {
+      expect(readLayoutContract({ uid, layoutSelection: { ...good(), ...change } }, uid)).toBeNull();
+    }
+    for (const session of [null, undefined, '', 'text', [], {}, { uid }, { uid, layoutSelection: null }, { uid, layoutSelection: 'lower-secondary' }, { uid, layoutSelection: [] }]) expect(readLayoutContract(session, uid)).toBeNull();
+  });
+  it('refuses an answer for another account', () => {
+    expect(readLayoutContract({ uid: 'learner-2', layoutSelection: good() }, uid)).toBeNull();
+    expect(readLayoutContract({ layoutSelection: good() }, undefined)).toBeNull();
   });
 });
 
