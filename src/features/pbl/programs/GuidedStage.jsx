@@ -6,6 +6,8 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, Check, CircleHelp, Hammer, Joystick, Send, SlidersHorizontal } from 'lucide-react';
+import { MediaEmbed } from '../MediaEmbed.jsx';
+import { embedFor } from '../engine/mediaEmbed.js';
 import { GUIDED_PICTURES } from './guidedPictures.jsx';
 import './guidedStage.css';
 
@@ -29,7 +31,7 @@ function load(key) {
 }
 
 export function GuidedStage({
-  storageKey, phase, stageNumber, stageCount, pack, easyRead, notices, supports, lesson, help, lab, questions, tools,
+  storageKey, phase, videos = [], stageNumber, stageCount, pack, easyRead, notices, supports, lesson, help, lab, questions, tools,
   savedTrials, send, coachHelp, isCoach, labDone, sent, nextStage, onNextStage
 }) {
   const [saved, setSaved] = useState(() => ({ ...load(storageKey), ...(lesson?.openMission ? { step: 'make' } : {}) }));
@@ -102,6 +104,11 @@ export function GuidedStage({
       {panel('learn', <>
         <p className="gs-lead">{pack.guided.lead || pack.introHook}</p>
         <figure className="gs-idea">{Picture && <Picture />}<figcaption>{pack.guided.idea}</figcaption></figure>
+        {videos.map((v) => <section key={v.id || v.url} className="gs-video" aria-label={`Video: ${v.title}`}>
+          <h4>Watch: {v.title}</h4>
+          {v.description && <p>{v.description}</p>}
+          {embedFor(v.url)?.src ? <MediaEmbed url={v.url} title={v.title} /> : <a href={v.url || v.embedUrl} target="_blank" rel="noopener noreferrer">Open the video</a>}
+        </section>)}
         {lesson?.reading && <details className="gs-more"><summary>Read the full lesson</summary>{lesson.reading}</details>}
         {!lesson?.reading && <details className="gs-more"><summary>Go deeper</summary>
           <p>{phase.goal || phase.learningGoal}</p>

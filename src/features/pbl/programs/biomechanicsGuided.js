@@ -8,6 +8,13 @@ export const BIOMECHANICS_GUIDED = {
     lead: 'Animals have solved problems robots still struggle with: gripping wet leaves, jumping, crossing sand. Study how they do it before you design anything.',
     picture: 'scaling',
     idea: 'Make something twice as long, wide and tall. It gets four times stronger but eight times heavier. So big machines need thicker legs than small ones.',
+    video: {
+      id: 'harvard-bioinspired-robotics',
+      title: 'Bioinspired Robotics: Smarter, Softer, Safer',
+      description: 'Harvard University, 6 minutes. As you watch, write down one idea from nature and the robot that uses it.',
+      url: 'https://youtu.be/RuLAn3XpYAU',
+      embedUrl: 'https://www.youtube-nocookie.com/embed/RuLAn3XpYAU'
+    },
     tryTitle: 'Look for ideas in plants',
     tryNote: 'Robots can copy plants too. As you explore, look for one thing that helps a plant stand, bend or snap shut. Write down how a robot could use it.',
     makeNote: MISSIONS

@@ -33,7 +33,7 @@ import { ProgramPoster } from './ProgramPoster.jsx';
 import { ProgramMediaProvider, MediaGallery, MediaManager, SessionMedia } from './ProgramMediaPanel.jsx';
 import { RichContentRenderer } from './RichContentRenderer.jsx';
 import { InteractiveStagePanel } from './InteractiveStagePanel.jsx';
-import { hasInteractiveExperience, resolveInteractiveStagePack } from './ecocoolInteractive.js';
+import { hasInteractiveExperience, resolveInteractiveStagePack, stageVideos } from './ecocoolInteractive.js';
 import { createSubmission } from '../../coach/evaluation/evaluationsStore.js';
 import '../../coach/studio/richEditor.css';
 
@@ -609,7 +609,7 @@ function DetailView({ program: p, section, cover, isCoach = false, progress = nu
 }
 
 function ProgramVideoLibrary({ program }) {
-  const library = getVideoLibrary(program);
+  const library = getVideoLibrary({ ...program, phases: (program.phases || []).map((ph) => ({ ...ph, videos: stageVideos(program, ph) })) });
   const [activeVideo, setActiveVideo] = useState(library[0] || null);
 
   if (library.length === 0) {

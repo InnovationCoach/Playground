@@ -11,7 +11,7 @@ vi.mock('../src/firebase.js', async (original) => ({
 
 import { programById } from '../src/features/pbl/programs/catalog.js';
 import { ProgramDetail } from '../src/features/pbl/programs/ProgramDetail.jsx';
-import { resolveInteractiveStagePack } from '../src/features/pbl/programs/ecocoolInteractive.js';
+import { resolveInteractiveStagePack, stageVideos } from '../src/features/pbl/programs/ecocoolInteractive.js';
 import { RETIRED_BIOMECHANICS_HAND } from '../src/features/pbl/programs/retiredBiomechanicsHand.js';
 import { BIOMECHANICS_HAND, BIOMECHANICS_MISSION_NAMES } from '../src/features/pbl/programs/biomechanicsGuided.js';
 import { GUIDED_PICTURES } from '../src/features/pbl/programs/guidedPictures.jsx';
@@ -58,6 +58,17 @@ describe('Biomechanics, one step at a time', () => {
       expect(embeddedSteamLab?.id).not.toBe('balance');
     }
     expect(resolveInteractiveStagePack(program, program.phases[3]).embeddedSteamLab.id).toBe('balance');
+  });
+
+  it('shows the stage video in the lesson and the video library, even in a saved copy without it', async () => {
+    await show();
+    const src = 'https://www.youtube-nocookie.com/embed/RuLAn3XpYAU';
+    expect(host.querySelector('.gs-video iframe').getAttribute('src')).toBe(src);
+    await act(async () => root.render(<ProgramDetail programId={program.id} section="videos" uid="u1" isCoach={false} />));
+    expect(host.querySelector('.pb-video-iframe').getAttribute('src')).toBe(src);
+    const mine = { id: 'mine', title: 'Mine', url: 'https://youtu.be/aaaaaaaaaaa' };
+    expect(stageVideos(program, { ...program.phases[0], videos: [mine] }).map((v) => v.id)).toEqual(['harvard-bioinspired-robotics', 'mine']);
+    expect(stageVideos(program, { ...program.phases[1], videos: [mine] })).toEqual([mine]);
   });
 
   it('lets a coach’s own opening replace ours', () => {

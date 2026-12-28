@@ -1674,6 +1674,13 @@ function buildDefaultInteractiveStagePack(program, phase) {
  * merge cleanly over built-in or synthesized default packs, preserving all coach
  * videos, quizzes, and rubrics.
  */
+/** A stage's videos: the one its guide recommends, then any its coach added. */
+export function stageVideos(program, phase) {
+  const own = resolveInteractiveStagePack(program, phase)?.guided?.video;
+  const added = Array.isArray(phase.videos) ? phase.videos : [];
+  return own ? [own, ...added.filter((v) => v.id !== own.id && v.embedUrl !== own.embedUrl)] : added;
+}
+
 /** Two versions of a program can share an id, so the guide follows the stage title being shown. */
 function guideFor(phase, pack) {
   const own = pack.guided?.byTitle?.[phase.title];

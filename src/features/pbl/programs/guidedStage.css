@@ -56,3 +56,5 @@ body:has(.gs) .sk-launcher svg { width: 24px; height: 24px; } body:has(.gs) .sk-
 @media (prefers-reduced-motion: no-preference) { .gs-next, .gs-dot { transition: background .15s, border-color .15s; } }
 /* On small phones the shared top bar is 27px too wide and shifts the whole page sideways. */
 @media (max-width: 430px) { body:has(.gs) .gh-topbar-right { gap: 2px; } body:has(.gs) .gh-user-btn { padding-inline: 4px; } body:has(.gs) .gh-user-btn > svg:last-child { display: none; } }
+
+.gs-video { margin: 20px 0; } .gs-video h4 { margin: 0 0 4px; font-size: 1.15rem; } .gs-video p { margin: 0 0 8px; max-width: 65ch; }

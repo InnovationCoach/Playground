@@ -10,6 +10,7 @@ import {
   LEARNING_MODES,
   EVIDENCE_MODES,
   resolveInteractiveStagePack,
+  stageVideos,
   matchEdmentumCoursesForStage
 } from './ecocoolInteractive.js';
 import {
@@ -1362,6 +1363,7 @@ export function InteractiveStagePanel({
       <GuidedStage
         storageKey={`spark.guidedStage.v1:${uid}:${program.id}:${phaseId}`}
         phase={phase}
+        videos={stageVideos(program, phase)}
         stageNumber={currentPhaseIdx + 1}
         stageCount={phases.length}
         pack={stagePack}
