@@ -173,20 +173,20 @@ describe('Solar Motion Creative Space Tools UI', () => {
     expect(host.textContent).toContain('saved to coach-only Firestore record');
   });
 
-  it('hides draft program from learners and persists saved tool data across remount', async () => {
+  it('opens published program for learners and persists saved tool data across remount', async () => {
     await act(async () => {
       root.render(<ProgramDetail programId={SOLAR_MOTION_PROGRAM_ID} section="overview" uid="student_a" isCoach={false} />);
     });
     await flush();
-    expect(host.textContent).toContain('Program Draft Awaiting Coach Review');
+    expect(host.textContent).not.toContain('Program Draft Awaiting Coach Review');
+    expect(host.textContent).toContain('SOLAR MOTION: Design, Build and Race a Solar Car');
 
-    // Coach view renders full draft program + Publish Draft button
+    // Coach view renders full published program
     await act(async () => {
       root.render(<ProgramDetail programId={SOLAR_MOTION_PROGRAM_ID} section="overview" uid="coach_a" isCoach={true} />);
     });
     await flush();
     expect(host.textContent).toContain('SOLAR MOTION: Design, Build and Race a Solar Car');
-    expect(host.textContent).toContain('Publish Draft');
 
     // Simulate learner persistence across refresh via localStorage
     const storageKey = `hearisland.pblProgram.v1:student_a:${SOLAR_MOTION_PROGRAM_ID}`;
@@ -235,7 +235,7 @@ describe('Solar Motion Creative Space Tools UI', () => {
     }
   });
 
-  it('renders all 3 interactive 3D studio modes with graceful 2D fallback, toggles, and draft 3D poster asset', async () => {
+  it('renders all 3 interactive 3D studio modes with graceful 2D fallback, toggles, and 3D poster asset', async () => {
     const save = vi.fn();
     await act(async () => {
       root.render(
@@ -248,8 +248,8 @@ describe('Solar Motion Creative Space Tools UI', () => {
       );
     });
 
-    // Program stays strictly draft and exposes its new 3D WebP cover URL
-    expect(SOLAR_MOTION_PROGRAM.status).toBe('draft');
+    // Program is published (approved by Mani) and exposes its 3D WebP cover URL
+    expect(SOLAR_MOTION_PROGRAM.status).toBe('published');
     expect(SOLAR_MOTION_PROGRAM.defaultCoverUrl).toBeTruthy();
     const img = host.querySelector('img[alt*="poster"]');
     expect(img?.getAttribute('src')).toBeTruthy();

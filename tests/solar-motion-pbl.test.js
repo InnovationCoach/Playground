@@ -82,10 +82,10 @@ describe('SOLAR MOTION program contract & invariants', () => {
     expect(getAllPrograms().some((p) => p.id === SOLAR_MOTION_PROGRAM_ID)).toBe(true);
   });
 
-  it('ships as a complete 8-week, 16-session draft with zero blocking checks', () => {
+  it('ships as a complete 8-week, 16-session published program with zero blocking checks', () => {
     const prog = programById(SOLAR_MOTION_PROGRAM_ID);
     expect(prog).toBeTruthy();
-    expect(prog.status).toBe('draft');
+    expect(prog.status).toBe('published');
     expect(prog.durationWeeks).toBe(8);
     expect(prog.phases).toHaveLength(8);
     expect(prog.sessions).toHaveLength(16);
@@ -124,7 +124,7 @@ describe('SOLAR MOTION program contract & invariants', () => {
 
     const parsed = PblUnitSchema.safeParse(SOLAR_MOTION_UNIT);
     expect(parsed.success).toBe(true);
-    expect(parsed.data.status).toBe('draft');
+    expect(parsed.data.status).toBe('published');
     expect(STARTER_TEMPLATES.some((t) => t.id === 'tpl-solar-motion')).toBe(true);
   });
 

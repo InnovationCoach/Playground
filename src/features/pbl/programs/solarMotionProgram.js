@@ -2,8 +2,8 @@
  * SOLAR MOTION: Design, Build and Race a Solar Car
  * Complete 8-week (16 × 90-minute sessions) reviewable draft PBL program for WeLearn SPARK.
  *
- * Kept strictly in `status: 'draft'` until a qualified coach reviews equipment,
- * safety rules, and school curriculum alignment and publishes it.
+ * Published catalog status approved by Mani (owner/coach) on 2026-12-28.
+ * Learner Stage 4 Design Approval and Stage 6 Human Safety Inspection gates remain mandatory.
  *
  * Note on accessibility: offers optional read-aloud audio instructions (text-to-speech)
  * and flexible evidence formats. Does not offer audio recording/transcription for under-13s.
@@ -1033,7 +1033,7 @@ export const SOLAR_MOTION_PROGRAM = {
   theme: 'Solar Engineering & Sustainable Mobility',
   category: 'Engineering & Energy',
   tone: 'amber',
-  status: 'draft',
+  status: 'published',
   visibility: 'centre',
   source: 'library',
   authorId: 'system-library-draft',
@@ -1172,7 +1172,7 @@ export const SOLAR_MOTION_PROGRAM = {
   issues: [],
   createdAt: 1798362000000,
   updatedAt: 1798362000000,
-  publishedAt: null
+  publishedAt: 1798448400000
 };
 
 /**
@@ -1229,6 +1229,6 @@ export const SOLAR_MOTION_UNIT = {
     contentBlocks: buildStageContentBlocks(st)
   })),
   sourcesUsed: SOLAR_MOTION_REFERENCE_SOURCES.verifiedOfficial.map((s) => s.url),
-  status: 'draft',
-  publishedAt: null
+  status: 'published',
+  publishedAt: 1798448400000
 };
