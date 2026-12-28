@@ -912,7 +912,7 @@ export const LIBRARY_PROGRAMS = [
     source: 'library',
     status: 'published',
     visibility: 'centre',
-    tags: ['biomechanics', 'robotics', 'prosthetics', 'engineering', 'cad', 'arduino', 'biomimicry'],
+    tags: ['biomechanics', 'robotics', 'prosthetics', 'engineering', 'cad', 'microbit', 'biomimicry'],
     phases: [
       {
         phaseId: 'explore',
@@ -1001,12 +1001,12 @@ export const LIBRARY_PROGRAMS = [
             activities: [
               '3D print palm and finger phalanges in carbon-fiber reinforced PETG and TPU.',
               'Assemble servo motor harness and string tensioning turnbuckles.',
-              'Write Arduino / ESP32 code to map potentiometer / flex sensor input to servo angles.'
+              'Practise servo code in the Micro:bit & Coding Lab simulator, then write MicroPython for the micro:bit that maps potentiometer / flex sensor input to servo angles.'
             ]
           }
         ],
-        tools: ['Bambu 3D Printer', 'ESP32 / Arduino', 'Metal Gear Servos', 'Bench Power Supply'],
-        deliverables: ['Assembled robotic hand prototype', 'C++ / MicroPython control firmware'],
+        tools: ['Bambu 3D Printer', 'BBC micro:bit V2', 'Metal Gear Servos', 'Bench Power Supply'],
+        deliverables: ['Assembled robotic hand prototype', 'MicroPython control code for the micro:bit'],
         coachCue: 'Ensure separate power rails for logic and high-current servo motors.'
       },
       {

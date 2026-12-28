@@ -7,8 +7,8 @@
  * - Duration: 12 Weeks | 5 Days/Week | 2 Hours/Day = 120 Hours Total (24 Milestone Sessions)
  * - Target Learners: Lower & Upper Secondary (Ages 11–17; ESL-scaffolded & neuro-inclusive)
  * - Hardware Tracks:
- *   • Version A: BBC micro:bit V2 + INEX PROJECT:BIT Expansion Board (MakeCode / MicroPython)
- *   • Version B: Arduino Nano + Nano I/O Expansion Shield (Arduino IDE C/C++ / Otto DIY Library)
+ *   • Version A (main board): BBC micro:bit V2 + INEX PROJECT:BIT Expansion Board (MakeCode / MicroPython)
+ *   • Version B (optional extension): Arduino Nano + Nano I/O Expansion Shield (Arduino IDE C/C++ / Otto DIY Library)
  * - 3 Core Deliverables:
  *   1. A Working Walking Desk Robot (4x SG90 180° servos: Left Hip, Right Hip, Left Foot, Right Foot)
  *   2. Virtual Pet & Smart Alarm Code (Tamagotchi stats: Hunger, Happiness, Energy + Smart Alarm dismiss rule)
@@ -116,7 +116,7 @@ export const ROBO_BUDDY_DELIVERABLES: RoboBuddyDeliverableSpec[] = [
     number: 2,
     title: 'Virtual Pet & Smart Alarm Code (Tamagotchi Brain + Interactive Sensors)',
     summary:
-      'Embedded software (MakeCode/MicroPython on Version A micro:bit or C/C++ on Version B Arduino Nano) implementing a live Tamagotchi state machine (Hunger, Happiness, Energy) and a Smart Study/Wake-Up Alarm that requires physical interaction to dismiss.',
+      'Embedded software (MakeCode/MicroPython on the micro:bit; C/C++ on an Arduino Nano is an optional extension) implementing a live Tamagotchi state machine (Hunger, Happiness, Energy) and a Smart Study/Wake-Up Alarm that requires physical interaction to dismiss.',
     requirements: [
       '5-State Mood Machine: Happy, Hungry, Sleepy, Bored, and Alarm Ringing displayed on the 5x5 LED matrix or I2C OLED eyes.',
       'Interactive Care Sensors: Capacitive touch sensor (petting head boosts Happiness) and LDR/light sensor ("feeding" with a flashlight reduces Hunger).',
@@ -147,7 +147,7 @@ export const ROBO_BUDDY_HARDWARE_TABLE: RoboBuddyHardwareComparisonRow[] = [
     componentCategory: '1. Main Microcontroller ("The Brain")',
     versionAMicrobit: 'BBC micro:bit V2 (built-in 5x5 LED matrix, speaker, accelerometer, buttons A/B, touch logo)',
     versionBArduinoNano: 'Arduino Nano ATmega328P (compact breadboard-friendly C/C++ microcontroller)',
-    classroomNotes: 'Version A is ideal for block/MicroPython learners; Version B is ideal for C/C++ & Otto DIY library learners.'
+    classroomNotes: 'The micro:bit (Version A) is the main board for every team and matches the Micro:bit & Coding Lab simulator. Version B is an optional extension for experienced C/C++ & Otto DIY library learners.'
   },
   {
     componentCategory: '2. Servo & Sensor Expansion Shield',
@@ -311,7 +311,7 @@ export const ROBO_BUDDY_12_WEEK_CURRICULUM: RoboBuddyWeekPlan[] = [
     title: 'Week 1: Meet the Bipedal Robot & Centering Our First Servos',
     drivingQuestion: 'How do 4 simple 180° servo motors work together to make a 2-legged robot shift its center of gravity and walk?',
     mondayPlan: 'Launch the Robo-Buddy challenge! Inspect an Otto DIY walking robot and play the unplugged "Human Bipedal Balance" game (try lifting your left foot without shifting your hips over your right foot first—you fall!).',
-    tuesdayPlan: 'Unbox Version A (BBC micro:bit V2 + INEX PROJECT:BIT) or Version B (Arduino Nano + I/O Shield). Learn the Golden Power Rule: why 4 servos need an external 4xAA (6V) battery pack.',
+    tuesdayPlan: 'Unbox the BBC micro:bit V2 + INEX PROJECT:BIT (main board; the Arduino Nano is an optional extension). Learn the Golden Power Rule: why 4 servos need an external 4xAA (6V) battery pack.',
     wednesdayPlan: 'Write your first servo test script: command a single SG90 servo to move to 0°, 90°, and 180°. Learn why every servo MUST be set to 90° before attaching a servo horn.',
     thursdayPlan: 'Sound & Face Lab: program the 5x5 LED matrix or OLED display to show a Happy face and play a 3-note greeting chirp on the piezo buzzer when powered on.',
     fridayMilestone: 'Friday Milestone 1: Demonstrate 1 centered 90° servo, 1 LED/OLED facial expression, and 1 sound effect; assign the 4 Team Roles.',
@@ -465,7 +465,7 @@ export const ROBO_BUDDY_12_WEEK_CURRICULUM: RoboBuddyWeekPlan[] = [
 export const ROBO_BUDDY_PINOUT_GUIDE: RoboBuddyPinoutVersion[] = [
   {
     versionId: 'microbit',
-    versionTitle: 'Version A: BBC micro:bit V2 + INEX PROJECT:BIT Expansion Board',
+    versionTitle: 'Main board: BBC micro:bit V2 + INEX PROJECT:BIT Expansion Board',
     boardName: 'BBC micro:bit V2 + INEX PROJECT:BIT',
     powerRuleWarning:
       'MANDATORY POWER RULE: Connect a 4xAA (6V) battery holder to the PROJECT:BIT external power terminal and flip the board power switch ON when moving servos. Never run 4 servos from the micro:bit micro-USB cable alone!',
@@ -514,7 +514,7 @@ export const ROBO_BUDDY_PINOUT_GUIDE: RoboBuddyPinoutVersion[] = [
   },
   {
     versionId: 'arduino-nano',
-    versionTitle: 'Version B: Arduino Nano + Nano I/O Expansion Shield (Otto DIY Standard)',
+    versionTitle: 'Optional extension: Arduino Nano + Nano I/O Expansion Shield (Otto DIY Standard)',
     boardName: 'Arduino Nano ATmega328P + I/O Shield',
     powerRuleWarning:
       'MANDATORY POWER RULE: Plug a 4xAA (6V) battery pack into the Nano I/O Expansion Shield barrel jack / VIN terminal so the 5V regulator feeds the servo V+ rail. Do not drive 4 servos from laptop USB alone!',
@@ -734,13 +734,13 @@ export const ROBO_BUDDY_PROGRAM: PblProgram = {
     environmentalImpact:
       'Uses rechargeable 4xAA NiMH cells, modular 3D-printed PLA components designed with 1:1 cardboard fit-checks first to prevent wasted filament, and repairable screw-mounted SG90 servos.'
   },
-  targetAgeRange: 'Ages 11–17 (Lower & Upper Secondary: Version A micro:bit V2 or Version B Arduino Nano)',
+  targetAgeRange: 'Ages 11–17 (Lower & Upper Secondary: BBC micro:bit V2)',
   durationWeeks: 12,
   totalSessions: 24,
   materialsAndKit: {
     microcontrollers: [
-      'Version A: BBC micro:bit V2 + INEX PROJECT:BIT Expansion Board',
-      'Version B: Arduino Nano ATmega328P + Nano I/O Expansion Shield',
+      'Main board: BBC micro:bit V2 + INEX PROJECT:BIT Expansion Board',
+      'Optional extension: Arduino Nano ATmega328P + Nano I/O Expansion Shield',
       '4xAA (6V) External Battery Holder with ON/OFF switch (mandatory for 4-servo power)'
     ],
     sensorsAndActuators: [
@@ -757,7 +757,7 @@ export const ROBO_BUDDY_PROGRAM: PblProgram = {
     ],
     softwareAndTools: [
       'Tinkercad or Autodesk Fusion 360 (3D CAD) + Bambu Studio / Cura / PrusaSlicer',
-      'MakeCode / MicroPython (Version A micro:bit) or Arduino IDE C/C++ with Servo/OttoDIY libraries (Version B)',
+      'Micro:bit & Coding Lab simulator in SPARK, then MakeCode / MicroPython on the micro:bit (Arduino IDE C/C++ only for the optional Nano extension)',
       'WeLearn PBL Studio Robo-Buddy Gait, Tamagotchi & Smart Alarm Simulator'
     ]
   },
@@ -771,7 +771,7 @@ export const ROBO_BUDDY_PROGRAM: PblProgram = {
     pedagogicalScaffolding: [
       'Cardboard Before Plastic (Week 4): Require every team to pass a 1:1 cardboard fit-check with their real battery pack and expansion board before queuing any 3D print in Week 5–6.',
       'Two Structured Bench Gates: Enforce Bench Test 1 in Week 7 (5 steps forward without tipping) before adding complex Tamagotchi timers in Week 8 (Bench Test 2).',
-      'Dual Hardware Track Flexibility: Lower Secondary or ESL-developing teams can use Version A (BBC micro:bit + MakeCode blocks), while Upper Secondary or coding-experienced teams can use Version B (Arduino Nano C/C++).'
+      'One main board: every team builds with the BBC micro:bit (MakeCode blocks or MicroPython) and tests code in the simulator first. Coding-experienced teams may rebuild it on an Arduino Nano (C/C++) as an extension.'
     ],
     aiEthicsRules: [
       'Students may use the AI Co-Pilot to debug state-machine transitions or servo trim arrays, but must log what they asked, what code was suggested, and how they verified it on physical hardware.',
@@ -779,7 +779,7 @@ export const ROBO_BUDDY_PROGRAM: PblProgram = {
     ],
     differentiationNotes: [
       'Foundational Track (Version A — micro:bit V2): Uses MakeCode blocks, built-in 5x5 LED faces, and 4-step array gait control on Ports S1–S4.',
-      'Advanced Track (Version B — Arduino Nano): Uses C/C++ non-blocking `millis()` timers, I2C OLED animated bitmaps, sinusoidal servo easing, and custom melodies.'
+      'Optional extension (Version B — Arduino Nano): Uses C/C++ non-blocking `millis()` timers, I2C OLED animated bitmaps, sinusoidal servo easing, and custom melodies.'
     ]
   },
   measurableImpactCriteria: [
@@ -807,9 +807,9 @@ export const ROBO_BUDDY_PROGRAM: PblProgram = {
       id: 'asmp-rb-hardware-track',
       domain: 'Hardware Track Selection (Version A vs. Version B)',
       assumption:
-        'Classrooms may run either Version A (BBC micro:bit V2 + INEX PROJECT:BIT) or Version B (Arduino Nano + I/O Expansion Shield) depending on grade level and inventory.',
+        'Every team uses the BBC micro:bit V2 + INEX PROJECT:BIT. The Arduino Nano + I/O Expansion Shield is an optional extension.',
       ownerVerificationNeeded:
-        'Confirm with lab manager how many teams will run Version A (micro:bit) vs. Version B (Arduino Nano) this term.',
+        'Confirm with the lab manager that there is one micro:bit V2 + PROJECT:BIT set per team, and whether any team will try the Arduino Nano extension.',
       confirmation: {
         status: 'needs_owner_confirmation'
       }
@@ -833,10 +833,10 @@ export const ROBO_BUDDY_PROGRAM: PblProgram = {
       strap: 'PHASE 1: EXPLORE (Week 1) • Bipedal Center of Gravity, 4xAA Power Safety & First 90° Servo Test',
       weeks: [1, 1],
       goal:
-        'Unpack bipedal center-of-gravity mechanics, compare Version A (micro:bit) vs. Version B (Arduino Nano), learn the external 4xAA battery rule, center a single SG90 servo to 90°, and program a greeting face and chirp.',
+        'Unpack bipedal center-of-gravity mechanics, get to know the micro:bit V2, learn the external 4xAA battery rule, center a single SG90 servo to 90°, and program a greeting face and chirp.',
       tasks: [
         'Play the unplugged Human Bipedal Balance game and sketch how shifting hip weight over the standing foot enables a 2-legged step.',
-        'Unbox Version A (BBC micro:bit V2 + INEX PROJECT:BIT) or Version B (Arduino Nano + I/O Shield) and assign the 4 Team Roles.',
+        'Unbox the BBC micro:bit V2 + INEX PROJECT:BIT and assign the 4 Team Roles.',
         'Command a single SG90 180° servo to 0°, 90°, and 180° on external 4xAA battery power and program a Happy face + greeting chirp.'
       ],
       evidence: [
@@ -865,8 +865,8 @@ export const ROBO_BUDDY_PROGRAM: PblProgram = {
           learnerChoices: {
             question: 'Which microcontroller hardware track will your team use for your Robo-Buddy?',
             options: [
-              { id: 'ver-a-microbit', label: 'Version A: BBC micro:bit V2 + PROJECT:BIT', description: 'MakeCode blocks or MicroPython with built-in 5x5 LED matrix and speaker.' },
-              { id: 'ver-b-nano', label: 'Version B: Arduino Nano + I/O Shield', description: 'Arduino C/C++ with Otto DIY servo library, I2C OLED display, and D13 buzzer.' }
+              { id: 'ver-a-microbit', label: 'BBC micro:bit V2 + PROJECT:BIT (main board)', description: 'MakeCode blocks or MicroPython with built-in 5x5 LED matrix and speaker.' },
+              { id: 'ver-b-nano', label: 'Arduino Nano + I/O Shield (optional extension)', description: 'Extension for experienced coders: Arduino C/C++ with Otto DIY servo library, I2C OLED display, and D13 buzzer.' }
             ]
           },
           evidenceToCollect: {
@@ -1346,7 +1346,7 @@ export const ROBO_BUDDY_PROGRAM: PblProgram = {
             targetCompetencies: ['ct-02', 'sdl-04']
           },
           reflectionPrompt: 'Why does using a 10-second `delay(10000)` freeze the robot so it ignores your hand when you try to pet it?',
-          teacherTips: 'Show students how to use `input.runningTime()` (MakeCode) or `millis()` (Arduino) for non-blocking timers.'
+          teacherTips: 'Show students how to use `running_time()` (MicroPython) or `input.runningTime()` (MakeCode) for non-blocking timers.'
         },
         {
           sessionNumber: 16,

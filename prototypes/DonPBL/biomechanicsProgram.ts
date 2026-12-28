@@ -61,7 +61,7 @@ export const BIOMIMETIC_TRACKS: BiomimeticTrack[] = [
     biologicalModel: 'Inspired by snakes (serpentine locomotion) or six-legged insects (hexapod tripod gaits)',
     engineeringBrief: 'Navigate underground pipes, rocky ground, and rough disaster rubble to locate survivors without getting stuck or tipping over.',
     kinematicMechanism: 'Flexible LEGO Technic cable spine, four-bar Theo Jansen / Klann walking linkages, and self-locking worm gearboxes',
-    sensorsAndActuators: 'Arduino Nano (ATmega328P), H-bridge motor controllers, MPU-6050 6-axis tilt sensor, ultrasonic & IR distance sensors, DC motors',
+    sensorsAndActuators: 'BBC micro:bit V2 (built-in tilt sensor), H-bridge motor controllers, ultrasonic & IR distance sensors, DC motors',
     impactDomain: 'people'
   },
   {
@@ -70,7 +70,7 @@ export const BIOMIMETIC_TRACKS: BiomimeticTrack[] = [
     biologicalModel: 'Inspired by how basking sharks or whales filter water smoothly without clogging',
     engineeringBrief: 'Glide through water tanks and harbor channels to filter ocean plastic and floating debris while minimizing water drag.',
     kinematicMechanism: 'Streamlined whale/shark low-drag hull, double-crank sweeping mechanism, and toothed timing belt intake drive',
-    sensorsAndActuators: 'Arduino Nano (ATmega328P), H-bridge motor controllers, optical/IR debris sensors, MPU-6050 pitch stabilizer, waterproofed DC drive',
+    sensorsAndActuators: 'BBC micro:bit V2, H-bridge motor controllers, optical/IR debris sensors, built-in tilt sensor for pitch, waterproofed DC drive',
     impactDomain: 'environment'
   },
   {
@@ -79,7 +79,7 @@ export const BIOMIMETIC_TRACKS: BiomimeticTrack[] = [
     biologicalModel: 'Inspired by chameleon tongues, Venus flytraps, or gecko feet to pick soft crops without bruising them',
     engineeringBrief: 'Grasp and harvest delicate soft fruit and crops rapidly and securely without bruising skins or crushing stems.',
     kinematicMechanism: 'Soft octopus-style braided cable arm, fast-snapping Venus flytrap linkage, and gecko-inspired micro-hook pads',
-    sensorsAndActuators: 'Arduino Nano (ATmega328P), H-bridge motor controllers, weight/load-cell force sensors, infrared proximity sensors, continuous servos',
+    sensorsAndActuators: 'BBC micro:bit V2, H-bridge motor controllers, weight/load-cell force sensors, infrared proximity sensors, continuous servos',
     impactDomain: 'both'
   }
 ];
@@ -94,14 +94,14 @@ export const BIOMECHANICS_OLDER_STUDENT_PILLARS: BiomechanicsSpecialPillar[] = [
   {
     id: 'pillar-electronics',
     title: 'Real Electronics',
-    description: 'Instead of using simple plug-and-play toy hubs, students build real circuits on breadboards using the Arduino Nano, motor controller chips (H-bridges), distance and balance sensors, and safe dual-battery wiring.',
-    keyToolsAndMath: 'Arduino Nano (ATmega328P), H-Bridge Motor Drivers, Ultrasonic & IR Distance Sensors, 6-Axis MPU-6050 IMU, Twisted-Pair & Capacitor Filtering'
+    description: 'Instead of using simple plug-and-play toy hubs, students build real circuits on breadboards using the micro:bit, motor controller chips (H-bridges), distance and balance sensors, and safe dual-battery wiring.',
+    keyToolsAndMath: 'BBC micro:bit V2, H-Bridge Motor Drivers, Ultrasonic & IR Distance Sensors, Built-in Tilt Sensor, Twisted-Pair & Capacitor Filtering'
   },
   {
     id: 'pillar-coding',
-    title: 'Text Coding in C/C++',
-    description: 'Instead of drag-and-drop block coding, students write real C/C++ code using multitasking state machines, instant hardware interrupts, data filters, and automatic sensor feedback loops.',
-    keyToolsAndMath: 'Non-blocking millis() state machines, attachInterrupt() bumper ISRs, P/PD feedback loops, sensor spike filters, watchdog timers'
+    title: 'Text Coding in MicroPython',
+    description: 'Instead of drag-and-drop block coding, students write real MicroPython code using multitasking state machines, fast bump checks, data filters, and automatic sensor feedback loops.',
+    keyToolsAndMath: 'Non-blocking running_time() state machines, read_digital() bumper checks, P/PD feedback loops, sensor spike filters, watchdog timers'
   },
   {
     id: 'pillar-habits',
@@ -118,7 +118,7 @@ export const BIOMECHANICS_60_DAY_SCHEDULE: BiomechanicsWeekSchedule[] = [
     hoursRange: 'Hours 1–10',
     title: 'Week 1: How Land Animals & Insects Move',
     days: [
-      { day: 1, title: 'Learning from Nature (Biomimicry) & Grip', summary: 'Learn how an animal’s size changes its strength (square-cube law), see robots like Boston Dynamics Spot, and compare how geckos and tree frogs stick to surfaces. Test sliding friction on ramps using weight sensors and Arduino boards.' },
+      { day: 1, title: 'Learning from Nature (Biomimicry) & Grip', summary: 'Learn how an animal’s size changes its strength (square-cube law), see robots like Boston Dynamics Spot, and compare how geckos and tree frogs stick to surfaces. Test sliding friction on ramps using weight sensors and micro:bit boards.' },
       { day: 2, title: 'Flexible Spines & Jumping Legs', summary: 'Learn how backbones bend and how tendons store energy like springs. Build a flexible LEGO Technic spine with cables, plus a two-part jumping leg using rubber bands.' },
       { day: 3, title: 'Basic Walking Legs', summary: 'Build a four-bar walking leg model without a motor. Use a math formula (Grübler’s criterion) in your notebook to count how many ways the leg can move.' },
       { day: 4, title: 'Insect Shells & Jaws', summary: 'Compare hollow insect shells (exoskeletons) to solid bones by testing how much weight tubes can hold. Build a model of ant jaws using LEGO levers and calculate their pinching force.' },
@@ -168,13 +168,13 @@ export const BIOMECHANICS_60_DAY_SCHEDULE: BiomechanicsWeekSchedule[] = [
     week: 5,
     phaseLabel: 'Phase 2: Motors, Gears & Electronics',
     hoursRange: 'Hours 41–50',
-    title: 'Week 5: Arduino Nano & Coding in C/C++',
+    title: 'Week 5: micro:bit & Coding in MicroPython',
     days: [
-      { day: 21, title: 'Arduino Parts & Basic C++ Code', summary: 'Learn the parts of the Arduino Nano board (ATmega328P), how to control pins, use resistors, and build circuits on a breadboard.' },
-      { day: 22, title: 'Motor Controllers & Battery Power', summary: 'Connect the Arduino Nano to motor controller chips (H-bridges). Learn how to safely wire separate batteries for the computer brain and the motors.' },
+      { day: 21, title: 'micro:bit Parts & First MicroPython Code', summary: 'Learn the parts of the BBC micro:bit V2, how to control pins, use resistors, and build circuits on a breadboard.' },
+      { day: 22, title: 'Motor Controllers & Battery Power', summary: 'Connect the micro:bit to motor controller chips (H-bridges). Learn how to safely wire separate batteries for the computer brain and the motors.' },
       { day: 23, title: 'Distance Sensors', summary: 'Connect sound-wave (ultrasonic) and light-based (infrared) distance sensors. Write code to filter out bad data and measure exact distances.' },
-      { day: 24, title: 'Balance & Tilt Sensors', summary: 'Connect a 6-axis motion sensor (MPU-6050). Read movement data and use a code filter to measure what angle the robot is tilting.' },
-      { day: 25, title: 'Smart Robot Control', summary: 'Write code that can multitask without freezing (millis() instead of delay()). Program a small wheeled robot to find and avoid obstacles on its own.' }
+      { day: 24, title: 'Balance & Tilt Sensors', summary: 'Use the micro:bit’s built-in motion sensor (accelerometer). Read movement data and use a code filter to measure what angle the robot is tilting.' },
+      { day: 25, title: 'Smart Robot Control', summary: 'Write code that can multitask without freezing (running_time() instead of long sleep() calls). Practise in the Micro:bit & Coding Lab simulator, then program a small wheeled robot to find and avoid obstacles on its own.' }
     ]
   },
   {
@@ -213,7 +213,7 @@ export const BIOMECHANICS_60_DAY_SCHEDULE: BiomechanicsWeekSchedule[] = [
       { day: 37, title: 'Adding Gearboxes & Motors', summary: 'Attach DC motors or continuous servos tightly to the frame. Line up the gears and bearings smoothly.' },
       { day: 38, title: 'Building Legs, Grippers & Helper Parts', summary: 'Build and attach the walking legs, snake-like body sections, or soft grippers, plus extra helper parts like a balancing tail or shock-absorbing joints.' },
       { day: 39, title: 'Strength Testing & Balance', summary: 'Put heavy weights on axles to see if they bend, add metal bars or extra bracing, and adjust gear ratios and counterweights to stop shaking.' },
-      { day: 40, title: 'Mounting Electronics & Neat Wiring', summary: 'Attach the breadboard, Arduino Nano, power converters, and sensors. Twist motor wires together, keep sensor wires away from power wires, add capacitors, and tie cables down neatly.' }
+      { day: 40, title: 'Mounting Electronics & Neat Wiring', summary: 'Attach the breadboard, micro:bit, power converters, and sensors. Twist motor wires together, keep sensor wires away from power wires, add capacitors, and tie cables down neatly.' }
     ]
   },
   {
@@ -222,10 +222,10 @@ export const BIOMECHANICS_60_DAY_SCHEDULE: BiomechanicsWeekSchedule[] = [
     hoursRange: 'Hours 81–90',
     title: 'Week 9: Writing Control Code & First Full Tests',
     days: [
-      { day: 41, title: 'Writing Motor Code', summary: 'Write organized C++ code files to make the motors go forward, backward, brake smoothly, and change speed.' },
+      { day: 41, title: 'Writing Motor Code', summary: 'Write organized MicroPython functions, test them in the Micro:bit & Coding Lab simulator, then use them to make the motors go forward, backward, brake smoothly, and change speed.' },
       { day: 42, title: 'Cleaning Up Sensor Data', summary: 'Write code to smooth out sensor readings and ignore random electrical spikes.' },
       { day: 43, title: 'Automatic Adjustments (Feedback Loops)', summary: 'Write code (P/PD control) that uses sensor readings to automatically keep the robot balanced or following a wall.' },
-      { day: 44, title: 'Faster Code with Interrupts & Live Data', summary: 'Use hardware interrupts (attachInterrupt()) so the robot reacts instantly to bumps, and send live sensor graphs to the computer screen (Arduino Serial Plotter) to catch errors.' },
+      { day: 44, title: 'Fast Bump Checks & Data Logging', summary: 'Check the bump switch on every loop (read_digital()) so the robot reacts straight away, and record sensor readings with the micro:bit data log to see them as a graph and catch errors.' },
       { day: 45, title: 'First Full Robot Test & Teacher Check-Off (Alpha Sign-Off)', summary: 'Run the robot on its own for the first time, write down any sensor or motor problems, and show the teacher that your robot works in the lab.' }
     ]
   },
@@ -251,7 +251,7 @@ export const BIOMECHANICS_60_DAY_SCHEDULE: BiomechanicsWeekSchedule[] = [
       { day: 51, title: 'Test Runs 6–10', summary: 'Test the upgraded robot 5 more times and compare the new scores to your original Phase 3 goals.' },
       { day: 52, title: 'Protective Shells & Looks', summary: 'Add smooth outer covers, protective shells, or nature-inspired colors that help protect the robot’s inner parts.' },
       { day: 53, title: 'Cleaning Up Code & Saving Online', summary: 'Organize your final code, add clear explanation notes (comments) on how it works, and upload it to GitHub.' },
-      { day: 54, title: 'Building a Repair Kit', summary: 'Pack a repair box with extra gears, backup pre-programmed Arduino boards, and a multimeter for testing wires.' },
+      { day: 54, title: 'Building a Repair Kit', summary: 'Pack a repair box with extra gears, backup pre-programmed micro:bit boards, and a multimeter for testing wires.' },
       { day: 55, title: 'Final Lock-Down (Beta Release)', summary: 'Tighten all screws, lock mechanical parts in place, and upload the final code to the robot.' }
     ]
   },
@@ -265,7 +265,7 @@ export const BIOMECHANICS_60_DAY_SCHEDULE: BiomechanicsWeekSchedule[] = [
       { day: 57, title: 'Practicing Your Speech', summary: 'Prepare a 5-minute presentation and practice answering 3 minutes of tough questions about how you solved engineering problems.' },
       { day: 58, title: 'Practice Run & Class Questions', summary: 'Test the robot under pressure in front of other student teams and answer their questions about your design choices.' },
       { day: 59, title: 'Final Robot Exhibition', summary: 'Show your working robot on the test course to visiting engineers, parents, and teachers.' },
-      { day: 60, title: 'Taking Apart & Looking Back', summary: 'Write a final reflection on what you learned, sort and put away all Arduino and LEGO parts, and save all project files.' }
+      { day: 60, title: 'Taking Apart & Looking Back', summary: 'Write a final reflection on what you learned, sort and put away all micro:bit and LEGO parts, and save all project files.' }
     ]
   }
 ];
@@ -287,10 +287,10 @@ export const BIOMECHANICS_GAMIFICATION_BADGES: BiomechanicsBadge[] = [
   },
   {
     id: 'badge-nano-firmware',
-    title: '🔌 Arduino Nano C++ Multitasker',
+    title: '🔌 micro:bit Multitasker',
     phaseId: 'define',
     xp: 300,
-    criteria: 'Complete Week 5 (Days 21–25): Wire dual batteries with H-bridges, filter ultrasonic/IR & MPU-6050 tilt data, and run autonomous obstacle avoidance using millis().'
+    criteria: 'Complete Week 5 (Days 21–25): Wire dual batteries with H-bridges, filter ultrasonic/IR distance and built-in tilt data, and run autonomous obstacle avoidance using running_time().'
   },
   {
     id: 'badge-pdr-strategist',
@@ -304,7 +304,7 @@ export const BIOMECHANICS_GAMIFICATION_BADGES: BiomechanicsBadge[] = [
     title: '🤖 Closed-Loop Alpha Sign-Off',
     phaseId: 'prototype',
     xp: 400,
-    criteria: 'Complete Phase 4 (Days 36–45): Build cross-braced Technic frame, twist motor wires with capacitors, code P/PD feedback + attachInterrupt(), and earn Teacher Alpha Sign-Off.'
+    criteria: 'Complete Phase 4 (Days 36–45): Build cross-braced Technic frame, twist motor wires with capacitors, code P/PD feedback + fast bump checks, and earn Teacher Alpha Sign-Off.'
   },
   {
     id: 'badge-fmea-hardened',
@@ -325,13 +325,13 @@ export const BIOMECHANICS_GAMIFICATION_BADGES: BiomechanicsBadge[] = [
 export const BIOMECHANICS_PROGRAM: PblProgram = {
   id: 'biomechanics-robotics-2026',
   title: 'Quantitative Biomechanics & Bio-Inspired Robotics',
-  subtitle: 'A 12-Week (120-Hour / 60-Day) engineering studio translating animal & plant movement into LEGO Technic linkages, planetary/worm gearboxes, and Arduino Nano C/C++ robots.',
+  subtitle: 'A 12-Week (120-Hour / 60-Day) engineering studio translating animal & plant movement into LEGO Technic linkages, planetary/worm gearboxes, and BBC micro:bit robots coded in MicroPython.',
   status: 'provisional_prototype',
-  theme: 'Biomimicry, Advanced Mechanics, Real Electronics & Embedded C/C++',
+  theme: 'Biomimicry, Advanced Mechanics, Real Electronics & micro:bit Coding',
   drivingQuestion: 'How can we study how land animals, insects, plants, and sea creatures move to design, build, and code tough, nature-inspired robots that solve real-world rescue, ocean-cleaning, and farming challenges?',
   realProblem: {
     type: 'both',
-    summary: 'Wheeled robots get stuck in underground earthquake rubble, conventional ocean skimmers clog when collecting floating plastic, and rigid farm machines bruise soft fruit. Across 60 hands-on studio days (120 hours), student engineering teams reverse-engineer biological spines, exoskeletons, four-bar walking legs, baleen filters, and soft octopus arms using real mechanical math (P_mech = τ·ω, Grübler’s criterion), breadboard Arduino Nano circuits, and non-blocking C/C++ code.',
+    summary: 'Wheeled robots get stuck in underground earthquake rubble, conventional ocean skimmers clog when collecting floating plastic, and rigid farm machines bruise soft fruit. Across 60 hands-on studio days (120 hours), student engineering teams reverse-engineer biological spines, exoskeletons, four-bar walking legs, baleen filters, and soft octopus arms using real mechanical math (P_mech = τ·ω, Grübler’s criterion), breadboard micro:bit circuits, and non-blocking MicroPython code.',
     peopleImpact: 'Equips search-and-rescue responders with snake- and insect-inspired robots that traverse collapsed rubble and helps farmers harvest delicate crops without bruising.',
     environmentalImpact: 'Cleans plastic debris from waterways using low-drag basking shark and whale filtration mechanics without trapping marine life.'
   },
@@ -340,15 +340,15 @@ export const BIOMECHANICS_PROGRAM: PblProgram = {
   totalSessions: 24,
   materialsAndKit: {
     microcontrollers: [
-      'Arduino Nano boards (ATmega328P) with breadboards, resistors, and decoupling capacitors',
-      'Motor controller chips (H-bridges: L298N / TB6612FNG) with separate logic and motor battery packs',
-      'Backup pre-programmed Arduino Nano boards for the Week 11 Repair Kit'
+      'BBC micro:bit V2 boards with edge-connector breakouts, breadboards, resistors, and decoupling capacitors',
+      'Motor controller chips (H-bridges that accept the micro:bit’s 3.3 V signals: TB6612FNG / DRV8833) with separate logic and motor battery packs',
+      'Backup pre-programmed micro:bit boards for the Week 11 Repair Kit'
     ],
     sensorsAndActuators: [
       'Weight / load-cell force sensors (for Day 1 ramp friction & Day 7 hook pull-off force tests)',
       'Sound-wave (ultrasonic) and light-based (infrared) distance sensors (Day 23)',
-      '6-axis motion & tilt sensor (MPU-6050 accelerometer/gyroscope, Day 24)',
-      'DC motors and continuous rotation servos with hardware interrupt bump switches (Day 44)'
+      'Motion & tilt sensing with the micro:bit’s built-in accelerometer (Day 24)',
+      'DC motors and continuous rotation servos with bump switches (Day 44)'
     ],
     fabricationMaterials: [
       'LEGO Technic beams, cross-bracing frames, levers, spur gears, planetary gears, crown/bevel gears, and self-locking worm gears',
@@ -357,7 +357,7 @@ export const BIOMECHANICS_PROGRAM: PblProgram = {
       'Water tank with sand, rocky obstacle course materials, slippery ramps, and multimeter for the Repair Kit'
     ],
     softwareAndTools: [
-      'Arduino IDE (real C/C++ coding with millis(), attachInterrupt(), P/PD loops, watchdog timers, and Serial Plotter)',
+      'Micro:bit & Coding Lab simulator in SPARK (test motor code on a simulated robot first), then the micro:bit Python Editor (running_time(), read_digital(), P/PD loops, safety timers, and data logging)',
       'High-speed slow-motion video camera & motion-tracking software (Day 6)',
       'Fusion 360 or FreeCAD for 3D Computer Design & Center of Gravity plans (Day 32)',
       'Fritzing or KiCad for complete wiring maps & GitHub for saving organized code online (Days 33 & 53)'
@@ -366,22 +366,22 @@ export const BIOMECHANICS_PROGRAM: PblProgram = {
   teacherGuidance: {
     safetyProtocol: [
       'Pinch & Snap Hazards: High-force planetary/worm gearboxes, lifting cranes (Day 15), and fast-snapping Venus flytrap LEGO traps (Day 7) store significant mechanical energy. Keep fingers clear of meshing gears and latches.',
-      'Dual-Battery & Wiring Safety: In Day 22 & Day 40, verify separate battery rails for the Arduino Nano brain and H-bridge motors with a shared common ground, twisted motor wires, and decoupling capacitors.',
+      'Dual-Battery & Wiring Safety: In Day 22 & Day 40, verify separate battery rails for the micro:bit brain and H-bridge motors with a shared common ground, 3.3 V-safe sensors only (a 5 V signal can damage micro:bit pins), twisted motor wires, and decoupling capacitors.',
       'Water Tank Testing: Keep breadboard electronics away from splash zones during Day 8 drag tests and Day 46 water-tank obstacle courses.'
     ],
     pedagogicalScaffolding: [
       'Advanced Mechanics over Simple Brick Building: Require students to calculate Grübler’s criterion (Day 3), mechanical power τω = P_mech (Day 12), and Grashof four-bar linkage rules (Day 18) in their notebooks.',
-      'Real C/C++ Text Coding: Enforce non-blocking millis() multitasking (Day 25), sensor spike filtering (Day 42), P/PD feedback loops (Day 43), attachInterrupt() (Day 44), and watchdog timers (Day 50).',
+      'Real Text Coding in MicroPython: Enforce non-blocking running_time() multitasking (Day 25), sensor spike filtering (Day 42), P/PD feedback loops (Day 43), fast bump checks (Day 44), and watchdog-style safety timers (Day 50).',
       'Professional Engineering Habits: Guide teams through formal ERD & Pugh Matrix scoring (Days 29–30), Preliminary Design Review (Day 35), Alpha Sign-Off (Day 45), FMEA failure analysis (Day 48), and Beta Release Lock-Down (Day 55).'
     ],
     aiEthicsRules: [
-      'Students may consult AI for C++ syntax, Grübler/Grashof equations, and FMEA table templates, but all force graphs, coupler curves, and 10-trial obstacle runs must be physically measured in the lab.',
+      'Students may consult AI for MicroPython syntax, Grübler/Grashof equations, and FMEA table templates, but all force graphs, coupler curves, and 10-trial obstacle runs must be physically measured in the lab.',
       'Every AI consultation must be logged with what was asked, what the AI suggested, and what the student team verified and kept.'
     ],
     differentiationNotes: [
       'Ages 9–11 (Foundation Track): Focus on hands-on biomimetic models (flexible spines, ant jaws, dragonfly wings, octopus cable arms), gear ratio counting, and guided sensor/motor templates.',
-      'Ages 12–14 (Intermediate Track): Full four-bar Theo Jansen / Klann walking legs, planetary/worm gearboxes, Fritzing wiring maps, and millis() obstacle avoidance.',
-      'Ages 15–17 (Special Older-Student Track): Full mathematical rigor (P_mech = τ·ω, Grübler DOF, Grashof rules, mAh battery math), breadboard Arduino Nano + H-bridge + MPU-6050 circuits, custom C/C++ P/PD control with hardware interrupts and watchdog timers, CAD CoG modeling, and formal FMEA.'
+      'Ages 12–14 (Intermediate Track): Full four-bar Theo Jansen / Klann walking legs, planetary/worm gearboxes, Fritzing wiring maps, and running_time() obstacle avoidance.',
+      'Ages 15–17 (Special Older-Student Track): Full mathematical rigor (P_mech = τ·ω, Grübler DOF, Grashof rules, mAh battery math), breadboard micro:bit + H-bridge circuits, custom MicroPython P/PD control with fast bump checks and safety timers, CAD CoG modeling, and formal FMEA.'
     ]
   },
   measurableImpactCriteria: [
@@ -393,9 +393,9 @@ export const BIOMECHANICS_PROGRAM: PblProgram = {
     },
     {
       id: 'metric-electronics-coding',
-      metric: 'Breadboard Electronics & Non-Blocking C/C++ Control (Days 21–25, 41–45)',
-      target: 'Zero blocking delay() calls; working H-bridge dual-battery wiring, filtered ultrasonic/IR & MPU-6050 streams, P/PD loop, and attachInterrupt() bumper response',
-      verificationMethod: 'Arduino Serial Plotter live graphs, code inspection, and Day 45 Teacher Alpha Sign-Off'
+      metric: 'Breadboard Electronics & Non-Blocking MicroPython Control (Days 21–25, 41–45)',
+      target: 'No long sleep() calls in the control loop; working H-bridge dual-battery wiring, filtered ultrasonic/IR and tilt readings, P/PD loop, and a bumper checked on every loop',
+      verificationMethod: 'micro:bit data log graphs, code inspection, and Day 45 Teacher Alpha Sign-Off'
     },
     {
       id: 'metric-fmea-trials',
@@ -422,9 +422,9 @@ export const BIOMECHANICS_PROGRAM: PblProgram = {
     },
     {
       id: 'asmp-hardware-kits',
-      domain: 'LEGO Technic, Steel Axles & Arduino Nano Inventory',
-      assumption: 'Lab stocks LEGO Technic gear/linkage sets, steel rod axle replacements (Day 49), Arduino Nano (ATmega328P) boards, H-bridge chips, ultrasonic/IR sensors, MPU-6050 IMUs, and multimeters.',
-      ownerVerificationNeeded: 'Confirm classroom inventory of steel replacement axles, MPU-6050 sensors, and dual battery packs.',
+      domain: 'LEGO Technic, Steel Axles & micro:bit Inventory',
+      assumption: 'Lab stocks LEGO Technic gear/linkage sets, steel rod axle replacements (Day 49), BBC micro:bit V2 boards with edge-connector breakouts, 3.3 V H-bridge chips, 3.3 V-safe ultrasonic/IR sensors, and multimeters.',
+      ownerVerificationNeeded: 'Confirm classroom inventory of steel replacement axles, micro:bit V2 boards and breakouts, 3.3 V-safe distance sensors, and dual battery packs.',
       confirmation: {
         status: 'needs_owner_confirmation'
       }
@@ -438,7 +438,7 @@ export const BIOMECHANICS_PROGRAM: PblProgram = {
       weeks: [1, 2],
       goal: 'Investigate how land animals, insects, fast-moving plants, and sea creatures move and grip—testing the square-cube law, flexible spines, Grübler four-bar legs, insect exoskeletons, slow-motion tracking, water drag, and braided-cable octopus arms.',
       tasks: [
-        'Day 1: Learn how animal size changes strength (square-cube law), inspect Boston Dynamics Spot, compare gecko & tree frog grip, and test sliding friction on ramps with weight sensors and Arduino boards.',
+        'Day 1: Learn how animal size changes strength (square-cube law), inspect Boston Dynamics Spot, compare gecko & tree frog grip, and test sliding friction on ramps with weight sensors and micro:bit boards.',
         'Day 2 & Day 3: Build a flexible LEGO Technic spine with cables, a two-part rubber-band jumping leg, and a motorless four-bar walking leg; use Grübler’s criterion in your notebook to count degrees of freedom.',
         'Day 4 & Day 5: Compare hollow insect exoskeleton tubes to solid bones under weight; build LEGO lever ant jaws (pinching force), a double-crank dragonfly wing flapper, and a two-hinge locking beetle wing cover.',
         'Day 6 & Day 7: Record Week 1 machines in slow-motion video to measure speed, repeat rate, and loose joints; build a fast-snapping Venus flytrap LEGO trap and measure hook pull-off force.',
@@ -463,16 +463,16 @@ export const BIOMECHANICS_PROGRAM: PblProgram = {
           week: 1,
           title: 'Days 1–3: Biomimicry & Grip, Flexible Spines, Jumping Legs & Basic Walking Legs',
           durationMin: 300,
-          learningGoal: 'Test the square-cube law and ramp sliding friction with Arduino weight sensors (Day 1), build a cabled LEGO Technic spine and rubber-band jumping leg (Day 2), and build a non-motorized four-bar walking leg verified with Grübler’s criterion (Day 3).',
+          learningGoal: 'Test the square-cube law and ramp sliding friction with micro:bit weight sensors (Day 1), build a cabled LEGO Technic spine and rubber-band jumping leg (Day 2), and build a non-motorized four-bar walking leg verified with Grübler’s criterion (Day 3).',
           activities: [
-            'Day 1 (Learning from Nature & Grip): Compare how animal size changes strength (square-cube law), examine Boston Dynamics Spot, compare gecko and tree frog adhesion, and test sliding friction on ramps using weight sensors and Arduino boards.',
+            'Day 1 (Learning from Nature & Grip): Compare how animal size changes strength (square-cube law), examine Boston Dynamics Spot, compare gecko and tree frog adhesion, and test sliding friction on ramps using weight sensors and micro:bit boards.',
             'Day 2 (Flexible Spines & Jumping Legs): Study how backbones bend and tendons store spring energy; build a flexible LEGO Technic spine with cables plus a two-part jumping leg using rubber bands.',
             'Day 3 (Basic Walking Legs): Build a four-bar walking leg model without a motor and use Grübler’s criterion in your notebook to count how many ways the leg can move.'
           ],
           learnerChoices: {
             question: 'Which Week 1 biological mechanism will your team focus on first for force testing?',
             options: [
-              { id: 'w1-friction', label: 'Gecko & Tree Frog Ramp Friction Pad (Day 1)', description: 'Test surface grip angles and sliding friction forces using weight sensors and Arduino.' },
+              { id: 'w1-friction', label: 'Gecko & Tree Frog Ramp Friction Pad (Day 1)', description: 'Test surface grip angles and sliding friction forces using weight sensors and micro:bit.' },
               { id: 'w1-spine-leg', label: 'Cabled Spine & 4-Bar Walking Leg (Days 2–3)', description: 'Combine elastic rubber-band tendon storage with a Grübler-verified 4-bar leg.' }
             ]
           },
@@ -695,23 +695,23 @@ export const BIOMECHANICS_PROGRAM: PblProgram = {
     {
       id: 'define',
       title: 'Define',
-      strap: 'Phase 2B: Arduino Nano & Coding in C/C++ (Week 5 | Hours 41–50 | Days 21–25)',
+      strap: 'Phase 2B: micro:bit & Coding in MicroPython (Week 5 | Hours 41–50 | Days 21–25)',
       weeks: [5, 5],
-      goal: 'Build real breadboard circuits around the Arduino Nano (ATmega328P), wire H-bridge motor controllers with dual batteries, filter ultrasonic/IR distance sensors and 6-axis MPU-6050 tilt sensors, and write non-blocking C/C++ code using millis() instead of delay().',
+      goal: 'Build real breadboard circuits around the BBC micro:bit V2, wire H-bridge motor controllers with dual batteries, filter ultrasonic/IR distance sensors and the built-in tilt sensor, and write non-blocking MicroPython code using running_time() instead of long sleep() calls.',
       tasks: [
-        'Day 21 & Day 22: Learn the parts of the Arduino Nano (ATmega328P), build breadboard circuits with resistors, connect H-bridge motor controller chips, and safely wire separate batteries for the computer brain and the motors.',
-        'Day 23 & Day 24: Connect sound-wave (ultrasonic) and light-based (infrared) distance sensors plus a 6-axis motion sensor (MPU-6050); write C/C++ code filters to reject bad data and measure exact distance and tilt angles.',
-        'Day 25: Write multitasking C/C++ code that never freezes (using millis() instead of delay()) and program a small wheeled robot to find and avoid obstacles on its own.'
+        'Day 21 & Day 22: Learn the parts of the BBC micro:bit V2, build breadboard circuits with resistors, connect H-bridge motor controller chips, and safely wire separate batteries for the computer brain and the motors.',
+        'Day 23 & Day 24: Connect sound-wave (ultrasonic) and light-based (infrared) distance sensors and read the micro:bit’s built-in motion sensor; write MicroPython filters to reject bad data and measure exact distance and tilt angles.',
+        'Day 25: Write multitasking MicroPython code that never freezes (using running_time() instead of long sleep() calls), test the motor code in the Micro:bit & Coding Lab simulator, and program a small wheeled robot to find and avoid obstacles on its own.'
       ],
       evidence: [
-        'Day 21–22 Breadboard wiring photo showing Arduino Nano, H-bridge chip, and dual-battery common-ground setup',
-        'Day 23–24 C/C++ sensor filtering code and Serial Plotter comparison of raw vs filtered ultrasonic/IR distance and MPU-6050 tilt angle',
-        'Day 25 Non-blocking millis() state-machine C/C++ code and video of autonomous obstacle-avoiding robot'
+        'Day 21–22 Breadboard wiring photo showing micro:bit, H-bridge chip, and dual-battery common-ground setup',
+        'Day 23–24 MicroPython sensor filtering code and a data log graph comparing raw vs filtered ultrasonic/IR distance and tilt angle',
+        'Day 25 Non-blocking running_time() state-machine code in MicroPython and video of autonomous obstacle-avoiding robot'
       ],
       aiPromptStarters: [
-        'Why do we need separate batteries for the Arduino Nano brain and the H-bridge motors, and why must their ground (GND) wires still be connected together?',
-        'Show me a simple C/C++ filter for an ultrasonic or infrared distance sensor that ignores sudden bad spikes.',
-        'Explain how to replace delay(1000) with millis() in Arduino C++ so my robot can check its distance sensors while spinning its motors.'
+        'Why do we need separate batteries for the micro:bit brain and the H-bridge motors, and why must their ground (GND) wires still be connected together?',
+        'Show me a simple MicroPython filter for an ultrasonic or infrared distance sensor that ignores sudden bad spikes.',
+        'Explain how to replace sleep(1000) with running_time() in micro:bit MicroPython so my robot can check its distance sensors while spinning its motors.'
       ],
       competencies: ['ctps-05', 'ctps-02', 'sdl-02', 'sdl-03'],
       stretchCompetencies: ['ct-10'],
@@ -719,53 +719,53 @@ export const BIOMECHANICS_PROGRAM: PblProgram = {
         {
           sessionNumber: 9,
           week: 5,
-          title: 'Days 21–22: Arduino Nano (ATmega328P) Breadboard Circuits, H-Bridges & Dual-Battery Power',
+          title: 'Days 21–22: BBC micro:bit V2 Breadboard Circuits, H-Bridges & Dual-Battery Power',
           durationMin: 200,
-          learningGoal: 'Master the Arduino Nano (ATmega328P) pinout, resistors, and breadboard prototyping (Day 21), and connect H-bridge motor controller chips with safe dual-battery wiring for logic and motors (Day 22).',
+          learningGoal: 'Master the micro:bit V2 pinout, resistors, and breadboard prototyping (Day 21), and connect H-bridge motor controller chips with safe dual-battery wiring for logic and motors (Day 22).',
           activities: [
-            'Day 21 (Arduino Parts & Basic C++ Code): Learn the parts of the Arduino Nano board (ATmega328P), how to control digital/PWM/analog pins, use resistors, and build circuits on a breadboard.',
-            'Day 22 (Motor Controllers & Battery Power): Connect the Arduino Nano to motor controller chips (H-bridges) and safely wire separate batteries for the computer brain and the motors.'
+            'Day 21 (micro:bit Parts & First MicroPython Code): Learn the parts of the BBC micro:bit V2, how to control digital/PWM/analog pins, use resistors, and build circuits on a breadboard.',
+            'Day 22 (Motor Controllers & Battery Power): Connect the micro:bit to motor controller chips (H-bridges) and safely wire separate batteries for the computer brain and the motors.'
           ],
           learnerChoices: {
             question: 'How will your team configure your Day 22 H-bridge motor test bench?',
             options: [
               { id: 'w5-dual-dc', label: 'Dual Bi-Directional DC Gearmotor Drive (Day 22)', description: 'Control speed (PWM) and forward/reverse direction of two motors via H-bridge.' },
-              { id: 'w5-isolated-pwr', label: 'Dual-Battery Brownout-Proof Power Rail (Day 22)', description: 'Test motor stall loads while monitoring stable 5V Arduino Nano logic voltage.' }
+              { id: 'w5-isolated-pwr', label: 'Dual-Battery Brownout-Proof Power Rail (Day 22)', description: 'Test motor stall loads while monitoring stable 3.3 V micro:bit logic voltage.' }
             ]
           },
           evidenceToCollect: {
             kind: 'code',
-            prompt: 'Upload your Day 21–22 C++ motor control sketch and a photo of your breadboard showing the Arduino Nano, H-bridge, and separate battery wiring.',
+            prompt: 'Upload your Day 21–22 MicroPython motor control code and a photo of your breadboard showing the micro:bit, H-bridge, and separate battery wiring.',
             targetCompetencies: ['ctps-05', 'sdl-02']
           },
-          reflectionPrompt: 'What happens to the Arduino Nano computer brain if it shares a single weak battery with high-current motors when the motors suddenly stall?',
-          teacherTips: 'Inspect every breadboard with a multimeter before students plug in batteries to confirm V_motor and 5V logic are never shorted.'
+          reflectionPrompt: 'What happens to the micro:bit computer brain if it shares a single weak battery with high-current motors when the motors suddenly stall?',
+          teacherTips: 'Inspect every breadboard with a multimeter before students plug in batteries to confirm motor voltage never reaches the micro:bit’s 3 V pin or any signal pin.'
         },
         {
           sessionNumber: 10,
           week: 5,
-          title: 'Days 23–25: Ultrasonic/IR Distance Sensors, MPU-6050 Tilt Filter & millis() Smart Robot Control',
+          title: 'Days 23–25: Ultrasonic/IR Distance Sensors, Tilt Filter & running_time() Smart Robot Control',
           durationMin: 300,
-          learningGoal: 'Connect and filter ultrasonic and infrared distance sensors (Day 23), read and filter tilt angles from a 6-axis MPU-6050 sensor (Day 24), and program an autonomous obstacle-avoiding robot using multitasking millis() code instead of delay() (Day 25).',
+          learningGoal: 'Connect and filter ultrasonic and infrared distance sensors (Day 23), read and filter tilt angles from the micro:bit’s built-in accelerometer (Day 24), and program an autonomous obstacle-avoiding robot using multitasking running_time() code instead of long sleep() calls (Day 25).',
           activities: [
-            'Day 23 (Distance Sensors): Connect sound-wave (ultrasonic) and light-based (infrared) distance sensors; write C/C++ code to filter out bad data and measure exact distances.',
-            'Day 24 (Balance & Tilt Sensors): Connect a 6-axis motion sensor (MPU-6050); read movement data and use a code filter to measure what angle the robot is tilting.',
-            'Day 25 (Smart Robot Control): Write C/C++ code that can multitask without freezing (millis() instead of delay()) and program a small wheeled robot to find and avoid obstacles on its own.'
+            'Day 23 (Distance Sensors): Connect sound-wave (ultrasonic) and light-based (infrared) distance sensors that are safe at 3.3 V; write MicroPython code to filter out bad data and measure exact distances.',
+            'Day 24 (Balance & Tilt Sensors): Use the micro:bit’s built-in motion sensor (accelerometer.get_x(), get_y(), get_z()); read movement data and use a code filter to measure what angle the robot is tilting.',
+            'Day 25 (Smart Robot Control): Write MicroPython code that can multitask without freezing (running_time() instead of long sleep() calls). Test the motor part in the Micro:bit & Coding Lab simulator first, then program a small wheeled robot to find and avoid obstacles on its own.'
           ],
           learnerChoices: {
             question: 'Which sensor + non-blocking control combination will your Day 25 robot showcase?',
             options: [
-              { id: 'w5-ultrasonic-ir', label: 'Filtered Ultrasonic + IR Obstacle Avoidance (Days 23 & 25)', description: 'Combine long-range ultrasonic and short-range IR with millis() state transitions.' },
-              { id: 'w5-imu-tilt', label: 'MPU-6050 Tilt-Aware Ramp Navigator (Days 24 & 25)', description: 'Detect ramp tilt angle in real time while multitasking motor speed and obstacle checks.' }
+              { id: 'w5-ultrasonic-ir', label: 'Filtered Ultrasonic + IR Obstacle Avoidance (Days 23 & 25)', description: 'Combine long-range ultrasonic and short-range IR with running_time() state transitions.' },
+              { id: 'w5-imu-tilt', label: 'Tilt-Aware Ramp Navigator (Days 24 & 25)', description: 'Detect ramp tilt angle in real time while multitasking motor speed and obstacle checks.' }
             ]
           },
           evidenceToCollect: {
             kind: 'code',
-            prompt: 'Submit your C/C++ code showing your sensor data filter, MPU-6050 tilt reader, and millis() multitasking obstacle-avoidance loop.',
+            prompt: 'Submit your MicroPython code showing your sensor data filter, tilt reader, and running_time() multitasking obstacle-avoidance loop.',
             targetCompetencies: ['ctps-05', 'sdl-03']
           },
-          reflectionPrompt: 'Why does using delay() freeze the robot’s brain, and how does checking elapsed time with millis() let the robot sense and move at the same time?',
-          teacherTips: 'Have teams test what happens when they wave a hand in front of the sensor during a 2-second delay(2000) versus a millis() loop.'
+          reflectionPrompt: 'Why does a long sleep() freeze the robot’s brain, and how does checking elapsed time with running_time() let the robot sense and move at the same time?',
+          teacherTips: 'Have teams test what happens when they wave a hand in front of the sensor during a 2-second sleep(2000) versus a running_time() loop.'
         }
       ]
     },
@@ -788,9 +788,9 @@ export const BIOMECHANICS_PROGRAM: PblProgram = {
         'Day 34–35 Parts list, mAh battery math sheet, and Day 35 Preliminary Design Review (PDR) presentation deck'
       ],
       aiPromptStarters: [
-        'Help our 3-person team build a chart matching snake/insect, whale/shark, or chameleon/gecko features to Arduino sensors, gearboxes, and frames.',
+        'Help our 3-person team build a chart matching snake/insect, whale/shark, or chameleon/gecko features to micro:bit sensors, gearboxes, and frames.',
         'How do we set up a Pugh Matrix to score our 3 robot concepts fairly against our ERD weight, battery life, payload, and speed rules?',
-        'Show us how to calculate the right battery size in mAh if our two drive motors draw 600 mA each and our Arduino Nano + sensors draw 80 mA for a 45-minute target run.'
+        'Show us how to calculate the right battery size in mAh if our two drive motors draw 600 mA each and our micro:bit + sensors draw 80 mA for a 45-minute target run.'
       ],
       competencies: ['ec-05', 'sea-01', 'ct-02', 'ctps-02', 'lc-01', 'lc-02'],
       stretchCompetencies: ['ent-01', 'ctps-07'],
@@ -862,7 +862,7 @@ export const BIOMECHANICS_PROGRAM: PblProgram = {
             question: 'Which digital engineering artifact will your team complete first in Week 7?',
             options: [
               { id: 'w7-cad-cog', label: 'Fusion 360 / FreeCAD 3D Model & Center of Gravity (Day 32)', description: 'Position heavy motors and battery packs low and centered to prevent tipping.' },
-              { id: 'w7-wiring-flow', label: 'Fritzing / KiCad Wiring Map & Code Flowchart (Day 33)', description: 'Map every Arduino Nano pin, H-bridge wire, sensor rail, and decision branch.' }
+              { id: 'w7-wiring-flow', label: 'Fritzing / KiCad Wiring Map & Code Flowchart (Day 33)', description: 'Map every micro:bit pin, H-bridge wire, sensor rail, and decision branch.' }
             ]
           },
           evidenceToCollect: {
@@ -905,23 +905,23 @@ export const BIOMECHANICS_PROGRAM: PblProgram = {
       title: 'Prototype',
       strap: 'Phase 4: Building & Coding the Robot (Weeks 8–9 | Hours 71–90 | Days 36–45)',
       weeks: [8, 9],
-      goal: 'Build a cross-braced LEGO Technic frame, align gearboxes and motors, attach biomimetic legs/grippers/tails, test axle strength and balance, mount electronics with twisted motor wires and capacitors, write organized C++ motor/sensor/P-PD/interrupt code, and earn Teacher Alpha Sign-Off.',
+      goal: 'Build a cross-braced LEGO Technic frame, align gearboxes and motors, attach biomimetic legs/grippers/tails, test axle strength and balance, mount electronics with twisted motor wires and capacitors, write organized MicroPython motor, sensor, P/PD and bump-check code, and earn Teacher Alpha Sign-Off.',
       tasks: [
         'Day 36, Day 37 & Day 38: Build a tough LEGO Technic frame with cross-bracing; attach DC motors or continuous servos with smooth gear/bearing alignment; build and attach walking legs, snake-like sections, or soft grippers plus balancing tails or shock-absorbing joints.',
-        'Day 39 & Day 40: Put heavy weights on axles to test for bending, add metal bars/bracing and counterweights to stop shaking; mount the breadboard, Arduino Nano, power converters, and sensors with twisted motor wires, separated sensor wires, capacitors, and neat cable ties.',
-        'Day 41, Day 42 & Day 43: Write organized C++ motor code (forward, backward, smooth brake, speed), sensor smoothing code to ignore electrical spikes, and automatic feedback loops (P/PD control) for balance or wall-following.',
-        'Day 44 & Day 45: Add hardware interrupts (attachInterrupt()) for instant bump reactions and live Arduino Serial Plotter graphs; run the Day 45 First Full Robot Test & Teacher Check-Off (Alpha Sign-Off).'
+        'Day 39 & Day 40: Put heavy weights on axles to test for bending, add metal bars/bracing and counterweights to stop shaking; mount the breadboard, micro:bit, power converters, and sensors with twisted motor wires, separated sensor wires, capacitors, and neat cable ties.',
+        'Day 41, Day 42 & Day 43: Write organized MicroPython motor code (forward, backward, smooth brake, speed), sensor smoothing code to ignore electrical spikes, and automatic feedback loops (P/PD control) for balance or wall-following.',
+        'Day 44 & Day 45: Check the bump switch on every loop for fast reactions and graph the readings with the micro:bit data log; run the Day 45 First Full Robot Test & Teacher Check-Off (Alpha Sign-Off).'
       ],
       evidence: [
         'Day 36–39 Photos of cross-braced Technic frame, aligned gearboxes, biomimetic legs/grippers/tail, and weighted axle deflection test',
         'Day 40 Close-up photo of neat electronics wiring (twisted motor leads, separated sensor wires, capacitors, tied cables)',
-        'Day 41–44 Modular C++ motor/filter/P-PD/attachInterrupt() code and Arduino Serial Plotter live graph screenshot',
+        'Day 41–44 Modular MicroPython motor/filter/P-PD/bump-check code and a micro:bit data log graph screenshot',
         'Day 45 Alpha Sign-Off video of first autonomous lab run and logged sensor/motor punch-list'
       ],
       aiPromptStarters: [
         'Why does twisting motor wires together and keeping sensor wires away from power wires stop random sensor glitches on our robot?',
-        'Write a clean Arduino C++ Proportional-Derivative (PD) feedback loop that keeps our robot balanced or following a wall at a steady distance.',
-        'How do we use attachInterrupt() on an Arduino Nano bumper pin so the robot stops immediately when it hits an obstacle?'
+        'Write a clean micro:bit MicroPython Proportional-Derivative (PD) feedback loop that keeps our robot balanced or following a wall at a steady distance.',
+        'How do we check a bumper switch on a micro:bit pin in every loop so the robot stops as soon as it hits an obstacle?'
       ],
       competencies: ['ct-03', 'ct-05', 'ctps-05', 'ctps-12', 'sdl-03', 'lc-04'],
       stretchCompetencies: ['ct-10'],
@@ -957,10 +957,10 @@ export const BIOMECHANICS_PROGRAM: PblProgram = {
           week: 8,
           title: 'Days 39–40: Strength Testing & Balance + Mounting Electronics & Neat EMI-Safe Wiring',
           durationMin: 200,
-          learningGoal: 'Load axles with heavy weights to test bending, add metal bracing and counterweights to stop shaking (Day 39), and mount the breadboard, Arduino Nano, power converters, and sensors with twisted motor wires, separated sensor leads, capacitors, and cable ties (Day 40).',
+          learningGoal: 'Load axles with heavy weights to test bending, add metal bracing and counterweights to stop shaking (Day 39), and mount the breadboard, micro:bit, power converters, and sensors with twisted motor wires, separated sensor leads, capacitors, and cable ties (Day 40).',
           activities: [
             'Day 39 (Strength Testing & Balance): Put heavy weights on axles to see if they bend, add metal bars or extra bracing, and adjust gear ratios and counterweights to stop shaking.',
-            'Day 40 (Mounting Electronics & Neat Wiring): Attach the breadboard, Arduino Nano, power converters, and sensors; twist motor wires together, keep sensor wires away from power wires, add capacitors, and tie cables down neatly.'
+            'Day 40 (Mounting Electronics & Neat Wiring): Attach the breadboard, micro:bit, power converters, and sensors; twist motor wires together, keep sensor wires away from power wires, add capacitors, and tie cables down neatly.'
           ],
           learnerChoices: {
             question: 'Which Day 39–40 reliability upgrade made the biggest difference on your robot?',
@@ -980,24 +980,24 @@ export const BIOMECHANICS_PROGRAM: PblProgram = {
         {
           sessionNumber: 17,
           week: 9,
-          title: 'Days 41–43: Organized C++ Motor Code, Sensor Spike Filtering & P/PD Feedback Loops',
+          title: 'Days 41–43: Organized MicroPython Motor Code, Sensor Spike Filtering & P/PD Feedback Loops',
           durationMin: 300,
-          learningGoal: 'Write organized C++ motor control files (forward, backward, smooth brake, speed change, Day 41), smooth out noisy sensor data and ignore electrical spikes (Day 42), and implement automatic P/PD feedback loops for balance or wall-following (Day 43).',
+          learningGoal: 'Write organized MicroPython motor control functions (forward, backward, smooth brake, speed change, Day 41), smooth out noisy sensor data and ignore electrical spikes (Day 42), and implement automatic P/PD feedback loops for balance or wall-following (Day 43).',
           activities: [
-            'Day 41 (Writing Motor Code): Write organized C++ code files to make the motors go forward, backward, brake smoothly, and change speed.',
+            'Day 41 (Writing Motor Code): Write organized MicroPython functions, test them in the Micro:bit & Coding Lab simulator, then use them to make the motors go forward, backward, brake smoothly, and change speed.',
             'Day 42 (Cleaning Up Sensor Data): Write code to smooth out sensor readings and ignore random electrical spikes.',
             'Day 43 (Automatic Adjustments — Feedback Loops): Write code (P/PD control) that uses sensor readings to automatically keep the robot balanced or following a wall.'
           ],
           learnerChoices: {
             question: 'Which Day 43 automatic feedback loop will your robot run?',
             options: [
-              { id: 'w9-pd-balance', label: 'MPU-6050 P/PD Pitch & Balance Stabilizer (Day 43)', description: 'Automatically adjusts motor speed or tail angle when climbing tilted ground.' },
+              { id: 'w9-pd-balance', label: 'P/PD Pitch & Balance Stabilizer (Day 43)', description: 'Automatically adjusts motor speed or tail angle when climbing tilted ground.' },
               { id: 'w9-pd-wall', label: 'Ultrasonic/IR Proportional Wall & Target Tracker (Day 43)', description: 'Smoothly steers or positions gripper proportional to measured target distance.' }
             ]
           },
           evidenceToCollect: {
             kind: 'code',
-            prompt: 'Upload your organized C++ motor driver files, sensor spike-rejection filter, and Day 43 P/PD feedback loop code.',
+            prompt: 'Upload your organized MicroPython motor functions, sensor spike-rejection filter, and Day 43 P/PD feedback loop code.',
             targetCompetencies: ['ctps-05', 'sdl-03']
           },
           reflectionPrompt: 'What happened when your proportional gain (Kp) was set too high versus when you added derivative (Kd) damping?',
@@ -1006,23 +1006,23 @@ export const BIOMECHANICS_PROGRAM: PblProgram = {
         {
           sessionNumber: 18,
           week: 9,
-          title: 'Days 44–45: Hardware Interrupts (attachInterrupt), Serial Plotter & Teacher Alpha Sign-Off',
+          title: 'Days 44–45: Fast Bump Checks, Data Logging & Teacher Alpha Sign-Off',
           durationMin: 200,
-          learningGoal: 'Use hardware interrupts (attachInterrupt()) for instant bump response and stream live graphs to the Arduino Serial Plotter (Day 44), then run the robot autonomously for the First Full Robot Test & Teacher Check-Off (Alpha Sign-Off, Day 45).',
+          learningGoal: 'Check the bump switch on every loop (read_digital()) for a fast response and graph sensor readings with the micro:bit data log (Day 44), then run the robot autonomously for the First Full Robot Test & Teacher Check-Off (Alpha Sign-Off, Day 45).',
           activities: [
-            'Day 44 (Faster Code with Interrupts & Live Data): Use hardware interrupts (attachInterrupt()) so the robot reacts instantly to bumps, and send live sensor graphs to the computer screen (Arduino Serial Plotter) to catch errors.',
+            'Day 44 (Fast Bump Checks & Data Logging): Check the bump switch on every loop (read_digital()) so the robot reacts straight away, and record sensor readings with the micro:bit data log (log.add()) to see them as a graph and catch errors.',
             'Day 45 (First Full Robot Test & Teacher Check-Off — Alpha Sign-Off): Run the robot on its own for the first time, write down any sensor or motor problems, and show the teacher that your robot works in the lab.'
           ],
           learnerChoices: {
-            question: 'What live telemetry signals will your team stream to the Arduino Serial Plotter on Day 44?',
+            question: 'Which signals will your team record in the micro:bit data log on Day 44?',
             options: [
-              { id: 'w9-plot-imu', label: 'Raw vs Filtered Tilt Angle & Motor PWM (Day 44)', description: 'Verify P/PD balance correction in real time on the computer screen.' },
-              { id: 'w9-plot-dist', label: 'Filtered Distance & Interrupt Bump Flags (Day 44)', description: 'Verify instant hardware interrupt reaction when a bump switch triggers.' }
+              { id: 'w9-plot-imu', label: 'Raw vs Filtered Tilt Angle & Motor PWM (Day 44)', description: 'Check the P/PD balance correction on the graph after each run.' },
+              { id: 'w9-plot-dist', label: 'Filtered Distance & Bump Flags (Day 44)', description: 'Check how quickly the robot reacts when a bump switch triggers.' }
             ]
           },
           evidenceToCollect: {
             kind: 'media',
-            prompt: 'Submit a screenshot of your Day 44 Arduino Serial Plotter graph, your attachInterrupt() code, and video of your Day 45 Alpha Sign-Off run with logged issues.',
+            prompt: 'Submit a screenshot of your Day 44 micro:bit data log graph, your bump-check code, and video of your Day 45 Alpha Sign-Off run with logged issues.',
             targetCompetencies: ['ctps-12', 'lc-04']
           },
           reflectionPrompt: 'What sensor or motor bugs showed up during your Day 45 Alpha Sign-Off run when the robot had to operate completely on its own?',
@@ -1039,19 +1039,19 @@ export const BIOMECHANICS_PROGRAM: PblProgram = {
       tasks: [
         'Day 46, Day 47 & Day 48: Build the realistic test course (rocky ground, water tanks with sand, or slippery ramps); run Test Runs 1–5 measuring speed, load carrying, overheating, and battery usage; create an organized FMEA list of every problem (broken axles, stripped gears, power drops, room-light sensor confusion).',
         'Day 49 & Day 50: Replace bending plastic axles with strong steel rods, strengthen joints, and add physical stops; add crash-proof watchdog timers and automatic recovery moves so the robot can unstick itself and never freezes.',
-        'Day 51, Day 52 & Day 53: Run Test Runs 6–10 on the upgraded robot and compare scores to Phase 3 ERD goals; add smooth outer covers, protective shells, or nature-inspired colors; clean up C/C++ code with clear comments and upload to GitHub.',
-        'Day 54 & Day 55: Pack a field Repair Kit (extra gears, backup pre-programmed Arduino boards, multimeter for testing wires) and complete Final Lock-Down (Beta Release: tighten screws, lock parts, upload final code).'
+        'Day 51, Day 52 & Day 53: Run Test Runs 6–10 on the upgraded robot and compare scores to Phase 3 ERD goals; add smooth outer covers, protective shells, or nature-inspired colors; clean up MicroPython code with clear comments and upload to GitHub.',
+        'Day 54 & Day 55: Pack a field Repair Kit (extra gears, backup pre-programmed micro:bit boards, multimeter for testing wires) and complete Final Lock-Down (Beta Release: tighten screws, lock parts, upload final code).'
       ],
       evidence: [
         'Day 46–48 Obstacle course photo, Test Runs 1–5 data table (speed, load, heat, battery), and FMEA failure analysis chart',
-        'Day 49–50 Before/after photos of steel rod axle upgrades & physical stops, plus C++ watchdog timer and unstuck recovery code',
+        'Day 49–50 Before/after photos of steel rod axle upgrades & physical stops, plus safety timer (watchdog) and unstuck recovery code',
         'Day 51–53 Test Runs 6–10 comparison chart vs Phase 3 ERD goals, protective shell photos, and GitHub repository link',
-        'Day 54–55 Photo of stocked Repair Kit (gears, backup Arduino Nano, multimeter) and signed Beta Release Lock-Down checklist'
+        'Day 54–55 Photo of stocked Repair Kit (gears, backup micro:bit, multimeter) and signed Beta Release Lock-Down checklist'
       ],
       aiPromptStarters: [
         'Help us organize our Day 48 FMEA table for broken plastic axles, stripped gears, battery power drops, and infrared sensors confused by bright room lights.',
-        'How do we enable a watchdog timer and write an automatic "unstick yourself" recovery move in Arduino C++ so our robot never freezes on rocky ground?',
-        'What comments and README structure should we include when uploading our final Arduino C/C++ robot code to GitHub on Day 53?'
+        'How do we write a safety timer with running_time() and an automatic "unstick yourself" recovery move in micro:bit MicroPython so our robot never freezes on rocky ground?',
+        'What comments and README structure should we include when uploading our final micro:bit robot code to GitHub on Day 53?'
       ],
       competencies: ['ctps-03', 'ctps-02', 'ctps-12', 'ct-12', 'sea-04'],
       stretchCompetencies: ['ctps-07', 'sdl-09'],
@@ -1087,10 +1087,10 @@ export const BIOMECHANICS_PROGRAM: PblProgram = {
           week: 10,
           title: 'Days 49–50: Making the Robot Stronger (Steel Rods & Stops) + Crash-Proof Coding (Watchdog & Unstick)',
           durationMin: 200,
-          learningGoal: 'Replace bending plastic axles with strong steel rods, strengthen joints, and add physical stops (Day 49), and add C/C++ watchdog timers and automatic unstuck recovery moves so the robot never freezes (Day 50).',
+          learningGoal: 'Replace bending plastic axles with strong steel rods, strengthen joints, and add physical stops (Day 49), and add watchdog-style safety timers and automatic unstuck recovery moves so the robot never freezes (Day 50).',
           activities: [
             'Day 49 (Making the Robot Stronger): Replace bending plastic axles with strong steel rods, strengthen joints, and add physical stops so parts cannot bend too far.',
-            'Day 50 (Crash-Proof Coding): Add safety timers (watchdog timers) and automatic recovery moves so the robot can unstick itself and never freezes.'
+            'Day 50 (Crash-Proof Coding): Add safety timers with running_time() and automatic recovery moves, and test the reverse-and-turn move in the Micro:bit & Coding Lab simulator, so the robot can unstick itself and never freezes.'
           ],
           learnerChoices: {
             question: 'Which hardening upgrade will your team test first before Week 11?',
@@ -1101,7 +1101,7 @@ export const BIOMECHANICS_PROGRAM: PblProgram = {
           },
           evidenceToCollect: {
             kind: 'media',
-            prompt: 'Submit before-and-after photos of your Day 49 steel axle/joint upgrades and your Day 50 watchdog timer + automatic recovery C++ code.',
+            prompt: 'Submit before-and-after photos of your Day 49 steel axle/joint upgrades and your Day 50 watchdog timer + automatic recovery code.',
             targetCompetencies: ['ctps-12', 'ct-12']
           },
           reflectionPrompt: 'How did replacing bending plastic axles with steel rods and adding physical stops change how smoothly your gears meshed under load?',
@@ -1112,7 +1112,7 @@ export const BIOMECHANICS_PROGRAM: PblProgram = {
           week: 11,
           title: 'Days 51–53: Test Runs 6–10, Protective Shells & Looks + Cleaning Up Code & Saving to GitHub',
           durationMin: 300,
-          learningGoal: 'Run Test Runs 6–10 on the upgraded robot and compare scores to Phase 3 goals (Day 51), add smooth outer covers, protective shells, or nature-inspired colors (Day 52), and organize, comment, and upload final C/C++ code to GitHub (Day 53).',
+          learningGoal: 'Run Test Runs 6–10 on the upgraded robot and compare scores to Phase 3 goals (Day 51), add smooth outer covers, protective shells, or nature-inspired colors (Day 52), and organize, comment, and upload final MicroPython code to GitHub (Day 53).',
           activities: [
             'Day 51 (Test Runs 6–10): Test the upgraded robot 5 more times and compare the new scores to your original Phase 3 goals.',
             'Day 52 (Protective Shells & Looks): Add smooth outer covers, protective shells, or nature-inspired colors that help protect the robot’s inner parts.',
@@ -1138,15 +1138,15 @@ export const BIOMECHANICS_PROGRAM: PblProgram = {
           week: 11,
           title: 'Days 54–55: Building a Field Repair Kit & Final Lock-Down (Beta Release)',
           durationMin: 200,
-          learningGoal: 'Pack a complete field Repair Kit with extra gears, backup pre-programmed Arduino boards, and a multimeter (Day 54), and complete the Final Lock-Down Beta Release (tighten all screws, lock mechanical parts, upload final code, Day 55).',
+          learningGoal: 'Pack a complete field Repair Kit with extra gears, backup pre-programmed micro:bit boards, and a multimeter (Day 54), and complete the Final Lock-Down Beta Release (tighten all screws, lock mechanical parts, upload final code, Day 55).',
           activities: [
-            'Day 54 (Building a Repair Kit): Pack a repair box with extra gears, backup pre-programmed Arduino boards, and a multimeter for testing wires.',
+            'Day 54 (Building a Repair Kit): Pack a repair box with extra gears, backup pre-programmed micro:bit boards, and a multimeter for testing wires.',
             'Day 55 (Final Lock-Down — Beta Release): Tighten all screws, lock mechanical parts in place, and upload the final code to the robot.'
           ],
           learnerChoices: {
             question: 'What rapid-swap spare assembly will your team pre-pack in your Day 54 Repair Kit?',
             options: [
-              { id: 'w11-spare-nano', label: 'Pre-Flashed Backup Arduino Nano & Sensor Leads (Day 54)', description: 'Allows a 60-second brain swap if a wire or pin is damaged before the show.' },
+              { id: 'w11-spare-nano', label: 'Pre-Flashed Backup micro:bit & Sensor Leads (Day 54)', description: 'Allows a 60-second brain swap if a wire or pin is damaged before the show.' },
               { id: 'w11-spare-gear', label: 'Spare Planetary/Worm Gear Set & Multimeter Probes (Day 54)', description: 'Instant mechanical tooth replacement and battery voltage check at the exhibition.' }
             ]
           },
@@ -1169,7 +1169,7 @@ export const BIOMECHANICS_PROGRAM: PblProgram = {
       tasks: [
         'Day 56 & Day 57: Make a professional engineering Science Poster showing Project Summary, Nature Inspiration, How It Moves, Wiring Diagram, Test Graphs, and How the Design Changed; prepare a 5-minute speech and practice answering 3 minutes of tough engineering questions.',
         'Day 58: Run the Practice Run & Class Questions—test the robot under pressure in front of other student teams and defend your design choices.',
-        'Day 59 & Day 60: Showcase your working robot on the test course to visiting engineers, parents, and teachers at the Final Robot Exhibition; write a final reflection on what you learned, sort and put away all Arduino and LEGO parts, and save all project files.'
+        'Day 59 & Day 60: Showcase your working robot on the test course to visiting engineers, parents, and teachers at the Final Robot Exhibition; write a final reflection on what you learned, sort and put away all micro:bit and LEGO parts, and save all project files.'
       ],
       evidence: [
         'Day 56 6-Part Engineering Science Poster (Summary, Nature Inspiration, How It Moves, Wiring Diagram, Test Graphs, How Design Changed)',
@@ -1179,7 +1179,7 @@ export const BIOMECHANICS_PROGRAM: PblProgram = {
       ],
       aiPromptStarters: [
         'Review our Day 56 Science Poster text to make sure all 6 required sections (Summary, Nature Inspiration, How It Moves, Wiring Diagram, Test Graphs, How the Design Changed) are clear and concise.',
-        'Act as a visiting robotics engineer and ask our team 5 tough 3-minute Q&A questions about our τω = P_mech power math, FMEA steel axle upgrade, and millis() C++ code.',
+        'Act as a visiting robotics engineer and ask our team 5 tough 3-minute Q&A questions about our τω = P_mech power math, FMEA steel axle upgrade, and running_time() MicroPython code.',
         'Help me structure my Day 60 Looking Back reflection comparing what I knew on Day 1 versus what I built and coded by Day 59.'
       ],
       competencies: ['ec-11', 'ec-02', 'ec-03', 'ec-12', 'sdl-04', 'ctps-04'],
@@ -1216,17 +1216,17 @@ export const BIOMECHANICS_PROGRAM: PblProgram = {
           week: 12,
           title: 'Days 59–60: Final Robot Exhibition + Taking Apart, Sorting Parts & Looking Back',
           durationMin: 200,
-          learningGoal: 'Demonstrate the working robot on the test course to visiting engineers, parents, and teachers (Day 59), and write a final reflection, sort and put away all Arduino and LEGO parts, and archive all project files (Day 60).',
+          learningGoal: 'Demonstrate the working robot on the test course to visiting engineers, parents, and teachers (Day 59), and write a final reflection, sort and put away all micro:bit and LEGO parts, and archive all project files (Day 60).',
           activities: [
             'Day 59 (Final Robot Exhibition): Show your working robot on the test course to visiting engineers, parents, and teachers.',
-            'Day 60 (Taking Apart & Looking Back): Write a final reflection on what you learned, sort and put away all Arduino and LEGO parts, and save all project files.'
+            'Day 60 (Taking Apart & Looking Back): Write a final reflection on what you learned, sort and put away all micro:bit and LEGO parts, and save all project files.'
           ],
           learnerChoices: {
             question: 'Which special older-student engineering skill are you proudest of mastering across the 60 days?',
             options: [
               { id: 'w12-skill-mech', label: 'Advanced Mechanics (τω = P_mech, Planetary/Worm Gears, 4-Bar Linkages)', description: 'Designing tough frames, Grashof walking legs, and high-force gearboxes.' },
-              { id: 'w12-skill-elec', label: 'Real Breadboard Electronics (Arduino Nano, H-Bridges, MPU-6050)', description: 'Wiring dual-battery motor drivers, distance sensors, and 6-axis tilt sensors.' },
-              { id: 'w12-skill-code', label: 'Text Coding in C/C++ & Professional FMEA Habits', description: 'Writing millis() state machines, attachInterrupt(), P/PD loops, and 10-run FMEA tests.' }
+              { id: 'w12-skill-elec', label: 'Real Breadboard Electronics (micro:bit, H-Bridges, Distance Sensors)', description: 'Wiring dual-battery motor drivers, distance sensors, and the built-in tilt sensor.' },
+              { id: 'w12-skill-code', label: 'Text Coding in MicroPython & Professional FMEA Habits', description: 'Writing running_time() state machines, bump checks, P/PD loops, and 10-run FMEA tests.' }
             ]
           },
           evidenceToCollect: {
@@ -1234,8 +1234,8 @@ export const BIOMECHANICS_PROGRAM: PblProgram = {
             prompt: 'Submit photos/feedback from your Day 59 Final Robot Exhibition and your Day 60 Looking Back reflection and archived project checklist.',
             targetCompetencies: ['ec-11', 'ec-12', 'sdl-04']
           },
-          reflectionPrompt: 'Looking back from Day 1 to Day 60, how did combining nature’s designs with real math, breadboard electronics, and C/C++ coding change the way you solve problems?',
-          teacherTips: 'Have every team complete a clean kit sort on Day 60 so all Arduino Nano boards, sensors, steel rods, and LEGO Technic gears are ready for the next cohort.'
+          reflectionPrompt: 'Looking back from Day 1 to Day 60, how did combining nature’s designs with real math, breadboard electronics, and MicroPython coding change the way you solve problems?',
+          teacherTips: 'Have every team complete a clean kit sort on Day 60 so all micro:bit boards, sensors, steel rods, and LEGO Technic gears are ready for the next cohort.'
         }
       ]
     }

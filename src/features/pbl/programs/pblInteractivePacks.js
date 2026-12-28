@@ -105,24 +105,24 @@ const ROBO_BUDDY_PHASES = {
       keyTakeaways: [
         'Center every servo horn to exactly 90° BEFORE fastening screws so walking angles stay symmetrical.',
         'Always power 4 SG90/MG90S servos from an external 4×AA pack sharing GND with the controller.',
-        'Compare micro:bit (fast block/Python setup) vs. Arduino Nano (direct pin control) before wiring.'
+        'The BBC micro:bit V2 is the main board: test its servo code in the simulator before wiring.'
       ]
     },
     selfPacedSteps: {
       guided: [
         'Open the Hardware & Pinout Inspector in Step 2 and check the external 4×AA battery rail rule.',
-        'Launch the Micro:bit & Coding Lab to run a gentle 90° servo-centering greeting test.',
+        'Open the Micro:bit & Coding Lab and pass “Wake the robot” and “Power up the servos”. The stop pulse you find there is the same one that holds a walking servo at 90°.',
         'Answer the Concept Check below and log one safety rule in Step 4.'
       ],
       standard: [
-        'Compare micro:bit vs. Arduino Nano pinouts and verify common ground between logic and servo rails.',
+        'Check the micro:bit pinout and verify common ground between logic and servo rails.',
         'Test a startup calibration sequence inside the Micro:bit & Coding Lab.',
         'Complete the Concept Check and submit your baseline pinout verification.'
       ],
       stretch: [
         'Estimate stall current draw for 4 simultaneous servos vs. USB 5V current limits (500 mA).',
         'Sketch a power-decoupling plan adding bulk capacitance to prevent brown-out resets during fast turns.',
-        'Document your chosen controller trade-offs (PWM timers, memory, classroom debuggability).'
+        'Compare the micro:bit with an Arduino Nano on paper (pins, voltage, debugging) and explain which jobs suit each board.'
       ]
     },
     academicConnections: [
@@ -169,7 +169,7 @@ const ROBO_BUDDY_PHASES = {
     ],
     rubricCriteria: [
       { pillar: 'knowledge', criterion: 'Safe Power & Pinout Mastery', target: 'Explains external 4×AA power + shared GND + 90° pre-centering.' },
-      { pillar: 'project', criterion: 'Controller Selection Justification', target: 'Documents clear board choice and pin assignments.' }
+      { pillar: 'project', criterion: 'micro:bit Wiring Plan', target: 'Documents clear micro:bit pin assignments and says why each pin was chosen.' }
     ],
     aiCoachPrompts: [
       'Why do both battery negative and microcontroller GND need to connect together?',
@@ -416,7 +416,7 @@ const ROBO_BUDDY_PHASES = {
       }
     ],
     creativeTools: [
-      TOOL.microbit('Code Pet Moods & Alarm in Micro:bit Lab', 'Build responsive LED expressions, buzzer cues & non-blocking timers.'),
+      TOOL.microbit('Code Pet Moods & Alarm in Micro:bit Lab', 'Build LED expressions, button reactions & non-blocking timers.'),
       TOOL.tinker('Refine Servo Mounts in 3D TinkerStudio', 'Adjust any joint bracket tolerances found during assembly.')
     ],
     conceptCheck: [
@@ -4332,31 +4332,31 @@ const BIOMECHANICS_PHASES = {
   },
   define: {
     embeddedSteamLab: LAB_CODING,
-    introHook: 'Wire the nervous system! Build breadboard circuits around Arduino Nano (ATmega328P), H-bridge motor drivers with dual power, ultrasonic/IR sensors, and non-blocking `millis()` code.',
+    introHook: 'Wire the nervous system! Build breadboard circuits around the BBC micro:bit V2, H-bridge motor drivers with dual power, 3.3 V-safe distance sensors, and non-blocking `running_time()` code.',
     videoSpotlight: {
-      title: 'H-Bridges, Dual Batteries & Non-Blocking millis()',
+      title: 'H-Bridges, Dual Batteries & Non-Blocking running_time()',
       duration: '4 min visual brief',
       keyTakeaways: [
         'H-bridges let low-power logic pins safely reverse high-current motors forward & backward.',
         'Always split logic power and motor battery rails with a shared GND.',
-        'Replace `delay()` with `millis()` so sensors keep watching even while legs cycle!'
+        'Replace long `sleep()` calls with `running_time()` so sensors keep watching even while legs cycle!'
       ]
     },
     selfPacedSteps: {
       guided: [
-        'Open the Micro:bit & Coding Lab in Step 2 to practice clean sensor-response loops.',
+        'Open the Micro:bit & Coding Lab in Step 2 and pass the “Remote control” mission: a loop that keeps checking an input while the robot moves.',
         'Check H-bridge direction & dual-battery wiring on your schematic.',
         'Answer the Concept Check and submit your pin map.'
       ],
       standard: [
-        'Wire Arduino Nano + H-bridge + ultrasonic/IR + MPU-6050 tilt filter safely.',
-        'Test non-blocking `millis()` timing so sensor reads never freeze motors.',
+        'Wire micro:bit + H-bridge + 3.3 V-safe ultrasonic/IR sensors safely, and read tilt from the built-in accelerometer.',
+        'Test non-blocking `running_time()` timing in the simulator, then on the robot, so sensor reads never freeze motors.',
         'Log sensor noise spikes and simple median/moving-average smoothing.'
       ],
       stretch: [
-        'Implement complementary filter blending gyro + accelerometer tilt angles.',
+        'Smooth accelerometer tilt angles with a moving average and measure the delay each extra sample adds.',
         'Compute H-bridge thermal dissipation at expected stall vs. cruise current.',
-        'Verify clean star-grounding to prevent motor EMI from resetting the Nano.'
+        'Verify clean star-grounding to prevent motor EMI from resetting the micro:bit.'
       ]
     },
     academicConnections: [
@@ -4364,21 +4364,21 @@ const BIOMECHANICS_PHASES = {
         subject: 'Computing & Electronics',
         topic: 'H-Bridge Control, Sensor Filtering & Non-Blocking Code',
         edmentumKeywords: ['computer', 'coding', 'electric', 'physics'],
-        coachFallbackGuide: 'Every `delay(1000)` blinds your robot for a full second — `millis()` keeps eyes wide open!'
+        coachFallbackGuide: 'Every `sleep(1000)` blinds your robot for a full second — `running_time()` keeps eyes wide open!'
       }
     ],
     creativeTools: [
-      TOOL.microbit('Practice Non-Blocking Logic in Micro:bit Lab', 'Test threshold filtering and responsive motor states.'),
-      TOOL.canva('Draw Breadboard & Pinout Map in Canva', 'Color-code logic 5V, motor battery, GND & signal wires.')
+      TOOL.microbit('Practice Non-Blocking Logic in Micro:bit Lab', 'Keep checking an input while the simulated robot drives.'),
+      TOOL.canva('Draw Breadboard & Pinout Map in Canva', 'Color-code micro:bit 3 V, motor battery, GND & signal wires.')
     ],
     conceptCheck: [
       {
         id: 'bio-def-q1',
-        prompt: 'Why use `millis()` timing instead of `delay(2000)` on a rescue robot?',
+        prompt: 'Why use `running_time()` instead of `sleep(2000)` on a rescue robot?',
         options: [
-          '`delay()` freezes the microcontroller so it cannot read cliff/obstacle sensors while waiting.',
-          '`millis()` makes batteries hold twice the energy.',
-          '`delay()` reverses motor polarity automatically.'
+          'A long `sleep()` pauses your micro:bit program so it cannot read cliff/obstacle sensors while waiting.',
+          '`running_time()` makes batteries hold twice the energy.',
+          '`sleep()` reverses motor polarity automatically.'
         ],
         correctIndex: 0,
         explanation: 'Non-blocking scheduling lets motors, tilt checks, and obstacle avoidance run continuously together.'
@@ -4390,7 +4390,7 @@ const BIOMECHANICS_PHASES = {
     ],
     aiCoachPrompts: [
       'Why does an H-bridge need 4 switches to spin one DC motor both ways?',
-      'Show me the mental model for converting a 500 ms `delay()` to `millis()`.'
+      'Show me the mental model for converting a 500 ms `sleep()` to `running_time()`.'
     ]
   },
   ideate: {
@@ -4457,7 +4457,7 @@ const BIOMECHANICS_PHASES = {
   },
   prototype: {
     embeddedSteamLab: LAB_CODING,
-    introHook: 'Build tough, wire clean, tune smart! Construct a cross-braced frame, isolate motor EMI noise, and code structured C++/feedback control loops (P/PD).',
+    introHook: 'Build tough, wire clean, tune smart! Construct a cross-braced frame, isolate motor EMI noise, and code structured MicroPython feedback control loops (P/PD) for the micro:bit.',
     videoSpotlight: {
       title: 'Cross-Bracing, EMI-Safe Wiring & P/PD Feedback',
       duration: '4 min visual brief',
@@ -4470,7 +4470,7 @@ const BIOMECHANICS_PHASES = {
     selfPacedSteps: {
       guided: [
         'Inspect frame balance & bracing points before mounting electronics.',
-        'Test proportional threshold response inside the Micro:bit & Coding Lab (Step 2).',
+        'Test your motor functions on the simulated robot in the Micro:bit & Coding Lab (Step 2).',
         'Upload your prototype wiring + first-run check in Step 4.'
       ],
       standard: [
@@ -4493,7 +4493,7 @@ const BIOMECHANICS_PHASES = {
       }
     ],
     creativeTools: [
-      TOOL.microbit('Test Feedback Logic in Micro:bit Lab', 'Experiment with proportional responses & spike filtering.'),
+      TOOL.microbit('Test Motor Functions in Micro:bit Lab', 'Get speed, turning and stopping right on the simulated robot first.'),
       TOOL.tinker('Strengthen Brackets in 3D TinkerStudio', 'Design custom gussets, strain reliefs or protective cages.')
     ],
     conceptCheck: [
@@ -4523,6 +4523,7 @@ const BIOMECHANICS_PHASES = {
     }
   },
   test: {
+    embeddedSteamLab: LAB_CODING,
     introHook: 'Punish your prototype honestly! Build realistic rock/sand/ramp obstacles, run Trials 1–5, perform an FMEA breakdown, reinforce steel/stops + watchdog code, and re-run Trials 6–10!',
     videoSpotlight: {
       title: 'Obstacle Runs, FMEA & Watchdog Resilience',
@@ -4536,7 +4537,7 @@ const BIOMECHANICS_PHASES = {
     selfPacedSteps: {
       guided: [
         'Run 3–5 obstacle trials and write down the #1 break or stall.',
-        'Add one physical reinforcement OR unstick routine in code.',
+        'Add one physical reinforcement OR an unstick routine (reverse, turn, go), tested first in the Micro:bit & Coding Lab.',
         'Re-test and submit your before-vs-after improvement in Step 4.'
       ],
       standard: [
@@ -4559,6 +4560,7 @@ const BIOMECHANICS_PHASES = {
       }
     ],
     creativeTools: [
+      TOOL.microbit('Test an Unstick Move in Micro:bit Lab', 'Code reverse, turn and go on the simulated robot.'),
       TOOL.canva('Create FMEA & Trial 1–10 Chart in Canva', 'Compare failure rates and climb times before vs. after.'),
       TOOL.edmentum('Review Statistics & Percent Gain in Edmentum', 'Verify accurate reliability gains across runs.')
     ],

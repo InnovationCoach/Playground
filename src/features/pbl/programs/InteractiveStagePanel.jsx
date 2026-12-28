@@ -120,8 +120,8 @@ function buildSocraticFallbackHint(stagePack, phaseTitle, question) {
   if (q.includes('script') || q.includes('subtext') || q.includes('storyboard') || q.includes('foley') || q.includes('ducking') || q.includes('world rule') || q.includes('flaw')) {
     return 'Socratic Hint: Replace "and then" with "THEREFORE" or "BUT". Show feelings through filmable physical actions instead of narration — and remember limits on powers make scenes far more suspenseful!';
   }
-  if (q.includes('gear') || q.includes('torque') || q.includes('fmea') || q.includes('watchdog') || q.includes('square-cube') || q.includes('millis') || q.includes('h-bridge')) {
-    return 'Socratic Hint: Compound gear ratio multiplies each stage (e.g., 3:1 × 3:1 = 9:1 torque!). Replace delay() with millis() so sensors stay alert, and fix the highest FMEA risk score (S × L × D) first.';
+  if (q.includes('gear') || q.includes('torque') || q.includes('fmea') || q.includes('watchdog') || q.includes('square-cube') || q.includes('millis') || q.includes('running_time') || q.includes('h-bridge')) {
+    return 'Socratic Hint: Compound gear ratio multiplies each stage (e.g., 3:1 × 3:1 = 9:1 torque!). Replace long sleep() calls with running_time() on the micro:bit so sensors stay alert, and fix the highest FMEA risk score (S × L × D) first.';
   }
   if (q.includes('neo-bangkok') || q.includes('livability') || q.includes('dilemma') || q.includes('sponge') || q.includes('boss') || q.includes('blackout') || q.includes('pod')) {
     return 'Socratic Hint: Balance beats maxing one stat! Keep your budget <=100%, pair green fixes with real resident win-wins, and boost your lowest Boss gauge (Heat, Flood, or Blackout) until all 3 hold >=75%.';
@@ -389,7 +389,7 @@ function VisualBriefDiagram({ programId, phaseId, program }) {
         <text x="170" y="60" textAnchor="middle" fontSize="7.5" fill="#bae6fd">τ·ω = P_mech</text>
         <rect x="230" y="24" width="96" height="50" rx="8" fill="#0f766e" />
         <text x="278" y="47" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#fff">P/PD Control</text>
-        <text x="278" y="60" textAnchor="middle" fontSize="7.5" fill="#ccfbf1">millis() + FMEA</text>
+        <text x="278" y="60" textAnchor="middle" fontSize="7.5" fill="#ccfbf1">micro:bit + FMEA</text>
         <text x="170" y="96" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#0f172a">Runs 1–5 → Reinforce &amp; Watchdog → Runs 6–10</text>
       </svg>
     );
