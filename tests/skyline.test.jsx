@@ -140,6 +140,9 @@ describe('cards', () => {
     expect(new Set(ids.map(pictureFor)).size).toBe(ids.length);
     for (const program of programs) { const words = missionWords(program); expect(words.title && words.line && words.theme, program.id).toBeTruthy(); expect(words.title.length, words.title).toBeLessThan(50); }
   });
+  it('calls a science picture an illustration, so no learner reads it as measured data', () => {
+    for (const { id } of [...PROGRAMS, ...LIBRARY_PROGRAMS]) { const words = missionWords({ id }); if (words.view === 'science') expect(words.caption, id).toContain('Illustration'); }
+  });
   it('keeps a coach’s own title and question for a program it does not know', () => {
     expect(missionWords({ id: 'mine', title: 'Our garden', drivingQuestion: 'What grows here?' })).toMatchObject({ title: 'Our garden', line: 'What grows here?', theme: '', learn: '' });
   });
@@ -233,14 +236,21 @@ describe('the screen', () => {
     expect(host.querySelector('.ls-primary').getAttribute('href')).toBe('#/pbl/programs/net-zero-microgrid/plan');
     expect(host.querySelector('h1').textContent).toMatch(/^Good (morning|afternoon|evening), Tom$/);
   });
-  it('keeps the mission in sight when a goal step leads', async () => {
+  it('leads with the mission and keeps today’s goal step in one row under it', async () => {
     data.goals = { loaded: true, plan: plan([goal('g', {}, [step('s')])]) };
     await show();
-    expect(host.querySelector('.sky-mission h2').textContent).toBe('Step s');
-    expect(section('sky-also').textContent).toContain('Project net-zero-microgrid');
-    expect(section('sky-also').textContent).toContain('Stage 2 of 3: Sizing');
-    expect(section('sky-also').querySelector('a').getAttribute('href')).toBe('#/pbl/programs/net-zero-microgrid/plan');
+    expect(host.querySelector('.sky-mission h2').textContent).toBe('Project net-zero-microgrid');
+    expect(host.querySelector('.sky-mission').textContent).toContain('Stage 2 of 3: Sizing');
+    expect(host.querySelector('.sky-mission .ls-primary').getAttribute('href')).toBe('#/pbl/programs/net-zero-microgrid/plan');
+    expect(section('sky-also').querySelector('h2').textContent).toBe('Step s');
+    expect(section('sky-also').querySelector('a').getAttribute('href')).toMatch(/^#\/goals/);
     expect(host.querySelectorAll('.ls-primary')).toHaveLength(1);
+  });
+  it('gives the goal step the main place when no project is waiting', async () => {
+    data.goals = { loaded: true, plan: plan([goal('g', {}, [step('s')])]) }; data.courses = { ...data.courses, courses: [] };
+    await show();
+    expect(host.querySelector('.sky-mission h2').textContent).toBe('Step s');
+    expect(section('sky-also')).toBeNull();
   });
   it('shows a mission once, not twice, when it already leads', async () => {
     await show();

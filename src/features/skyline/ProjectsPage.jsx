@@ -37,21 +37,41 @@ function Save({ item, title = item.title, path, onToggle }) {
   return <button type="button" className="sky-save" aria-pressed={on} aria-label={`${t(on ? 'courses.unsave' : 'courses.save')}: ${title}`} onClick={() => onToggle(item.key)}><Icon size={20} aria-hidden="true" /></button>;
 }
 
-function Active({ program, summary, classes, calm }) {
+/** A mission's cover. The words beside it carry the meaning; the part names and colour key only explain the picture. */
+function Cover({ words, labels = false, lazy }) {
+  return <div className="sky-art" data-view={words.view || undefined}>
+    <img src={words.picture} alt="" loading={lazy ? 'lazy' : undefined} width="1600" height="1000" />
+    {labels && words.parts && <div className="sky-art-parts" aria-hidden="true">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false">{words.parts.map(([name, px, py, lx, ly]) => <path key={name} d={`M${px} ${py}L${lx > 50 ? lx - 1 : lx + 6} ${ly}`} />)}</svg>
+      {words.parts.map(([name, px, py, lx, ly]) => <span key={name}><i style={{ left: `${px}%`, top: `${py}%` }} /><b style={{ left: `${lx}%`, top: `${ly}%` }}>{name}</b></span>)}
+    </div>}
+    {words.caption && <p className="sky-art-key">{words.scale && <span><span>{words.scale[0]}</span><i aria-hidden="true" /><span>{words.scale[1]}</span></span>}{words.caption}</p>}
+  </div>;
+}
+
+/** The first mission is the largest; a mission alone in its row fills it. */
+const slotOf = (i, n) => (n === 1 || (i > 1 && i === n - 1 && i % 2 === 0) ? 'wide' : i > 1 ? 'half' : i ? 'side' : 'lead');
+
+function Active({ program, summary, classes, calm, slot }) {
   const x = useSkylineText();
   const card = projectCard(courseOf(program, summary)), { status, stage } = card;
   const say = status.kind !== 'counted' ? x(status.kind) : card.finished ? x('finished') : null;
   const sessions = summary && !summary.unavailable && !summary.needsRecheck && summary.total ? x('sessions', { done: summary.done || 0, total: summary.total }) : null;
-  return <article className="sky-active">
-    {!calm && <img src={card.picture} alt="" width="1040" height="585" />}
+  const large = slot === 'lead' || slot === 'wide';
+  return <article className="sky-active" data-slot={slot} data-over={(!calm && large && card.view === 'place') || undefined}>
+    {!calm && <Cover words={card} labels={large} />}
     <div className="sky-active-copy">
       {card.theme && <p className="sky-kicker">{card.theme}</p>}
       <h3>{card.title}</h3>
-      {stage && <div className="sky-stage"><div className="sky-parts" aria-hidden="true">{card.stages.map((s) => <i key={s.id} className={s.state !== 'planned' ? 'is-on' : undefined} />)}</div>
-        <p><strong>{x('stage', stage)}</strong> {stage.title}</p></div>}
-      {say && <p>{say}</p>}{sessions && <p>{sessions}</p>}
-      {classes && <p>{x('classMission', { name: classes.join(', ') })}</p>}
-      <a className="ls-primary" href={card.href}>{x(status.kind === 'unstarted' ? 'startMission' : card.finished || status.kind !== 'counted' ? 'open' : 'goMission')}<span className="ls-sr">: {card.title}</span><ArrowRight size={20} aria-hidden="true" /></a>
+      {stage && <div className="sky-parts" aria-hidden="true">{card.stages.map((s) => <i key={s.id} className={s.state !== 'planned' ? 'is-on' : undefined} />)}</div>}
+      <div className="sky-active-foot">
+        <div>
+          {stage && <p><strong>{x('stage', stage)}</strong> {stage.title}</p>}
+          {say && <p>{say}</p>}{sessions && <p className="sky-soft">{sessions}</p>}
+          {classes && <p className="sky-soft">{x('classMission', { name: classes.join(', ') })}</p>}
+        </div>
+        <a className="ls-primary" href={card.href}>{x(status.kind === 'unstarted' ? 'startMission' : card.finished || status.kind !== 'counted' ? 'open' : 'goMission')}<span className="ls-sr">: {card.title}</span><ArrowRight size={20} aria-hidden="true" /></a>
+      </div>
     </div>
   </article>;
 }
@@ -60,7 +80,7 @@ function MissionCard({ program, item, path, onToggle, calm }) {
   const x = useSkylineText();
   const words = missionWords(program), stages = program.phases?.length;
   return <li className="sky-pick">
-    {!calm && <img src={words.picture} alt="" loading="lazy" width="1040" height="585" />}
+    {!calm && <Cover words={words} lazy />}
     <div className="sky-pick-copy">
       {words.theme && <p className="sky-kicker">{words.theme}</p>}
       <h3>{words.title}</h3>
@@ -126,12 +146,14 @@ export function ProjectsPage({ uid, classIds, onJoined, joined, onOpenActivity, 
   const going = new Set(continuing.map((p) => p.id));
   const of = (kind) => catalog.filter((item) => item.source === kind);
   const kept = saved.filter((item) => !(item.source === 'program' && going.has(item.id)));
+  // The first two covers are large, so missions with new artwork come first. The sort goes once every mission has it.
+  const picks = of('program').filter((item) => !going.has(item.id)).sort((a, b) => Boolean(missionWords(b).view) - Boolean(missionWords(a).view));
   const rows = (items) => <ul className="sky-rows">{items.map((item) => <Row key={item.key} item={item} program={item.source === 'program' ? byId.get(item.id) : null} path={path} onToggle={onToggleSave} onOpenActivity={onOpenActivity} calm={calm} />)}</ul>;
 
   return <main className="ls-shell sky-shell sky-page" data-theme="light">
     <div className="sky-wrap">
       <div className="sky-top-row">
-        <div className="sky-title"><h1>{x('chooseTitle')}</h1><p>{x('chooseLine')}</p></div>
+        <div className="sky-title"><h1>{x('chooseTitle')}</h1></div>
         <label className="sky-search"><Search size={20} aria-hidden="true" /><input type="search" aria-label={x('search')} placeholder={x('search')} value={q} onChange={(e) => setQ(e.target.value)} /></label>
       </div>
       <div className="sky-chips" role="group" aria-label={t('courses.source.label')}>
@@ -147,7 +169,7 @@ export function ProjectsPage({ uid, classIds, onJoined, joined, onOpenActivity, 
       </section> : <>
         <section className="sky-block" aria-labelledby="sky-active">
           <Head id="sky-active" title={x('active')} line={stats.started !== '–' && stats.sessions !== '–' && stats.started > 0 ? x('progressShown', { started: stats.started, done: stats.sessions }) : null} />
-          {continuing.length ? <div className={`sky-actives${continuing.length > 1 ? ' is-many' : ''}`}>{continuing.map((p) => <Active key={p.id} program={p} summary={summaries[p.id]} classes={byProgram[p.id]} calm={calm} />)}</div>
+          {continuing.length ? <div className="sky-actives">{continuing.map((p, i) => <Active key={p.id} slot={slotOf(i, continuing.length)} program={p} summary={summaries[p.id]} classes={byProgram[p.id]} calm={calm} />)}</div>
             : <p className="sky-quiet">{x('activeNone')}</p>}
         </section>
 
@@ -155,7 +177,7 @@ export function ProjectsPage({ uid, classIds, onJoined, joined, onOpenActivity, 
 
         <section className="sky-block" aria-labelledby="sky-missions">
           <Head id="sky-missions" title={x('missions')} line={x('missionsLine')} />
-          <ul className="sky-picks">{of('program').filter((item) => !going.has(item.id)).map((item) => <MissionCard key={item.key} item={item} program={byId.get(item.id)} path={path} onToggle={onToggleSave} calm={calm} />)}</ul>
+          <ul className="sky-picks">{picks.map((item) => <MissionCard key={item.key} item={item} program={byId.get(item.id)} path={path} onToggle={onToggleSave} calm={calm} />)}</ul>
         </section>
 
         <div className="sky-pair">

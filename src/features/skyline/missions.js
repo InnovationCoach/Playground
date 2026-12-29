@@ -1,39 +1,49 @@
 /**
  * Each program's own picture and a short, plain way to say what it is, for Skyline's
  * cards. The full official title stays on the program's page. Pictures are our own
- * three.js scenes. Pure, tested in tests/skyline.test.jsx.
+ * 3D scenes. Pure, tested in tests/skyline.test.jsx.
+ *
+ * A mission with new artwork has a `view`: how its Projects cover shows it. `place` is
+ * the real setting, `studio` the product taken apart with its parts labelled, `science`
+ * a close-up or data picture. `place` also names the picture of the setting, for Today.
  */
 import neoBangkok from '../lowerSecondary/art/neo-bangkok-2040-2026.webp?url&no-inline';
-import solar from '../pbl/programs/art/solar-motion-solar-car-2026.webp?url&no-inline';
 import campus from './art/campus.webp?url&no-inline';
+import geckoCover from './art/covers/biomechanics.webp?url&no-inline';
+import solarCover from './art/covers/solar.webp?url&no-inline';
+import vitalFlowCover from './art/covers/vital-flow.webp?url&no-inline';
 import microgrid from './art/microgrid.webp?url&no-inline';
 import robot from './art/robot.webp?url&no-inline';
 import brain from './art/missions/brain.webp?url&no-inline';
 import bunker from './art/missions/bunker.webp?url&no-inline';
 import ecocool from './art/missions/ecocool.webp?url&no-inline';
-import exodus from './art/missions/exodus.webp?url&no-inline';
-import gecko from './art/missions/biomechanics.webp?url&no-inline';
 import genesis from './art/missions/genesis.webp?url&no-inline';
 import hexCity from './art/missions/hex-city.webp?url&no-inline';
-import kinetic from './art/missions/kinetic.webp?url&no-inline';
 import passion from './art/missions/passion.webp?url&no-inline';
 import product from './art/missions/product.webp?url&no-inline';
 import roboBuddy from './art/missions/robo-buddy.webp?url&no-inline';
 import streetpaws from './art/missions/streetpaws.webp?url&no-inline';
-import vitalFlow from './art/missions/vital-flow.webp?url&no-inline';
 import voyager from './art/missions/voyager.webp?url&no-inline';
+import geckoPlace from './art/places/biomechanics.webp?url&no-inline';
+import exodus from './art/places/exodus.webp?url&no-inline';
+import kinetic from './art/places/kinetic.webp?url&no-inline';
+import solarPlace from './art/places/solar.webp?url&no-inline';
+import vitalFlowPlace from './art/places/vital-flow.webp?url&no-inline';
+
+/** Part name, the point on the picture and where its label sits, in percent of a 16:10 picture. */
+const CAR_PARTS = [['Clear cover', 68, 13.5, 79, 9], ['Solar cells', 66, 22, 79, 20], ['Batteries', 61, 47.8, 79, 38], ['Motor', 42.1, 59.8, 8, 80], ['Wheel', 74, 70.5, 82, 86]];
 
 const MISSIONS = {
-  'kinetic-smart-energy-2026': { picture: kinetic, theme: 'Smart cities', title: 'Turn movement into electricity', line: 'Investigate how footsteps can power your school.', learn: 'site research, energy testing and costs.' },
+  'kinetic-smart-energy-2026': { picture: kinetic, view: 'place', theme: 'Smart cities', title: 'Turn movement into electricity', line: 'Investigate how footsteps can power your school.', learn: 'site research, energy testing and costs.' },
   'ecocool-smart-garden-2026': { picture: ecocool, theme: 'Climate engineering', title: 'EcoCool: design a cooler city', line: 'Protect a community garden from extreme heat.', learn: 'sensors, heat data and saving water.' },
-  'solar-motion-solar-car-2026': { picture: solar, theme: 'Physics and engineering', title: 'Solar Motion: build a solar-powered car', line: 'Test how sunlight, angle and shade change the power you get.', learn: 'solar power, forces and fair testing.' },
-  'interstellar-ark-horizon-2026': { picture: exodus, theme: 'Space exploration', title: 'Project Exodus: a new home in space', line: 'Keep a crew healthy on a long trip to a distant planet.', learn: 'closed-loop farming and habitat design.' },
+  'solar-motion-solar-car-2026': { picture: solarCover, view: 'studio', place: solarPlace, parts: CAR_PARTS, theme: 'Physics and engineering', title: 'Solar Motion: build a solar-powered car', line: 'Test how sunlight, angle and shade change the power you get.', learn: 'solar power, forces and fair testing.' },
+  'interstellar-ark-horizon-2026': { picture: exodus, view: 'place', theme: 'Space exploration', title: 'Project Exodus: a new home in space', line: 'Keep a crew healthy on a long trip to a distant planet.', learn: 'closed-loop farming and habitat design.' },
   'hex-city-thailand-2026': { picture: hexCity, theme: 'Climate adaptation', title: 'Hex-City: design a floating city', line: 'Build a community that makes its own food, water and energy.', learn: 'modular design and storm resilience.' },
   'neo-bangkok-2040-2026': { picture: neoBangkok, theme: 'Future cities', title: 'Neo-Bangkok 2040: redesign a city block', line: 'Keep a real Bangkok block cool, safe from floods and fun for everyone.', learn: 'city design and clean energy.' },
   'robo-buddy-companion-2026': { picture: roboBuddy, theme: 'Robotics', title: 'Robo-Buddy: build a walking desk pet', line: 'Design, print and code a small robot that reacts to touch and light.', learn: '3D design, servo motors and coding.' },
-  'biomechanics-robotics-2026': { picture: gecko, theme: 'Robotics and biology', title: 'Build robots that move like animals', line: 'Study how animals move, then build and code a robot that copies them.', learn: 'forces, electronics and micro:bit coding.' },
+  'biomechanics-robotics-2026': { picture: geckoCover, view: 'science', place: geckoPlace, caption: 'Tiny hairs under a gecko’s toe. Illustration.', theme: 'Robotics and biology', title: 'Build robots that move like animals', line: 'Study how animals move, then build and code a robot that copies them.', learn: 'forces, electronics and micro:bit coding.' },
   'project-voyager-rc-solar-2026': { picture: voyager, theme: 'Mechanical engineering', title: 'Project Voyager: a truck that charges in the sun', line: 'Design a truck body and a solar bay to charge its battery.', learn: '3D design, solar power and track testing.' },
-  'project-vital-flow-2026': { picture: vitalFlow, theme: 'Biomedical engineering', title: 'Vital Flow: keep the blood moving', line: 'Design a leak-proof system that carries oxygen to fingers and toes.', learn: 'circulation, pressure and stress testing.' },
+  'project-vital-flow-2026': { picture: vitalFlowCover, view: 'science', place: vitalFlowPlace, scale: ['Slow', 'Fast'], caption: 'Blood speed. Illustration.', theme: 'Biomedical engineering', title: 'Vital Flow: keep the blood moving', line: 'Design a leak-proof system that carries oxygen to fingers and toes.', learn: 'circulation, pressure and stress testing.' },
   'streetpaws-animal-rescue-2026': { picture: streetpaws, theme: 'App design', title: 'StreetPaws: an app to help street animals', line: 'Help your community feed, heal and adopt animals safely.', learn: 'interviews, app design and user testing.' },
   'entrepreneurship-product-creation-2026': { picture: product, theme: 'Business', title: 'Invent a product people want', line: 'Find an everyday problem, build a first version and pitch it.', learn: 'customer research, costs and pitching.' },
   'storytelling-genesis-2026': { picture: genesis, theme: 'Storytelling', title: 'Genesis Engine: build your own movie universe', line: 'Create the characters, the world and the story.', learn: 'world building and scriptwriting.' },
@@ -42,7 +52,7 @@ const MISSIONS = {
   'net-zero-microgrid': { picture: microgrid },
   'project-arachne': { picture: robot }
 };
-const ACTIVITY_PICTURES = { bunker, solar, hexgrid: hexCity };
+const ACTIVITY_PICTURES = { bunker, solar: solarCover, hexgrid: hexCity };
 
 const missionOf = (id) => (Object.hasOwn(MISSIONS, id || '') ? MISSIONS[id] : {});
 
@@ -57,6 +67,8 @@ export function missionWords(program) {
   const own = missionOf(program.id);
   return {
     picture: own.picture || campus,
+    place: own.place || own.picture || campus,
+    view: own.view || null, parts: own.parts || null, scale: own.scale || null, caption: own.caption || '',
     theme: own.theme || '',
     title: own.title || firstText(program.title),
     line: own.line || firstText(program.drivingQuestion, program.description),

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, BookOpen, CalendarDays, ChevronDown, ExternalLink, MessageSquareText, PencilRuler, RefreshCw } from 'lucide-react';
+import { ArrowRight, BookOpen, CalendarDays, ChevronDown, ExternalLink, MessageSquareText, PencilRuler, RefreshCw, Target } from 'lucide-react';
 import { hrefFor } from '../../app/routes.js';
 import { useLocale } from '../../app/i18n/LocaleProvider.jsx';
 import { loadSignals } from '../dashboard/dashboardModel.js';
@@ -30,41 +30,36 @@ const Parts = ({ filled }) => <div className="sky-parts" aria-hidden="true">{fil
 /** en-GB writes “26 Dec”; plain “en” writes “Dec 26”. */
 const dateText = (day, locale, options) => new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, options).format(new Date(`${day}T12:00:00`));
 
-/** The same one next action as Home, My Dashboard and Goals. A project step shows its mission; calm view leaves the picture out. */
+/** The learner's mission in its real setting, or the one next action when no project is waiting. Calm view leaves the picture out. */
 function Mission({ next, courses, calm }) {
   const x = useSkylineText();
   const course = missionFor(next, courses), card = course && projectCard(course);
   const { when, title } = splitTitle(next.title);
   const session = card && next.id === 'session';
   return <section className="sky-mission" aria-labelledby="sky-next" aria-busy={!!next.loading}>
-    {!calm && (card ? <img src={card.picture} alt="" width="1800" height="1080" />
+    {!calm && (card ? <img src={card.place} alt="" width="1600" height="1000" />
       : <picture><source media="(max-width: 640px)" srcSet={campusPhone} /><img className="sky-campus" src={campus} alt="" width="2560" height="880" /></picture>)}
     <div className="sky-mission-copy">
       <div className="sky-mission-words" aria-live="polite">
         {card && <p className="sky-kicker">{x('mission')}{card.theme && ` · ${card.theme}`}</p>}
         {!card && when && <p className="sky-kicker">{when}</p>}
         <h2 id="sky-next" tabIndex={-1}>{card ? card.title : title}</h2>
-        {card ? <p>{card.line}</p> : <p>{next.body}</p>}
+        {!card ? <p>{next.body}</p> : next.id === 'unstarted' ? <p>{card.line}</p> : <p>{x('nextStep', { title: splitTitle(next.title).title })}</p>}
       </div>
-      {card?.stage && <div className="sky-stage"><Parts filled={card.stages.map((s) => s.state !== 'planned')} /><p><strong>{x('stage', card.stage)}</strong> {card.stage.title}</p></div>}
-      {card && next.id !== 'unstarted' && <p className="sky-then">{x('nextStep', { title: splitTitle(next.title).title })}</p>}
-      {next.href && <a className="ls-primary" href={next.href} onClick={(event) => goToJoinPanel(event, next)}>{session ? x('goMission') : next.action}<ArrowRight size={20} aria-hidden="true" /></a>}
+      <div className="sky-mission-go">{next.href && <a className="ls-primary" href={next.href} onClick={(event) => goToJoinPanel(event, next)}>{session ? x('goMission') : next.action}<ArrowRight size={20} aria-hidden="true" /></a>}
+        {card?.stage && <div className="sky-stage"><p><strong>{x('stage', card.stage)}</strong> {card.stage.title}</p><Parts filled={card.stages.map((s) => s.state !== 'planned')} /></div>}
+      </div>
     </div>
   </section>;
 }
 
-/** A goal step can lead the page; the project it would otherwise show stays one press away. */
-function AlsoActive({ course, calm }) {
-  const x = useSkylineText();
-  const card = projectCard(course);
+/** Today's goal step in one row, so it stays in sight without taking the screen from the mission. */
+function GoalStep({ next }) {
+  const { title } = splitTitle(next.title);
   return <section className="sky-also" aria-labelledby="sky-also">
-    {!calm && <img src={card.picture} alt="" width="1040" height="585" />}
-    <div>
-      <p className="sky-kicker">{x('mission')}</p>
-      <h2 id="sky-also">{card.title}</h2>
-      {card.stage && <p>{x('stage', card.stage)} {card.stage.title}</p>}
-    </div>
-    <Go href={card.href} label={card.title}>{x('goMission')}</Go>
+    <Target size={26} aria-hidden="true" />
+    <div><h2 id="sky-also">{title}</h2><p>{next.body}</p></div>
+    {next.href && <Go href={next.href} label={title}>{next.action}</Go>}
   </section>;
 }
 
@@ -103,8 +98,9 @@ function YourSky({ goals, calm }) {
         </>}
       </div>
       {!calm && goals.loaded && any && <svg className="sky-stars" viewBox={`0 0 ${SKY.width} ${SKY.height}`} aria-hidden="true" focusable="false">
+        <defs><radialGradient id="sky-glow"><stop offset="0" stopColor="#e9ffb8" stopOpacity=".95" /><stop offset=".18" stopColor="#b9ec55" stopOpacity=".6" /><stop offset="1" stopColor="#b9ec55" stopOpacity="0" /></radialGradient></defs>
         {sky.links.map((link) => <line key={link.id} x1={link.x1} y1={link.y1} x2={link.x2} y2={link.y2} data-lit={link.lit || undefined} />)}
-        {sky.stars.map((star) => <g key={star.id} data-lit={star.lit || undefined}>{star.lit && <circle className="sky-glow" cx={star.x} cy={star.y} r="17" />}<circle cx={star.x} cy={star.y} r={star.lit ? 7 : 5} /></g>)}
+        {sky.stars.map((star) => <g key={star.id} data-lit={star.lit || undefined}>{star.lit && <circle className="sky-glow" cx={star.x} cy={star.y} r="42" />}<circle cx={star.x} cy={star.y} r={star.lit ? 7 : 5} /></g>)}
       </svg>}
     </div>
   </section>;
@@ -185,17 +181,18 @@ function Shell({ uid, profile, classIds = [], onJoined, onSignOut }) {
   const linked = useLinkedCourses(uid);
   const x = useSkylineText();
   const records = { plan: goals.plan, goalsLoaded: goals.loaded, data: courses, submissions, project, classIds };
-  const next = useLocalNext(nextActionFor(records));
-  // The same rule without today's goal steps: the project session that would lead the page.
-  const waiting = ['goalStep', 'todayItem'].includes(next.id) ? nextActionFor({ ...records, items: [] }) : null;
+  const first = nextActionFor(records), next = useLocalNext(first);
+  // The same rule without today's goal steps: the project session behind them. It leads the page, with the goal step in one row under it.
+  const waiting = ['goalStep', 'todayItem'].includes(first.id) ? nextActionFor({ ...records, items: [] }) : null;
   const also = waiting?.id === 'session' ? missionFor(waiting, courses.courses) : null;
+  const lead = useLocalNext(also ? waiting : first);
   const name = firstNameOf(profile), hello = x(greetingKey(new Date().getHours()));
   return <div className={`ls-shell sky-shell${calm ? ' ls-calm' : ''}`} data-theme="light">
     <a className="ls-skip" href="#sky-main" onClick={(e) => { e.preventDefault(); document.getElementById('sky-main')?.focus(); }}>{t('explorer.skip')}</a>
     <SkylineBar uid={uid} profile={profile} current="today" calm={calm} onCalm={() => update((state) => ({ ...state, calm: !calm }))} onSignOut={onSignOut} />
     <main id="sky-main" className="ls-main sky-main" tabIndex={-1}>
-      <div className="sky-title"><h1>{name ? x('named', { hello, name }) : hello}</h1><p>{x('create')}</p></div>
-      <div className="sky-section"><Mission next={next} courses={courses.courses} calm={calm} />{also && <AlsoActive course={also} calm={calm} />}</div>
+      <div className="sky-title"><h1>{name ? x('named', { hello, name }) : hello}</h1></div>
+      <div className="sky-section"><Mission next={lead} courses={courses.courses} calm={calm} />{also && <GoalStep next={next} />}</div>
       {(courses.state === 'error' || courses.warnings.length > 0) && <div className="sky-section"><div className="ls-note ls-note-warn" role="alert"><span>{courses.warnings[0] || x('projectsError')}</span><button type="button" className="ls-retry" onClick={courses.retry}><RefreshCw size={15} aria-hidden="true" />{x('retry')}</button></div></div>}
       {uid && classIds.length === 0 && <div className="sky-section"><JoinClassPanel uid={uid} classIds={classIds} onJoined={onJoined} /></div>}
       <Workspace goals={goals} submissions={submissions} linked={linked} />

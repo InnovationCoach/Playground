@@ -1,6 +1,8 @@
-/** Made-up people and records. ?learner=new|quiet switches the learner; ?courses=error|loading, ?edmentum=off|failed switch states. */
+/** Made-up people and records. ?learner=new|quiet switches the learner; ?courses=error|loading, ?missions=id,id chooses the active programs, ?edmentum=off|failed switch states. */
 import { dayKey, hydratePlan } from '../../src/features/goals/goalPlan.js';
 import { PROGRAM_CATALOGUE } from '../../src/features/pbl/content/programCatalogue.js';
+import { PROGRAMS, PUBLISHED_EXTRA_PROGRAMS } from '../../src/features/pbl/programs/catalog.js';
+import { LIBRARY_PROGRAMS } from '../../src/features/pbl/programs/libraryProgramsData.js';
 import { TERM } from '../../src/features/pbl/content/pblModel.js';
 const params = new URLSearchParams(location.search);
 export const mode = (key) => params.get(key);
@@ -23,7 +25,15 @@ const catalogue = (id, doneStages, next) => {
     next: at ? { title: next, phaseId: at.id, sessionNumber: doneStages + 1, activities: [] } : null,
     byPhase: Object.fromEntries(phases.map((p, i) => [p.id, { complete: i < doneStages }])) } };
 };
-export const courses = isNew ? [] : [
+/** Every published program, with made-up progress for the ones in ?missions=. */
+export const programs = [...new Map([...PROGRAMS, ...LIBRARY_PROGRAMS, ...PUBLISHED_EXTRA_PROGRAMS].map((p) => [p.id, p])).values()];
+const chosen = (mode('missions') || '').split(',').map((id) => programs.find((p) => p.id.startsWith(id) && id)).filter(Boolean);
+export const summaryOf = (program, n) => {
+  const sessions = program.phases.flatMap((p) => (p.sessions || []).map((x) => ({ ...x, phaseId: p.id }))), done = Math.min(2 * n, sessions.length - 1), at = sessions[done];
+  return { startedAt: 1, done, total: sessions.length, pct: Math.round(100 * done / sessions.length), next: { title: at.title, phaseId: at.phaseId, sessionNumber: at.sessionNumber, activities: [] },
+    byPhase: Object.fromEntries(program.phases.map((p) => [p.id, { complete: (p.sessions || []).length > 0 && sessions.findLastIndex((x) => x.phaseId === p.id) < done }])) };
+};
+export const courses = isNew ? [] : chosen.length ? chosen.map((program, i) => ({ program, summary: summaryOf(program, 3 - i > 0 ? 3 - i : 1) })) : [
   catalogue('net-zero-microgrid', 1, 'Compare two battery sizes'), catalogue('project-arachne', 0, 'Sketch a gait'),
   ...(mode('courses') === 'mixed' ? [{ ...catalogue('net-zero-microgrid', 0, 'x'), program: { id: 'passion', title: 'Passion Project Blueprint', phases: [] }, summary: null }, { ...catalogue('project-arachne', 0, 'x'), program: { id: 'hex', title: 'Hex City Thailand', phases: [] }, summary: null, needsRecheck: true }] : [])
 ];

@@ -48,3 +48,21 @@ Then open `http://127.0.0.1:5197`. Add `?learner=new`, `?learner=quiet`, `?cours
 ## Pictures
 
 Rendered for SPARK from original three.js models on 2026-12-28; no outside artwork. `campus.webp` 2560 × 880, `campus-phone.webp` 780 × 1220, `microgrid.webp` and `robot.webp` 960 × 560.
+
+## Pictures (visual mix, 2026-12-29)
+
+The owner chose a mix of three picture styles. Today shows the active mission in its real setting. Projects uses the style that suits each mission (`view` in `src/features/skyline/missions.js`): `place`, `studio` (taken apart, parts labelled) or `science` (close-up or data picture, always captioned as an illustration).
+
+| Mission | Today | Projects |
+| --- | --- | --- |
+| Kinetic | walkway with lit tiles | the same setting |
+| Biomechanics | robot on concrete | science: toe hairs |
+| Solar Motion | car on a road | studio: car taken apart |
+| Vital Flow | blood cells | science: arteries |
+| Project Exodus | crew habitat | the same setting |
+
+The other missions keep their earlier pictures until new ones are approved. Files are in `art/places` and `art/covers`, 1600 × 1000 or 1200 × 750 WebP, made from our own 3D scenes.
+
+When a goal step is next and a project is also waiting, the mission leads Today and the goal step sits in one row under it. With no project waiting, the goal step leads.
+
+Preview without live services: `npx vite --config tests/skyline-preview/vite.config.js`, then `?view=projects` and `?missions=kinetic,solar`.

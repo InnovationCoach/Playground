@@ -7,7 +7,6 @@ import { fill } from '../dashboard/nextActionText.js';
 
 export const SKYLINE_TEXT = {
   en: {
-    create: 'What will you create today?',
     mission: 'Active mission',
     nextStep: 'Next: {title}',
     goMission: 'Continue mission',
@@ -25,7 +24,6 @@ export const SKYLINE_TEXT = {
     coachNew: 'Feedback on {work}',
     weekGoals: 'My week and goals',
     chooseTitle: 'Choose what you build',
-    chooseLine: 'Your missions, activities and courses.',
     search: 'Search projects and courses',
     filter: 'Show',
     active: 'Active',
@@ -114,7 +112,6 @@ export const SKYLINE_TEXT = {
     courses: 'My courses', coursesError: 'Your Edmentum courses can’t be shown right now.', coursesNone: 'Your account is linked. Your courses show here when your coach adds them.', progress: '{n}% complete', noProgress: 'No progress recorded yet', openCourse: 'Open course'
   },
   zh: {
-    create: '今天你想创造什么？',
     mission: '当前任务',
     nextStep: '下一步：{title}',
     goMission: '继续任务',
@@ -132,7 +129,6 @@ export const SKYLINE_TEXT = {
     coachNew: '关于{work}的反馈',
     weekGoals: '我的一周和目标',
     chooseTitle: '选择你想做的项目',
-    chooseLine: '你的任务、活动和课程。',
     search: '搜索项目和课程',
     filter: '显示',
     active: '进行中',
@@ -221,7 +217,6 @@ export const SKYLINE_TEXT = {
     courses: '我的课程', coursesError: '目前无法显示你的 Edmentum 课程。', coursesNone: '你的账户已关联。教练添加课程后，会显示在这里。', progress: '已完成 {n}%', noProgress: '还没有进度记录', openCourse: '打开课程'
   },
   th: {
-    create: 'วันนี้คุณจะสร้างอะไร',
     mission: 'ภารกิจปัจจุบัน',
     nextStep: 'ต่อไป: {title}',
     goMission: 'ทำภารกิจต่อ',
@@ -239,7 +234,6 @@ export const SKYLINE_TEXT = {
     coachNew: 'คำแนะนำเรื่อง {work}',
     weekGoals: 'สัปดาห์และเป้าหมายของฉัน',
     chooseTitle: 'เลือกสิ่งที่คุณอยากสร้าง',
-    chooseLine: 'ภารกิจ กิจกรรม และวิชาของคุณ',
     search: 'ค้นหาโครงงานและวิชา',
     filter: 'แสดง',
     active: 'กำลังทำ',

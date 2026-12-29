@@ -75,6 +75,13 @@ describe('Projects', () => {
     expect(text('sky-academic')).toContain('No progress recorded yet'); expect(text('sky-academic')).not.toContain('0%');
     await click(host.querySelector('.sky-academic .sky-link')); expect(data.launch).toHaveBeenCalledTimes(1);
   });
+  it('names the parts of a product only on a large cover', async () => {
+    const solar = { ...programs[0], id: 'solar-motion-solar-car-2026' };
+    await render(<ProjectsPage {...props({ programs: [...programs, solar], continuing: [solar] })} />);
+    expect(host.querySelector('.sky-active').textContent).toContain('Solar cells'); expect(host.querySelector('.sky-art-parts').getAttribute('aria-hidden')).toBe('true');
+    await render(<ProjectsPage {...props({ programs: [...programs, solar], continuing: [programs[0], solar] })} />);
+    expect(host.querySelector('.sky-active').dataset.over).toBe('true'); expect(host.querySelector('.sky-art-parts')).toBeNull();
+  });
   it('offers the class code only to a learner without a class, and no pictures in calm view', async () => {
     data.calm = true;
     await render(<ProjectsPage {...props({ classIds: [], continuing: [programs[0]] })} />);
