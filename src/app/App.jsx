@@ -61,6 +61,8 @@ import { showGoalsPanel } from '../integrations/goalSettingIntegration.js';
 
 const LowerSecondaryShell = lazy(() => import('../features/lowerSecondary/LowerSecondaryShell.jsx').then((m) => ({ default: m.LowerSecondaryShell })));
 const SkylineShell = lazy(() => import('../features/skyline/SkylineShell.jsx').then((m) => ({ default: m.SkylineShell })));
+const PortfolioStudio = lazy(() => import('../features/skyline/PortfolioStudio.jsx').then((m) => ({ default: m.PortfolioStudio })));
+const FuturePage = lazy(() => import('../features/skyline/FuturePage.jsx').then((m) => ({ default: m.FuturePage })));
 const LearnerFrame = lazy(() => import('../features/shell/LearnerFrame.jsx').then((m) => ({ default: m.LearnerFrame })));
 const TinkerStudio = lazy(() => import('../features/tinker/TinkerStudio.jsx'));
 
@@ -419,6 +421,9 @@ export function App() {
 
   if (route?.screen === 'portfolio') {
     const owner = !route.uid || route.uid === user?.uid;
+    if (owner && role === 'student' && design === DESIGNS.SKYLINE) {
+      return <>{header}<Suspense fallback={<div className="gh-app" role="status" aria-label="Loading" />}><PortfolioStudio key={user.uid} uid={user.uid} name={profile?.displayName?.trim().split(/\s+/)[0] || ''} /></Suspense></>;
+    }
     return (
       <>
         {header}
@@ -591,6 +596,10 @@ export function App() {
       : route?.screen === 'dashboard' && role === 'student' ? (
         <MyDashboard key={user?.uid} uid={user?.uid} orgId={effectiveOrgId} profile={profile} classIds={profile?.classIds || []} onJoined={refreshProfile}
                      onOpenActivity={navigate} isPrimary={isPrimary} initialSlide={route?.section} />
+      ) : route?.screen === 'futureSkills' && design === DESIGNS.SKYLINE ? (
+        <Suspense fallback={<div className="gh-app" role="status" aria-label="Loading" />}><FuturePage key={user.uid} uid={user.uid} /></Suspense>
+      ) : route?.screen === 'courses' && !route.discover && design === DESIGNS.SKYLINE ? (
+        <MyCourses skyline isPrimary={false} onOpenActivity={navigate} uid={user?.uid} classIds={profile?.classIds || []} onJoined={refreshProfile} />
       ) : route?.screen === 'futureSkills' && role === 'student' ? (
         <FutureSkillsPage isPrimary={isPrimary} />
       ) : (route?.screen === 'pbl' || route?.screen === 'programs') && (role === 'student' || role === 'teacher' || role === 'coach') ? (

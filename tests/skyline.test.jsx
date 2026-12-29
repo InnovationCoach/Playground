@@ -18,10 +18,12 @@ vi.mock('../src/features/enrolment/JoinClassPanel.jsx', () => ({ JoinClassPanel:
 vi.mock('../src/features/shell/useLearnerAvatar.js', () => ({ useLearnerAvatar: () => null }));
 
 import { hydratePlan } from '../src/features/goals/goalPlan.js';
-import { hydrateProject, newProject } from '../src/features/pbl/engine/pblProject.js';
-import { TERM } from '../src/features/pbl/content/pblModel.js';
 import { SkylineShell } from '../src/features/skyline/SkylineShell.jsx';
-import { greetingKey, latestFeedback, moreItems, pictureFor, projectCard, weekPlan } from '../src/features/skyline/skylineModel.js';
+import { greetingKey, latestFeedback, missionFor, moreGroups, nextInWeek, pictureFor, projectCard, skillWork, weekPlan } from '../src/features/skyline/skylineModel.js';
+import { missionWords } from '../src/features/skyline/missions.js';
+import { SKILLS } from '../src/features/futureSkills/content.js';
+import { PROGRAMS, PUBLISHED_EXTRA_PROGRAMS } from '../src/features/pbl/programs/catalog.js';
+import { LIBRARY_PROGRAMS } from '../src/features/pbl/programs/libraryProgramsData.js';
 import { SKYLINE_TEXT } from '../src/features/skyline/skylineText.js';
 import { readSkylineContract, showsSkyline, skylinePilot } from '../src/features/skyline/skylineSwitch.js';
 import { evaluateLayoutSelection } from '../server/lib/layoutSelection.js';
@@ -130,6 +132,17 @@ describe('cards', () => {
     expect(projectCard(course('x', { summary: null, progressUnavailable: true })).status.kind).toBe('unavailable');
     expect(projectCard(course('x', { summary: { done: 3, total: 3, pct: 100, next: null, byPhase: {} } })).finished).toBe(true);
   });
+  it('gives every program in the catalogue its own picture and plain words', () => {
+    const programs = [...PROGRAMS, ...LIBRARY_PROGRAMS, ...PUBLISHED_EXTRA_PROGRAMS];
+    const ids = [...new Set(programs.map((p) => p.id))];
+    expect(ids.length).toBeGreaterThan(12);
+    expect(ids.filter((id) => pictureFor(id) === pictureFor('unknown'))).toEqual([]);
+    expect(new Set(ids.map(pictureFor)).size).toBe(ids.length);
+    for (const program of programs) { const words = missionWords(program); expect(words.title && words.line && words.theme, program.id).toBeTruthy(); expect(words.title.length, words.title).toBeLessThan(50); }
+  });
+  it('keeps a coach’s own title and question for a program it does not know', () => {
+    expect(missionWords({ id: 'mine', title: 'Our garden', drivingQuestion: 'What grows here?' })).toMatchObject({ title: 'Our garden', line: 'What grows here?', theme: '', learn: '' });
+  });
   it('shares the campus picture between projects without their own', () => {
     expect(pictureFor('project-arachne')).not.toBe(pictureFor('net-zero-microgrid'));
     expect(pictureFor('unknown')).toBe(pictureFor('constructor'));
@@ -140,11 +153,25 @@ describe('cards', () => {
     expect(latestFeedback([{ status: 'pending', coachFeedback: 'draft' }, { status: 'approved' }])).toBeNull();
     expect(latestFeedback([{ id: 1, status: 'revision_requested', coachFeedback: 'Add data' }]).id).toBe(1);
   });
-  it('keeps every other student page within reach, each with a real address', () => {
-    const items = moreItems();
-    expect(items[0].key).toBe('goals');
-    expect(items.map((i) => i.key)).toEqual(expect.arrayContaining(['universe', 'messages', 'pbl', 'competencies', 'space', 'journey', 'canva', 'community', 'homeSearch']));
-    expect(items.every((i) => i.href?.startsWith('#/'))).toBe(true);
+  it('groups the More menu, with a real address each and no second Home', () => {
+    const groups = moreGroups();
+    expect(groups.map((g) => [g.id, g.items.map((i) => i.key)])).toEqual([['plan', ['goals', 'competencies']], ['create', ['pbl', 'creative', 'canva']], ['explore', ['universe']], ['connect', ['messages', 'community']]]);
+    expect(groups.flatMap((g) => g.items).every((i) => i.href?.startsWith('#/') && i.icon)).toBe(true);
+  });
+  it('shows the mission a step opens, and only that one', () => {
+    const list = [course('a'), course('ab')];
+    expect(missionFor({ href: '#/pbl/programs/ab/plan/stage-2' }, list).program.id).toBe('ab');
+    expect(missionFor({ href: '#/goals' }, list)).toBeNull();
+    expect(missionFor({}, list)).toBeNull();
+  });
+  it('names the next thing planned, or nothing', () => {
+    expect(nextInWeek(weekPlan(plan([goal('g1', { targetDate: '2026-12-30' })]), TODAY))).toEqual({ n: 2, day: '2026-12-30', text: 'Goal g1' });
+    expect(nextInWeek(weekPlan(plan([]), TODAY))).toBeNull();
+  });
+  it('lists work under the skills its stage practises, and invents none', () => {
+    const work = skillWork(SKILLS, { evidence: [{ id: 'e1', phase: 'explore', title: 'Notes' }] }, [{ id: 'i1', phase: 'share', title: 'Talk' }, { id: 'i2', title: 'No stage' }]);
+    for (const skill of SKILLS) expect(work[skill.id].map((w) => w.id)).toEqual([skill.phases.includes('explore') && 'e1', skill.phases.includes('share') && 'i1'].filter(Boolean));
+    expect(Object.values(skillWork(SKILLS, null, undefined)).every((list) => list.length === 0)).toBe(true);
   });
   it('greets by the time of day', () => {
     expect([0, 11, 12, 17, 18, 23].map(greetingKey)).toEqual(['morning', 'morning', 'afternoon', 'afternoon', 'evening', 'evening']);
@@ -160,7 +187,7 @@ describe('cards', () => {
 
 it('shares no class name with another feature, whose styles would leak in', () => {
   const names = (css) => new Set((css.replace(/\/\*[\s\S]*?\*\//g, '').match(/\.sky-[\w-]+/g) || []));
-  const mine = names(readFileSync('src/features/skyline/skyline.css', 'utf8'));
+  const mine = names(readFileSync('src/features/skyline/skyline.css', 'utf8') + readFileSync('src/features/skyline/skylinePages.css', 'utf8'));
   expect(mine.size).toBeGreaterThan(20);
   const others = readdirSync('src', { recursive: true }).map(String).filter((f) => f.endsWith('.css') && !f.includes('skyline'));
   for (const file of others) for (const name of names(readFileSync(`src/${file}`, 'utf8'))) expect(mine.has(name), `${name} in ${file}`).toBe(false);
@@ -171,6 +198,7 @@ it('shares no class name with another feature, whose styles would leak in', () =
 describe('the screen', () => {
   let host, root;
   const show = (props = {}) => act(async () => root.render(<SkylineShell uid="a" profile={{ displayName: 'Tom Adeyemi' }} classIds={['c1']} {...props} />));
+  const openTool = (id) => act(async () => host.querySelector(`[data-tool=${id}]`).click());
   const section = (id) => host.querySelector(`[aria-labelledby="${id}"]`);
   beforeEach(() => {
     Object.assign(data, { locale: 'en', calm: false, update: vi.fn(), project: null, submissions: [], goals: { loaded: true, plan: plan([]) },
@@ -182,10 +210,11 @@ describe('the screen', () => {
   it('has one heading, one next action and one main button', async () => {
     await show();
     expect(host.querySelectorAll('h1')).toHaveLength(1);
-    expect(host.querySelector('h1').textContent).toBe('Compare batteries');
+    expect(host.querySelector('.sky-mission h2').textContent).toBe('Project net-zero-microgrid');
+    expect(host.querySelector('.sky-mission').textContent).toContain('Next: Compare batteries');
     expect(host.querySelectorAll('.ls-primary')).toHaveLength(1);
     expect(host.querySelector('.ls-primary').getAttribute('href')).toBe('#/pbl/programs/net-zero-microgrid/plan');
-    expect(host.querySelector('.sky-hello').textContent).toMatch(/^Good (morning|afternoon|evening), Tom$/);
+    expect(host.querySelector('h1').textContent).toMatch(/^Good (morning|afternoon|evening), Tom$/);
   });
   it('gives every menu item and link a place to go', async () => {
     await show();
@@ -195,8 +224,8 @@ describe('the screen', () => {
   });
   it('says the stage in words; the bar and pictures are decoration', async () => {
     await show();
-    expect(section('sky-projects').textContent).toContain('Stage 2 of 3: Sizing');
-    expect(host.querySelectorAll('.sky-project .sky-parts .is-on')).toHaveLength(2);
+    expect(section('sky-next').textContent).toContain('Stage 2 of 3: Sizing');
+    expect(host.querySelectorAll('.sky-mission .sky-parts .is-on')).toHaveLength(2);
     expect([...host.querySelectorAll('img')].every((img) => img.getAttribute('alt') === '')).toBe(true);
     expect(host.querySelector('.sky-parts').getAttribute('aria-hidden')).toBe('true');
   });
@@ -229,35 +258,34 @@ describe('the screen', () => {
   it('waits for the plan instead of calling it empty', async () => {
     data.goals = { loaded: false, plan: plan([]) }; data.submissions = null;
     await show();
+    expect(host.querySelector('[data-tool=week]').textContent).toContain('Loading your plan');
+    await openTool('week');
     expect(section('sky-week').textContent).toContain('Loading your plan');
     expect(section('sky-week').textContent).not.toContain('Nothing has a date');
+    await openTool('coach');
     expect(section('sky-coach').textContent).toContain('Loading your feedback');
   });
   it('offers a retry when projects fail, and does not say there are none', async () => {
     data.courses = { state: 'error', courses: [], warnings: ['Your courses could not be loaded. Please try again.'], retry: vi.fn() };
     await show();
-    expect(section('sky-projects').textContent).not.toContain('You don’t have a project');
-    await act(async () => section('sky-projects').querySelector('.ls-retry').click());
+    expect(host.querySelector('main').textContent).toContain('could not be loaded');
+    await act(async () => host.querySelector('main .ls-retry').click());
     expect(data.courses.retry).toHaveBeenCalledTimes(1);
   });
   it('shows a coach’s words with a link to that work', async () => {
     data.submissions = [{ id: 1, status: 'approved', programId: 'net-zero-microgrid', milestoneTitle: 'Audit', coachFeedback: 'Strong audit.' }];
     await show();
+    expect(host.querySelector('[data-tool=coach]').textContent).toContain('Feedback on Audit');
+    await openTool('coach');
     expect(section('sky-coach').querySelector('blockquote').textContent).toBe('Strong audit.');
     expect(section('sky-coach').querySelector('a').getAttribute('href')).toBe('#/pbl/programs/net-zero-microgrid/plan');
   });
-  it('counts showcase parts only for a project the learner has started', async () => {
-    await show();
-    expect(section('sky-ready').textContent).toContain('Start your term project');
-    data.project = hydrateProject({ ...newProject(TERM.id), updatedAt: 5, finalFormat: 'showcase' }, TERM.id);
-    await show({ profile: { displayName: 'Tom B' } });
-    expect(section('sky-ready').textContent).toMatch(/\d+ of 10 parts ready/);
-  });
   it('shows Edmentum courses only when linked, and never turns a missing figure into 0%', async () => {
     await show();
-    expect(section('sky-courses')).toBeNull();
+    expect([...host.querySelectorAll('.sky-tool')].find((el) => el.textContent.includes('Academics')).getAttribute('href')).toBe('#/courses');
     data.edmentum = { ...data.edmentum, data: { providerStatus: 'connected', enrolledClasses: [{ classId: 1, courseName: 'Algebra II', progressPercent: 0 }, { classId: 2, courseName: 'Chemistry', progressPercent: null }] } };
     await show({ profile: {} });
+    await openTool('academics');
     expect([...section('sky-courses').querySelectorAll('li')].map((li) => li.querySelector('div span').textContent)).toEqual(['0% complete', 'No progress recorded yet']);
     data.edmentum = { ...data.edmentum, data: { providerStatus: 'sync_failed', enrolledClasses: [] } };
     await show({ profile: { displayName: 'x' } });
@@ -267,7 +295,7 @@ describe('the screen', () => {
   it('lets a learner without a class join one here', async () => {
     data.courses = { ...data.courses, courses: [] };
     await show({ classIds: [] });
-    await act(async () => host.querySelector('.sky-hero .ls-primary').click());
+    await act(async () => host.querySelector('.sky-mission .ls-primary').click());
     expect(document.activeElement).toBe(host.querySelector('.join-panel input'));
   });
 });

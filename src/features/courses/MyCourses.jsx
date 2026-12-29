@@ -28,6 +28,7 @@ import { openEdmentumLtiCourse } from '../edmentum/edmentumDashboardService.js';
 import { ProviderStatusCard } from '../edmentum/ProviderStatusCard.jsx';
 import { useSchoolResource } from '../school/useSchoolWorkspace.js';
 import { CatalogCard, srOnly } from './CatalogCard.jsx';
+import { ProjectsPage } from '../skyline/ProjectsPage.jsx';
 import '../admin/admin.css';
 import '../pbl/pbl.css';
 import '../pbl/programs/programs.css';
@@ -58,7 +59,7 @@ const WELEARN_COURSES = ACTIVITY_NAV.filter((a) => a.id !== 'home').map((a) => (
   keywords: a.keywords || ''
 }));
 
-export function MyCourses({ onOpenActivity, isPrimary, displayName, uid, classIds = [], onJoined }) {
+export function MyCourses({ onOpenActivity, isPrimary, displayName, uid, classIds = [], onJoined, skyline = false }) {
   const { t } = useLocale();
   const [q, setQ] = useState('');
   const [source, setSource] = useState('all');
@@ -207,6 +208,10 @@ export function MyCourses({ onOpenActivity, isPrimary, displayName, uid, classId
 
   const { keys: path, added: saved, toggle: onToggleSave } = useAddedCourses(uid, isPrimary ? NO_COURSES : catalog);
   const cardProps = { onOpenActivity, addedKeys: path, onToggleAdd: onToggleSave };
+
+  // Ages 15 to 18: the same records, laid out as Projects.
+  if (skyline) return <ProjectsPage {...{ uid, classIds, onOpenActivity, q, setQ, source, setSource, searching, results, counts, catalog, continuing, summaries, byProgram, stats, saved, path, onToggleSave, edStatus, joined: joined && { message: joined } }}
+    programs={allPrograms} edmentum={edmentumDashboard} onRetryEdmentum={learningContext.reload} onJoined={(r) => { setJoined(r.message); onJoined?.(r); }} />;
 
   return (
     <div className="gh-page">

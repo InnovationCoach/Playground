@@ -116,6 +116,12 @@ export function useDashboardPrefs(uid) {
 }
 
 /** The learner's term project as saved to their account, read once, never written here. */
+/** The saved term project, or null when there is none. Throws when it can't be read. */
+export async function readCloudProject(uid) {
+  const snap = await getDoc(doc(db, 'users', CLOUD_PBL_PATH(uid)));
+  return (typeof snap.exists === 'function' ? snap.exists() : snap.exists) ? hydrateProject(snap.data(), TERM.id) : null;
+}
+
 export function useCloudProject(uid) {
   const [remote, setRemote] = useState(null);
   useEffect(() => {
@@ -123,9 +129,8 @@ export function useCloudProject(uid) {
     let cancelled = false;
     (async () => {
       try {
-        const snap = await getDoc(doc(db, 'users', CLOUD_PBL_PATH(uid)));
-        const exists = typeof snap.exists === 'function' ? snap.exists() : snap.exists;
-        if (!cancelled && exists) setRemote(hydrateProject(snap.data(), TERM.id));
+        const project = await readCloudProject(uid);
+        if (!cancelled && project) setRemote(project);
       } catch (err) {
         console.warn('[Dashboard] Could not read the PBL project:', err?.message);
       }

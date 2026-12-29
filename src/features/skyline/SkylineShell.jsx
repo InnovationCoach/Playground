@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { ArrowRight, BookOpen, ExternalLink, RefreshCw } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowRight, BookOpen, CalendarDays, ChevronDown, ExternalLink, MessageSquareText, PencilRuler, RefreshCw } from 'lucide-react';
 import { hrefFor } from '../../app/routes.js';
 import { useLocale } from '../../app/i18n/LocaleProvider.jsx';
 import { loadSignals } from '../dashboard/dashboardModel.js';
@@ -15,10 +15,9 @@ import '../enrolment/joinPanel.css';
 import { useGoalPlan } from '../goals/useGoalPlan.js';
 import { firstNameOf } from '../lowerSecondary/lowerSecondaryModel.js';
 import '../lowerSecondary/lowerSecondary.css';
-import { readiness } from '../pbl/engine/pblProject.js';
 import campus from './art/campus.webp?url&no-inline';
 import campusPhone from './art/campus-phone.webp?url&no-inline';
-import { greetingKey, latestFeedback, projectCard, splitTitle, weekPlan } from './skylineModel.js';
+import { greetingKey, latestFeedback, missionFor, nextInWeek, projectCard, splitTitle, weekPlan } from './skylineModel.js';
 import { SkylineBar } from './SkylineBar.jsx';
 import { useSkylineText } from './skylineText.js';
 import './skyline.css';
@@ -31,17 +30,25 @@ const Parts = ({ filled }) => <div className="sky-parts" aria-hidden="true">{fil
 /** en-GB writes “26 Dec”; plain “en” writes “Dec 26”. */
 const dateText = (day, locale, options) => new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, options).format(new Date(`${day}T12:00:00`));
 
-/** The same one next action as Home, My Dashboard and Goals. Calm view leaves the picture out. */
-function Hero({ name, next, calm }) {
+/** The same one next action as Home, My Dashboard and Goals. A project step shows its mission; calm view leaves the picture out. */
+function Mission({ next, courses, calm }) {
   const x = useSkylineText();
-  const hello = x(greetingKey(new Date().getHours()));
+  const course = missionFor(next, courses), card = course && projectCard(course);
   const { when, title } = splitTitle(next.title);
-  return <section className="sky-hero" aria-labelledby="sky-next" aria-busy={!!next.loading}>
-    {!calm && <picture><source media="(max-width: 640px)" srcSet={campusPhone} /><img className="sky-campus" src={campus} alt="" width="2560" height="880" /></picture>}
-    <div className="sky-hero-copy">
-      <p className="sky-hello">{name ? x('named', { hello, name }) : hello}</p>
-      <div className="sky-hero-words" aria-live="polite">{when && <p className="sky-when">{when}</p>}<h1 id="sky-next" tabIndex={-1} className={title.length > 48 ? 'is-long' : undefined}>{title}</h1><p>{next.body}</p></div>
-      {next.href && <a className="ls-primary" href={next.href} onClick={(event) => goToJoinPanel(event, next)}>{next.action}<ArrowRight size={18} aria-hidden="true" /></a>}
+  const session = card && next.id === 'session';
+  return <section className="sky-mission" aria-labelledby="sky-next" aria-busy={!!next.loading}>
+    {!calm && (card ? <img src={card.picture} alt="" width="1800" height="1080" />
+      : <picture><source media="(max-width: 640px)" srcSet={campusPhone} /><img className="sky-campus" src={campus} alt="" width="2560" height="880" /></picture>)}
+    <div className="sky-mission-copy">
+      <div className="sky-mission-words" aria-live="polite">
+        {card && <p className="sky-kicker">{x('mission')}{card.theme && ` · ${card.theme}`}</p>}
+        {!card && when && <p className="sky-kicker">{when}</p>}
+        <h2 id="sky-next" tabIndex={-1}>{card ? card.title : title}</h2>
+        {card ? <p>{card.line}</p> : <p>{next.body}</p>}
+      </div>
+      {card?.stage && <div className="sky-stage"><Parts filled={card.stages.map((s) => s.state !== 'planned')} /><p><strong>{x('stage', card.stage)}</strong> {card.stage.title}</p></div>}
+      {card && next.id !== 'unstarted' && <p className="sky-then">{x('nextStep', { title: next.title })}</p>}
+      {next.href && <a className="ls-primary" href={next.href} onClick={(event) => goToJoinPanel(event, next)}>{session ? x('goMission') : next.action}<ArrowRight size={20} aria-hidden="true" /></a>}
     </div>
   </section>;
 }
@@ -88,62 +95,24 @@ function YourSky({ goals, calm }) {
   </section>;
 }
 
-function ProjectCard({ course, calm }) {
+function Coach({ submissions }) {
   const x = useSkylineText();
-  const card = projectCard(course), { status, stage } = card;
-  return <li className="sky-card sky-project">
-    {!calm && <img src={card.picture} alt="" loading="lazy" width="960" height="560" />}
-    <div className="sky-card-body">
-      <h3>{card.title}</h3>
-      {card.question && <p className="sky-question">{card.question}</p>}
-      {status.kind === 'counted' ? <>
-        {card.stages.length > 0 && <Parts filled={card.stages.map((s) => s.state !== 'planned')} />}
-        <p>{card.finished ? x('finished') : stage ? <><strong>{x('stage', stage)}</strong> {stage.title}</> : x('sessions', status)}</p>
-      </> : <p>{x(status.kind)}</p>}
-      <Go href={card.href} label={card.title}>{x('open')}</Go>
-    </div>
-  </li>;
-}
-
-function CoachAndShowcase({ submissions, project }) {
-  const x = useSkylineText();
-  const note = latestFeedback(submissions), started = Boolean(project?.updatedAt), ready = started ? readiness(project) : null;
-  return <div className="sky-card sky-side">
-    <section aria-labelledby="sky-coach">
-      <h2 id="sky-coach">{x('coach')}</h2>
+  const note = latestFeedback(submissions);
+  return <section className="sky-section" aria-labelledby="sky-coach">
+    <h2 id="sky-coach">{x('coach')}</h2>
+    <div className="sky-quiet sky-note">
       {submissions === null ? <p role="status">{x('coachLoading')}</p> : !note ? <p>{x('coachNone')}</p> : <>
         <blockquote>{note.coachFeedback}</blockquote>
-        <p className="sky-question">{x('on', { work: note.milestoneTitle || note.projectTitle || x('yourWork') })}</p>
+        <p className="sky-soft">{x('on', { work: note.milestoneTitle || note.projectTitle || x('yourWork') })}</p>
         {note.programId && <Go href={hrefFor.program(note.programId, 'plan')}>{x('reply')}</Go>}
       </>}
-    </section>
-    <section aria-labelledby="sky-ready">
-      <h2 id="sky-ready">{x('showcase')}</h2>
-      {ready ? <><p>{x('ready', ready)}</p><Parts filled={ready.checks.map((_, i) => i < ready.done)} /><Go href={hrefFor.pbl('portfolio')}>{x(ready.done === ready.total ? 'allReady' : 'missing')}</Go></>
-        : <><p>{x('readyNone')}</p><Go href={hrefFor.pbl('project')}>{x('start')}</Go></>}
-    </section>
-  </div>;
-}
-
-function Projects({ courses, submissions, project, calm }) {
-  const x = useSkylineText();
-  return <section className="sky-section" aria-labelledby="sky-projects">
-    <h2 id="sky-projects">{x('myProjects')}</h2>
-    {courses.state === 'loading' && <p className="sky-quiet" role="status">{x('projectsLoading')}</p>}
-    {(courses.state === 'error' || courses.warnings.length > 0) && <div className="ls-note ls-note-warn" role="alert"><span>{courses.warnings[0] || x('projectsError')}</span><button type="button" className="ls-retry" onClick={courses.retry}><RefreshCw size={15} aria-hidden="true" />{x('retry')}</button></div>}
-    {courses.state === 'ready' && !courses.courses.length && !courses.warnings.length && <p className="sky-quiet sky-quiet-row"><span>{x('projectsNone')}</span><Go href={hrefFor.homeSearch()}>{x('projectsFind')}</Go></p>}
-    <div className="sky-grid">
-      {courses.courses.length > 0 && <ul className="sky-projects">{courses.courses.map((course) => <ProjectCard key={course.program.id} course={course} calm={calm} />)}</ul>}
-      <CoachAndShowcase submissions={submissions} project={project} />
     </div>
   </section>;
 }
 
 /** Edmentum courses, only once a coach has linked the account. */
-function Courses({ uid }) {
+function Courses({ linked: { state, courses, retry } }) {
   const x = useSkylineText();
-  const { state, courses, retry } = useLinkedCourses(uid);
-  if (state === 'hidden') return null;
   return <section className="sky-section" aria-labelledby="sky-courses">
     <h2 id="sky-courses">{x('courses')}</h2>
     {state === 'failed' && <div className="ls-note ls-note-warn" role="alert"><span>{x('coursesError')}</span><button type="button" className="ls-retry" onClick={retry}><RefreshCw size={15} aria-hidden="true" />{x('retry')}</button></div>}
@@ -153,6 +122,36 @@ function Courses({ uid }) {
       <div><strong>{course.title}</strong><span>{course.progress === null ? x('noProgress') : x('progress', { n: course.progress })}</span></div>
       <button type="button" className="sky-link" onClick={course.open}>{x('openCourse')}<span className="ls-sr">: {course.title}</span><ExternalLink size={16} aria-hidden="true" /></button>
     </li>)}</ul>}
+  </section>;
+}
+
+/** Four ways on. Three open here, below the row; Creative Space, and Academics before Edmentum is linked, are pages. */
+function Workspace({ goals, submissions, linked }) {
+  const x = useSkylineText();
+  const { t, locale } = useLocale();
+  const [open, setOpen] = useState(null);
+  const panel = useRef(null);
+  useEffect(() => { if (open) panel.current?.scrollIntoView?.({ block: 'nearest' }); }, [open]);
+  const soon = goals.loaded ? nextInWeek(weekPlan(goals.plan)) : null, note = latestFeedback(submissions);
+  const week = !goals.loaded ? x('weekLoading') : !soon ? x('weekFree') : soon.n === 0 ? x('weekToday', { work: soon.text }) : x('weekDay', { day: dateText(soon.day, locale, { weekday: 'short' }), work: soon.text });
+  const cards = [
+    { id: 'week', Icon: CalendarDays, title: x('myWeek'), line: week },
+    { id: 'creative', Icon: PencilRuler, title: t('explorer.creative'), line: x('creativeLine'), href: hrefFor.tinker() },
+    { id: 'academics', Icon: BookOpen, title: x('academics'), line: x(linked.state === 'hidden' ? 'academicsLine' : 'academicsLinked'), href: linked.state === 'hidden' ? hrefFor.courses() : null },
+    { id: 'coach', Icon: MessageSquareText, title: x('myCoach'), line: submissions === null ? x('coachLoading') : note ? x('coachNew', { work: note.milestoneTitle || note.projectTitle || x('yourWork') }) : x('coachLine') }
+  ];
+  return <section className="sky-section" aria-labelledby="sky-work">
+    <h2 id="sky-work">{x('workspace')}</h2>
+    <ul className="sky-tools">{cards.map(({ id, Icon, title, line, href }) => {
+      const body = <><span className="sky-tool-icon" data-tone={id}><Icon size={24} aria-hidden="true" /></span><span className="sky-tool-words"><strong>{title}</strong><span>{line}</span></span>{!href && <ChevronDown className="sky-tool-chev" size={18} aria-hidden="true" />}</>;
+      return <li key={id}>{href ? <a className="sky-tool" href={href}>{body}</a>
+        : <button type="button" className="sky-tool" data-tool={id} aria-expanded={open === id} aria-controls="sky-tool-panel" onClick={() => setOpen(open === id ? null : id)}>{body}</button>}</li>;
+    })}</ul>
+    <div id="sky-tool-panel" ref={panel}>
+      {open === 'week' && <Week goals={goals} />}
+      {open === 'academics' && <Courses linked={linked} />}
+      {open === 'coach' && <Coach submissions={submissions} />}
+    </div>
   </section>;
 }
 
@@ -168,17 +167,20 @@ function Shell({ uid, profile, classIds = [], onJoined, onSignOut }) {
   const cloud = useCloudProject(uid);
   const [local] = useState(() => loadSignals(uid, deviceStorage()).project);
   const project = newerProject(local, cloud);
+  const linked = useLinkedCourses(uid);
+  const x = useSkylineText();
   const next = useLocalNext(nextActionFor({ plan: goals.plan, goalsLoaded: goals.loaded, data: courses, submissions, project, classIds }));
+  const name = firstNameOf(profile), hello = x(greetingKey(new Date().getHours()));
   return <div className={`ls-shell sky-shell${calm ? ' ls-calm' : ''}`} data-theme="light">
     <a className="ls-skip" href="#sky-main" onClick={(e) => { e.preventDefault(); document.getElementById('sky-main')?.focus(); }}>{t('explorer.skip')}</a>
     <SkylineBar uid={uid} profile={profile} current="today" calm={calm} onCalm={() => update((state) => ({ ...state, calm: !calm }))} onSignOut={onSignOut} />
     <main id="sky-main" className="ls-main sky-main" tabIndex={-1}>
-      <Hero name={firstNameOf(profile)} next={next} calm={calm} />
+      <div className="sky-title"><h1>{name ? x('named', { hello, name }) : hello}</h1><p>{x('create')}</p></div>
+      <div className="sky-section"><Mission next={next} courses={courses.courses} calm={calm} /></div>
+      {(courses.state === 'error' || courses.warnings.length > 0) && <div className="sky-section"><div className="ls-note ls-note-warn" role="alert"><span>{courses.warnings[0] || x('projectsError')}</span><button type="button" className="ls-retry" onClick={courses.retry}><RefreshCw size={15} aria-hidden="true" />{x('retry')}</button></div></div>}
       {uid && classIds.length === 0 && <div className="sky-section"><JoinClassPanel uid={uid} classIds={classIds} onJoined={onJoined} /></div>}
-      <Week goals={goals} />
+      <Workspace goals={goals} submissions={submissions} linked={linked} />
       <YourSky goals={goals} calm={calm} />
-      <Projects courses={courses} submissions={submissions} project={project} calm={calm} />
-      <Courses uid={uid} />
     </main>
   </div>;
 }

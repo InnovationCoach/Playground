@@ -24,14 +24,16 @@ const SECTIONS = [
  * explainer, not a landing page: no calls to action. The phases and AI rules
  * come from pblModel.js, so this page says what PBL Studio says.
  */
-export function FutureSkillsPage({ isPrimary }) {
-  const [skill, setSkill] = useState(SKILLS[0].id);
+export function FutureSkillsPage({ isPrimary, map = false, skill: chosen, onSkill }) {
+  const [own, setOwn] = useState(SKILLS[0].id);
+  // Skyline's skills map (`map`) replaces the introduction and chooses the skill.
+  const skill = chosen ?? own, setSkill = onSkill ?? setOwn;
   const [phase, setPhase] = useState(PHASES[0].id);
   const jump = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   return (
     <div className="gh-app fs-page">
-      <section className="fs-intro" aria-labelledby="fs-title">
+      {!map && <section className="fs-intro" aria-labelledby="fs-title">
         <div className="fs-wrap fs-intro-grid">
           <div className="fs-intro-copy">
             <span className="fs-eyebrow"><Sparkles size={14} aria-hidden="true" />{TERM.theme}</span>
@@ -60,7 +62,7 @@ export function FutureSkillsPage({ isPrimary }) {
             </ol>
           </nav>
         </div>
-      </section>
+      </section>}
 
       <section className="fs-section" id="fs-skills" aria-labelledby="fs-skills-h">
         <div className="fs-wrap">

@@ -1,4 +1,4 @@
-import { BriefcaseBusiness, ChevronDown, Compass, Flower2, FolderKanban, House, LogOut, Menu, MessageCircle, Settings, Sparkles } from 'lucide-react';
+import { BriefcaseBusiness, ChevronDown, Compass, Flower2, FolderKanban, House, LogOut, Menu, MessageCircle, Settings, Sparkles, UserRound } from 'lucide-react';
 import { hrefFor } from '../../app/routes.js';
 import { useLocale } from '../../app/i18n/LocaleProvider.jsx';
 import { SparkGlyph } from '../spark/SparkMark.jsx';
@@ -8,7 +8,7 @@ import '../shell/learnerFrame.css';
 import { CoachHelp } from '../messages/CoachHelp.jsx';
 import { NotificationBell } from '../studentProfile/NotificationBell.jsx';
 import { useLearnerAvatar } from '../shell/useLearnerAvatar.js';
-import { moreItems } from './skylineModel.js';
+import { moreGroups } from './skylineModel.js';
 import { useSkylineText } from './skylineText.js';
 import './skyline.css';
 
@@ -29,7 +29,10 @@ export function SkylineBar({ uid, profile, current, calm, onCalm, onSignOut }) {
     <nav className="ls-nav" aria-label={t('explorer.main')}>
       {NAV.map(({ id, Icon, href }) => <a key={id} href={href} aria-current={id === current ? 'page' : undefined}><Icon size={20} aria-hidden="true" /><span>{x(id)}</span></a>)}
       <Disclosure id="sky-more" className={`ls-more${current === 'more' ? ' is-current' : ''}`} label={t('explorer.more')} button={<><Menu size={20} aria-hidden="true" /><span>{t('explorer.more')}</span><ChevronDown className="ls-chev" size={16} aria-hidden="true" /></>}>
-        <ul>{moreItems().map((item) => <li key={item.key}><a href={item.href}>{t(item.label)}</a></li>)}</ul>
+        <div className="sky-more">{moreGroups().map((group) => <section key={group.id} aria-labelledby={`sky-more-${group.id}`}>
+          <h2 id={`sky-more-${group.id}`}>{x(`group${group.id[0].toUpperCase()}${group.id.slice(1)}`)}</h2>
+          <ul>{group.items.map(({ key, href, label, icon: Icon }) => <li key={key}><a href={href}><Icon size={19} aria-hidden="true" />{key === 'goals' ? x('weekGoals') : t(label)}</a></li>)}</ul>
+        </section>)}</div>
       </Disclosure>
     </nav>
     <div className="ls-tools">
@@ -44,6 +47,7 @@ export function SkylineBar({ uid, profile, current, calm, onCalm, onSignOut }) {
         <ul>
           {profile?.displayName && <li className="ls-menu-name">{profile.displayName}</li>}
           {onCalm && <li><button type="button" role="switch" aria-checked={calm} onClick={onCalm}><Flower2 size={16} aria-hidden="true" />{t('explorer.calm')}<i className="sky-switch" aria-hidden="true" /></button></li>}
+          <li><a href={hrefFor.space()}><UserRound size={16} aria-hidden="true" />{t('nav.mySpace')}</a></li>
           <li><a href={hrefFor.settings()}><Settings size={16} aria-hidden="true" />{t('nav.settings')}</a></li>
           {onSignOut && <li><button type="button" onClick={onSignOut}><LogOut size={16} aria-hidden="true" />{x('signOut')}</button></li>}
         </ul>

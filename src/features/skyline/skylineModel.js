@@ -1,13 +1,14 @@
 /** What Skyline shows, from records the learner already has. Pure, tested in tests/skyline.test.jsx. */
+import { PencilRuler } from 'lucide-react';
 import { hrefFor } from '../../app/routes.js';
 import { programJourney } from '../dashboard/learningGuidance.js';
 import { checkedToday, dayKey, todayItems } from '../goals/goalPlan.js';
 import { courseStatus } from '../lowerSecondary/lowerSecondaryModel.js';
 import { shortStage } from '../lowerSecondary/missionScene.js';
 import { menuFor } from '../shell/Sidebar.jsx';
-import campus from './art/campus.webp?url&no-inline';
-import microgrid from './art/microgrid.webp?url&no-inline';
-import robot from './art/robot.webp?url&no-inline';
+import { missionWords, pictureFor } from './missions.js';
+
+export { pictureFor };
 
 const DAYS = 7;
 /** Midday, so a clock change never skips or repeats a day. */
@@ -33,27 +34,31 @@ export function weekPlan(plan, today = dayKey()) {
   return { days, earlier: dated.filter((item) => item.day < today).sort((a, b) => a.day.localeCompare(b.day)), empty: days.every((d) => !d.items.length) };
 }
 
-/** Project pictures. A project without its own shows the campus, never another project's picture. */
-const PICTURES = { 'net-zero-microgrid': microgrid, 'project-arachne': robot, 'biomechanics-robotics-2026': robot };
-export const pictureFor = (programId) => (Object.hasOwn(PICTURES, programId || '') ? PICTURES[programId] : campus);
-
 /** One project card. `status` says why, when there is no honest stage to show. */
 export function projectCard(course) {
   const { program } = course, status = courseStatus(course), { stages } = programJourney(course);
   const at = stages.findIndex((stage) => stage.state === 'current');
-  const question = [program.drivingQuestion, program.description].find((text) => typeof text === 'string' && text.trim()) || '';
-  return { id: program.id, title: program.title, question, picture: pictureFor(program.id), href: hrefFor.program(program.id, 'plan'),
+  const words = missionWords(program);
+  return { id: program.id, ...words, href: hrefFor.program(program.id, 'plan'),
     finished: status.kind === 'counted' && status.pct === 100, status, stages, stage: at < 0 ? null : { n: at + 1, total: stages.length, title: shortStage(stages[at].title) } };
 }
 
 /** The newest feedback a coach has written on this learner's work. */
 export const latestFeedback = (submissions) => (submissions || []).find((item) => item.coachFeedback && ['approved', 'revision_requested'].includes(item.status)) || null;
 
-/** Everything in the existing student menu that the bar doesn't already show, with Goals first. */
-export function moreItems() {
-  const items = menuFor('student').flatMap((group) => group.items).filter((item) => !['dashboard', 'courses', 'futureSkills', 'settings'].includes(item.key))
+/**
+ * The More menu, in groups. Every student page is here or one press away: Home is
+ * Today, and My Courses, Find a Quest and the Portfolio maker open from Projects and
+ * Portfolio, and My space and Settings are in the account menu (ELSEWHERE). A page added to the student menu later joins the last group.
+ */
+const GROUPS = [['plan', ['goals', 'competencies']], ['create', ['pbl', 'creative', 'canva']], ['explore', ['universe']], ['connect', ['messages', 'community']]];
+const CREATIVE = { key: 'creative', icon: PencilRuler, label: 'explorer.creative', href: hrefFor.tinker() };
+export const ELSEWHERE = ['space', 'dashboard', 'spark', 'courses', 'homeSearch', 'futureSkills', 'journey', 'settings'];
+export function moreGroups() {
+  const items = [CREATIVE, ...menuFor('student').flatMap((group) => group.items).filter((item) => !ELSEWHERE.includes(item.key))]
     .map((item) => (item.key === 'goals' ? { ...item, href: hrefFor.goals() } : item)).filter((item) => item.href);
-  return [...items.filter((item) => item.key === 'goals'), ...items.filter((item) => item.key !== 'goals')];
+  const placed = new Set(GROUPS.flatMap(([, keys]) => keys));
+  return GROUPS.map(([id, keys]) => ({ id, items: [...keys.map((key) => items.find((item) => item.key === key)).filter(Boolean), ...(id === 'connect' ? items.filter((item) => !placed.has(item.key)) : [])] }));
 }
 
 /** “Days 1–3: Biomimicry & Grip” is a time and a title. Only a clear time is split off; the words are never changed. */
@@ -63,3 +68,24 @@ export function splitTitle(text = '') {
 }
 
 export const greetingKey = (hour) => (hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening');
+
+/** The project a next step opens, if it opens one. */
+export function missionFor(next, courses = []) {
+  const opens = (item) => next.href === hrefFor.program(item.program.id, 'plan') || next.href?.startsWith(`${hrefFor.program(item.program.id, 'plan')}/`);
+  return courses.find(opens) || null;
+}
+
+/** The first thing with a date in the next seven days, for the My week card. */
+export function nextInWeek({ days }) {
+  const n = days.findIndex((d) => d.items.length);
+  return n < 0 ? null : { n, day: days[n].day, text: days[n].items[0].text };
+}
+
+/** Each skill's own pieces of work: evidence and portfolio entries from the stages where that skill is practised most. */
+export function skillWork(skills, project, items) {
+  const all = [
+    ...(project?.evidence || []).map((e) => ({ id: e.id, phase: e.phase, title: e.title, href: hrefFor.pbl('portfolio') })),
+    ...(items || []).map((i) => ({ id: i.id, phase: i.phase, title: i.title, href: hrefFor.portfolio() }))
+  ].filter((w) => w.phase && w.title);
+  return Object.fromEntries(skills.map((skill) => [skill.id, all.filter((w) => skill.phases.includes(w.phase))]));
+}

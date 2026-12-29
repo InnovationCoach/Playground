@@ -1,0 +1,65 @@
+/**
+ * Each program's own picture and a short, plain way to say what it is, for Skyline's
+ * cards. The full official title stays on the program's page. Pictures are our own
+ * three.js scenes. Pure, tested in tests/skyline.test.jsx.
+ */
+import neoBangkok from '../lowerSecondary/art/neo-bangkok-2040-2026.webp?url&no-inline';
+import solar from '../pbl/programs/art/solar-motion-solar-car-2026.webp?url&no-inline';
+import campus from './art/campus.webp?url&no-inline';
+import microgrid from './art/microgrid.webp?url&no-inline';
+import robot from './art/robot.webp?url&no-inline';
+import brain from './art/missions/brain.webp?url&no-inline';
+import bunker from './art/missions/bunker.webp?url&no-inline';
+import ecocool from './art/missions/ecocool.webp?url&no-inline';
+import exodus from './art/missions/exodus.webp?url&no-inline';
+import gecko from './art/missions/biomechanics.webp?url&no-inline';
+import genesis from './art/missions/genesis.webp?url&no-inline';
+import hexCity from './art/missions/hex-city.webp?url&no-inline';
+import kinetic from './art/missions/kinetic.webp?url&no-inline';
+import passion from './art/missions/passion.webp?url&no-inline';
+import product from './art/missions/product.webp?url&no-inline';
+import roboBuddy from './art/missions/robo-buddy.webp?url&no-inline';
+import streetpaws from './art/missions/streetpaws.webp?url&no-inline';
+import vitalFlow from './art/missions/vital-flow.webp?url&no-inline';
+import voyager from './art/missions/voyager.webp?url&no-inline';
+
+const MISSIONS = {
+  'kinetic-smart-energy-2026': { picture: kinetic, theme: 'Smart cities', title: 'Turn movement into electricity', line: 'Investigate how footsteps can power your school.', learn: 'site research, energy testing and costs.' },
+  'ecocool-smart-garden-2026': { picture: ecocool, theme: 'Climate engineering', title: 'EcoCool: design a cooler city', line: 'Protect a community garden from extreme heat.', learn: 'sensors, heat data and saving water.' },
+  'solar-motion-solar-car-2026': { picture: solar, theme: 'Physics and engineering', title: 'Solar Motion: build a solar-powered car', line: 'Test how sunlight, angle and shade change the power you get.', learn: 'solar power, forces and fair testing.' },
+  'interstellar-ark-horizon-2026': { picture: exodus, theme: 'Space exploration', title: 'Project Exodus: a new home in space', line: 'Keep a crew healthy on a long trip to a distant planet.', learn: 'closed-loop farming and habitat design.' },
+  'hex-city-thailand-2026': { picture: hexCity, theme: 'Climate adaptation', title: 'Hex-City: design a floating city', line: 'Build a community that makes its own food, water and energy.', learn: 'modular design and storm resilience.' },
+  'neo-bangkok-2040-2026': { picture: neoBangkok, theme: 'Future cities', title: 'Neo-Bangkok 2040: redesign a city block', line: 'Keep a real Bangkok block cool, safe from floods and fun for everyone.', learn: 'city design and clean energy.' },
+  'robo-buddy-companion-2026': { picture: roboBuddy, theme: 'Robotics', title: 'Robo-Buddy: build a walking desk pet', line: 'Design, print and code a small robot that reacts to touch and light.', learn: '3D design, servo motors and coding.' },
+  'biomechanics-robotics-2026': { picture: gecko, theme: 'Robotics and biology', title: 'Build robots that move like animals', line: 'Study how animals move, then build and code a robot that copies them.', learn: 'forces, electronics and micro:bit coding.' },
+  'project-voyager-rc-solar-2026': { picture: voyager, theme: 'Mechanical engineering', title: 'Project Voyager: a truck that charges in the sun', line: 'Design a truck body and a solar bay to charge its battery.', learn: '3D design, solar power and track testing.' },
+  'project-vital-flow-2026': { picture: vitalFlow, theme: 'Biomedical engineering', title: 'Vital Flow: keep the blood moving', line: 'Design a leak-proof system that carries oxygen to fingers and toes.', learn: 'circulation, pressure and stress testing.' },
+  'streetpaws-animal-rescue-2026': { picture: streetpaws, theme: 'App design', title: 'StreetPaws: an app to help street animals', line: 'Help your community feed, heal and adopt animals safely.', learn: 'interviews, app design and user testing.' },
+  'entrepreneurship-product-creation-2026': { picture: product, theme: 'Business', title: 'Invent a product people want', line: 'Find an everyday problem, build a first version and pitch it.', learn: 'customer research, costs and pitching.' },
+  'storytelling-genesis-2026': { picture: genesis, theme: 'Storytelling', title: 'Genesis Engine: build your own movie universe', line: 'Create the characters, the world and the story.', learn: 'world building and scriptwriting.' },
+  'passion-project-blueprint-2026': { picture: passion, theme: 'Your own idea', title: 'Passion Project: start from what you love', line: 'Turn an interest into a real project that helps someone.', learn: 'planning, making and using feedback.' },
+  'level-up-your-brain-2026': { picture: brain, theme: 'How you learn', title: 'Level Up Your Brain', line: 'Turn focus, visual thinking and gaming habits into a toolkit that helps different minds.' },
+  'net-zero-microgrid': { picture: microgrid },
+  'project-arachne': { picture: robot }
+};
+const ACTIVITY_PICTURES = { bunker, solar, hexgrid: hexCity };
+
+const missionOf = (id) => (Object.hasOwn(MISSIONS, id || '') ? MISSIONS[id] : {});
+
+/** A program without its own picture shows the campus, never another program's picture. */
+export const pictureFor = (programId) => missionOf(programId).picture || campus;
+export const activityPicture = (id) => (Object.hasOwn(ACTIVITY_PICTURES, id || '') ? ACTIVITY_PICTURES[id] : null);
+
+const firstText = (...values) => values.find((text) => typeof text === 'string' && text.trim())?.trim() || '';
+
+/** What a card says. A program a coach wrote keeps its own title and question. */
+export function missionWords(program) {
+  const own = missionOf(program.id);
+  return {
+    picture: own.picture || campus,
+    theme: own.theme || '',
+    title: own.title || firstText(program.title),
+    line: own.line || firstText(program.drivingQuestion, program.description),
+    learn: own.learn || ''
+  };
+}
