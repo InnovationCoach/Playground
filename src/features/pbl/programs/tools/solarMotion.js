@@ -156,6 +156,18 @@ export const TOOLS = [
 
 export const SESSION_TOOLS = sessionToolMap(TOOLS);
 
+/** The tools each stage's mission page opens, first one shown. Same pairs as the sessions above. */
+export const PHASE_TOOLS = {
+  'stage-1-discover-define': ['portfolio-review'],
+  'stage-2-investigate-solar': ['solar-circuit-lab'],
+  'stage-3-calculate-predict': ['drivetrain-calc'],
+  'stage-4-design-communicate': ['drawing-workspace', 'parts-budget', 'portfolio-review'],
+  'stage-5-build-integrate': ['drawing-workspace'],
+  'stage-6-inspect-test': ['portfolio-review', 'test-notebook'],
+  'stage-7-improve-evidence': ['test-notebook'],
+  'stage-8-demonstrate-defend': ['test-notebook', 'portfolio-review']
+};
+
 export const VOCAB = [
   { en: 'photovoltaic (PV) cell', th: 'เซลล์แสงอาทิตย์', note: 'turns light into electricity' },
   { en: 'voltage (V)', th: 'แรงดันไฟฟ้า (โวลต์)' },
@@ -217,6 +229,40 @@ export function cosineAngleFactor(tiltDeg, sunAltitudeDeg = 75) {
   return round(Math.max(0, Math.cos((offDeg * Math.PI) / 180)), 4);
 }
 
+export const MAX_SOLAR_TRIALS = 24;
+
+/** The example panel in the shade experiment: cells in series, no bypass diode. */
+export const MODEL_PANEL = Object.freeze({ voltageV: 5.5, currentMa: 240, powerW: 1.32, columns: 6, skyLight: 0.15 });
+
+export const SHADE_PREDICTIONS = Object.freeze([
+  { id: 'most', label: 'About three quarters', said: 'about three quarters' },
+  { id: 'half', label: 'About half', said: 'about half' },
+  { id: 'little', label: 'Less than a quarter', said: 'less than a quarter' }
+]);
+
+/**
+ * Model of a card sliding over the panel from one end. Cells in series share one
+ * current, so the darkest column sets it for the whole panel. A covered cell still
+ * gets some light from the sky. Voltage is held steady to keep the maths readable.
+ */
+export function modelPanel({ tiltDeg = 0, shadingPct = 0, sunAltitudeDeg = 75 } = {}) {
+  const facing = cosineAngleFactor(tiltDeg, sunAltitudeDeg) ?? 0;
+  const covered = Math.min(1, (Math.max(0, Math.min(100, Number(shadingPct) || 0)) / 100) * MODEL_PANEL.columns);
+  const share = facing * (1 - covered * (1 - MODEL_PANEL.skyLight));
+  const currentMa = round(MODEL_PANEL.currentMa * share, 1);
+  return { share, currentMa, powerW: computeElectricalPower(MODEL_PANEL.voltageV, currentMa) };
+}
+
+/** A fair comparison: the newest shaded trial against a clear one at the same tilt. */
+export function readShadeTest(rows) {
+  for (const shaded of [...rows].reverse()) {
+    if (!(shaded.shadingPct > 0)) continue;
+    const clear = rows.find((r) => r.shadingPct === 0 && r.tiltDeg === shaded.tiltDeg && r.effectiveW > 0);
+    if (clear) return { shadePct: shaded.shadingPct, tiltDeg: shaded.tiltDeg, lostPct: Math.round((1 - shaded.effectiveW / clear.effectiveW) * 100) };
+  }
+  return null;
+}
+
 export function validateSolarTrial(row) {
   const errors = {};
   if (!validNumber(row?.voltageV) || Number(row.voltageV) <= 0 || Number(row.voltageV) > 24) {
@@ -235,7 +281,7 @@ export function validateSolarTrial(row) {
 }
 
 export function cleanSolarLab(d) {
-  const rawTrials = Array.isArray(d?.trials) ? d.trials.slice(0, 24) : [];
+  const rawTrials = Array.isArray(d?.trials) ? d.trials.slice(0, MAX_SOLAR_TRIALS) : [];
   const trials = rawTrials.map((t, i) => ({
     id: safeId(t?.id, `pv-${i + 1}`),
     source: pick(t?.source, DATA_SOURCES, 'measured'),
@@ -256,6 +302,7 @@ export function cleanSolarLab(d) {
     constantsHeld: text(d?.constantsHeld, 240),
     decisionExplanation: text(d?.decisionExplanation, 400),
     fillFactor: num(d?.fillFactor, 0.4, 0.9) ?? FILL_FACTOR,
+    shadePrediction: pick(d?.shadePrediction, SHADE_PREDICTIONS.map((p) => p.id), ''),
     trials
   };
 }

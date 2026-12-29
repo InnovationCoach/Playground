@@ -1,6 +1,6 @@
 import { useMemo, useState, useEffect, useRef, useCallback } from 'react';
 import { Search, CalendarDays, Layers, Users, TriangleAlert, ArrowRight, School, Trash2, RotateCcw, ArrowLeft } from 'lucide-react';
-import { getAllPrograms, normaliseProgram, programById, COACH_PLATFORM_NOTES, SCHEDULE, shortAges, BUILT_IN_PROGRAM_IDS } from './catalog.js';
+import { getAllPrograms, normaliseProgram, programById, COACH_PLATFORM_NOTES, shortAges, BUILT_IN_PROGRAM_IDS } from './catalog.js';
 import { isProgramTrashed, canRemoveProgram, trashProgram, restoreProgram, purgeExpiredPrograms, listTrashedPrograms, TRASH_DAYS } from '../../coach/programs/programTrash.js';
 import { db, collection, getDocs } from '../../../firebase.js';
 import { programProgress } from './progress.js';
@@ -164,8 +164,8 @@ export function ProgramLibrary({ uid, isCoach, classIds = [] }) {
         <div>
           <h2 className="pb-h2">Program library</h2>
           <p className="pb-lead">
-            Each program fills one term: {SCHEDULE.weeksPerTerm} weeks of Design Thinking around a real problem
-            that helps people, the environment or both. {isCoach
+            Each program uses Design Thinking to work on a real problem that helps people, the environment or both.
+            Its card shows how many weeks it runs. {isCoach
               ? 'Open one to see the session plans, teaching guide and anything to check before you run it.'
               : 'Open one to see what you will explore, build and show.'}
           </p>

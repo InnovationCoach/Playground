@@ -404,7 +404,7 @@ function Bar({ from, to, radius, color }) {
   );
 }
 
-function SolarCarModel({ car, mode, shadingPct = 0, condition = 'full_sun', exploded = false, playing = true, exceedsEnvelope = false, cutaway = false }) {
+function SolarCarModel({ car, mode, powerShare = null, shadingPct = 0, condition = 'full_sun', exploded = false, playing = true, exceedsEnvelope = false, cutaway = false }) {
   const { L, W, deckY, deckT, deckTop, deckBottom, wheelR, wheelW, wheelZ, axleR, axleX, panel, sun, bay } = car;
   const spinRef = useRef(0);
   const panelRef = useRef(null);
@@ -418,7 +418,7 @@ function SolarCarModel({ car, mode, shadingPct = 0, condition = 'full_sun', expl
   useEffect(() => () => cellTex?.dispose(), [cellTex]);
   useEffect(() => () => deckGeo.dispose(), [deckGeo]);
 
-  const light = mode === 'solar' ? sunlightOnPanel({ panel, sun, condition, shadingPct }) : 1;
+  const light = mode === 'solar' ? powerShare ?? sunlightOnPanel({ panel, sun, condition, shadingPct }) : 1;
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
     if (playing && mode === 'drivetrain') spinRef.current -= dt * 0.8;
@@ -563,7 +563,7 @@ function SolarCarModel({ car, mode, shadingPct = 0, condition = 'full_sun', expl
 }
 
 export default function SolarMotion3DStage(props) {
-  const { mode = 'assembly', playing = true, exploded = false, exceedsEnvelope = false, shadingPct, condition } = props;
+  const { mode = 'assembly', playing = true, exploded = false, exceedsEnvelope = false, shadingPct, condition, powerShare = null, large = false, onReady, onLost } = props;
   const [view, setView] = useState({ id: mode === 'drivetrain' ? 'mesh' : 'iso', press: 0 });
   const car = layoutCar(props);
 
@@ -573,13 +573,18 @@ export default function SolarMotion3DStage(props) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-      <div style={{ width: '100%', height: 320, borderRadius: 10, overflow: 'hidden', border: '1px solid rgba(148, 163, 184, 0.35)', background: '#dcebfa' }}>
+      <div style={{ width: '100%', height: large ? 'clamp(230px, min(34vw, 40vh), 440px)' : 320, borderRadius: 10, overflow: 'hidden', border: '1px solid rgba(148, 163, 184, 0.35)', background: '#dcebfa' }}>
         <Canvas
           shadows
           dpr={[1, 2]}
           camera={{ position: [2.85, 1.75, 3.05], fov: FOV, near: 0.05, far: 80 }}
           gl={{ antialias: true, powerPreference: 'default', toneMapping: THREE.NeutralToneMapping }}
           aria-label={`Interactive 3D solar car, ${mode} view`}
+          onCreated={({ gl }) => {
+            // Browsers can take the graphics away later; say so instead of leaving a blank box.
+            gl.domElement.addEventListener('webglcontextlost', () => onLost?.(), { once: true });
+            onReady?.();
+          }}
         >
           <color attach="background" args={['#dcebfa']} />
           <fog attach="fog" args={['#dcebfa', 9, 30]} />
@@ -600,7 +605,7 @@ export default function SolarMotion3DStage(props) {
           {/* 10 mm squares, to read sizes from the drawing */}
           {mode === 'assembly' && <gridHelper args={[6, 60, '#b7ab97', '#d5ccbd']} position={[0, 0.001, 0]} />}
 
-          <SolarCarModel car={car} mode={mode} playing={playing} exploded={exploded} exceedsEnvelope={exceedsEnvelope} cutaway={view.id === 'mesh'} shadingPct={shadingPct} condition={condition} />
+          <SolarCarModel car={car} mode={mode} playing={playing} exploded={exploded} exceedsEnvelope={exceedsEnvelope} cutaway={view.id === 'mesh'} shadingPct={shadingPct} condition={condition} powerShare={powerShare} />
           <ContactShadows position={[0, 0.003, 0]} opacity={0.3} scale={7} blur={1.9} far={1.2} color="#4b4232" />
           <CameraRig view={view.id} viewKey={view.press} car={car} mode={mode} exploded={exploded} />
         </Canvas>

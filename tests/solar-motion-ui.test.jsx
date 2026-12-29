@@ -254,11 +254,13 @@ describe('Solar Motion Creative Space Tools UI', () => {
     const img = host.querySelector('img[alt*="poster"]');
     expect(img?.getAttribute('src')).toBeTruthy();
 
-    // All three 3D viewers display clear model disclaimer badge + calm 2D fallback in jsdom
+    // jsdom has no WebGL, so each viewer must say it is showing the flat side view, never "3D model"
     const badges = [...host.querySelectorAll('section[aria-label^="Solar Motion 3D"]')];
     expect(badges.length).toBe(3);
     for (const sec of badges) {
-      expect(sec.textContent).toContain('3D Engineering Visual (Model)');
+      expect(sec.textContent).toContain('Side view (3D is not available)');
+      expect(sec.textContent).toContain('Try 3D again');
+      expect(sec.textContent).not.toContain('3D model');
       expect(sec.textContent).toContain('never counts as proof of physical construction or safety approval');
       expect(sec.querySelector('[role="img"]')).toBeTruthy();
     }
@@ -270,11 +272,8 @@ describe('Solar Motion Creative Space Tools UI', () => {
     expect(explodeBtn.getAttribute('aria-pressed')).toBe('true');
     expect(explodeBtn.textContent).toContain('Assembled view');
 
-    const calmBtn = [...host.querySelectorAll('button')].find((b) => b.textContent.includes('2D Calm View'));
-    expect(calmBtn).toBeTruthy();
-    await act(async () => { calmBtn.click(); });
-    expect(calmBtn.getAttribute('aria-pressed')).toBe('true');
-    expect(calmBtn.textContent).toContain('Show 3D view');
+    // Nothing to switch to without 3D, so the switch is not offered.
+    expect([...host.querySelectorAll('button')].some((b) => /Show side view|Show 3D model/.test(b.textContent))).toBe(false);
   });
 
   it('shows the best tilt, draws what the learner typed, and keeps the car in the poster', async () => {

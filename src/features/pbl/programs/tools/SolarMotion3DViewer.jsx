@@ -2,13 +2,15 @@ import { Component, Suspense, lazy, useEffect, useState } from 'react';
 import { Box, Eye, Layers, Pause, Play } from 'lucide-react';
 import { layoutCar } from './solarMotionCar.js';
 
-const LazySolarMotion3DStage = lazy(() => import('./SolarMotion3DStage.jsx'));
+const loadStage = () => lazy(() => import('./SolarMotion3DStage.jsx'));
 
 function detectWebGL() {
   if (typeof window === 'undefined' || typeof document === 'undefined') return false;
   try {
     const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl2') || canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+    // three.js needs WebGL 2; an older context would only fail later. Hand the test one straight back.
+    const gl = canvas.getContext('webgl2');
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
     return Boolean(gl);
   } catch {
     return false;
@@ -31,6 +33,9 @@ class StageErrorBoundary extends Component {
   }
   static getDerivedStateFromError() {
     return { failed: true };
+  }
+  componentDidCatch() {
+    this.props.onFail?.();
   }
   render() {
     if (this.state.failed) return this.props.fallback;
@@ -119,10 +124,13 @@ export function SolarMotion3DViewer(props) {
   const {
     mode = 'assembly',
     readout = null,
-    exceedsEnvelope = false
+    exceedsEnvelope = false,
+    large = false
   } = props;
 
-  const [webglOk, setWebglOk] = useState(false);
+  const [webglOk, setWebglOk] = useState(null); // null until checked
+  const [stage, setStage] = useState(() => ({ n: 0, View: loadStage() }));
+  const [status, setStatus] = useState('loading'); // loading, ready or failed
   const [calmView, setCalmView] = useState(false);
   const [exploded, setExploded] = useState(false);
   const [playing, setPlaying] = useState(() => !prefersReducedMotion());
@@ -131,7 +139,15 @@ export function SolarMotion3DViewer(props) {
     setWebglOk(detectWebGL());
   }, []);
 
-  const show3D = webglOk && !calmView;
+  const show3D = webglOk && !calmView && status !== 'failed';
+  // Name what is really on screen: a flat drawing must never be labelled 3D.
+  const label = calmView ? 'Side view' : webglOk === false || status === 'failed' ? 'Side view (3D is not available)' : status === 'ready' ? '3D model' : 'Loading the 3D model…';
+  const tryAgain = () => {
+    setWebglOk(detectWebGL());
+    setStatus('loading');
+    setStage((s) => ({ n: s.n + 1, View: loadStage() }));
+  };
+  const Stage = stage.View;
   const car = layoutCar(props);
   const fallback = <CalmSchematic mode={mode} props={props} car={car} exceedsEnvelope={exceedsEnvelope} />;
 
@@ -165,7 +181,7 @@ export function SolarMotion3DViewer(props) {
               color: '#ffffff'
             }}
           >
-            <Box size={15} aria-hidden="true" /> 3D Engineering Visual (Model)
+            {show3D ? <Box size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />} {label}
           </span>
           {readout && (
             <span style={{ fontSize: '0.875rem', color: '#334155', fontWeight: 600 }}>{readout}</span>
@@ -197,27 +213,30 @@ export function SolarMotion3DViewer(props) {
               {exploded ? 'Assembled view' : 'Exploded view'}
             </button>
           )}
-          <button
+          {webglOk !== false && status !== 'failed' && <button
             type="button"
             className="pt-chip"
             aria-pressed={calmView}
-            onClick={() => setCalmView((c) => !c)}
+            onClick={() => { setStatus((st) => (st === 'ready' ? 'loading' : st)); setCalmView((c) => !c); }}
             style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', minHeight: 44, fontSize: '0.875rem' }}
           >
             <Eye size={15} aria-hidden="true" />
-            {calmView ? 'Show 3D view' : '2D Calm View'}
-          </button>
+            {calmView ? 'Show 3D model' : 'Show side view'}
+          </button>}
         </div>
       </div>
 
       {show3D ? (
-        <StageErrorBoundary fallback={fallback}>
+        <StageErrorBoundary key={stage.n} fallback={fallback} onFail={() => setStatus('failed')}>
           <Suspense fallback={fallback}>
-            <LazySolarMotion3DStage
+            <Stage
               {...props}
               playing={playing}
               exploded={exploded}
               exceedsEnvelope={exceedsEnvelope}
+              large={large}
+              onReady={() => setStatus('ready')}
+              onLost={() => setStatus('failed')}
             />
           </Suspense>
         </StageErrorBoundary>
@@ -225,13 +244,19 @@ export function SolarMotion3DViewer(props) {
         fallback
       )}
 
+      {!calmView && (webglOk === false || status === 'failed') && (
+        <p role="status" style={{ margin: 0, fontSize: '0.875rem', color: '#334155' }}>
+          {webglOk === false ? 'This browser cannot show 3D right now. ' : 'The 3D model did not open. '}The side view uses the same sizes, so you can carry on.{' '}
+          <button type="button" className="pt-chip" style={{ minHeight: 44 }} onClick={tryAgain}>Try 3D again</button>
+        </p>
+      )}
       {mode === 'assembly' && car.raisedToFit && (
         <p style={{ margin: 0, fontSize: '0.875rem', fontWeight: 600, color: '#8a3b00' }}>
           These parts need at least {car.lowestHeightMm} mm of height, so the car is drawn at that height. Use smaller wheels or less panel tilt to make it lower.
         </p>
       )}
       <p style={{ margin: 0, fontSize: '0.875rem', color: '#475569' }}>
-        Interactive visual model for design inspection only — never counts as proof of physical construction or safety approval.
+        This is a model. It never counts as proof of physical construction or safety approval.
       </p>
     </section>
   );

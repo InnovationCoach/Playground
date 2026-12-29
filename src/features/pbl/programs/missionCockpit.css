@@ -288,3 +288,37 @@
 .eco-trial svg {width:100%;height:auto}
 .eco-trial label {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.4rem;margin-bottom:.7rem}
 .eco-trial select {font:inherit;max-width:100%;border:1px solid var(--gh-border,#768495);background:var(--gh-surface,white);color:inherit;padding:.55rem;border-radius:.6rem}
+
+/* Solar Motion's picture brief, and the page that opens on the experiment */
+.mc-brief { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); gap: 20px; align-items: center; margin: 0; }
+.mc-brief img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; }
+.mc-brief figcaption { display: grid; gap: 10px; font-size: 1rem; }
+.mc-brief p { margin: 0; }
+.mc-labfirst .mc-card { border: 0; padding: 0; background: none; }
+.mc-labfirst .mc-folds { margin-top: 20px; }
+.mc-fold > summary { display: flex; align-items: center; gap: 8px; min-height: 48px; font-weight: 600; font-size: 1rem; color: var(--gh-heading); cursor: pointer; }
+.mc-fold > summary::before { content: '+'; width: 1ch; font-weight: 700; }
+.mc-fold[open] > summary::before { content: '−'; }
+.mc-fold > summary:focus-visible { outline: 3px solid #5a2fd0; outline-offset: 2px; }
+.mc-folds > .mc-fold { border-top: 1px solid var(--gh-border); }
+.mc-folds > .mc-fold[open] { padding-bottom: 20px; }
+.mc-fold-done { padding: 2px 10px; border-radius: 999px; background: #e6f4d0; color: #2f5200; font-size: 0.85rem; }
+.gh-card.mc-fold { margin-bottom: 0.75rem; padding: 0.35rem 1rem; }
+.mc-plan { margin-bottom: 8px; }
+.mc-labfirst .mc-tools[open] { flex-basis: 100%; }
+@media (max-width: 720px) { .mc-brief { grid-template-columns: minmax(0, 1fr); } .mc-labfirst { padding: 16px 14px; } }
+
+/* The page around the experiment steps back so the car is in the first view. */
+.pg-detail:has(.mc-labfirst) .pg-hero { padding: 0 !important; margin: 0 0 4px !important; background: none; color: var(--gh-heading); box-shadow: none; min-height: 0; }
+.pg-detail:has(.mc-labfirst) .pg-hero :is(h1, span, small, strong) { color: inherit; }
+.pg-detail:has(.mc-labfirst) .pg-hero :is(.pg-hero-icon, .pt-founder) { display: none; }
+.pg-detail:has(.mc-labfirst) .pb-tabs { margin-bottom: 0; }
+.mc-labfirst { padding-top: 14px; border-top-width: 1px; }
+.mc-labfirst .mc-head { margin-bottom: 14px; flex-wrap: nowrap; }
+.mc-labfirst .mc-stage-name { margin: 0; font: 600 0.95rem/1.4 var(--gh-font); color: var(--gh-text-2); }
+.mc-labfirst .mc-head .mc-hook { margin: 2px 0 0; padding: 0; }
+.mc-labfirst .mc-tools { flex-shrink: 0; }
+.mc-labfirst .mc-head:has(.mc-tools[open]) { flex-wrap: wrap; }
+@media (max-width: 720px) { .mc-labfirst .mc-head { flex-direction: column; gap: 0; } }
+/* Spark is already in the bar's help menu, so the floating button does not cover answers here. */
+body.has-learner-bar:has(.mc-labfirst) .sk-launcher { display: none; }

@@ -1,10 +1,10 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
   Volume2, VolumeX, Plus, Trash2, Copy, CheckCircle2, AlertTriangle, ShieldCheck,
   ExternalLink, Printer, Download, NotebookPen, Bot, Box
 } from 'lucide-react';
 import {
-  BADGES, SUN_CONDITIONS, SURFACES, DRIVE_TYPES, SCRUTINEERING_ITEMS,
+  BADGES, MAX_SOLAR_TRIALS, SUN_CONDITIONS, SURFACES, DRIVE_TYPES, SCRUTINEERING_ITEMS,
   cleanSolarLab, validateSolarTrial, summariseSolarLab,
   cleanDrivetrain, calculateDrivetrainReport,
   cleanDrawing, validateDrawingSpec,
@@ -21,6 +21,7 @@ import { Seg, Tile, Check, Vocab, BadgeLine, ModelNote } from './ToolBits.jsx';
 import { VOCAB } from './solarMotion.js';
 import { hrefFor } from '../../../../app/routes.js';
 import { SolarMotion3DViewer } from './SolarMotion3DViewer.jsx';
+import { ShadeExperiment } from './ShadeExperiment.jsx';
 
 const TONE = 'amber';
 const badge = (id) => BADGES.find((b) => b.id === id);
@@ -228,8 +229,15 @@ function SolarCircuitLab({ data, save, onAttachPortfolio, onSaveAiSummary }) {
   });
   const [fieldErrors, setFieldErrors] = useState({});
   const formId = useId();
+  const records = useRef(null);
 
   const patch = (p) => save({ ...s, ...p });
+  const openRecords = () => {
+    records.current.open = true;
+    const first = document.getElementById(`${formId}-v`);
+    first?.focus({ preventScroll: true });
+    first?.scrollIntoView?.({ block: 'center' });
+  };
 
   const addTrial = (e) => {
     e.preventDefault();
@@ -240,6 +248,10 @@ function SolarCircuitLab({ data, save, onAttachPortfolio, onSaveAiSummary }) {
       return;
     }
     setFieldErrors({});
+    if (s.trials.length >= MAX_SOLAR_TRIALS) {
+      setStatusMsg(`This lab keeps ${MAX_SOLAR_TRIALS} readings. Remove one before you add another.`);
+      return;
+    }
     const nextRow = {
       id: `pv-${Date.now().toString(36)}`,
       source: draft.source,
@@ -276,6 +288,11 @@ function SolarCircuitLab({ data, save, onAttachPortfolio, onSaveAiSummary }) {
 
   return (
     <div className="pt-tool" data-tone={TONE}>
+      <ShadeExperiment lab={s} patch={patch} trials={allRows} onRealTest={openRecords} />
+
+      <details className="sx-deep" ref={records}>
+      <summary>Record real readings and do the full calculations</summary>
+      <div className="pt-tool" data-tone={TONE}>
       <ToolChrome
         title="Solar and Circuit Lab"
         instructions="Enter voltage (V) and current (mA) to compute steady electrical power (W) and energy (J and Wh). Keep Measured and Simulated (Model) entries strictly separate."
@@ -288,17 +305,6 @@ function SolarCircuitLab({ data, save, onAttachPortfolio, onSaveAiSummary }) {
       <ModelNote>
         Voc × Isc readings are scaled by fill factor FF = {s.fillFactor} to estimate loaded power. The optimal tilt guide ({sum.optimalTiltDeg}°) assumes clear-sky direct rays at {s.sunAltitudeDeg}° sun altitude; real reflection and haze differ.
       </ModelNote>
-
-      <SolarMotion3DViewer
-        mode="solar"
-        tiltDeg={Number(draft.tiltDeg) || 0}
-        shadingPct={Number(draft.shadingPct) || 0}
-        sunAltitudeDeg={s.sunAltitudeDeg}
-        condition={draft.condition}
-        panelLengthMm={s.panelLengthMm}
-        panelWidthMm={s.panelWidthMm}
-        readout={`Tilt ${Number(draft.tiltDeg) || 0}° · Shade ${Number(draft.shadingPct) || 0}% · ${((Number(draft.voltageV) || 0) * ((Number(draft.currentMa) || 0) / 1000)).toFixed(2)} W`}
-      />
 
       <div className="pt-tiles" style={{ marginTop: '0.6rem' }}>
         <Tile label="Measured trials" value={sum.measuredStats.count} tone={sum.measuredStats.count >= 3 ? 'ok' : undefined} />
@@ -469,6 +475,8 @@ function SolarCircuitLab({ data, save, onAttachPortfolio, onSaveAiSummary }) {
         auto>
         Log ≥ 3 Measured readings across ≥ 2 angles or shading values and explain your decision
       </BadgeLine>
+      </div>
+      </details>
     </div>
   );
 }

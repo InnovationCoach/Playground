@@ -428,6 +428,8 @@ const RAW_STAGES = [
   {
     id: 'stage-2-investigate-solar',
     stageNumber: 2,
+    // Opens on the experiment, with everything else folded below it.
+    labFirst: { lead: 'Start with this experiment. It takes about 5 to 10 minutes. The full stage is two 90-minute sessions, and you can stop and come back.' },
     week: 2,
     portfolioPhaseId: 'explore',
     title: 'Stage 2: Investigate solar energy',
@@ -1160,6 +1162,7 @@ export const SOLAR_MOTION_PROGRAM = {
     coachCue: st.coachCue,
     quiz: st.quiz,
     approvalGate: st.approvalGate || null,
+    ...(st.labFirst ? { labFirst: st.labFirst } : {}),
     contentBlocks: buildStageContentBlocks(st),
     sessions: st.sessions.map((s) => ({ ...s, phaseId: st.id }))
   })),

@@ -397,6 +397,17 @@ function VisualBriefDiagram({ programId, phaseId, program }) {
       </svg>
     );
   }
+  if (programId === 'solar-motion-solar-car-2026') {
+    return (
+      <figure className="mc-brief">
+        <img src={program.defaultCoverUrl} alt="A small solar car with a purple panel on its roof" style={{ objectPosition: '77% 50%' }} />
+        <figcaption>
+          <p><strong>The problem.</strong> Sunlight changes, and a small panel gives very little power. Your car still has to start, and finish.</p>
+          <p><strong>What you will make.</strong> A small solar car that completes three timed runs, with test results that show how you improved it.</p>
+        </figcaption>
+      </figure>
+    );
+  }
   const label = (program?.theme || 'Design Thinking').slice(0, 34);
   return (
     <svg viewBox="0 0 340 112" role="img" style={{ width: '100%', maxWidth: '380px', height: 'auto', borderRadius: '10px', background: 'linear-gradient(135deg, #f5f3ff 0%, #eff6ff 100%)', border: '1px solid var(--gh-border)' }}>
@@ -762,6 +773,8 @@ export function InteractiveStagePanel({
   };
 
   const steps = (stagePack.selfPacedSteps?.[learningMode] || stagePack.selfPacedSteps?.standard || []).map(stripLeadingNumber);
+  // Timed session activities ("15–35 min: …") are a plan for a whole lesson, so do not call them quick.
+  const moves = steps.length <= 3 && !steps.some((st) => /\d+\s*[–-]\s*\d+\s*min/i.test(st));
   const matchedEdmentum = matchEdmentumCoursesForStage(edmentumState.enrolledCourses, stagePack.academicConnections);
   const stageArtifacts = artifacts.filter((a) => !a.phaseId || a.phaseId === phaseId);
   const stageSubmissions = mySubmissions.filter((s) => !s.milestoneStage || s.milestoneStage === phaseId);
@@ -934,7 +947,7 @@ export function InteractiveStagePanel({
           ) : (embeddedSteamLab || (kit && tools && availableToolIds.length > 0)) ? (
             <div className="mc-card">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.65rem' }}>
-                {!stagePack.guided && <strong style={{ fontSize: '0.96rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+                {!stagePack.guided && !phase.labFirst && <strong style={{ fontSize: '0.96rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
                   <FlaskConical size={16} aria-hidden="true" /> Hands-On Interactive Simulator
                 </strong>}
                 {(embeddedSteamLab ? availableToolIds.length > 0 : availableToolIds.length > 1) && (
@@ -1387,6 +1400,41 @@ export function InteractiveStagePanel({
     );
   }
 
+  // One main action: the experiment is the page, and the other parts fold below it.
+  if (phase.labFirst && !isCoach) {
+    const fold = (n, label, done, children) => (
+      <details className="mc-fold" open={activeStep === n} onToggle={(e) => { const isOpen = e.currentTarget.open; setActiveStep((now) => (isOpen ? n : now === n ? 0 : now)); }}>
+        <summary>{label}{done && <span className="mc-fold-done"> Done</span>}</summary>
+        <div className="mc-stage-stack">{children}</div>
+      </details>
+    );
+    return (
+      <section className={`mc-cockpit mc-labfirst${easyRead ? ' mc-easy-read' : ''}`} aria-label={phase.title}>
+        {deliveryError && <p role="alert" className="mc-card">{deliveryError}</p>}
+        {(submittedNotice || localNotice) && <p role="status" className="mc-card">{submittedNotice || localNotice}</p>}
+        <div className="mc-head">
+          <div>
+            <h3 className="mc-stage-name">{phase.title}</h3>
+            <p className="mc-hook">{phase.labFirst.lead}</p>
+          </div>
+          <details className="mc-fold mc-tools"><summary>Reading and focus tools</summary>{supportBar}</details>
+        </div>
+        {labCard}
+        <div className="mc-folds">
+          {fold(3, 'Check what you know', step1Done, conceptQuiz.map(quizQuestion))}
+          {fold(4, 'Send your work to your coach', step4Done, <>{savedTrials}{sendPanel}{universeCard}</>)}
+          {fold(5, 'Creative tools and school subjects', step3Done, <>{launchGrid}{academicCard}</>)}
+        </div>
+        {aiCoach}
+        {nextPhase && onSelectPhase && (
+          <div className="mc-footer-nav"><span /><button type="button" className="gh-btn gh-btn-secondary" onClick={() => onSelectPhase(nextPhase.id || nextPhase.phaseId)}>
+            {nextPhase.title} <ArrowRight size={15} aria-hidden="true" />
+          </button></div>
+        )}
+      </section>
+    );
+  }
+
   return (
     <section
       className={`mc-cockpit${easyRead ? ' mc-easy-read' : ''}`}
@@ -1449,8 +1497,9 @@ export function InteractiveStagePanel({
 
           <div className="mc-card">
             <strong style={{ fontSize: '0.94rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.45rem' }}>
-              <Compass size={15} aria-hidden="true" /> Your 3 Quick Moves
+              <Compass size={15} aria-hidden="true" /> {moves ? 'Your quick moves' : 'What you will do in this stage'}
             </strong>
+            {!moves && <p style={{ margin: '0 0 0.4rem' }}>This is the full session plan, not a quick start. Do one part at a time.</p>}
             <ol style={{ margin: '0.25rem 0 0', paddingLeft: '1.3rem' }}>
               {steps.map((st, idx) => <li key={idx} style={{ marginBottom: '0.35rem' }}>{st}</li>)}
             </ol>

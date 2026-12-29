@@ -26,6 +26,9 @@ export function useProgramProgress(uid, program) {
   const programId = program.id;
   const [progress, setProgress] = useState(() => readLocalProgress(uid, program) || hydrateProgress(null, program));
   const [syncState, setSyncState] = useState('idle');
+  // Until the cloud copy has answered, a count of 0 may be wrong, and saving could replace newer work.
+  const [settledFor, setSettledFor] = useState(null);
+  const settled = !uid || settledFor === `${uid}/${programId}`;
   const cloudTimer = useRef(null);
   const fadeTimer = useRef(null);
   const primaryDocPath = `${uid}/programProgress/${programId}`;
@@ -61,7 +64,9 @@ export function useProgramProgress(uid, program) {
         }
       } catch (err) {
         console.warn('[PBL] Could not load program progress:', err?.message);
-        setSyncState('local-only');
+        if (!cancelled) setSyncState('local-only');
+      } finally {
+        if (!cancelled) setSettledFor(`${uid}/${programId}`);
       }
     })();
     return () => { cancelled = true; };
@@ -78,7 +83,7 @@ export function useProgramProgress(uid, program) {
       /* quota */
     }
 
-    if (!uid) return undefined;
+    if (!uid || !settled) return undefined;
 
     clearTimeout(cloudTimer.current);
     cloudTimer.current = setTimeout(async () => {
@@ -100,10 +105,10 @@ export function useProgramProgress(uid, program) {
       clearTimeout(cloudTimer.current);
       clearTimeout(fadeTimer.current);
     };
-  }, [progress, uid, programId, primaryDocPath]);
+  }, [progress, uid, programId, primaryDocPath, settled]);
 
   /** Apply a pure update: `fn(progress) => progress`. */
   const apply = useCallback((fn) => setProgress((p) => fn(p)), []);
 
-  return { progress, apply, syncState };
+  return { progress, apply, syncState, loading: !settled };
 }

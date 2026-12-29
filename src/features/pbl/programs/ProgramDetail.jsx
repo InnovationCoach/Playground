@@ -140,8 +140,8 @@ export function ProgramDetail({ programId, section, uid, isCoach, classIds = [] 
 }
 
 function LearnerDetail({ classes, program, section, uid, cover }) {
-  const { progress, apply, syncState } = useProgramProgress(uid, program);
-  return <DetailView classes={classes} program={program} section={section} cover={cover} progress={progress} apply={apply} syncState={syncState} uid={uid} />;
+  const { progress, apply, syncState, loading } = useProgramProgress(uid, program);
+  return <DetailView loading={loading} classes={classes} program={program} section={section} cover={cover} progress={progress} apply={apply} syncState={syncState} uid={uid} />;
 }
 
 const SECTION_ALIASES = {
@@ -167,7 +167,7 @@ async function saveToPortfolio(uid, evidenceItem) {
   try { localStorage.setItem(key, JSON.stringify(project)); } catch { /* Cloud write confirmed */ }
 }
 
-function DetailView({ program: p, section, cover, isCoach = false, progress = null, apply = null, syncState, uid = null, classes = [] }) {
+function DetailView({ program: p, section, cover, isCoach = false, progress = null, apply = null, syncState, loading = false, uid = null, classes = [] }) {
   const kit = toolkitFor(p.id);
   const hasInteractivePack = hasInteractiveExperience(p);
   const sections = SECTIONS.filter((s) => (!s.coach || isCoach) && (!s.kit || kit)).map((s) => (
@@ -373,7 +373,7 @@ function DetailView({ program: p, section, cover, isCoach = false, progress = nu
               <div>
                 <h1 id="pg-hero-title" style={{ margin: 0, fontSize: '1.22rem' }}>{p.title}</h1>
                 <span style={{ fontSize: '0.8rem', opacity: 0.9 }}>
-                  {p.theme}{summary ? ` · ${summary.done}/${summary.total} missions done` : ''}
+                  {p.theme}{!summary ? '' : loading ? ' · Loading your progress…' : ` · ${summary.done}/${summary.total} missions done`}
                 </span>
               </div>
             </div>
@@ -382,7 +382,7 @@ function DetailView({ program: p, section, cover, isCoach = false, progress = nu
                 <KitPanel kit={kit} program={p} progress={progress} />
               </div>
             )}
-            {summary && !progress?.startedAt && (
+            {summary && !loading && !progress?.startedAt && (
               <button
                 type="button"
                 className="gh-btn gh-btn-primary gh-btn-sm"
@@ -514,7 +514,7 @@ function DetailView({ program: p, section, cover, isCoach = false, progress = nu
           })}
         </div>
 
-        {summary && <LearnerBar program={p} progress={progress} summary={summary} apply={apply} uid={uid} onSelectSession={handleSelectSession} />}
+        {summary && <LearnerBar loading={loading} program={p} progress={progress} summary={summary} apply={apply} uid={uid} onSelectSession={handleSelectSession} />}
         {kit && progress?.startedAt && <KitPanel kit={kit} program={p} progress={progress} />}
         </div>
         <div className="pg-hero-aside"><ProgramPoster program={p} cover={cover} size="hero" /></div>
@@ -553,6 +553,7 @@ function DetailView({ program: p, section, cover, isCoach = false, progress = nu
       {active === 'videos' && <ProgramVideoLibrary program={p} />}
       {active === 'plan' && (
         <TermPlan
+          loading={loading}
           program={p}
           isCoach={isCoach}
           progress={progress}
@@ -766,7 +767,8 @@ function Toolkit({ program: p, kit, tools, isCoach = false, uid = null, apply = 
   );
 }
 
-function LearnerBar({ program: p, progress, summary, apply, uid = null, onSelectSession = null }) {
+function LearnerBar({ loading = false, program: p, progress, summary, apply, uid = null, onSelectSession = null }) {
+  if (loading) return <div className="pg-learner-bar"><span role="status">Loading your progress…</span></div>;
   if (!progress.startedAt) {
     return (
       <div className="pg-learner-bar">
@@ -996,7 +998,7 @@ function Overview({ program: p }) {
 
 /* ----------------------------------------------------------------- Term plan */
 
-function TermPlan({ program: p, isCoach, progress, apply, kit, tools, say, classes = [], hasInteractivePack = false, selectedPhase, selectedSessionNum, uid, onEditStage, verifiedGates = null, onPersistCoachGate = null }) {
+function TermPlan({ loading = false, program: p, isCoach, progress, apply, kit, tools, say, classes = [], hasInteractivePack = false, selectedPhase, selectedSessionNum, uid, onEditStage, verifiedGates = null, onPersistCoachGate = null }) {
   const summary = progress ? programProgress(progress, p) : null;
   const phases = Array.isArray(p.phases) && p.phases.length > 0
     ? p.phases
@@ -1065,8 +1067,8 @@ function TermPlan({ program: p, isCoach, progress, apply, kit, tools, say, class
     }))
   } : null;
 
-  return (
-    <div className="pb-journey">
+  const labFirst = !isCoach && Boolean(phase.labFirst);
+  const plan = (
       <ol className="pb-steps" aria-label="Program phases">
         {phases.map((ph, i) => {
           const phId = ph.id || ph.phaseId || `phase-${i + 1}`;
@@ -1080,13 +1082,18 @@ function TermPlan({ program: p, isCoach, progress, apply, kit, tools, say, class
                 </span>
                 <span className="pb-step-text">
                   <strong>{ph.title}</strong>
-                  <small>{pp ? `${pp.done}/${pp.total} ${isCoach ? 'sessions' : 'missions'}` : `${weekLabel(ph.weeks)} · ${sessionCount} ${isCoach ? 'sessions' : 'missions'}`}</small>
+                  <small>{pp && !loading ? `${pp.done}/${pp.total} ${isCoach ? 'sessions' : 'missions'}` : `${weekLabel(ph.weeks)} · ${sessionCount} ${isCoach ? 'sessions' : 'missions'}`}</small>
                 </span>
               </button>
             </li>
           );
         })}
       </ol>
+  );
+
+  return (
+    <div className="pb-journey">
+      {labFirst ? <details key={open} className="mc-fold mc-plan"><summary>Stage {phases.indexOf(phase) + 1} of {phases.length}: see the whole plan</summary>{plan}</details> : plan}
 
       <section className="pb-phase" aria-labelledby="pg-phase-title">
         {(isCoach || !hasInteractivePack) && (
@@ -1183,9 +1190,9 @@ function TermPlan({ program: p, isCoach, progress, apply, kit, tools, say, class
         })()}
 
         {!guided && Array.isArray(phase.contentBlocks) && phase.contentBlocks.length > 0 && (
-          <div className="gh-card" style={{ marginBottom: '1rem' }}>
-            {renderBlocks(phase.contentBlocks)}
-          </div>
+          labFirst
+            ? <details className="gh-card mc-fold"><summary>Full instructions, materials and success criteria</summary>{renderBlocks(phase.contentBlocks)}</details>
+            : <div className="gh-card" style={{ marginBottom: '1rem' }}>{renderBlocks(phase.contentBlocks)}</div>
         )}
 
         {guided ? null : !isCoach && hasInteractivePack ? (
