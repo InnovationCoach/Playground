@@ -19,7 +19,7 @@ vi.mock('../src/features/shell/useLearnerAvatar.js', () => ({ useLearnerAvatar: 
 
 import { hydratePlan } from '../src/features/goals/goalPlan.js';
 import { SkylineShell } from '../src/features/skyline/SkylineShell.jsx';
-import { greetingKey, latestFeedback, missionFor, moreGroups, nextInWeek, pictureFor, projectCard, skillWork, weekPlan } from '../src/features/skyline/skylineModel.js';
+import { greetingKey, latestFeedback, missionFor, moreGroups, nextInWeek, pictureFor, projectCard, skillWork, stageName, weekPlan } from '../src/features/skyline/skylineModel.js';
 import { missionWords } from '../src/features/skyline/missions.js';
 import { SKILLS } from '../src/features/futureSkills/content.js';
 import { PROGRAMS, PUBLISHED_EXTRA_PROGRAMS } from '../src/features/pbl/programs/catalog.js';
@@ -195,6 +195,23 @@ it('shares no class name with another feature, whose styles would leak in', () =
   expect(used).toBeNull();
 });
 
+describe('stage names', () => {
+  it('leave out the author’s own numbers, the weeks and the long second half', () => {
+    expect(stageName('Phase 2: DEFINE — Site Selection, System Specs & Feasibility Framing (Weeks 3–4)')).toBe('Define');
+    expect(stageName('Phase 5 (Part A): TEST & ANALYZE — 1,000-Footstep Stress Test (Weeks 10–11)')).toBe('Test & analyze');
+    expect(stageName('1. Explore — Week 1: Bipedal Balance')).toBe('Explore');
+    expect(stageName('Stage 1 (Wks 1–2): Heatwave Recon & City Pulse')).toBe('Heatwave Recon & City Pulse');
+    expect(stageName('Stage 2: Investigate solar energy')).toBe('Investigate solar energy');
+    expect(stageName('Sizing')).toBe('Sizing');
+    expect(stageName('Stage 5')).toBe('Stage 5');
+  });
+  it('are never empty or numbered twice in any published project', () => {
+    for (const program of [...PROGRAMS, ...PUBLISHED_EXTRA_PROGRAMS, ...LIBRARY_PROGRAMS]) for (const phase of program.phases || []) {
+      expect(stageName(phase.title), phase.title).toMatch(/^(?!(stage|phase)\s+\d)\S/i);
+    }
+  });
+});
+
 describe('the screen', () => {
   let host, root;
   const show = (props = {}) => act(async () => root.render(<SkylineShell uid="a" profile={{ displayName: 'Tom Adeyemi' }} classIds={['c1']} {...props} />));
@@ -215,6 +232,19 @@ describe('the screen', () => {
     expect(host.querySelectorAll('.ls-primary')).toHaveLength(1);
     expect(host.querySelector('.ls-primary').getAttribute('href')).toBe('#/pbl/programs/net-zero-microgrid/plan');
     expect(host.querySelector('h1').textContent).toMatch(/^Good (morning|afternoon|evening), Tom$/);
+  });
+  it('keeps the mission in sight when a goal step leads', async () => {
+    data.goals = { loaded: true, plan: plan([goal('g', {}, [step('s')])]) };
+    await show();
+    expect(host.querySelector('.sky-mission h2').textContent).toBe('Step s');
+    expect(section('sky-also').textContent).toContain('Project net-zero-microgrid');
+    expect(section('sky-also').textContent).toContain('Stage 2 of 3: Sizing');
+    expect(section('sky-also').querySelector('a').getAttribute('href')).toBe('#/pbl/programs/net-zero-microgrid/plan');
+    expect(host.querySelectorAll('.ls-primary')).toHaveLength(1);
+  });
+  it('shows a mission once, not twice, when it already leads', async () => {
+    await show();
+    expect(section('sky-also')).toBeNull();
   });
   it('gives every menu item and link a place to go', async () => {
     await show();

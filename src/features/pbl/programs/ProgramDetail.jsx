@@ -535,7 +535,7 @@ function DetailView({ program: p, section, cover, isCoach = false, progress = nu
 
       <nav className="gh-tabs pb-tabs" aria-label="Program sections">
         {sections.map(({ id, label, icon: Icon }) => (
-          <a key={id} className="gh-tab" aria-current={active === id ? 'page' : undefined} aria-selected={active === id}
+          <a key={id} className="gh-tab" aria-current={active === id ? 'page' : undefined}
              href={hrefFor.program(p.id, id === 'overview' ? null : id)}>
             <Icon size={16} aria-hidden="true" />{label}
             {id === 'checks' && (p.issues?.length || 0) > 0 && <span className="pg-count">{p.issues.length}</span>}

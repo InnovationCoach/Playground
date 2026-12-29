@@ -9,7 +9,7 @@ vi.mock('../src/firebase.js', () => ({ db: {}, auth: {}, storage: {}, doc: (_db,
 import { SOLAR_MOTION_PROGRAM } from '../src/features/pbl/programs/solarMotionProgram.js';
 import { programById } from '../src/features/pbl/programs/catalog.js';
 import { toolkitFor } from '../src/features/pbl/programs/tools/index.js';
-import { MAX_SOLAR_TRIALS, MODEL_PANEL, cleanSolarLab, modelPanel, readShadeTest, summariseSolarLab } from '../src/features/pbl/programs/tools/solarMotion.js';
+import { MAX_SOLAR_TRIALS, MODEL_PANEL, cleanSolarLab, modelPanel, readShadeTest, summariseNotebook, summariseSolarLab } from '../src/features/pbl/programs/tools/solarMotion.js';
 import { ToolFor } from '../src/features/pbl/programs/tools/SolarMotionTools.jsx';
 import { useProgramProgress } from '../src/features/pbl/programs/useProgramProgress.js';
 
@@ -54,6 +54,14 @@ describe('the shade model', () => {
   });
 });
 
+describe('run trials', () => {
+  it('show no power unless it was measured, including older runs saved with made-up numbers', () => {
+    const run = { source: 'measured', phase: 'baseline', distanceM: 5, timeS: 4 };
+    const { measured } = summariseNotebook({ trials: [run, { ...run, voltageV: 5.4, currentMa: 240 }, { ...run, voltageV: 5, currentMa: 200 }] });
+    expect(measured.map((r) => r.powerW)).toEqual([null, null, 1]);
+  });
+});
+
 describe('the experiment', () => {
   function Lab({ start = null, seen }) {
     const [data, setData] = useState(start);
@@ -78,6 +86,17 @@ describe('the experiment', () => {
     expect(seen.current.shadePrediction).toBe('most');
     await press('Record a real reading');
     expect(host.querySelector('.sx-deep').open).toBe(true);
+    // The real form starts empty, so it cannot save a reading nobody took.
+    const field = (id) => host.querySelector(`.sx-deep input[id$="-${id}"]`), before = seen.current.trials.length;
+    expect([field('v').value, field('ma').value]).toEqual(['', '']);
+    await press('Add reading');
+    expect(seen.current.trials).toHaveLength(before);
+    expect(field('v').getAttribute('aria-invalid')).toBe('true');
+    const type = (id, value) => act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(field(id), value); field(id).dispatchEvent(new Event('input', { bubbles: true })); });
+    await type('v', '4.9'); await type('ma', '180');
+    await press('Add reading');
+    expect(seen.current.trials.at(-1)).toMatchObject({ source: 'measured', voltageV: 4.9, currentMa: 180 });
+    expect([field('v').value, field('ma').value]).toEqual(['', '']); // and empties again for the next one
   });
   it('says so when the lab is full instead of dropping a trial', async () => {
     const trials = Array.from({ length: MAX_SOLAR_TRIALS }, (_, i) => ({ id: `r${i}`, source: 'measured', readingType: 'loaded', tiltDeg: 10, shadingPct: 0, voltageV: 5, currentMa: 200, condition: 'full_sun' }));

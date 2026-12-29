@@ -225,7 +225,7 @@ function SolarCircuitLab({ data, save, onAttachPortfolio, onSaveAiSummary }) {
   const sum = summariseSolarLab(s);
   const [statusMsg, setStatusMsg] = useState('');
   const [draft, setDraft] = useState({
-    source: 'measured', readingType: 'loaded', tiltDeg: '0', shadingPct: '0', voltageV: '5.5', currentMa: '240', condition: 'full_sun', note: ''
+    source: 'measured', readingType: 'loaded', tiltDeg: '0', shadingPct: '0', voltageV: '', currentMa: '', condition: 'full_sun', note: ''
   });
   const [fieldErrors, setFieldErrors] = useState({});
   const formId = useId();
@@ -264,7 +264,8 @@ function SolarCircuitLab({ data, save, onAttachPortfolio, onSaveAiSummary }) {
       note: draft.note.trim()
     };
     patch({ trials: [...s.trials, nextRow] });
-    setDraft((prev) => ({ ...prev, note: '' }));
+    // Every reading starts empty, so a number can only come from the learner's own meter.
+    setDraft((prev) => ({ ...prev, voltageV: '', currentMa: '', note: '' }));
     setStatusMsg(`Added ${nextRow.source === 'measured' ? 'Measured' : 'Simulated (Model)'} reading at ${nextRow.tiltDeg}° / ${nextRow.shadingPct}% shade.`);
   };
 
@@ -838,7 +839,7 @@ function TestNotebook({ data, save, isCoach = false, verifiedGates = null, onAtt
   const [statusMsg, setStatusMsg] = useState('');
   const [gateAlert, setGateAlert] = useState('');
   const [draft, setDraft] = useState({
-    phase: 'baseline', source: poweredAllowed ? 'measured' : 'simulated', distanceM: '5', timeS: '5.0', massGrams: '170', voltageV: '5.4', currentMa: '240', condition: 'full_sun', surface: 'smooth_floor', note: ''
+    phase: 'baseline', source: poweredAllowed ? 'measured' : 'simulated', distanceM: '', timeS: '', massGrams: '170', condition: 'full_sun', surface: 'smooth_floor', note: ''
   });
   const [errors, setErrors] = useState({});
   const formId = useId();
@@ -867,14 +868,12 @@ function TestNotebook({ data, save, isCoach = false, verifiedGates = null, onAtt
         distanceM: Number(draft.distanceM),
         timeS: Number(draft.timeS),
         massGrams: Number(draft.massGrams) || 170,
-        voltageV: Number(draft.voltageV) || 0,
-        currentMa: Number(draft.currentMa) || 0,
         condition: draft.condition,
         surface: draft.surface,
         note: draft.note.trim()
       }]
     });
-    setDraft((prev) => ({ ...prev, note: '' }));
+    setDraft((prev) => ({ ...prev, timeS: '', note: '' }));
     setStatusMsg(`Logged ${draft.source === 'measured' ? 'Measured' : 'Simulated (Model)'} ${draft.phase} trial.`);
   };
 

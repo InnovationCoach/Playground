@@ -596,8 +596,9 @@ export function cleanNotebook(d) {
     distanceM: num(t?.distanceM, 0.1, 100) ?? 5,
     timeS: num(t?.timeS, 0.05, 600) ?? 5,
     massGrams: num(t?.massGrams, 10, 5000) ?? 170,
-    voltageV: num(t?.voltageV, 0, 24) ?? 5,
-    currentMa: num(t?.currentMa, 0, 5000) ?? 250,
+    // The form never asked for these, but older runs were saved with a made-up 5.4 V and 240 mA. Show no power for them.
+    ...(Number(t?.voltageV) === 5.4 && Number(t?.currentMa) === 240 ? { voltageV: null, currentMa: null }
+      : { voltageV: num(t?.voltageV, 0, 24), currentMa: num(t?.currentMa, 0, 5000) }),
     condition: pick(t?.condition, Object.keys(SUN_CONDITIONS), 'full_sun'),
     surface: pick(t?.surface, Object.keys(SURFACES), 'smooth_floor'),
     note: text(t?.note, 140)

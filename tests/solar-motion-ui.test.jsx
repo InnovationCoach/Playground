@@ -118,6 +118,11 @@ describe('Solar Motion Creative Space Tools UI', () => {
     const addBtn2 = [...host.querySelectorAll('button')].find((b) => b.textContent.includes('Log trial'));
     await act(async () => { addBtn2.click(); });
     await flush();
+    expect(save).not.toHaveBeenCalled(); // an empty form is not a measured run
+    await act(async () => setNativeValue(host.querySelector('input[id$="-d"]'), '5'));
+    await act(async () => setNativeValue(host.querySelector('input[id$="-t"]'), '4.2'));
+    await act(async () => { addBtn2.click(); });
+    await flush();
     expect(save).toHaveBeenCalledTimes(1);
     expect(savedState.trials[0].source).toBe('measured');
   });

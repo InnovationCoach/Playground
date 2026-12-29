@@ -8,6 +8,8 @@
 .sx-steps [aria-current] span, .sx-steps [data-done] span { background: #5a2fd0; color: #fff; }
 .sx-work { display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, 300px); gap: 20px; align-items: start; }
 .sx-model, .sx-side { min-width: 0; }
+/* The question and controls come first for keyboards and phones; on a computer the car sits on the left. */
+.sx-model { grid-area: 1 / 1; } .sx-side { grid-area: 1 / 2; }
 .sx-side { display: flex; flex-direction: column; gap: 8px; }
 .sx-side label { display: flex; justify-content: space-between; font-weight: 600; margin-top: 6px; }
 .sx-side input[type="range"] { width: 100%; min-height: 44px; margin: 0; accent-color: #5a2fd0; cursor: pointer; }
@@ -41,7 +43,7 @@
 .sx-more[open] summary::before, .sx-deep[open] > summary::before { content: '−'; }
 .sx-deep { border-top: 1px solid var(--gh-border); }
 .sx button:focus-visible, .sx input:focus-visible, .sx summary:focus-visible, .sx-deep > summary:focus-visible { outline: 3px solid #5a2fd0; outline-offset: 2px; }
-@media (max-width: 860px) { .sx-work { grid-template-columns: minmax(0, 1fr); } .sx-real .sx-main { width: 100%; } }
+@media (max-width: 860px) { .sx-work { grid-template-columns: minmax(0, 1fr); } .sx-model, .sx-side { grid-area: auto; } .sx-real .sx-main { width: 100%; } }
 @media (max-width: 520px) { .sx-compare li { grid-template-columns: minmax(0, 1fr) auto; } .sx-compare .sx-bar { grid-column: 1 / -1; grid-row: 2; } }
 @media (prefers-reduced-motion: reduce) { .sx-bar i { transition: none; } }
 .sx li { max-width: none; }

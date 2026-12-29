@@ -1,5 +1,5 @@
 import { MediaImage, MediaVideo, mediaKind } from '../media/MediaViewer.jsx';
-import {useEffect,useRef,useState} from 'react';
+import {useEffect, useLayoutEffect,useRef,useState} from 'react';
 import {usePersonalization,uploadLearnerFile} from './usePersonalization.js';
 import {PALETTES,BACKGROUNDS,WIDGETS,LAYOUTS,KINDS,AUDIENCES,defaults,moveWidget,previewItems,safeProjectLink} from './personalizationModel.js';
 import {schoolRequest} from '../../services/api/apiClient.js';
@@ -146,7 +146,7 @@ export function WorkEditor({space,uid,compact=false,startWith=null,adding=false,
   const [item,setItem]=useState(()=>startWith||emptyItem()), [open,setOpen]=useState(!compact||!!startWith||adding), [uploading,setUploading]=useState(false), [preview,setPreview]=useState(false), [removing,setRemoving]=useState(null), [itemHistory,setItemHistory]=useState([]), [recording,setRecording]=useState(false);
   const update=(key,value)=>{setItemHistory(h=>[...h.slice(-19),structuredClone(item)]);setItem(i=>({...i,[key]:value}));setPreview(false);};
   const dirty=itemHistory.length>0||uploading;
-  useEffect(()=>{onState?.({dirty,recording});},[dirty,recording]);// eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(()=>{onState?.({dirty,recording});},[dirty,recording]);// eslint-disable-line react-hooks/exhaustive-deps
   const finish=()=>{setItem(emptyItem());setItemHistory([]);setPreview(false);if(compact)setOpen(false);};
   async function fileSelected(file){if(!file)return;setUploading(true);space.setError('');try {update('media',await uploadLearnerFile(uid,file,item.kind));}catch(e){space.setError(e.message);}finally{setUploading(false);}}
   return <section className="lp-work-editor"><h2>Add and curate your work</h2><p>New work starts private. Audience choices apply only to this entry. Recorded reflections can include a transcript in the text field.</p>

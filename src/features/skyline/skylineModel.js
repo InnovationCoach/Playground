@@ -4,7 +4,6 @@ import { hrefFor } from '../../app/routes.js';
 import { programJourney } from '../dashboard/learningGuidance.js';
 import { checkedToday, dayKey, todayItems } from '../goals/goalPlan.js';
 import { courseStatus } from '../lowerSecondary/lowerSecondaryModel.js';
-import { shortStage } from '../lowerSecondary/missionScene.js';
 import { menuFor } from '../shell/Sidebar.jsx';
 import { missionWords, pictureFor } from './missions.js';
 
@@ -34,13 +33,25 @@ export function weekPlan(plan, today = dayKey()) {
   return { days, earlier: dated.filter((item) => item.day < today).sort((a, b) => a.day.localeCompare(b.day)), empty: days.every((d) => !d.items.length) };
 }
 
+/**
+ * “Phase 2: DEFINE — Site Selection & Framing (Weeks 3–4)” is “Define” beside “Stage 3 of 7”.
+ * The author's own numbering, the part after the dash and the weeks are left out; the
+ * full name is still on the project page.
+ */
+export function stageName(title = '') {
+  const words = title.replace(/^(?:(?:stage|phase)\s+\d+[a-z]?\s*(?:\([^)]*\)\s*)*:|\d+\.)\s+/i, '')
+    .replace(/\s+—\s.*$/s, '').replace(/\s*\((?:weeks?|wks?)[^)]*\)$/i, '').trim();
+  if (!words) return title;
+  return words === words.toUpperCase() ? words[0] + words.slice(1).toLowerCase() : words;
+}
+
 /** One project card. `status` says why, when there is no honest stage to show. */
 export function projectCard(course) {
   const { program } = course, status = courseStatus(course), { stages } = programJourney(course);
   const at = stages.findIndex((stage) => stage.state === 'current');
   const words = missionWords(program);
   return { id: program.id, ...words, href: hrefFor.program(program.id, 'plan'),
-    finished: status.kind === 'counted' && status.pct === 100, status, stages, stage: at < 0 ? null : { n: at + 1, total: stages.length, title: shortStage(stages[at].title) } };
+    finished: status.kind === 'counted' && status.pct === 100, status, stages, stage: at < 0 ? null : { n: at + 1, total: stages.length, title: stageName(stages[at].title) } };
 }
 
 /** The newest feedback a coach has written on this learner's work. */

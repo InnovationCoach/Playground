@@ -573,12 +573,13 @@ export default function SolarMotion3DStage(props) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-      <div style={{ width: '100%', height: large ? 'clamp(230px, min(34vw, 40vh), 440px)' : 320, borderRadius: 10, overflow: 'hidden', border: '1px solid rgba(148, 163, 184, 0.35)', background: '#dcebfa' }}>
+      <div style={{ width: '100%', height: large ? 'clamp(190px, min(34vw, 40vh), 440px)' : 320, borderRadius: 10, overflow: 'hidden', border: '1px solid rgba(148, 163, 184, 0.35)', background: '#dcebfa' }}>
         <Canvas
           shadows
           dpr={[1, 2]}
           camera={{ position: [2.85, 1.75, 3.05], fov: FOV, near: 0.05, far: 80 }}
           gl={{ antialias: true, powerPreference: 'default', toneMapping: THREE.NeutralToneMapping }}
+          role="img"
           aria-label={`Interactive 3D solar car, ${mode} view`}
           onCreated={({ gl }) => {
             // Browsers can take the graphics away later; say so instead of leaving a blank box.

@@ -3,6 +3,7 @@
 .ls-frame .ls-top { position: relative; }
 .ls-more.is-current > .ls-disclosure-button { background: #e7dcfc; color: #43238f; }
 .ls-shell .sp-bell-btn { width: 44px; height: 44px; border-color: var(--ls-line); border-radius: 50%; background: #fff; color: var(--ls-ink); }
+.ls-shell .sp-bell { --gh-sky: var(--ls-purple); }
 .ls-calm-item { display: none; }
 @media (max-width: 640px) {
   /* Room for the bottom menu, and the floating help button stays above it. */

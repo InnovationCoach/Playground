@@ -47,9 +47,24 @@ function Mission({ next, courses, calm }) {
         {card ? <p>{card.line}</p> : <p>{next.body}</p>}
       </div>
       {card?.stage && <div className="sky-stage"><Parts filled={card.stages.map((s) => s.state !== 'planned')} /><p><strong>{x('stage', card.stage)}</strong> {card.stage.title}</p></div>}
-      {card && next.id !== 'unstarted' && <p className="sky-then">{x('nextStep', { title: next.title })}</p>}
+      {card && next.id !== 'unstarted' && <p className="sky-then">{x('nextStep', { title: splitTitle(next.title).title })}</p>}
       {next.href && <a className="ls-primary" href={next.href} onClick={(event) => goToJoinPanel(event, next)}>{session ? x('goMission') : next.action}<ArrowRight size={20} aria-hidden="true" /></a>}
     </div>
+  </section>;
+}
+
+/** A goal step can lead the page; the project it would otherwise show stays one press away. */
+function AlsoActive({ course, calm }) {
+  const x = useSkylineText();
+  const card = projectCard(course);
+  return <section className="sky-also" aria-labelledby="sky-also">
+    {!calm && <img src={card.picture} alt="" width="1040" height="585" />}
+    <div>
+      <p className="sky-kicker">{x('mission')}</p>
+      <h2 id="sky-also">{card.title}</h2>
+      {card.stage && <p>{x('stage', card.stage)} {card.stage.title}</p>}
+    </div>
+    <Go href={card.href} label={card.title}>{x('goMission')}</Go>
   </section>;
 }
 
@@ -169,14 +184,18 @@ function Shell({ uid, profile, classIds = [], onJoined, onSignOut }) {
   const project = newerProject(local, cloud);
   const linked = useLinkedCourses(uid);
   const x = useSkylineText();
-  const next = useLocalNext(nextActionFor({ plan: goals.plan, goalsLoaded: goals.loaded, data: courses, submissions, project, classIds }));
+  const records = { plan: goals.plan, goalsLoaded: goals.loaded, data: courses, submissions, project, classIds };
+  const next = useLocalNext(nextActionFor(records));
+  // The same rule without today's goal steps: the project session that would lead the page.
+  const waiting = ['goalStep', 'todayItem'].includes(next.id) ? nextActionFor({ ...records, items: [] }) : null;
+  const also = waiting?.id === 'session' ? missionFor(waiting, courses.courses) : null;
   const name = firstNameOf(profile), hello = x(greetingKey(new Date().getHours()));
   return <div className={`ls-shell sky-shell${calm ? ' ls-calm' : ''}`} data-theme="light">
     <a className="ls-skip" href="#sky-main" onClick={(e) => { e.preventDefault(); document.getElementById('sky-main')?.focus(); }}>{t('explorer.skip')}</a>
     <SkylineBar uid={uid} profile={profile} current="today" calm={calm} onCalm={() => update((state) => ({ ...state, calm: !calm }))} onSignOut={onSignOut} />
     <main id="sky-main" className="ls-main sky-main" tabIndex={-1}>
       <div className="sky-title"><h1>{name ? x('named', { hello, name }) : hello}</h1><p>{x('create')}</p></div>
-      <div className="sky-section"><Mission next={next} courses={courses.courses} calm={calm} /></div>
+      <div className="sky-section"><Mission next={next} courses={courses.courses} calm={calm} />{also && <AlsoActive course={also} calm={calm} />}</div>
       {(courses.state === 'error' || courses.warnings.length > 0) && <div className="sky-section"><div className="ls-note ls-note-warn" role="alert"><span>{courses.warnings[0] || x('projectsError')}</span><button type="button" className="ls-retry" onClick={courses.retry}><RefreshCw size={15} aria-hidden="true" />{x('retry')}</button></div></div>}
       {uid && classIds.length === 0 && <div className="sky-section"><JoinClassPanel uid={uid} classIds={classIds} onJoined={onJoined} /></div>}
       <Workspace goals={goals} submissions={submissions} linked={linked} />

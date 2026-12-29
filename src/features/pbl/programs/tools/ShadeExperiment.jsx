@@ -45,11 +45,6 @@ export function ShadeExperiment({ lab, patch, trials, onRealTest }) {
       </ol>
 
       <div className="sx-work">
-        <div className="sx-model">
-          <SolarMotion3DViewer mode="solar" large tiltDeg={tilt} shadingPct={shade} sunAltitudeDeg={lab.sunAltitudeDeg} condition="full_sun"
-            panelLengthMm={lab.panelLengthMm} panelWidthMm={lab.panelWidthMm} powerShare={now.share} />
-        </div>
-
         <div className="sx-side">
           {!guess ? (
             <fieldset className="sx-predict">
@@ -74,6 +69,11 @@ export function ShadeExperiment({ lab, patch, trials, onRealTest }) {
               <p role="status" className="sx-note">{note || (!result && nextHint(modelTrials, tilt, shade))}</p>
             </>
           )}
+        </div>
+
+        <div className="sx-model">
+          <SolarMotion3DViewer mode="solar" large tiltDeg={tilt} shadingPct={shade} sunAltitudeDeg={lab.sunAltitudeDeg} condition="full_sun"
+            panelLengthMm={lab.panelLengthMm} panelWidthMm={lab.panelWidthMm} powerShare={now.share} />
         </div>
       </div>
 
