@@ -1,4 +1,4 @@
-/* Skyline, ages 15 to 18. It borrows the bar, menus and buttons of .ls-shell and
+/* Skyline, ages 12 to 18. It borrows the bar, menus and buttons of .ls-shell and
    changes the palette and type; everything new is scoped to .sky-shell. */
 .ls-shell.sky-shell {
   --ls-ink: #17152b; --ls-ink-2: #56526c; --ls-line: #dfdde8; --ls-purple: #5a2fd0; --ls-lilac: #efeafd; --sk-lime: #a4d93f;

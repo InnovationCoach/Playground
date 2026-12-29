@@ -1,8 +1,10 @@
-# Skyline (ages 15–18)
+# Skyline (ages 12–18)
+
+**Ages, 2026-12-29:** the owner widened Skyline from 15–18 to 12–18 "for now". Explorer keeps age 11, primary accounts, classes whose range includes 11, and any learner staff set to `lower-secondary`. To go back, set `SKYLINE_MIN_AGE` to 15.
 
 The first screen for older learners, chosen by the owner on 2026-12-28. Branch `feature/skyline-15-18`, cut from `feature/explorer-live-contract` (`ef25517`). Turned on from the server's answer on `feature/skyline-live`, after the owner's request on 2026-12-28; not deployed until the owner approves the release.
 
-It replaces only the front of My Dashboard (`#/dashboard`). `#/dashboard/universe` and every other page keep their current design. Learners aged 11 to 14 get Explorer, which is chosen first; nothing in that choice changed.
+It replaces only the front of My Dashboard (`#/dashboard`). `#/dashboard/universe` and every other page keep their current design. Explorer covers age 11 and the other cases listed above.
 
 ## What each part reads
 
@@ -19,7 +21,7 @@ It replaces only the front of My Dashboard (`#/dashboard`). `#/dashboard/univers
 
 ## Who gets it
 
-`readSkylineContract()` in `src/features/skyline/skylineSwitch.js` reads `GET /api/me`, the same answer Explorer uses. It needs `reason: 'older'` on verified evidence, with a verified age of 15 to 18 or a staff-assigned class entirely in that range. No server change was needed. An error, a slow answer, an unverified age, or age 19 and over keeps the current dashboard. A staff override of `existing` keeps one learner on it too.
+`readSkylineContract()` in `src/features/skyline/skylineSwitch.js` reads `GET /api/me`, the same answer Explorer uses. It needs `reason: 'older'` or `reason: 'eligible'` on verified evidence, with a verified age of 12 to 18 or a staff-assigned class entirely in that range. No server change was needed. An error, a slow answer, an unverified age, or age 19 and over keeps the current dashboard. A staff override of `existing` keeps one learner on it too.
 
 ## The pilot switch
 

@@ -1,5 +1,5 @@
 /**
- * Future, for ages 15 to 18: the seven Future Skills as a map, bright where the learner
+ * Future, for ages 12 to 18: the seven Future Skills as a map, bright where the learner
  * has added work in the stages that practise that skill. It counts pieces of work and
  * nothing else: never a level, a score or a judgement, which belong to the coach.
  * The full explanation of each skill follows below, unchanged.

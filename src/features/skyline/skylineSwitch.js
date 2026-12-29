@@ -1,16 +1,20 @@
 /**
- * Who sees Skyline, the first screen for ages 15 to 18. Pure, tested in
+ * Who sees Skyline, the design for ages 12 to 18. Pure, tested in
  * tests/skyline.test.jsx.
  *
- * The server decides (GET /api/me, server/lib/layoutSelection.js). It answers
- * "older" for a learner whose staff-verified age or class is above Explorer's
- * range; this checks that it is also 15 to 18. A staff override of "existing"
- * keeps one learner on the current dashboard. Anything missing, unverified or
- * unexpected does the same. Explorer (11 to 14) is chosen first in App.jsx.
+ * The server verifies the age (GET /api/me, server/lib/layoutSelection.js) and
+ * answers "eligible" for 11 to 14 or "older" above that; this keeps the part that
+ * is 12 to 18. It is asked before Explorer, which keeps the rest of 11 to 14: age
+ * 11, a primary account, and a class whose range includes 11. A staff override
+ * always wins: "lower-secondary" keeps one learner on Explorer and "existing" on
+ * the current dashboard. Anything missing, unverified or unexpected is refused.
+ *
+ * The owner widened this from 15 to 18 on 2026-12-29, "for now". Setting
+ * SKYLINE_MIN_AGE back to 15 gives ages 12 to 14 Explorer again.
  */
 import { CONTRACT_VERSION } from '../lowerSecondary/layoutSelector.js';
 
-export const SKYLINE_MIN_AGE = 15;
+export const SKYLINE_MIN_AGE = 12;
 export const SKYLINE_MAX_AGE = 18;
 const inRange = (age) => Number.isInteger(age) && age >= SKYLINE_MIN_AGE && age <= SKYLINE_MAX_AGE;
 
@@ -18,7 +22,10 @@ const inRange = (age) => Number.isInteger(age) && age >= SKYLINE_MIN_AGE && age 
 export function readSkylineContract(session, uid) {
   const answer = session?.layoutSelection;
   if (!uid || !answer || typeof answer !== 'object' || session.uid !== uid) return null;
-  if (answer.contractVersion !== CONTRACT_VERSION || answer.layout !== 'existing' || answer.reason !== 'older') return null;
+  if (answer.contractVersion !== CONTRACT_VERSION) return null;
+  const older = answer.layout === 'existing' && answer.reason === 'older';
+  const younger = answer.layout === 'lower-secondary' && answer.reason === 'eligible' && answer.isPrimary === false;
+  if (!older && !younger) return null;
   if (answer.verified !== true || answer.evidenceVerified !== true || answer.overrideBlocked !== false || answer.override != null) return null;
   const { age, ageRange } = answer;
   const fits = age !== undefined ? inRange(age) : inRange(ageRange?.min) && inRange(ageRange?.max) && ageRange.min <= ageRange.max;

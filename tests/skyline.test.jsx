@@ -51,7 +51,7 @@ describe('who sees Skyline', () => {
     expect(showsSkyline(ok)).toBe(true);
     for (const off of [{ pilot: false }, { role: 'teacher' }, { role: undefined }, { isPrimary: true }, { route: null }, { route: { screen: 'courses' } }, { route: { screen: 'dashboard', section: 'universe' } }]) expect(showsSkyline({ ...ok, ...off })).toBe(false);
   });
-  it('leaves the 11 to 14 choice alone: an older learner still gets the existing layout', () => {
+  it('leaves the server and Explorer rules alone: an older learner still gets the existing layout', () => {
     expect(selectLayout({ role: 'student', contract: { verified: true, age: 16 } }).layout).toBe(LAYOUTS.EXISTING);
     const session = { uid: 'a', layoutSelection: { contractVersion: 1, layout: 'higher-secondary', verified: true, evidenceVerified: true, overrideBlocked: false, age: 16 } };
     expect(readLayoutContract(session, 'a')).toBeNull();
@@ -63,16 +63,24 @@ describe('who sees Skyline', () => {
   const aged = (trustedAge, extra) => answer({ trustedAge, trustedAgeStatus: 'valid', ...extra });
   const cohort = (min, max) => answer({ trustedCohortStatus: 'valid', trustedAgeRange: { min, max } });
   const design = (session, role = 'student') => {
-    const contract = readLayoutContract(session, 'a') || readSkylineContract(session, 'a');
+    const contract = readSkylineContract(session, 'a') || readLayoutContract(session, 'a'); // the order useLayoutContract.js uses
     if (selectLayout({ role, contract }).layout === LAYOUTS.LOWER_SECONDARY) return 'explorer';
     return showsSkyline({ contract, role, isPrimary: false, route: { screen: 'dashboard' } }) ? 'skyline' : 'current';
   };
   it('gives every verified age exactly one design', () => {
     const got = Object.fromEntries(Array.from({ length: 22 }, (_, i) => i + 4).map((age) => [age, design(aged(age))]));
-    for (const [age, value] of Object.entries(got)) expect([age, value]).toEqual([age, age < 11 || age > 18 ? 'current' : age < 15 ? 'explorer' : 'skyline']);
+    for (const [age, value] of Object.entries(got)) expect([age, value]).toEqual([age, age < 11 || age > 18 ? 'current' : age < 12 ? 'explorer' : 'skyline']);
   });
-  it('accepts a staff-assigned class only when all of it is 15 to 18', () => {
+  it('accepts a staff-assigned class only when all of it is 12 to 18', () => {
     expect([[15, 18], [16, 17], [11, 14], [13, 15], [14, 18], [15, 19], [19, 22], [6, 8]].map(([min, max]) => design(cohort(min, max)))).toEqual(['skyline', 'skyline', 'explorer', 'current', 'current', 'current', 'current', 'current']);
+  });
+  it('keeps Explorer for age 11, a primary account, a class that includes 11, and a staff choice', () => {
+    expect(design(aged(11))).toBe('explorer');
+    expect(design(aged(12, { isPrimary: true }))).toBe('explorer');
+    expect(design(cohort(11, 14))).toBe('explorer');
+    expect(design(cohort(12, 14))).toBe('skyline');
+    expect(design(aged(13, { staffOverride: 'lower-secondary' }))).toBe('explorer');
+    expect(design(aged(13, { staffOverride: 'existing' }))).toBe('current');
   });
   it('keeps the current dashboard for staff overrides, unverified ages, other roles and other accounts', () => {
     expect(design(aged(16, { staffOverride: 'existing' }))).toBe('current');

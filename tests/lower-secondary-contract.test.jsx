@@ -9,8 +9,8 @@ import { useLayoutContract, WAIT_MS } from '../src/features/lowerSecondary/useLa
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 let root, seen, replies;
-const session = (uid) => ({ uid, layoutSelection: evaluateLayoutSelection({ role: 'student', trustedAge: 13, trustedAgeStatus: 'valid' }) });
-const ON = { pending: false, contract: { verified: true, age: 13 } };
+const session = (uid, trustedAge = 13) => ({ uid, layoutSelection: evaluateLayoutSelection({ role: 'student', trustedAge, trustedAgeStatus: 'valid' }) });
+const ON = { pending: false, contract: { verified: true, design: 'skyline' } }; // ages 12 to 18
 const OFF = { pending: false, contract: null };
 const WAITING = { pending: true, contract: null };
 function Probe(props) { seen.push({ uid: props.uid, ...useLayoutContract(props) }); return null; }
@@ -37,6 +37,11 @@ describe('asking the server which layout to show', () => {
     await show({ uid: 'a', onDashboard: false });
     await show({ uid: 'a' });
     expect(schoolRequest).toHaveBeenCalledTimes(1);
+  });
+  it('gives a verified 11-year-old Explorer', async () => {
+    await show({ uid: 'a' });
+    await settle(0, session('a', 11));
+    expect(now()).toEqual({ pending: false, contract: { verified: true, age: 11 } });
   });
   it('never asks for staff, parents or a signed-out visitor', async () => {
     await show({ uid: 'a', isStudent: false });

@@ -1,5 +1,5 @@
 /**
- * Projects, for ages 15 to 18. MyCourses.jsx loads everything (programs, progress,
+ * Projects, for ages 12 to 18. MyCourses.jsx loads everything (programs, progress,
  * class programs, saved courses, Edmentum) and passes it in; this only lays it out,
  * so nothing here decides what a learner may open.
  */

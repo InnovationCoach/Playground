@@ -573,7 +573,7 @@ export function App() {
     );
   }
 
-  // Ages 15–18, only for a learner the server verified (docs/skyline/README.md).
+  // Ages 12–18, only for a learner the server verified (docs/skyline/README.md).
   if (showsSkyline({ contract: layoutAnswer.contract, pilot: skyline, role, isPrimary, route })) {
     return (
       <Suspense fallback={<div className="gh-app" role="status" aria-label="Loading" />}>

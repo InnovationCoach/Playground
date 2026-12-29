@@ -1,5 +1,5 @@
 /**
- * The learner's own portfolio, for ages 15 to 18: their work first, editing in a panel
+ * The learner's own portfolio, for ages 12 to 18: their work first, editing in a panel
  * at the side. Settings, uploads, audiences and approvals are the same code and the same
  * rules as before (features/personalization); only the layout is new.
  *

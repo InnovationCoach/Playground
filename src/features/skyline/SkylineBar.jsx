@@ -19,7 +19,7 @@ const NAV = [
   { id: 'future', Icon: Compass, href: hrefFor.futureSkills() }
 ];
 
-/** The menu for ages 15 to 18, the same on every page. `onCalm` only where calm view applies. */
+/** The menu for ages 12 to 18, the same on every page. `onCalm` only where calm view applies. */
 export function SkylineBar({ uid, profile, current, calm, onCalm, onSignOut }) {
   const { t } = useLocale();
   const x = useSkylineText();
