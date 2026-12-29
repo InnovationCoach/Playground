@@ -1,8 +1,7 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, BookOpen, BriefcaseBusiness, ChevronDown, Compass, ExternalLink, Flower2, FolderKanban, House, LogOut, Menu, MessageCircle, RefreshCw, Settings } from 'lucide-react';
+import { ArrowRight, BookOpen, ExternalLink, RefreshCw } from 'lucide-react';
 import { hrefFor } from '../../app/routes.js';
 import { useLocale } from '../../app/i18n/LocaleProvider.jsx';
-import { SparkGlyph } from '../spark/SparkMark.jsx';
 import { loadSignals } from '../dashboard/dashboardModel.js';
 import { deviceStorage, useCloudProject, useDashboardPrefs } from '../dashboard/dashboardStore.js';
 import { scatterStars } from '../dashboard/DashboardScenes.jsx';
@@ -15,14 +14,12 @@ import { JoinClassPanel } from '../enrolment/JoinClassPanel.jsx';
 import '../enrolment/joinPanel.css';
 import { useGoalPlan } from '../goals/useGoalPlan.js';
 import { firstNameOf } from '../lowerSecondary/lowerSecondaryModel.js';
-import { Avatar, Disclosure } from '../lowerSecondary/shellParts.jsx';
 import '../lowerSecondary/lowerSecondary.css';
-import { CoachHelp } from '../messages/CoachHelp.jsx';
 import { readiness } from '../pbl/engine/pblProject.js';
-import { useLearnerAvatar } from '../shell/useLearnerAvatar.js';
 import campus from './art/campus.webp?url&no-inline';
 import campusPhone from './art/campus-phone.webp?url&no-inline';
-import { greetingKey, latestFeedback, moreItems, projectCard, weekPlan } from './skylineModel.js';
+import { greetingKey, latestFeedback, projectCard, splitTitle, weekPlan } from './skylineModel.js';
+import { SkylineBar } from './SkylineBar.jsx';
 import { useSkylineText } from './skylineText.js';
 import './skyline.css';
 
@@ -34,49 +31,16 @@ const Parts = ({ filled }) => <div className="sky-parts" aria-hidden="true">{fil
 /** en-GB writes “26 Dec”; plain “en” writes “Dec 26”. */
 const dateText = (day, locale, options) => new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, options).format(new Date(`${day}T12:00:00`));
 
-function TopBar({ uid, profile, calm, onCalm, onSignOut }) {
-  const { t } = useLocale();
-  const x = useSkylineText();
-  const avatar = useLearnerAvatar(uid);
-  const nav = [
-    { id: 'today', Icon: House, href: hrefFor.dashboard() },
-    { id: 'projects', Icon: FolderKanban, href: hrefFor.courses() },
-    { id: 'portfolio', Icon: BriefcaseBusiness, href: hrefFor.portfolio() },
-    { id: 'future', Icon: Compass, href: hrefFor.futureSkills() }
-  ];
-  return <div className="ls-top sky-top" role="banner">
-    <a className="ls-brand" href={hrefFor.dashboard()}><SparkGlyph size={26} /><span>WeLearn <b>Spark</b></span></a>
-    <nav className="ls-nav" aria-label={t('explorer.main')}>
-      {nav.map(({ id, Icon, href }) => <a key={id} href={href} aria-current={id === 'today' ? 'page' : undefined}><Icon size={20} aria-hidden="true" /><span>{x(id)}</span></a>)}
-      <Disclosure id="sky-more" className="ls-more" label={t('explorer.more')} button={<><Menu size={20} aria-hidden="true" /><span>{t('explorer.more')}</span><ChevronDown className="ls-chev" size={16} aria-hidden="true" /></>}>
-        <ul>{moreItems().map((item) => <li key={item.key}><a href={item.href}>{t(item.label)}</a></li>)}</ul>
-      </Disclosure>
-    </nav>
-    <div className="ls-tools">
-      <Disclosure id="sky-help" className="ls-help-menu" label={x('ask')} button={<><MessageCircle size={20} aria-hidden="true" /><span>{x('ask')}</span></>}>
-        <div className="ls-help-panel"><CoachHelp uid={uid} linkClass="ls-primary ls-primary-sm" /></div>
-      </Disclosure>
-      <Disclosure id="sky-account" className="ls-account" label={x('account')} button={<><Avatar url={avatar} name={profile?.displayName} /><ChevronDown className="ls-chev" size={16} aria-hidden="true" /></>}>
-        <ul>
-          {profile?.displayName && <li className="ls-menu-name">{profile.displayName}</li>}
-          <li><button type="button" role="switch" aria-checked={calm} onClick={onCalm}><Flower2 size={16} aria-hidden="true" />{t('explorer.calm')}<i className="sky-switch" aria-hidden="true" /></button></li>
-          <li><a href={hrefFor.settings()}><Settings size={16} aria-hidden="true" />{t('nav.settings')}</a></li>
-          {onSignOut && <li><button type="button" onClick={onSignOut}><LogOut size={16} aria-hidden="true" />{x('signOut')}</button></li>}
-        </ul>
-      </Disclosure>
-    </div>
-  </div>;
-}
-
 /** The same one next action as Home, My Dashboard and Goals. Calm view leaves the picture out. */
 function Hero({ name, next, calm }) {
   const x = useSkylineText();
   const hello = x(greetingKey(new Date().getHours()));
+  const { when, title } = splitTitle(next.title);
   return <section className="sky-hero" aria-labelledby="sky-next" aria-busy={!!next.loading}>
     {!calm && <picture><source media="(max-width: 640px)" srcSet={campusPhone} /><img className="sky-campus" src={campus} alt="" width="2560" height="880" /></picture>}
     <div className="sky-hero-copy">
       <p className="sky-hello">{name ? x('named', { hello, name }) : hello}</p>
-      <div className="sky-hero-words" aria-live="polite"><h1 id="sky-next" tabIndex={-1}>{next.title}</h1><p>{next.body}</p></div>
+      <div className="sky-hero-words" aria-live="polite">{when && <p className="sky-when">{when}</p>}<h1 id="sky-next" tabIndex={-1} className={title.length > 48 ? 'is-long' : undefined}>{title}</h1><p>{next.body}</p></div>
       {next.href && <a className="ls-primary" href={next.href} onClick={(event) => goToJoinPanel(event, next)}>{next.action}<ArrowRight size={18} aria-hidden="true" /></a>}
     </div>
   </section>;
@@ -207,7 +171,7 @@ function Shell({ uid, profile, classIds = [], onJoined, onSignOut }) {
   const next = useLocalNext(nextActionFor({ plan: goals.plan, goalsLoaded: goals.loaded, data: courses, submissions, project, classIds }));
   return <div className={`ls-shell sky-shell${calm ? ' ls-calm' : ''}`} data-theme="light">
     <a className="ls-skip" href="#sky-main" onClick={(e) => { e.preventDefault(); document.getElementById('sky-main')?.focus(); }}>{t('explorer.skip')}</a>
-    <TopBar uid={uid} profile={profile} calm={calm} onCalm={() => update((state) => ({ ...state, calm: !calm }))} onSignOut={onSignOut} />
+    <SkylineBar uid={uid} profile={profile} current="today" calm={calm} onCalm={() => update((state) => ({ ...state, calm: !calm }))} onSignOut={onSignOut} />
     <main id="sky-main" className="ls-main sky-main" tabIndex={-1}>
       <Hero name={firstNameOf(profile)} next={next} calm={calm} />
       {uid && classIds.length === 0 && <div className="sky-section"><JoinClassPanel uid={uid} classIds={classIds} onJoined={onJoined} /></div>}

@@ -1,0 +1,17 @@
+/* The new menu around a page that has its own styles. Only the bar is themed. */
+.ls-shell.ls-frame { position: sticky; top: 0; z-index: 50; min-height: 0; background: none; }
+.ls-frame .ls-top { position: relative; }
+.ls-more.is-current > .ls-disclosure-button { background: #e7dcfc; color: #43238f; }
+.ls-shell .sp-bell-btn { width: 44px; height: 44px; border-color: var(--ls-line); border-radius: 50%; background: #fff; color: var(--ls-ink); }
+.ls-calm-item { display: none; }
+@media (max-width: 640px) {
+  /* Room for the bottom menu, and the floating help button stays above it. */
+  body.has-learner-bar { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  body.has-learner-bar .sk-launcher { margin-bottom: calc(66px + env(safe-area-inset-bottom)); }
+  .ls-shell .sp-bell { position: static; } .ls-shell .sp-bell-panel { position: fixed; left: 10px; right: 10px; top: 66px; width: auto; }
+}
+@media (max-width: 480px) {
+  /* Calm mode moves into the account menu, so the bell and help fit. */
+  .ls-top .ls-calm-toggle { display: none; } .ls-menu .ls-calm-item { display: block; }
+}
+@media print { .ls-frame { display: none; } }

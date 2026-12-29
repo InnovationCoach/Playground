@@ -56,4 +56,10 @@ export function moreItems() {
   return [...items.filter((item) => item.key === 'goals'), ...items.filter((item) => item.key !== 'goals')];
 }
 
+/** “Days 1–3: Biomimicry & Grip” is a time and a title. Only a clear time is split off; the words are never changed. */
+export function splitTitle(text = '') {
+  const [, when, title] = /^((?:days?|weeks?|wks?)\s+\d+(?:\s*[–-]\s*\d+)?(?:\s*\([^)]*\))?):\s+(\S.*)$/i.exec(text) || [];
+  return title ? { when, title } : { when: null, title: text };
+}
+
 export const greetingKey = (hour) => (hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening');

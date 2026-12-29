@@ -21,7 +21,8 @@ const services = (overrides = {}) => ({
 
 describe('student landing and role boundaries', () => {
   it('lands students on their dashboard and preserves other role defaults', () => {
-    expect(signInDestination('student', false, '')).toBe(hrefFor.dashboard());
+    for (const opened of ['', '#/login', '#/signin', '#/landing']) expect(signInDestination('student', false, opened)).toBe(hrefFor.dashboard());
+    expect(signInDestination('student', false, '#/goals')).toBeNull();
     for (const role of ['coach', 'teacher']) expect(signInDestination(role, false, '')).toBe(hrefFor.coach());
     for (const role of ['parent', 'admin', 'supervisor']) expect(signInDestination(role, false, '')).toBe(hrefFor.spark());
     expect(signInDestination('student', true, '')).toBeNull();

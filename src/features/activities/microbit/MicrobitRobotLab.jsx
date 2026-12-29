@@ -207,7 +207,8 @@ function WheelMeter({ id, v }) {
 function Coach({ messages, onHint, onMore, canMore, onAsk, busy }) {
   const [q, setQ] = useState('');
   const end = useRef(null);
-  useEffect(() => { end.current?.scrollIntoView?.({ block: 'nearest' }); }, [messages.length]);
+  // Scroll the message box itself. scrollIntoView also pulled the whole page down when the lab opened.
+  useEffect(() => { const box = end.current?.parentElement; if (box) box.scrollTop = box.scrollHeight; }, [messages.length]);
   return (
     <section className="mb-card mb-coach" aria-label="Robot coach">
       <div className="mb-coach-head">

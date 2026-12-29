@@ -253,7 +253,7 @@
   .ls-done-today, .ls-feedback { padding: 16px; }
 }
 /* Ask Spark is off for everyone. If it is ever turned on, its floating button must not cover the bottom bar; help lives behind "I need help". */
-body:has(.ls-shell) .sk-launcher { display: none; }
+body:has(.ls-shell:not(.ls-frame)) .sk-launcher { display: none; }
 .ls-shell .ls-brand { min-width: 44px; }
 .ls-search input { min-height: 44px; }
 @media (max-width: 640px) {

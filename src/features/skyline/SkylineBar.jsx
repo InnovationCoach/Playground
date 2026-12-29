@@ -1,0 +1,53 @@
+import { BriefcaseBusiness, ChevronDown, Compass, Flower2, FolderKanban, House, LogOut, Menu, MessageCircle, Settings, Sparkles } from 'lucide-react';
+import { hrefFor } from '../../app/routes.js';
+import { useLocale } from '../../app/i18n/LocaleProvider.jsx';
+import { SparkGlyph } from '../spark/SparkMark.jsx';
+import { Avatar, Disclosure } from '../lowerSecondary/shellParts.jsx';
+import '../lowerSecondary/lowerSecondary.css';
+import '../shell/learnerFrame.css';
+import { CoachHelp } from '../messages/CoachHelp.jsx';
+import { NotificationBell } from '../studentProfile/NotificationBell.jsx';
+import { useLearnerAvatar } from '../shell/useLearnerAvatar.js';
+import { moreItems } from './skylineModel.js';
+import { useSkylineText } from './skylineText.js';
+import './skyline.css';
+
+const NAV = [
+  { id: 'today', Icon: House, href: hrefFor.dashboard() },
+  { id: 'projects', Icon: FolderKanban, href: hrefFor.courses() },
+  { id: 'portfolio', Icon: BriefcaseBusiness, href: hrefFor.portfolio() },
+  { id: 'future', Icon: Compass, href: hrefFor.futureSkills() }
+];
+
+/** The menu for ages 15 to 18, the same on every page. `onCalm` only where calm view applies. */
+export function SkylineBar({ uid, profile, current, calm, onCalm, onSignOut }) {
+  const { t } = useLocale();
+  const x = useSkylineText();
+  const avatar = useLearnerAvatar(uid);
+  return <div className="ls-top sky-top" role="banner">
+    <a className="ls-brand" href={hrefFor.dashboard()}><SparkGlyph size={26} /><span>WeLearn <b>Spark</b></span></a>
+    <nav className="ls-nav" aria-label={t('explorer.main')}>
+      {NAV.map(({ id, Icon, href }) => <a key={id} href={href} aria-current={id === current ? 'page' : undefined}><Icon size={20} aria-hidden="true" /><span>{x(id)}</span></a>)}
+      <Disclosure id="sky-more" className={`ls-more${current === 'more' ? ' is-current' : ''}`} label={t('explorer.more')} button={<><Menu size={20} aria-hidden="true" /><span>{t('explorer.more')}</span><ChevronDown className="ls-chev" size={16} aria-hidden="true" /></>}>
+        <ul>{moreItems().map((item) => <li key={item.key}><a href={item.href}>{t(item.label)}</a></li>)}</ul>
+      </Disclosure>
+    </nav>
+    <div className="ls-tools">
+      <Disclosure id="sky-help" className="ls-help-menu" label={x('ask')} button={<><MessageCircle size={20} aria-hidden="true" /><span>{x('ask')}</span></>}>
+        <div className="ls-help-panel">
+          <CoachHelp uid={uid} linkClass="ls-primary ls-primary-sm" />
+          {window.senIntegration?.chatbot && <button type="button" onClick={() => window.senIntegration.manualHelpTrigger(document.querySelector('.ls-help-menu .ls-disclosure-button'))}><Sparkles size={18} aria-hidden="true" />{t('help.spark')}</button>}
+        </div>
+      </Disclosure>
+      {uid && <NotificationBell uid={uid} />}
+      <Disclosure id="sky-account" className="ls-account" label={x('account')} button={<><Avatar url={avatar} name={profile?.displayName} /><ChevronDown className="ls-chev" size={16} aria-hidden="true" /></>}>
+        <ul>
+          {profile?.displayName && <li className="ls-menu-name">{profile.displayName}</li>}
+          {onCalm && <li><button type="button" role="switch" aria-checked={calm} onClick={onCalm}><Flower2 size={16} aria-hidden="true" />{t('explorer.calm')}<i className="sky-switch" aria-hidden="true" /></button></li>}
+          <li><a href={hrefFor.settings()}><Settings size={16} aria-hidden="true" />{t('nav.settings')}</a></li>
+          {onSignOut && <li><button type="button" onClick={onSignOut}><LogOut size={16} aria-hidden="true" />{x('signOut')}</button></li>}
+        </ul>
+      </Disclosure>
+    </div>
+  </div>;
+}

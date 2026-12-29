@@ -104,3 +104,8 @@
   .lp-crop-overlay{padding:8px}.lp-crop-dialog{padding:18px;max-height:calc(100dvh - 16px)}.lp-crop-round{max-width:200px}.lp-crop-lead{margin-bottom:12px}.lp-crop-actions button{flex:1 1 auto}
 }
 .lp-dashboard>.lp-status:empty{display:none}
+
+/* The portfolio page's form: the title leads, fields line up from the top, and the inner group has room. */
+.lp-owner .lp-toolbar>a{flex-basis:100%}.lp-owner .lp-toolbar h1{margin:0}
+.lp-owner .lp-fields{align-items:start}
+.lp-work-editor fieldset{margin:14px 0;padding:14px 16px;border:1px solid #d5dce3;border-radius:12px;min-width:0}.lp-work-editor fieldset legend{padding:0 6px;font-weight:700}

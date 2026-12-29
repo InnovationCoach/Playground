@@ -236,6 +236,7 @@
 
 /* My Courses: the term project card */
 .pb-term-card { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-top: 1.5rem; padding: 1.1rem 1.25rem; border-radius: 14px; text-decoration: none; color: var(--gh-text); background: linear-gradient(120deg, #f5eefa, #f2fadf); border: 1px solid var(--gh-purple-100); }
+@media (max-width: 640px) { .pb-term-card > .pb-grow { flex: 1 1 calc(100% - 4.5rem); } .pb-term-card > .gh-btn { width: 100%; justify-content: center; } }
 .pb-term-card:hover { border-color: var(--gh-purple); }
 .pb-term-card strong { display: block; font-family: var(--gh-font-display); font-size: 1.15rem; color: var(--gh-heading); margin: 0.15rem 0; }
 .pb-term-dq { display: block; font-size: 0.88rem; color: var(--gh-text-2); }

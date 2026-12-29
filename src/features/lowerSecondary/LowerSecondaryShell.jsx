@@ -1,32 +1,22 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { BookOpen, ChartNoAxesCombined, ChevronDown, CircleHelp, Flower2, House, LogOut, Menu, Orbit, Settings, Sparkles } from 'lucide-react';
+import { useCallback, useEffect, useRef } from 'react';
 import { hrefFor } from '../../app/routes.js';
 import { useLocale } from '../../app/i18n/LocaleProvider.jsx';
-import { SparkGlyph } from '../spark/SparkMark.jsx';
 import { useDashboardPrefs, useCloudProject } from '../dashboard/dashboardStore.js';
 import { useLearningCourses } from '../dashboard/useLearningCourses.js';
 import { useMySubmissions } from '../dashboard/useNextAction.js';
-import { CoachHelp } from '../messages/CoachHelp.jsx';
 import { useGoalPlan } from '../goals/useGoalPlan.js';
 import { useQuest } from '../quest/useQuest.js';
 import { useSchoolResource } from '../school/useSchoolWorkspace.js';
 import { useLearnerAvatar } from '../shell/useLearnerAvatar.js';
-import { firstNameOf, moreMenuItems, progressView, sectionHref } from './lowerSecondaryModel.js';
+import { firstNameOf, progressView, sectionHref } from './lowerSecondaryModel.js';
+import { ExplorerBar } from './ExplorerBar.jsx';
+import { Avatar } from './shellParts.jsx';
 import { DashboardPage, PrimaryDashboardPage } from './DashboardPage.jsx';
 import { LearningPage, PrimaryLearningPage } from './LearningPage.jsx';
 import { PrimaryUniversePage, UniversePage } from './UniversePage.jsx';
 import { PortfolioPage } from './PortfolioPage.jsx';
-import { Avatar, Disclosure } from './shellParts.jsx';
 import { getActiveCreativeLaunch, clearCreativeLaunch, saveCreativeArtifact } from '../pbl/creativeBridge.js';
 import './lowerSecondary.css';
-
-/** The four sections. Their addresses are the ones the layout always had, so saved links keep working. */
-const NAV = [
-  { id: 'dashboard', label: 'explorer.day', Icon: House },
-  { id: 'learning', label: 'explorer.quest', Icon: BookOpen },
-  { id: 'universe', label: 'explorer.universe', Icon: Orbit },
-  { id: 'portfolio', label: 'explorer.progress', Icon: ChartNoAxesCombined }
-];
 
 export function LowerSecondaryShell(props) { return <Shell key={props.uid || 'signed-out'} {...props} />; }
 
@@ -36,8 +26,6 @@ function Shell({ uid, orgId = null, profile, classIds = [], isPrimary = false, s
   const avatar = useLearnerAvatar(uid);
   const name = firstNameOf(profile);
   const calm = prefs.calm === true;
-  const go = (href) => { window.location.hash = href; };
-  const more = useMemo(() => moreMenuItems({ isPrimary, onOpenCourses: () => go(hrefFor.courses()), onOpenGoals: () => go(hrefFor.goals()) }), [isPrimary]);
 
   // A section change is a page change: tell keyboard and screen-reader users by moving focus.
   const heading = useRef(null), first = useRef(true);
@@ -49,36 +37,8 @@ function Shell({ uid, orgId = null, profile, classIds = [], isPrimary = false, s
 
   return <div className={`ls-shell${calm ? ' ls-calm' : ''}${section === 'dashboard' && !isPrimary ? ' ls-horizon' : ''}`} data-theme="light">
     <a className="ls-skip" href="#ls-main" onClick={(e) => { e.preventDefault(); document.getElementById('ls-main')?.focus(); }}>{t('explorer.skip')}</a>
-    <header className="ls-top">
-      <a className="ls-brand" href={sectionHref('dashboard')}><SparkGlyph size={26} /><span>WeLearn <b>Spark</b></span></a>
-      <nav className="ls-nav" aria-label={t('explorer.main')}>
-        {NAV.map(({ id, label, Icon }) => <a key={id} href={sectionHref(id)} aria-current={section === id ? 'page' : undefined}>
-          <Icon size={20} aria-hidden="true" /><span>{t(label)}</span>
-        </a>)}
-        <Disclosure id="ls-more" className="ls-more" label={t('explorer.more')} button={<><Menu size={20} aria-hidden="true" /><span>{t('explorer.more')}</span><ChevronDown className="ls-chev" size={16} aria-hidden="true" /></>}>
-          <ul>{more.map((item) => <li key={item.key}><a href={item.href || '#'} onClick={item.onClick ? (e) => { e.preventDefault(); item.onClick(); } : undefined}>{t(item.label)}</a></li>)}</ul>
-        </Disclosure>
-      </nav>
-      <div className="ls-tools">
-        {!isPrimary && <Disclosure id="ls-help" className="ls-help-menu" label={t('help.title')} button={<><CircleHelp size={20} aria-hidden="true" /><span>{t('help.title')}</span></>}>
-          <div className="ls-help-panel">
-            <CoachHelp uid={uid} linkClass="ls-primary ls-primary-sm" />
-            {window.senIntegration?.chatbot && <button type="button" onClick={() => window.senIntegration.manualHelpTrigger(document.querySelector('.ls-help-menu .ls-disclosure-button'))}><Sparkles size={18} aria-hidden="true" />{t('help.spark')}</button>}
-          </div>
-        </Disclosure>}
-        <button type="button" className="ls-calm-toggle" role="switch" aria-checked={calm} onClick={() => update((state) => ({ ...state, calm: !calm }))}
-                title={syncState === 'local-only' ? 'Saved on this device · account sync unavailable' : undefined}>
-          <Flower2 size={18} aria-hidden="true" /><span>{t('explorer.calm')}</span><i aria-hidden="true" />
-        </button>
-        <Disclosure id="ls-account" className="ls-account" label="Account" button={<><Avatar url={avatar} name={profile?.displayName} /><ChevronDown className="ls-chev" size={16} aria-hidden="true" /></>}>
-          <ul>
-            {profile?.displayName && <li className="ls-menu-name">{profile.displayName}</li>}
-            <li><a href={hrefFor.settings()}><Settings size={16} aria-hidden="true" />{t('nav.settings')}</a></li>
-            {onSignOut && <li><button type="button" onClick={onSignOut}><LogOut size={16} aria-hidden="true" />Sign out</button></li>}
-          </ul>
-        </Disclosure>
-      </div>
-    </header>
+    <ExplorerBar uid={uid} profile={profile} isPrimary={isPrimary} current={section} calm={calm} onSignOut={onSignOut}
+                 onCalm={() => update((state) => ({ ...state, calm: !calm }))} calmNote={syncState === 'local-only' ? 'Saved on this device · account sync unavailable' : undefined} />
     <main id="ls-main" className="ls-main" tabIndex={-1} ref={heading}>
       {section === 'universe' && (() => {
         const pblLaunch = getActiveCreativeLaunch();

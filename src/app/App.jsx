@@ -3,7 +3,7 @@ import { useAuth } from './AuthProvider.jsx';
 import { useTheme } from './theme/ThemeProvider.jsx';
 import { useHashRoute } from './useHashRoute.js';
 import { parseRoute, hrefFor } from './routes.js';
-import { signInDestination } from './landing.js';
+import { askedFor, signInDestination } from './landing.js';
 import { CONSOLE_ROLES } from './roles.js';
 import { AdminConsole } from '../features/admin/AdminConsole.jsx';
 import { SettingsPage } from '../features/settings/SettingsPage.jsx';
@@ -48,8 +48,9 @@ import { CommunityFeed } from '../features/community/CommunityFeed.jsx';
 import { MessagesScreen } from '../features/messages/MessagesScreen.jsx';
 import { AdminAuditView } from '../features/messages/AdminAuditView.jsx';
 import { usingEmulators } from '../firebase.js';
-import { pilotContract, selectLayout, shellSection } from '../features/lowerSecondary/layoutSelector.js';
-import { showsSkyline, skylinePilot } from '../features/skyline/skylineSwitch.js';
+import { LAYOUTS, pilotContract, selectLayout, shellSection } from '../features/lowerSecondary/layoutSelector.js';
+import { learnsInSkyline, showsSkyline, skylinePilot } from '../features/skyline/skylineSwitch.js';
+import { DESIGNS } from '../features/shell/learnerNav.js';
 import { useLayoutContract } from '../features/lowerSecondary/useLayoutContract.js';
 import { isPrimaryProfile } from '../auth.js';
 import { API_BASE } from '../services/apiBase.js';
@@ -60,6 +61,7 @@ import { showGoalsPanel } from '../integrations/goalSettingIntegration.js';
 
 const LowerSecondaryShell = lazy(() => import('../features/lowerSecondary/LowerSecondaryShell.jsx').then((m) => ({ default: m.LowerSecondaryShell })));
 const SkylineShell = lazy(() => import('../features/skyline/SkylineShell.jsx').then((m) => ({ default: m.SkylineShell })));
+const LearnerFrame = lazy(() => import('../features/shell/LearnerFrame.jsx').then((m) => ({ default: m.LearnerFrame })));
 const TinkerStudio = lazy(() => import('../features/tinker/TinkerStudio.jsx'));
 
 const KNOWN_VIEWS = new Set(ACTIVITY_NAV.map((a) => a.id));
@@ -175,7 +177,7 @@ export function App() {
     if (landedRef.current === user.uid) return;
     landedRef.current = user.uid;
     const destination = role === 'student' && isPrimary
-      ? (openedHashRef.current && openedHashRef.current !== '#' ? null : hrefFor.dashboard())
+      ? (askedFor(openedHashRef.current) && openedHashRef.current !== '#' ? null : hrefFor.dashboard())
       : signInDestination(role, isPrimary, openedHashRef.current);
     if (destination) setHash(destination);
   }, [status, role, isPrimary, user, setHash]);
@@ -249,7 +251,17 @@ export function App() {
     return view === 'home' ? null : view;
   })();
   const closeMenu = useCallback(() => setMenuOpen(false), []);
-  const sidebar = status === 'ready' && role ? (
+  // Which new design this learner has, on every page. Null keeps the header and side menu.
+  const pilot = pilotContract({ uid: user?.uid, emulators: usingEmulators, uids: import.meta.env.VITE_EXPLORER_PILOT_UIDS });
+  const skyline = skylinePilot({ uid: user?.uid, emulators: usingEmulators, uids: import.meta.env.VITE_SKYLINE_PILOT_UIDS });
+  const layout = selectLayout({ role, contract: layoutAnswer.contract || pilot }).layout;
+  const design = status !== 'ready' || !user ? null
+    : layout === LAYOUTS.LOWER_SECONDARY ? DESIGNS.EXPLORER
+      : learnsInSkyline({ contract: layoutAnswer.contract, pilot: skyline, role, isPrimary }) ? DESIGNS.SKYLINE : null;
+  // Moving to another page starts at its top, not where the last one was scrolled to.
+  const page = `${route?.screen || view}:${route?.programId || route?.section || ''}`;
+  useEffect(() => { if (design) window.scrollTo?.({ top: 0 }); }, [design, page]);
+  const sidebar = status === 'ready' && role && !design ? (
     <Sidebar role={role} active={activeKey} onNavigate={navigate} onOpenCourses={() => setHash(hrefFor.courses())}
              onOpenGoals={openGoals} open={menuOpen} onClose={closeMenu} collapsed={collapsed}
              onToggleCollapsed={() => setCollapsed((c) => { writeCollapsed(!c); return !c; })} />
@@ -267,6 +279,13 @@ export function App() {
     headerProps.onMenu = () => setMenuOpen((o) => !o);
     headerProps.menuOpen = menuOpen;
   }
+
+  const header = design ? (
+    <Suspense fallback={<div style={{ height: 64 }} />}>
+      <LearnerFrame key={user.uid} design={design} route={route} uid={user.uid} profile={profile}
+                    onSignOut={signOut} />
+    </Suspense>
+  ) : <Header {...headerProps} />;
 
   const isCoachRole = role === 'teacher' || role === 'coach';
   const spark = isCoachRole ? (
@@ -342,7 +361,7 @@ export function App() {
   if (route && ['resources', 'worksheet', 'guide'].includes(route.screen)) {
     return (
       <>
-        <Header {...headerProps} />
+        {header}
         {sidebar}
         <div className="gh-app">
           {route.screen === 'worksheet' ? <Worksheet activityId={route.activityId} />
@@ -359,7 +378,7 @@ export function App() {
   if (role === 'student' && ['space', 'journey'].includes(route?.screen)) {
     return (
       <>
-        <Header {...headerProps} />
+        {header}
         {sidebar}
         {route.screen === 'space'
           ? <StudentDashboard profile={profile} uid={user.uid} onProfileChanged={refreshProfile} />
@@ -375,7 +394,7 @@ export function App() {
   if (route?.screen === 'tinker') {
     return (
       <>
-        <Header {...headerProps} />
+        {header}
         <div
           className="gh-app gh-app-fullscreen"
           style={{
@@ -402,7 +421,7 @@ export function App() {
     const owner = !route.uid || route.uid === user?.uid;
     return (
       <>
-        <Header {...headerProps} />
+        {header}
         {sidebar}
         <div className="gh-app">
           {owner && role === 'student'
@@ -419,7 +438,7 @@ export function App() {
   if (route?.screen === 'community' && role !== 'parent') {
     return (
       <>
-        <Header {...headerProps} />
+        {header}
         {sidebar}
         <div className="gh-app">
           <CommunityFeed />
@@ -434,7 +453,7 @@ export function App() {
   if (route?.screen === 'messages' && role !== 'parent') {
     return (
       <>
-        <Header {...headerProps} />
+        {header}
         {sidebar}
         {CONSOLE_ROLES.includes(role) ? (
           <div className="gh-app">
@@ -458,7 +477,7 @@ export function App() {
     if (route?.screen === 'pbl') {
       return (
         <>
-          <Header {...headerProps} />
+          {header}
           {consoleNav}
           <div className="gh-app">
             <PblStudio uid={user?.uid} role={role} tab={route.tab} programId={route.programId} section={route.section}
@@ -470,7 +489,7 @@ export function App() {
     if (route?.screen === 'courses') {
       return (
         <>
-          <Header {...headerProps} />
+          {header}
           {consoleNav}
           <div className="gh-app">
             <MyCourses isPrimary={false} onOpenActivity={navigate} displayName={profile?.displayName}
@@ -480,11 +499,11 @@ export function App() {
       );
     }
     if (route?.screen !== 'admin' && route?.screen !== 'settings') {
-      return <><Header {...headerProps} />{consoleNav}{spark}</>;
+      return <>{header}{consoleNav}{spark}</>;
     }
     return (
       <>
-        <Header {...headerProps} />
+        {header}
         {sidebar}
         <div className="gh-app">
           <AdminConsole route={route} role={role} user={user} profile={profile} navigate={setHash} embedded={Boolean(sidebar)} />
@@ -497,7 +516,7 @@ export function App() {
     const parentView = route?.screen === 'settings' ? 'settings' : route?.screen === 'parent' ? 'parent' : 'spark';
     return (
       <>
-        <Header {...headerProps} />
+        {header}
         {sidebar}
         {parentView === 'spark' ? spark : (
           <div className="gh-app">
@@ -513,7 +532,7 @@ export function App() {
   if (route?.screen === 'settings') {
     return (
       <>
-        <Header {...headerProps} />
+        {header}
         {sidebar}
         <div className="gh-app">
           <SettingsPage user={user} profile={profile} role={role} />
@@ -524,19 +543,18 @@ export function App() {
 
   // The lower-secondary layout replaces My Dashboard only, after the guarded
   // screens above, and only for a learner the server chose it for.
-  const pilot = pilotContract({ uid: user?.uid, emulators: usingEmulators, uids: import.meta.env.VITE_EXPLORER_PILOT_UIDS });
-  if (layoutAnswer.pending && !pilot && onDashboard) {
+  // Neither menu yet: showing the old one and then swapping it looked like two different apps.
+  if (layoutAnswer.pending && !pilot && !skyline && onDashboard) {
     return (
       <>
-        <Header {...headerProps} />
-        {sidebar}
+        <Header />
         <div className="gh-app" role="status" aria-label="Loading" style={{ display: 'grid', placeItems: 'center', minHeight: 'calc(100vh - 64px)' }}>
           <div className="gh-skel" style={{ width: 180, height: 10 }} />
         </div>
       </>
     );
   }
-  const lowerSecondary = shellSection({ layout: selectLayout({ role, contract: layoutAnswer.contract || pilot }).layout, route, isPrimary });
+  const lowerSecondary = shellSection({ layout, route, isPrimary });
   const effectiveOrgId = orgId || profile?.orgId || null;
   if (lowerSecondary) {
     // No welcome tour here: it describes the other layout's screens.
@@ -551,7 +569,6 @@ export function App() {
   }
 
   // Ages 15–18, only for a learner the server verified (docs/skyline/README.md).
-  const skyline = skylinePilot({ uid: user?.uid, emulators: usingEmulators, uids: import.meta.env.VITE_SKYLINE_PILOT_UIDS });
   if (showsSkyline({ contract: layoutAnswer.contract, pilot: skyline, role, isPrimary, route })) {
     return (
       <Suspense fallback={<div className="gh-app" role="status" aria-label="Loading" />}>
@@ -562,11 +579,11 @@ export function App() {
 
   return (
     <>
-      <Header {...headerProps} />
+      {header}
       {sidebar}
 
       {/* Student Onboarding & Interactive Guided Tour */}
-      {role === 'student' && user && (
+      {role === 'student' && user && !design && (
         <StudentOnboardingModal user={user} profile={profile} />
       )}
 

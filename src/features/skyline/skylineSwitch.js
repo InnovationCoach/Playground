@@ -31,8 +31,8 @@ export function skylinePilot({ uid, emulators, uids = '' } = {}) {
   return String(uids).split(',').map((id) => id.trim()).filter(Boolean).includes(uid);
 }
 
-/** Skyline replaces the front of My Dashboard only. Its other sections and every other page stay as they are. */
-export function showsSkyline({ contract, pilot, role, isPrimary, route }) {
-  const chosen = pilot === true || (contract?.verified === true && contract.design === 'skyline');
-  return chosen && role === 'student' && !isPrimary && route?.screen === 'dashboard' && !route.section;
-}
+/** True when Skyline is this learner's design. Its menu then stays on every page. */
+export const learnsInSkyline = ({ contract, pilot, role, isPrimary }) => (pilot === true || (contract?.verified === true && contract.design === 'skyline')) && role === 'student' && !isPrimary;
+
+/** The Skyline screen replaces the front of My Dashboard only. Every other page keeps its own content. */
+export const showsSkyline = ({ route, ...who }) => learnsInSkyline(who) && route?.screen === 'dashboard' && !route.section;
