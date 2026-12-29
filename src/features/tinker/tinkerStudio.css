@@ -1461,6 +1461,24 @@
   }
 }
 
+/* The header needs two rows here: name and file actions, then the tools. Nothing overlaps or is cut off. */
+@media (max-width: 900px) {
+  .tks { grid-template-rows: auto minmax(0, 1fr) 38px; }
+  .tks-header { flex-wrap: wrap; gap: 6px 8px; padding: 6px 8px; }
+  .tks-header-left { flex: 1 1 110px; }
+  .tks-header-center { order: 1; flex: 1 1 100%; flex-wrap: wrap; justify-content: space-between; }
+  .tks-header-right { flex: 0 1 auto; flex-wrap: wrap; }
+  .tks-header .tks-btn, .tks-segmented .tks-btn { height: 40px; min-width: 40px; }
+  .tks-header select { max-width: 150px; height: 40px; }
+  :root:root .tks input.tks-title { min-width: 0; flex: 1; height: 40px; }
+  .tks-header .tks-divider { display: none; }
+}
+@media (max-width: 640px) {
+  .tks-hud { top: 52px; max-width: calc(100% - 20px); }
+  .tks-viewcube .tks-btn { height: 32px; }
+  .tks-toast { top: 88px; }
+}
+
 /* AI Co-Pilot reply line: what was built, or why nothing was. */
 .tks-ai-reply {
   margin: 0;
