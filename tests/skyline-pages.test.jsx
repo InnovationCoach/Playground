@@ -54,7 +54,7 @@ describe('Projects', () => {
     await render(<ProjectsPage {...props({ continuing: programs.slice(0, 2), stats: { started: '–', sessions: '–' }, summaries: { [programs[0].id]: { unavailable: true }, [programs[1].id]: { needsRecheck: true, done: 0, total: 2, pct: 0 } } })} />);
     expect(text('sky-active')).toContain('Progress could not be loaded');
     expect(text('sky-active')).toContain('Session numbers were corrected');
-    expect(text('sky-active')).not.toMatch(/\d+ of \d+ sessions|missions started/);
+    expect(text('sky-active')).not.toMatch(/\d+ of \d+ sessions|missions started/i);
   });
   it('opens activities, saves work and leaves other websites to a new tab', async () => {
     const p = props(); await render(<ProjectsPage {...p} />);

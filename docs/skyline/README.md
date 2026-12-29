@@ -68,3 +68,13 @@ The other missions keep their earlier pictures until new ones are approved. File
 When a goal step is next and a project is also waiting, the mission leads Today and the goal step sits in one row under it. With no project waiting, the goal step leads.
 
 Preview without live services: `npx vite --config tests/skyline-preview/vite.config.js`, then `?view=projects` and `?missions=kinetic,solar`.
+
+### Reference standard
+
+`covers/solar.webp` and `places/kinetic.webp` set the standard for the other pictures, after the design review of 2026-12-29:
+
+- Parts stand out from the background. The backdrop is mid-grey, with one strong light and a clear shadow.
+- The picture shows what the mission is for. On the walkway: footsteps, a light line, a battery unit charging.
+- Objects belong to the place. The tiles are set into the floor.
+- The page never hides the subject. Check the picture in Today and Projects, on a phone too, not only as a file.
+- Science pictures always say "Illustration" and never look like measured data. The battery gauge shows no numbers.

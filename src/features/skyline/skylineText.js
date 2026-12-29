@@ -44,7 +44,7 @@ export const SKYLINE_TEXT = {
     edmentumLine: 'These open in Edmentum.',
     partners: 'From other websites',
     newSite: 'opens a new site',
-    progressShown: '{started} missions started, {done} sessions done.',
+    progressShown: 'Missions started: {started}. Sessions done: {done}.',
     findHelp: 'Not sure what to choose?',
     activitiesDone: '{done} of {total} activities',
     grade: 'Grade: {n}%',

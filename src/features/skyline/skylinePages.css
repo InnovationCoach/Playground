@@ -35,8 +35,8 @@
 .sky-active-foot { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px 20px; margin-top: 10px; } .sky-active-foot > div { flex: 1 1 230px; min-width: 0; }
 .sky-active:has(.sky-art-parts) .sky-art { flex: none; aspect-ratio: 1.6; }
 .sky-active[data-slot='wide']:not([data-over]):has(.sky-art) { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 5fr); } .sky-active[data-slot='wide']:not([data-over]) .sky-art { aspect-ratio: 1.6; } .sky-active[data-slot='wide']:not([data-over]) .sky-active-copy { justify-content: center; padding: 28px 32px; } .sky-shell.sky-page .sky-active[data-slot='wide'] h3 { font-size: 28px; }
-.sky-active[data-over] { min-height: 560px; justify-content: flex-end; border: 0; background: #0f0c20; color: #fff; } .sky-active[data-over] .sky-art { position: absolute; inset: 0; } .sky-active[data-over] .sky-art > img { object-position: 50% 80%; }
-.sky-active[data-over] .sky-active-copy { position: relative; padding: 120px 24px 22px; background: linear-gradient(rgba(13, 10, 28, 0), rgba(13, 10, 28, .74) 42%, rgba(13, 10, 28, .94)); } .sky-active[data-over] :is(.sky-kicker, .sky-soft) { color: #fff; } .sky-shell.sky-page .sky-active[data-over] h3 { font-size: 32px; }
+.sky-active[data-over] { min-height: 560px; justify-content: flex-end; border: 0; background: #0f0c20; color: #fff; } .sky-active[data-over] .sky-art { position: absolute; inset: 0 0 116px; } .sky-active[data-over] .sky-art > img { object-position: 50% 100%; } .sky-active[data-over][data-slot='wide'] .sky-art > img { object-position: 50% 56%; }
+.sky-active[data-over] .sky-active-copy { position: relative; padding: 64px 24px 22px; background: linear-gradient(rgba(15, 12, 32, 0), rgba(15, 12, 32, .82) 56px, #0f0c20 104px); } .sky-active[data-over] :is(.sky-kicker, .sky-soft) { color: #fff; } .sky-shell.sky-page .sky-active[data-over] h3 { font-size: 32px; }
 .sky-picks { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 28px 16px; }
 .sky-pick { position: relative; display: flex; flex-direction: column; grid-column: span 2; min-width: 0; } .sky-pick:nth-child(-n + 2) { grid-column: span 3; }
 .sky-pick > .sky-art { aspect-ratio: 16 / 9; border-radius: 18px; }
@@ -131,7 +131,7 @@
   .sky-search { width: 100%; } .sky-chips { margin-top: -8px; }
   .sky-active[data-slot='wide']:not([data-over]):has(.sky-art) { display: flex; } .sky-active .sky-art, .sky-active:has(.sky-art-parts) .sky-art, .sky-active[data-slot='wide']:not([data-over]) .sky-art { flex: none; min-height: 0; aspect-ratio: 1.6; } .sky-art-parts { display: none; }
   .sky-active-copy, .sky-active[data-slot='wide']:not([data-over]) .sky-active-copy { padding: 16px 18px 18px; } .sky-shell.sky-page :is(.sky-active, .sky-active[data-slot], .sky-active[data-over]) h3 { font-size: 24px; } .sky-active .ls-primary { flex: 1 1 100%; justify-content: center; }
-  .sky-active[data-over] { min-height: 500px; } .sky-active[data-over] .sky-art { inset: 0 0 auto; height: 300px; aspect-ratio: auto; } .sky-active[data-over] .sky-active-copy { padding: 110px 18px 18px; background: linear-gradient(rgba(15, 12, 32, 0), #0f0c20 104px); }
+  .sky-active[data-over] { min-height: 500px; } .sky-active[data-over] .sky-art { inset: 0 0 auto; height: 256px; aspect-ratio: auto; } .sky-active[data-over] .sky-active-copy { padding: 248px 18px 18px; background: linear-gradient(rgba(15, 12, 32, 0) 188px, #0f0c20 255px); }
   .sky-pick, .sky-pick:nth-child(-n + 2) { grid-column: 1 / -1; }
   .sky-row { padding: 10px; } .ls-shell .sky-row-main { gap: 12px; } .sky-row-main > img, .sky-row-tile { width: 92px; height: 84px; }
   .sky-page .sky-academic { padding: 18px 18px 6px; } .sky-academic li { flex-wrap: wrap; gap: 4px 12px; } .sky-academic li .sky-link { margin-left: 34px; }
