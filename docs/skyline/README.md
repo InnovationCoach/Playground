@@ -72,6 +72,7 @@ Preview without live services: `npx vite --config tests/skyline-preview/vite.con
 ### Reference standard
 
 `covers/solar.webp` and `places/kinetic.webp` set the standard for the other pictures, after the design review of 2026-12-29:
+`places/exodus.webp` is the first picture rebuilt to it.
 
 - Parts stand out from the background. The backdrop is mid-grey, with one strong light and a clear shadow.
 - The picture shows what the mission is for. On the walkway: footsteps, a light line, a battery unit charging.
