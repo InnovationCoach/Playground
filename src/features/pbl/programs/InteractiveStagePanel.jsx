@@ -4,7 +4,7 @@ import { lazy, Suspense, useEffect, useState, useRef } from 'react';
 import {
   Sparkles, BookOpen, Wrench, Bot, HelpCircle, CheckCircle2, XCircle,
   RotateCcw, ExternalLink, Compass, Layers, Send, Trash2, Award, SlidersHorizontal,
-  ArrowRight, ArrowLeft, FlaskConical, Rocket, Volume2, VolumeX, Timer, Play, Pause, Eye, ShieldAlert
+  ArrowRight, ArrowLeft, FlaskConical, Rocket, Volume2, VolumeX, Timer, Play, Pause, Eye, ShieldAlert, Video
 } from 'lucide-react';
 import {
   LEARNING_MODES,
@@ -26,6 +26,11 @@ import { hrefFor } from '../../../app/routes.js';
 import { fetchMySubmissions, createSubmission } from '../../coach/evaluation/evaluationsStore.js';
 import { confettiFrom, buzz } from '../../goals/celebrate.js';
 import { GuidedStage } from './GuidedStage.jsx';
+import { MediaEmbed } from '../MediaEmbed.jsx';
+import { embedFor } from '../engine/mediaEmbed.js';
+import { CompetencyChips } from '../ProjectJourney.jsx';
+import { StageClassVideos } from './ProgramMediaPanel.jsx';
+import { buildPortfolioEntry, resolveStageCompetencies } from './portfolioBridge.js';
 import './missionCockpit.css';
 
 const STEAM_LAB_KEY = '__steam_lab__';
@@ -400,10 +405,10 @@ function VisualBriefDiagram({ programId, phaseId, program }) {
   if (programId === 'solar-motion-solar-car-2026') {
     return (
       <figure className="mc-brief">
-        <img src={program.defaultCoverUrl} alt="A small solar car with a purple panel on its roof" style={{ objectPosition: '77% 50%' }} />
+        <img src={program.defaultCoverUrl} alt="Full-size single-passenger solar car with rooftop solar array" style={{ objectPosition: '77% 50%' }} />
         <figcaption>
-          <p><strong>The problem.</strong> Sunlight changes, and a small panel gives very little power. Your car still has to start, and finish.</p>
-          <p><strong>What you will make.</strong> A small solar car that completes three timed runs, with test results that show how you improved it.</p>
+          <p><strong>The goal.</strong> Design, engineer, inspect, and build a real full-size, single-passenger solar car that runs safely on sunlight.</p>
+          <p><strong>What you will make.</strong> A scrutineering-inspected single-passenger solar vehicle, CAD &amp; electrical blueprints, and real timed test data.</p>
         </figcaption>
       </figure>
     );
@@ -443,11 +448,14 @@ export function InteractiveStagePanel({
   onSelectPhase = null,
   deliveryReady = true,
   onSaveArtifactToPortfolio = null,
+  onQuickSaveToPortfolio = null,
   lesson = null,
   say = null
 }) {
   const phaseId = phase?.id || phase?.phaseId || 'explore';
   const stagePack = resolveInteractiveStagePack(program, phase);
+  const stageVideoList = stageVideos(program, phase);
+  const stageCompetencies = resolveStageCompetencies({ phase });
 
   const [deliveryError, setDeliveryError] = useState('');
   const lab = useRef(null);
@@ -650,12 +658,27 @@ export function InteractiveStagePanel({
 
   const handleAttachArtifact = async (artifact) => {
     if (artifact.ownerUid !== uid || !canSubmit(artifact)) return;
-    const ev = artifactToPortfolioEvidence(artifact);
-    if (onSaveArtifactToPortfolio) {
+    const rawEv = artifactToPortfolioEvidence(artifact);
+    const ev = buildPortfolioEntry({
+      program,
+      phase,
+      ...rawEv,
+      competencies: rawEv.competencies?.length ? rawEv.competencies : stageCompetencies
+    });
+    if (deliveryReady && onSaveArtifactToPortfolio) {
       try { await send(ev, artifact); }
       catch (err) { setDeliveryError(err.message === 'Coach received your work. Portfolio sync failed.' ? err.message : 'Could not confirm delivery. Your draft is still here. Check your class and connection, then retry.'); return; }
-      say?.(`Your coach received "${artifact.title}".`);
-      setSubmittedNotice(`Coach received "${artifact.title}".`);
+      say?.(`Saved "${artifact.title}" to Portfolio Maker & sent to your coach.`);
+      setSubmittedNotice(`Saved "${artifact.title}" to Portfolio Maker (${ev.competencies.length} competencies) & sent to your coach.`);
+    } else if (onQuickSaveToPortfolio) {
+      try {
+        await onQuickSaveToPortfolio(ev);
+        setDeliveryError('');
+        say?.(`Saved "${artifact.title}" to Portfolio Maker with ${ev.competencies.length} competencies.`);
+        setSubmittedNotice(`Saved "${artifact.title}" to Portfolio Maker with ${ev.competencies.length} competencies attached.`);
+      } catch {
+        setDeliveryError('Could not save to Portfolio Maker right now. Keep your work and retry.');
+      }
     }
   };
 
@@ -689,27 +712,35 @@ export function InteractiveStagePanel({
     setSubmittingEv(true);
     try {
       const kindMap = { prototype: 'media', video: 'media', data_code: 'data', visual_poster: 'media' };
-      const evItem = {
+      const evItem = buildPortfolioEntry({
+        program,
+        phase,
         sourceKey: `${program.id}:${phaseId}:stage-evidence`,
-        phase: phaseId,
         kind: kindMap[evidenceMode] || 'note',
         title: cleanTitle,
         body: `${cleanNotes}${confidence ? ` (Self-confidence: ${confidence}/5)` : ''}`.trim(),
         link: evLink.trim(),
-        competencies: phase.competencies || []
-      };
-      {
+        competencies: stageCompetencies
+      });
+      if (deliveryReady && onSaveArtifactToPortfolio) {
         await send(evItem, { toolKind: evidenceMode, title: cleanTitle });
-      }
-      if (uid && !isCoach) {
-        const refreshed = await fetchMySubmissions({ programId: program.id }).catch(() => null);
-        if (Array.isArray(refreshed)) setMySubmissions(refreshed);
+        if (uid && !isCoach) {
+          const refreshed = await fetchMySubmissions({ programId: program.id }).catch(() => null);
+          if (Array.isArray(refreshed)) setMySubmissions(refreshed);
+        }
+        setSubmittedNotice(`Saved "${cleanTitle}" to Portfolio Maker (${evItem.competencies.length} competencies) & sent to your coach.`);
+        say?.('Saved to Portfolio Maker & sent to your coach.');
+      } else if (onQuickSaveToPortfolio) {
+        await onQuickSaveToPortfolio(evItem);
+        setDeliveryError('');
+        setSubmittedNotice(`Saved "${cleanTitle}" to Portfolio Maker with ${evItem.competencies.length} competencies attached.`);
+        say?.(`Saved to Portfolio Maker with ${evItem.competencies.length} competencies!`);
+      } else {
+        throw new Error('Portfolio unavailable');
       }
       storeDraft({notes:'',link:''});
       confettiFrom(e.currentTarget, { big: true });
       buzz([20, 40, 20]);
-      setSubmittedNotice(`Coach received "${cleanTitle}".`);
-      say?.('Stage evidence delivered to your coach.');
     } catch (err) {
       setDeliveryError(err.message === 'Coach received your work. Portfolio sync failed.' ? err.message : 'Could not confirm delivery. Keep your work here and check your class and connection before retrying.');
     } finally {
@@ -802,7 +833,7 @@ export function InteractiveStagePanel({
     { n: 1, label: 'Discover & Check', icon: Compass, done: step1Done },
     { n: 2, label: planner ? 'Project Planner' : 'Hands-On Lab', icon: FlaskConical, done: step2Done },
     { n: 3, label: 'SPARK Quest Tools', icon: Wrench, done: step3Done },
-    { n: 4, label: 'Submit & Level Up', icon: Rocket, done: step4Done }
+    { n: 4, label: 'Save to Portfolio', icon: Rocket, done: step4Done }
   ];
 
   const supportBar = (<div className="mc-support-bar" role="region" aria-label="Focus and reading supports">
@@ -1051,7 +1082,22 @@ export function InteractiveStagePanel({
                             if (!saved) { setDeliveryError('Storage unavailable. Keep this experiment open and retry.'); return; }
                             setArtifacts(getCreativeArtifacts(program.id));
                             setDeliveryError('');
-                            setLocalNotice('Trial saved on this device. Review it in ' + (stagePack.guided ? 'the Send step' : 'step 3') + ' before sending to your coach.');
+                            if (onQuickSaveToPortfolio) {
+                              const labEntry = buildPortfolioEntry({
+                                program,
+                                phase,
+                                title: saved.title,
+                                kind: 'data',
+                                body: experiment.summary,
+                                sourceKey: `${program.id}:${phaseId}:lab-trial`,
+                                competencies: stageCompetencies
+                              });
+                              onQuickSaveToPortfolio(labEntry)
+                                .then(() => setLocalNotice(`Trial saved to Portfolio Maker with ${labEntry.competencies.length} competencies attached!`))
+                                .catch(() => setLocalNotice('Trial saved on this device. Open ' + (stagePack.guided ? 'the Send step' : 'Save to Portfolio') + ' to sync.'));
+                            } else {
+                              setLocalNotice('Trial saved on this device. Review it in ' + (stagePack.guided ? 'the Send step' : 'Save to Portfolio') + ' before sending to your coach.');
+                            }
                           }}
                         >
                           <Award size={13} aria-hidden="true" /> Save trial to review
@@ -1177,9 +1223,9 @@ export function InteractiveStagePanel({
                       {art.summary && <p style={{ margin: '0.25rem 0 0.5rem', color: 'var(--gh-text-2)', fontSize: '0.85rem' }}>{art.summary}</p>}
                       <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
                         {!canSubmit(art) && <span>Bookmark only. Add measurements or a reflection {stagePack.guided ? 'to the form below' : 'in step 4'}.</span>}
-                        {!isCoach && canSubmit(art) && onSaveArtifactToPortfolio && (
-                          <button type="button" className="gh-btn gh-btn-primary gh-btn-sm" disabled={!deliveryReady} onClick={() => handleAttachArtifact(art)}>
-                            <Award size={13} aria-hidden="true" /> Submit to Mastery Portfolio
+                        {!isCoach && canSubmit(art) && ((deliveryReady && onSaveArtifactToPortfolio) || onQuickSaveToPortfolio) && (
+                          <button type="button" className="gh-btn gh-btn-primary gh-btn-sm" onClick={() => handleAttachArtifact(art)}>
+                            <Award size={13} aria-hidden="true" /> {deliveryReady ? 'Save to Portfolio & Coach' : 'Save to Portfolio Maker'}
                           </button>
                         )}
                         <button type="button" className="gh-btn gh-btn-ghost gh-btn-sm" onClick={() => handleDeleteArtifact(art.id)} aria-label={`Remove ${art.title}`}>
@@ -1193,14 +1239,20 @@ export function InteractiveStagePanel({
             ));
 
   const sendPanel = (<>
-{!isCoach && !deliveryReady && <p role="status">Waiting for a project class. If several classes are listed, choose one before sending.</p>}
+{!isCoach && !deliveryReady && (
+  <p role="status" style={{ fontSize: '0.84rem', color: 'var(--gh-text-2)', margin: 0 }}>
+    {onQuickSaveToPortfolio
+      ? 'Saves directly to your Portfolio Maker now. Join a project class to also send to a coach.'
+      : 'Waiting for a project class. If several classes are listed, choose one before sending.'}
+  </p>
+)}
           {draftWarning && <p role="status">{draftWarning}</p>}
           <form onSubmit={handleDirectStageSubmit} className="mc-card">
             <strong style={{ fontSize: '0.96rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.35rem' }}>
-              <Rocket size={16} aria-hidden="true" /> Submit Stage Evidence to Portfolio &amp; Coach
+              <Rocket size={16} aria-hidden="true" /> Save to Portfolio Maker{deliveryReady ? ' & Send to Coach' : ''}
             </strong>
             <p style={{ margin: '0 0 0.7rem', color: 'var(--gh-text-2)' }}>
-              Share one real takeaway, link, or build from this stage. Your coach reviews it to confirm mastery!
+              Share one real takeaway, link, or build from this stage. Competencies are attached automatically!
             </p>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
@@ -1276,14 +1328,33 @@ export function InteractiveStagePanel({
                 </div>
               </div>
 
+              {stageCompetencies.length > 0 && (
+                <div>
+                  <span style={{ fontSize: '0.82rem', fontWeight: 600, display: 'block', marginBottom: '0.3rem' }}>
+                    Competencies attached to Portfolio Maker ({stageCompetencies.length})
+                  </span>
+                  <CompetencyChips ids={stageCompetencies} />
+                </div>
+              )}
+
               <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', alignItems: 'center', marginTop: '0.2rem' }}>
                 {!isCoach && (
-                  <button type="submit" className="gh-btn gh-btn-primary" style={{ whiteSpace: 'normal', maxWidth: '100%' }} disabled={submittingEv || !deliveryReady || !onSaveArtifactToPortfolio}>
-                    <Award size={15} aria-hidden="true" /> {submittingEv ? 'Submitting…' : 'Submit Stage Evidence to Portfolio & Coach'}
+                  <button
+                    type="submit"
+                    className="gh-btn gh-btn-primary"
+                    style={{ whiteSpace: 'normal', maxWidth: '100%' }}
+                    disabled={submittingEv || !((deliveryReady && onSaveArtifactToPortfolio) || onQuickSaveToPortfolio)}
+                  >
+                    <Award size={15} aria-hidden="true" />{' '}
+                    {submittingEv
+                      ? 'Saving…'
+                      : deliveryReady
+                        ? 'Save to Portfolio Maker & Send to Coach'
+                        : 'Save to Portfolio Maker'}
                   </button>
                 )}
-                <a href={hrefFor.pbl('portfolio')} className="pb-link">
-                  View Mastery Portfolio <ExternalLink size={13} aria-hidden="true" />
+                <a href={hrefFor.journey()} className="pb-link">
+                  Open Portfolio Maker <ArrowRight size={13} aria-hidden="true" />
                 </a>
               </div>
             </div>
@@ -1488,8 +1559,18 @@ export function InteractiveStagePanel({
       aria-label="Interactive Self-Paced Stage Experience"
     >
       {deliveryError && <p role="alert" className="mc-card">{deliveryError}</p>}
-      {localNotice && !submittedNotice && <p role="status" className="mc-card">{localNotice}</p>}
-      {submittedNotice && <p role="status" className="mc-card">{submittedNotice}</p>}
+      {localNotice && !submittedNotice && (
+        <p role="status" className="mc-card" style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+          <span>{localNotice}</span>
+          <a href={hrefFor.journey()} className="pb-link">Open Portfolio Maker <ArrowRight size={13} aria-hidden="true" /></a>
+        </p>
+      )}
+      {submittedNotice && (
+        <p role="status" className="mc-card" style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+          <span>{submittedNotice}</span>
+          <a href={hrefFor.journey()} className="pb-link">Open Portfolio Maker <ArrowRight size={13} aria-hidden="true" /></a>
+        </p>
+      )}
       <div className="mc-head">
         <div>
           <span className="pb-kicker" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', textTransform: 'none', letterSpacing: 'normal', fontSize: '0.82rem' }}>
@@ -1499,10 +1580,11 @@ export function InteractiveStagePanel({
           <h3 className="mc-title">{phase.title}</h3>
           <p className="mc-hook">{stagePack.introHook}</p>
         </div>
+        <details className="mc-fold mc-tools">
+          <summary><SlidersHorizontal size={15} aria-hidden="true" /> Reading &amp; focus tools</summary>
+          {supportBar}
+        </details>
       </div>
-
-      {/* 2e Focus & Dyslexia Support Bar (Audio, Easy-Read, 5-Min ADHD Sprint Timer, Collapsible Pace) */}
-      {supportBar}
 
       {/* Single-Row Accessible Mission Stepper Tabs */}
       <div className="mc-stepper" role="tablist" aria-label="Mission steps">
@@ -1542,17 +1624,39 @@ export function InteractiveStagePanel({
             </div>
           )}
 
-          {safetyCard}
+          {stageVideoList.length > 0 && (
+            <div className="mc-card" id="mc-stage-videos" aria-label="Stage videos">
+              <strong style={{ fontSize: '0.94rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.55rem' }}>
+                <Video size={16} aria-hidden="true" /> Watch in this stage ({stageVideoList.length})
+              </strong>
+              <div style={{ display: 'grid', gap: '0.8rem' }}>
+                {stageVideoList.map((v) => {
+                  const rawUrl = v.url || v.embedUrl;
+                  return (
+                    <section key={v.id || rawUrl} className="mc-stage-video" aria-label={`Video: ${v.title}`}>
+                      <strong style={{ display: 'block', fontSize: '0.9rem', marginBottom: '0.25rem' }}>{v.title}</strong>
+                      {v.description && <p style={{ margin: '0 0 0.45rem', color: 'var(--gh-text-2)', fontSize: '0.84rem' }}>{v.description}</p>}
+                      {embedFor(rawUrl)?.src
+                        ? <MediaEmbed url={rawUrl} title={v.title} />
+                        : rawUrl && <a className="pb-link" href={rawUrl} target="_blank" rel="noopener noreferrer">Open video <ExternalLink size={13} aria-hidden="true" /></a>}
+                    </section>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
-          <div className="mc-card">
-            <strong style={{ fontSize: '0.94rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.45rem' }}>
-              <Compass size={15} aria-hidden="true" /> {moves ? 'Your quick moves' : 'What you will do in this stage'}
-            </strong>
-            {!moves && <p style={{ margin: '0 0 0.4rem' }}>This is the full session plan, not a quick start. Do one part at a time.</p>}
-            <ol style={{ margin: '0.25rem 0 0', paddingLeft: '1.3rem' }}>
+          <StageClassVideos program={program} phase={phase} />
+
+          <details className="mc-card mc-fold">
+            <summary style={{ cursor: 'pointer', fontWeight: 700, fontSize: '0.92rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+              <Compass size={15} aria-hidden="true" /> Step-by-step guide ({steps.length} steps)
+            </summary>
+            {!moves && <p style={{ margin: '0.45rem 0 0.4rem', color: 'var(--gh-text-2)', fontSize: '0.86rem' }}>Full session plan — do one small part at a time.</p>}
+            <ol style={{ margin: '0.45rem 0 0', paddingLeft: '1.3rem' }}>
               {steps.map((st, idx) => <li key={idx} style={{ marginBottom: '0.35rem' }}>{st}</li>)}
             </ol>
-          </div>
+          </details>
 
           {conceptQuiz.length > 0 && (
             <div className="mc-card">

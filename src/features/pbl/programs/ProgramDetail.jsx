@@ -34,6 +34,7 @@ import { ProgramMediaProvider, MediaGallery, MediaManager, SessionMedia } from '
 import { RichContentRenderer } from './RichContentRenderer.jsx';
 import { InteractiveStagePanel } from './InteractiveStagePanel.jsx';
 import { hasInteractiveExperience, resolveInteractiveStagePack, stageVideos } from './ecocoolInteractive.js';
+import { buildPortfolioEntry } from './portfolioBridge.js';
 import { createSubmission } from '../../coach/evaluation/evaluationsStore.js';
 import '../../coach/studio/richEditor.css';
 
@@ -49,6 +50,30 @@ const SECTIONS = [
 
 /** [5, 5] -> "wk 5", [3, 4] -> "wk 3–4". */
 const weekLabel = (w, word = 'wk') => (!Array.isArray(w) || w.length < 2 || w[0] == null || w[1] == null ? '' : w[0] === w[1] ? `${word} ${w[0]}` : `${word}${word === 'Week' ? 's' : ''} ${w[0]}–${w[1]}`);
+
+/** "Stage 1: Discover and define" -> "Discover", "Explore (Wks 1–2): ..." -> "Explore". */
+function shortStageName(title, fallback = 'Stage') {
+  const raw = String(title || fallback).trim();
+  const stripped = raw
+    .replace(/^(stage|phase)\s*\d+[a-z]?\s*(\([^)]*\))?\s*[:–-]\s*/i, '')
+    .replace(/\s*\([^)]*\)\s*/g, ' ')
+    .trim();
+  const beforeColon = stripped.includes(':') ? stripped.split(':')[0].trim() : stripped;
+  const words = beforeColon.split(/\s+/).filter(Boolean);
+  if (words.length <= 2) return words.join(' ') || fallback;
+  return words[0].replace(/[,&]+$/, '') || fallback;
+}
+
+/** [minMin, maxMin] from a stage's sessions for a calm duration pill. */
+function stageDurationLabel(phase) {
+  const mins = (phase?.sessions || [])
+    .map((s) => Number(s?.durationMin || s?.minutes || 0))
+    .filter((n) => Number.isFinite(n) && n > 0);
+  if (!mins.length) return '30–45 minutes';
+  const min = Math.min(...mins);
+  const max = Math.max(...mins);
+  return min === max ? `${min} minutes` : `${min}–${max} minutes`;
+}
 
 /** "Phase 1A: Problem Discovery" -> "1A", so 1-week phases stay legible; other titles unchanged. */
 const stripLabel = (t) => (!t ? '' : /^Phase\s+[\w.&\s]{1,8}?:/i.test(t) ? t.split(':')[0].replace(/^Phase\s+/i, '') : t);
@@ -173,6 +198,7 @@ function DetailView({ program: p, section, cover, isCoach = false, progress = nu
   const sections = SECTIONS.filter((s) => (!s.coach || isCoach) && (!s.kit || kit)).map((s) => (
     !isCoach && s.id === 'plan' ? { ...s, label: 'My Mission' } : s
   ));
+  const navSections = sections.filter((s) => isCoach || s.id !== 'videos');
   const resolvedSection = SECTION_ALIASES[section] || section;
   const isKnown = sections.some((s) => s.id === resolvedSection);
   const defaultSection = !isCoach && (hasInteractivePack || progress?.startedAt) ? 'plan' : 'overview';
@@ -359,39 +385,35 @@ function DetailView({ program: p, section, cover, isCoach = false, progress = nu
     <div className="pg-detail">
       <a className="pb-link pg-back" href={hrefFor.pbl('programs')}><ArrowLeft size={15} aria-hidden="true" />All programs</a>
 
-      {/* Sleek compact Mission Header for students inside an interactive mission so the Cockpit sits above the fold */}
+      {/* Sleek compact Mission Header for students matching the 2-step learner mockup. */}
       {compactStudentMission ? (
         <section
-          className="pg-hero"
-          data-tone={p.identity?.tone || 'amber'}
+          className="pg-chal-head"
           aria-labelledby="pg-hero-title"
-          style={{ padding: '0.95rem 1.2rem', marginBottom: '0.75rem' }}
         >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', width: '100%' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem' }}>
-              <span className="pg-hero-icon"><ProgramIcon name={p.identity?.icon || 'Compass'} size={22} /></span>
-              <div>
-                <h1 id="pg-hero-title" style={{ margin: 0, fontSize: '1.22rem' }}>{p.title}</h1>
-                <span style={{ fontSize: '0.8rem', opacity: 0.9 }}>
-                  {p.theme}{!summary ? '' : loading ? ' · Loading your progress…' : ` · ${summary.done}/${summary.total} missions done`}
-                </span>
-              </div>
-            </div>
-            {kit && progress?.startedAt && (
-              <div style={{ flex: '1 1 260px', maxWidth: '460px' }}>
-                <KitPanel kit={kit} program={p} progress={progress} />
-              </div>
-            )}
+          <div className="pg-chal-head-copy">
+            <h1 id="pg-hero-title">{p.title}</h1>
+            <p className="pg-chal-sub">
+              Build. Test. Improve. Explain.
+              {summary && !loading && progress?.startedAt ? ` · ${summary.done} of ${summary.total} complete` : ''}
+            </p>
+          </div>
+          <nav className="pg-chal-links" aria-label="Program links">
+            {navSections.filter((s) => s.id !== 'plan').map(({ id, label }) => (
+              <a key={id} className="pg-chal-link" href={hrefFor.program(p.id, id === 'overview' ? null : id)}>
+                {label}
+              </a>
+            ))}
             {summary && !loading && !progress?.startedAt && (
               <button
                 type="button"
-                className="gh-btn gh-btn-primary gh-btn-sm"
+                className="gh-btn gh-btn-secondary gh-btn-sm"
                 onClick={() => apply?.((prev) => startProgram(prev))}
               >
-                <Rocket size={14} aria-hidden="true" /> Track My XP &amp; Badges
+                <Rocket size={14} aria-hidden="true" /> Track progress
               </button>
             )}
-          </div>
+          </nav>
         </section>
       ) : (
       /* A <section>, not <header>: index.html still styles every bare `header` for the legacy app. */
@@ -533,15 +555,17 @@ function DetailView({ program: p, section, cover, isCoach = false, progress = nu
         <button type="button" className="gh-btn gh-btn-secondary" onClick={() => apply((p) => confirmRecheck(p))}>I’ve re-checked my sessions</button>
       </div>}
 
-      <nav className="gh-tabs pb-tabs" aria-label="Program sections">
-        {sections.map(({ id, label, icon: Icon }) => (
-          <a key={id} className="gh-tab" aria-current={active === id ? 'page' : undefined}
-             href={hrefFor.program(p.id, id === 'overview' ? null : id)}>
-            <Icon size={16} aria-hidden="true" />{label}
-            {id === 'checks' && (p.issues?.length || 0) > 0 && <span className="pg-count">{p.issues.length}</span>}
-          </a>
-        ))}
-      </nav>
+      {!compactStudentMission && (
+        <nav className="gh-tabs pb-tabs" aria-label="Program sections">
+          {navSections.map(({ id, label, icon: Icon }) => (
+            <a key={id} className="gh-tab" aria-current={active === id ? 'page' : undefined}
+               href={hrefFor.program(p.id, id === 'overview' ? null : id)}>
+              <Icon size={16} aria-hidden="true" />{label}
+              {id === 'checks' && (p.issues?.length || 0) > 0 && <span className="pg-count">{p.issues.length}</span>}
+            </a>
+          ))}
+        </nav>
+      )}
 
       {active === 'overview' && (
         <>
@@ -550,7 +574,16 @@ function DetailView({ program: p, section, cover, isCoach = false, progress = nu
           <Overview program={p} />
         </>
       )}
-      {active === 'videos' && <ProgramVideoLibrary program={p} />}
+      {active === 'videos' && (
+        <ProgramVideoLibrary
+          program={p}
+          selectedPhase={selectedPhase}
+          onOpenStage={(phaseId) => {
+            setSelectedPhase(phaseId);
+            window.location.hash = hrefFor.program(p.id, 'plan') + (phaseId ? '/' + encodeURIComponent(phaseId) : '');
+          }}
+        />
+      )}
       {active === 'plan' && (
         <TermPlan
           loading={loading}
@@ -562,6 +595,7 @@ function DetailView({ program: p, section, cover, isCoach = false, progress = nu
           tools={tools}
           say={say}
           classes={classes}
+          cover={cover}
           hasInteractivePack={hasInteractivePack}
           selectedPhase={selectedPhase}
           selectedSessionNum={selectedSessionNum}
@@ -609,17 +643,25 @@ function DetailView({ program: p, section, cover, isCoach = false, progress = nu
   );
 }
 
-function ProgramVideoLibrary({ program }) {
+function ProgramVideoLibrary({ program, selectedPhase = null, onOpenStage = null }) {
   const library = getVideoLibrary({ ...program, phases: (program.phases || []).map((ph) => ({ ...ph, videos: stageVideos(program, ph) })) });
   const [activeVideo, setActiveVideo] = useState(library[0] || null);
+  const backHref = hrefFor.program(program.id, 'plan') + (selectedPhase ? '/' + encodeURIComponent(selectedPhase) : '');
+  const phaseIdForStage = (stageNum) => {
+    const ph = (program.phases || [])[Math.max(0, (stageNum || 1) - 1)];
+    return ph ? (ph.id || ph.phaseId) : null;
+  };
 
   if (library.length === 0) {
     return (
       <div className="gh-card" style={{ padding: '2.5rem', textAlign: 'center' }}>
-        <Video size={36} style={{ opacity: 0.4, margin: '0 auto 0.8rem' }} />
+        <a className="pb-link" href={backHref} style={{ display: 'inline-flex', marginBottom: '1rem' }}>
+          <ArrowLeft size={15} aria-hidden="true" /> Back to My Mission
+        </a>
+        <Video size={36} style={{ opacity: 0.4, margin: '0 auto 0.8rem', display: 'block' }} />
         <h3 className="pb-h3" style={{ margin: '0 0 0.4rem' }}>No Stage Videos Added Yet</h3>
         <p className="pb-sub" style={{ maxWidth: '48ch', margin: '0 auto' }}>
-          Coaches can add YouTube videos or playlists directly inside each stage editor. They will appear here organized by stage.
+          Coaches can add YouTube videos or playlists directly inside each stage editor. They will appear right inside that stage.
         </p>
       </div>
     );
@@ -627,6 +669,14 @@ function ProgramVideoLibrary({ program }) {
 
   return (
     <div className="pb-video-library-section">
+      <div style={{ marginBottom: '0.9rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+        <a className="gh-btn gh-btn-secondary gh-btn-sm" href={backHref}>
+          <ArrowLeft size={15} aria-hidden="true" /> Back to My Mission
+        </a>
+        <span style={{ fontSize: '0.84rem', color: 'var(--gh-text-2)' }}>
+          Videos also play right inside each stage.
+        </span>
+      </div>
       {activeVideo && (
         <div className="gh-card pb-video-viewer-card" style={{ marginBottom: '1.5rem' }}>
           <div className="pb-video-frame-wrap">
@@ -639,9 +689,20 @@ function ProgramVideoLibrary({ program }) {
             />
           </div>
           <div className="pb-video-info">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-              <span className="pb-stage-week-badge">Stage {activeVideo.stageNumber}</span>
-              <h3 className="pb-video-title">{activeVideo.title}</h3>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                <span className="pb-stage-week-badge">Stage {activeVideo.stageNumber}</span>
+                <h3 className="pb-video-title">{activeVideo.title}</h3>
+              </div>
+              {onOpenStage && phaseIdForStage(activeVideo.stageNumber) && (
+                <button
+                  type="button"
+                  className="gh-btn gh-btn-primary gh-btn-sm"
+                  onClick={() => onOpenStage(phaseIdForStage(activeVideo.stageNumber))}
+                >
+                  Open Stage {activeVideo.stageNumber} <ArrowRight size={14} aria-hidden="true" />
+                </button>
+              )}
             </div>
             {activeVideo.description && <p className="pb-video-desc">{activeVideo.description}</p>}
           </div>
@@ -998,7 +1059,7 @@ function Overview({ program: p }) {
 
 /* ----------------------------------------------------------------- Term plan */
 
-function TermPlan({ loading = false, program: p, isCoach, progress, apply, kit, tools, say, classes = [], hasInteractivePack = false, selectedPhase, selectedSessionNum, uid, onEditStage, verifiedGates = null, onPersistCoachGate = null }) {
+function TermPlan({ loading = false, program: p, isCoach, progress, apply, kit, tools, say, classes = [], cover = null, hasInteractivePack = false, selectedPhase, selectedSessionNum, uid, onEditStage, verifiedGates = null, onPersistCoachGate = null }) {
   const summary = progress ? programProgress(progress, p) : null;
   const phases = Array.isArray(p.phases) && p.phases.length > 0
     ? p.phases
@@ -1068,6 +1129,106 @@ function TermPlan({ loading = false, program: p, isCoach, progress, apply, kit, 
   } : null;
 
   const labFirst = !isCoach && Boolean(phase.labFirst);
+  const useChallengeLayout = !isCoach && hasInteractivePack && !labFirst;
+  const activeStageIdx = Math.max(0, phases.findIndex((ph) => (ph.id || ph.phaseId) === (phase.id || phase.phaseId)));
+  const activeStagePack = resolveInteractiveStagePack(p, phase);
+  const activeStageVideos = stageVideos(p, phase);
+  const deliverables = (Array.isArray(phase.evidence) && phase.evidence.length > 0
+    ? phase.evidence
+    : Array.isArray(phase.deliverables) ? phase.deliverables : []
+  ).map((d) => String(d).split('|')[0].trim()).filter(Boolean).slice(0, 3);
+  const posterSrc = cover?.url || p.defaultCoverUrl || null;
+  const isBuildStage = /prototype|build|make/i.test(`${phase.id || ''} ${phase.title || ''}`);
+  const ctaLabel = isBuildStage ? 'Start building' : progress?.startedAt ? 'Continue challenge' : 'Start challenge';
+  const scrollToWorkspace = (targetId = 'pg-stage-workspace') => {
+    const el = document.getElementById(targetId);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const challengeStepper = (
+    <ol className="pg-stepper" aria-label="Program challenges">
+      {phases.map((ph, i) => {
+        const phId = ph.id || ph.phaseId || `phase-${i + 1}`;
+        const pp = summary?.byPhase?.[phId];
+        const isCurrent = phId === open;
+        const isDone = Boolean(pp?.complete);
+        const isNext = !isDone && !isCurrent && i === activeStageIdx + 1;
+        const statusKey = isDone ? 'done' : isCurrent ? 'current' : isNext ? 'next' : 'preview';
+        const statusLabel = isDone ? 'Complete' : isCurrent ? 'In progress' : isNext ? 'Ready next' : 'Preview';
+        return (
+          <li key={phId} className="pg-stepper-item" data-status={statusKey}>
+            <button
+              type="button"
+              className="pg-stepper-btn"
+              aria-current={isCurrent ? 'step' : undefined}
+              onClick={() => setOpen(phId)}
+            >
+              <span className="pg-stepper-num" aria-hidden="true">{i + 1}</span>
+              <strong className="pg-stepper-name">{shortStageName(ph.title, `Stage ${i + 1}`)}</strong>
+              <span className="pg-stepper-status" data-status={statusKey}>
+                {isDone && <CircleCheck size={12} aria-hidden="true" />}
+                {statusLabel}
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ol>
+  );
+
+  const challengeHero = (
+    <div className="pg-chal-grid" aria-label="Active challenge overview">
+      <div className="pg-chal-card">
+        <h2 id="pg-phase-title">Challenge {activeStageIdx + 1}: {phase.title}</h2>
+        <p className="pg-chal-goal">
+          Your goal: {phase.learningGoal || phase.goal || activeStagePack?.introHook}
+        </p>
+        <div className="pg-chal-pills">
+          <span className="pg-chal-pill">
+            <Clock size={14} aria-hidden="true" /> {stageDurationLabel(phase)}
+          </span>
+          <span className="pg-chal-pill">
+            <Users size={14} aria-hidden="true" /> {p.teamRoles?.length ? 'Team activity' : 'Studio activity'}
+          </span>
+        </div>
+        <div className="pg-chal-actions">
+          <button type="button" className="pg-chal-cta" onClick={() => scrollToWorkspace('pg-stage-workspace')}>
+            {ctaLabel} <ArrowRight size={17} aria-hidden="true" />
+          </button>
+          {activeStageVideos.length > 0 ? (
+            <button type="button" className="pg-chal-secondary" onClick={() => scrollToWorkspace('mc-stage-videos')}>
+              Watch stage video
+            </button>
+          ) : (
+            <a className="pg-chal-secondary" href={hrefFor.journey()}>
+              Open Portfolio Maker
+            </a>
+          )}
+        </div>
+      </div>
+      <aside className="pg-make-card" aria-label="What you will make">
+        <h3>What you will make</h3>
+        <div className="pg-make-body">
+          {posterSrc ? (
+            <img src={posterSrc} alt="" className="pg-make-img" />
+          ) : (
+            <div className="pg-make-poster">
+              <ProgramPoster program={p} cover={cover} size="card" />
+            </div>
+          )}
+          <ul className="pg-make-list">
+            {(deliverables.length > 0 ? deliverables : ['Working draft or model', 'First test result', 'Photo or reflection']).map((item) => (
+              <li key={item}>
+                <CircleCheck size={16} aria-hidden="true" />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </aside>
+    </div>
+  );
+
   const plan = (
       <ol className="pb-steps" aria-label="Program phases">
         {phases.map((ph, i) => {
@@ -1093,7 +1254,11 @@ function TermPlan({ loading = false, program: p, isCoach, progress, apply, kit, 
 
   return (
     <div className="pb-journey">
-      {labFirst ? <details key={open} className="mc-fold mc-plan"><summary>Stage {phases.indexOf(phase) + 1} of {phases.length}: see the whole plan</summary>{plan}</details> : plan}
+      {labFirst
+        ? <details key={open} className="mc-fold mc-plan"><summary>Stage {phases.indexOf(phase) + 1} of {phases.length}: see the whole plan</summary>{plan}</details>
+        : useChallengeLayout
+          ? <>{challengeStepper}{challengeHero}</>
+          : plan}
 
       <section className="pb-phase" aria-labelledby="pg-phase-title">
         {(isCoach || !hasInteractivePack) && (
@@ -1128,6 +1293,7 @@ function TermPlan({ loading = false, program: p, isCoach, progress, apply, kit, 
             </select>
           </label>
         )}
+        <div id="pg-stage-workspace">
         <InteractiveStagePanel
           key={JSON.stringify([uid,p.id,phase.id || phase.phaseId])}
           program={p}
@@ -1141,28 +1307,36 @@ function TermPlan({ loading = false, program: p, isCoach, progress, apply, kit, 
           lesson={lesson}
           say={say}
           deliveryReady={Boolean(deliveryClass)}
+          onQuickSaveToPortfolio={async (evItem) => {
+            if (!uid || isCoach) throw new Error('Sign in as a learner to save to Portfolio Maker.');
+            const entry = buildPortfolioEntry({ program: p, phase, ...evItem });
+            await saveToPortfolio(uid, entry);
+            return entry;
+          }}
           onSaveArtifactToPortfolio={async (evItem, artifact) => {
             if (!uid || isCoach || !deliveryClass) throw new Error('Check the project class with your coach before sending.');
+            const entry = buildPortfolioEntry({ program: p, phase, ...evItem });
             const receipt = await createSubmission({
               requireReceipt: true, studentId: uid, classId: deliveryClass, programId: p.id,
               activityId: p.id, projectTitle: p.title, milestoneStage: phase.id || phase.phaseId,
-              milestoneTitle: evItem.title, sessionNumber: phase.sessions?.[0]?.sessionNumber || 1,
-              sourceKey: evItem.sourceKey, competencies: evItem.competencies?.length ? evItem.competencies : phase.competencies || [],
-              reflection: evItem.body || '', evidence: {
-                reflection: evItem.body || '', experiment: artifact?.metadata?.experiment || null,
-                ...(artifact?.toolKind === 'tinker' ? { prototype: { station: '3D TinkerStudio', assetTag: evItem.title, spec: evItem.body } } : {}),
-                ...(/^https?:\/\//i.test(evItem.link || '') ? { video: { url: evItem.link, title: evItem.title } } : {})
+              milestoneTitle: entry.title, sessionNumber: phase.sessions?.[0]?.sessionNumber || 1,
+              sourceKey: entry.sourceKey, competencies: entry.competencies,
+              reflection: entry.body || '', evidence: {
+                reflection: entry.body || '', experiment: artifact?.metadata?.experiment || null,
+                ...(artifact?.toolKind === 'tinker' ? { prototype: { station: '3D TinkerStudio', assetTag: entry.title, spec: entry.body } } : {}),
+                ...(/^https?:\/\//i.test(entry.link || '') ? { video: { url: entry.link, title: entry.title } } : {})
               }
             });
-            try { await saveToPortfolio(uid, evItem); }
+            try { await saveToPortfolio(uid, entry); }
             catch { throw new Error('Coach received your work. Portfolio sync failed.'); }
             const firstSession = (phase.sessions || [])[0];
             if (apply && firstSession) {
-              apply((prevProg) => setSubmission(prevProg, firstSession.sessionNumber, 'prototype', evItem.link || evItem.title));
+              apply((prevProg) => setSubmission(prevProg, firstSession.sessionNumber, 'prototype', entry.link || entry.title));
             }
             return receipt;
           }}
         />
+        </div>
 
         {!guided && phase.approvalGate && (
           <div className="pb-sync pb-sync-warn" role="note" style={{ marginBottom: '1rem', display: 'flex', gap: '0.6rem', alignItems: 'flex-start' }}>
@@ -1308,13 +1482,13 @@ const CONFIDENCE = [
   { n: 4, face: '😎', label: 'Confident' }, { n: 5, face: '🧑‍🏫', label: 'I could teach it' }
 ];
 
-function MultiModalSubmissions({ session: s, progress, apply, say }) {
+function MultiModalSubmissions({ session: s, progress, apply, say, uid = null, program = null, phase = null, isCoach = false }) {
   const submissions = progress?.sessions[s.sessionNumber]?.submissions || {};
   const [activeType, setActiveType] = useState('video');
   const [val, setVal] = useState('');
   const [err, setErr] = useState('');
 
-  const submit = (type, inputVal) => {
+  const submit = async (type, inputVal) => {
     const trimmed = (inputVal || '').trim();
     if (!trimmed) {
       setErr('Please enter a submission URL or ID.');
@@ -1335,8 +1509,28 @@ function MultiModalSubmissions({ session: s, progress, apply, say }) {
     }
     setErr('');
     apply((p) => setSubmission(p, s.sessionNumber, type, trimmed));
+    const label = type === 'video' ? 'Video demo' : type === 'github' ? 'GitHub repo' : 'Prototype tag';
+    if (uid && !isCoach && program) {
+      const entry = buildPortfolioEntry({
+        program,
+        phase,
+        session: s,
+        title: `Mission ${s.sessionNumber}: ${label}`,
+        kind: type === 'github' ? 'code' : 'media',
+        body: `Submitted ${label} for ${s.title}${!/^https?:\/\//i.test(trimmed) ? `: ${trimmed}` : ''}`,
+        link: /^https?:\/\//i.test(trimmed) ? trimmed : '',
+        sourceKey: `${program.id}:${s.phaseId || 'session'}:s${s.sessionNumber}:${type}`
+      });
+      try {
+        await saveToPortfolio(uid, entry);
+        say?.(`${label} saved to Portfolio Maker with ${entry.competencies.length} competencies!`);
+      } catch {
+        say?.(`${label} recorded (Portfolio Maker sync failed — retry when online).`);
+      }
+    } else {
+      say?.(`${type === 'video' ? '📹 Video demo' : type === 'github' ? '💻 GitHub repo' : '🛠️ Prototype'} submitted!`);
+    }
     buzz([20, 40]);
-    say?.(`${type === 'video' ? '📹 Video demo' : type === 'github' ? '💻 GitHub repo' : '🛠️ Prototype'} submitted!`);
     setVal('');
   };
 
@@ -1497,42 +1691,45 @@ function SessionCard({ deliveryClass, program, session: s, isCoach, progress, ap
 
   const submitPortfolioEvidence = async (e) => {
     e.preventDefault();
-    const evItem = {
+    if (!uid || isCoach) return;
+    const evItem = buildPortfolioEntry({
+      program,
+      phase: sessionPhase,
+      session: s,
       sourceKey: `${program.id}:${s.phaseId || 'session'}:s${s.sessionNumber}:${portKind}`,
       title: portTitle,
       kind: portKind,
       body: portBody,
       link: portLink,
-      competencies: portComps,
-      phase: s.phaseId
-    };
-    if (!uid || isCoach) return;
-    if (!deliveryClass) { say?.('Choose a project class before sending.'); return; }
-    try {
-      await createSubmission({
-        classId: deliveryClass,
-        requireReceipt: true,
-        studentId: uid,
-        programId: program.id,
-        activityId: program.id,
-        projectTitle: program.title,
-        milestoneStage: s.phaseId || 'prototype',
-        milestoneTitle: portTitle,
-        sessionNumber: s.sessionNumber,
-        sourceKey: evItem.sourceKey,
-        competencies: portComps,
-        reflection: portBody,
-        evidence: {
-          reflection: portBody,
-          ...(portLink && /^https?:\/\//i.test(portLink) ? { video: { url: portLink, title: portTitle } } : {})
-        }
-      });
-    } catch { say?.('Delivery unconfirmed. Keep your draft and retry.'); return; }
+      competencies: portComps
+    });
+    if (deliveryClass) {
+      try {
+        await createSubmission({
+          classId: deliveryClass,
+          requireReceipt: true,
+          studentId: uid,
+          programId: program.id,
+          activityId: program.id,
+          projectTitle: program.title,
+          milestoneStage: s.phaseId || 'prototype',
+          milestoneTitle: evItem.title,
+          sessionNumber: s.sessionNumber,
+          sourceKey: evItem.sourceKey,
+          competencies: evItem.competencies,
+          reflection: evItem.body,
+          evidence: {
+            reflection: evItem.body,
+            ...(evItem.link && /^https?:\/\//i.test(evItem.link) ? { video: { url: evItem.link, title: evItem.title } } : {})
+          }
+        });
+      } catch { say?.('Coach delivery unconfirmed. Keep your draft and retry.'); return; }
+    }
     try { await saveToPortfolio(uid, evItem); }
-    catch { say?.('Coach received your work. Portfolio sync failed.'); return; }
-    apply((p) => setSubmission(p, s.sessionNumber, 'evidence', portLink || portTitle));
+    catch { say?.(deliveryClass ? 'Coach received your work. Portfolio sync failed.' : 'Portfolio Maker sync failed. Keep your work and retry.'); return; }
+    apply((p) => setSubmission(p, s.sessionNumber, 'evidence', evItem.link || evItem.title));
     buzz([20, 40]);
-    say?.(`Evidence submitted to your Mastery Portfolio & Coach Evaluation Desk! 🎉`);
+    say?.(`Saved to Portfolio Maker with ${evItem.competencies.length} competencies attached! 🎉`);
     setShowPortfolioForm(false);
   };
 
@@ -1668,8 +1865,8 @@ function SessionCard({ deliveryClass, program, session: s, isCoach, progress, ap
                       <NotebookPen size={15} aria-hidden="true" />
                       {showPortfolioForm ? 'Close evidence form' : isBrainDump ? 'Add my brain dump' : 'Add it to my portfolio'}
                     </button>
-                    <a className="pb-link" href={hrefFor.pbl('portfolio')} style={{ fontSize: '0.8rem' }}>
-                      View portfolio <ArrowRight size={13} aria-hidden="true" />
+                    <a className="pb-link" href={hrefFor.journey()} style={{ fontSize: '0.8rem' }}>
+                      Open Portfolio Maker <ArrowRight size={13} aria-hidden="true" />
                     </a>
                   </div>
 
@@ -1710,7 +1907,7 @@ function SessionCard({ deliveryClass, program, session: s, isCoach, progress, ap
               )}
             </div>
             {progress && (
-              <MultiModalSubmissions session={s} progress={progress} apply={apply} say={say} />
+              <MultiModalSubmissions session={s} progress={progress} apply={apply} say={say} uid={uid} program={program} phase={sessionPhase} isCoach={isCoach} />
             )}
           </Stage>
 
@@ -1724,6 +1921,37 @@ function SessionCard({ deliveryClass, program, session: s, isCoach, progress, ap
                 <textarea ref={reflectRef} className="gh-input pb-textarea" rows={3} maxLength={LIMITS.reflection}
                           aria-label={`Your reflection for session ${s.sessionNumber}`} placeholder="Tap a starter above, or write your own…"
                           value={entry?.reflection || ''} onChange={(e) => apply((x) => setReflection(x, s.sessionNumber, e.target.value))} />
+                {!isCoach && uid && (
+                  <div style={{ marginTop: '0.45rem', display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="gh-btn gh-btn-secondary gh-btn-sm"
+                      disabled={!entry?.reflection?.trim()}
+                      onClick={async () => {
+                        const refEntry = buildPortfolioEntry({
+                          program,
+                          phase: sessionPhase,
+                          session: s,
+                          title: `Reflection · Mission ${s.sessionNumber}: ${s.title}`,
+                          kind: 'reflection',
+                          body: entry.reflection,
+                          sourceKey: `${program.id}:s${s.sessionNumber}:reflection`
+                        });
+                        try {
+                          await saveToPortfolio(uid, refEntry);
+                          say?.(`Reflection saved to Portfolio Maker with ${refEntry.competencies.length} competencies!`);
+                        } catch {
+                          say?.('Could not save reflection to Portfolio Maker. Please retry.');
+                        }
+                      }}
+                    >
+                      <NotebookPen size={14} aria-hidden="true" /> Save reflection to Portfolio Maker
+                    </button>
+                    <a className="pb-link" href={hrefFor.journey()} style={{ fontSize: '0.8rem' }}>
+                      Open Portfolio Maker <ArrowRight size={13} aria-hidden="true" />
+                    </a>
+                  </div>
+                )}
                 <div className="pg-confidence" role="group" aria-label="How confident do you feel about this mission?">
                   <span>How confident do you feel?</span>
                   <div className="pg-confidence-row">

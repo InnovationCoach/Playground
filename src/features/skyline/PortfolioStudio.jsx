@@ -116,9 +116,11 @@ function Ready({ uid }) {
   const cloud = useCloudProject(uid);
   const [local] = useState(() => loadSignals(uid, deviceStorage()).project);
   const project = newerProject(local, cloud), ready = project?.updatedAt ? readiness(project) : null;
+  const entryCount = project?.evidence?.length || 0;
   return <section className="sky-ready" aria-labelledby="sky-ready">
     <div><h2 id="sky-ready">{x('showcase')}</h2>
-      {ready ? <><div className="sky-parts" aria-hidden="true">{ready.checks.map((c) => <i key={c.id} className={c.ok ? 'is-on' : undefined} />)}</div><p>{x('ready', ready)}</p></> : <p>{x('readyNone')}</p>}</div>
+      {ready ? <><div className="sky-parts" aria-hidden="true">{ready.checks.map((c) => <i key={c.id} className={c.ok ? 'is-on' : undefined} />)}</div><p>{x('ready', ready)}</p></> : <p>{x('readyNone')}</p>}
+      {entryCount > 0 && <p className="sky-soft">{entryCount} project {entryCount === 1 ? 'entry' : 'entries'} with competencies saved in Portfolio Maker</p>}</div>
     <div className="sky-ready-links">
       <a className="sky-link" href={ready ? hrefFor.pbl('portfolio') : hrefFor.pbl()}>{x(!ready ? 'start' : ready.done < ready.total ? 'missing' : 'allReady')}<ArrowRight size={18} aria-hidden="true" /></a>
       <a className="sky-link" href={hrefFor.journey()}>{x('maker')}<ArrowRight size={18} aria-hidden="true" /></a>

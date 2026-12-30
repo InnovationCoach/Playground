@@ -15,14 +15,14 @@ import solarMotionHeroWebp from './art/solar-motion-solar-car-2026.webp';
 export { SOLAR_MOTION_PROGRAM_ID };
 
 export const SOLAR_MOTION_DRIVING_QUESTION =
-  'How can we engineer a reliable vehicle that travels using sunlight, and prove that our design decisions improve its performance?';
+  'How can our team engineer, inspect, and build a real full-size, single-passenger solar car that runs safely on sunlight, and prove that our design decisions improve its performance?';
 
 export const SOLAR_MOTION_REFERENCE_SOURCES = {
   disclaimer:
     'WeLearn SPARK is NOT affiliated with, endorsed by, or an official qualifier for the Solar Car Challenge Foundation. Links point to original public resources for inspiration, engineering practice, teamwork, and technical inspection.',
   checkedDate: '2026-12-27',
   fullSizeVehicleNote:
-    'Full-size, roadworthy passenger solar vehicles involve high-voltage battery packs, roll cages, braking systems, and road traffic hazards. They are treated as a SEPARATE future upper-school/specialist program requiring qualified engineering oversight.',
+    'This program targets a real full-size, single-passenger solar car operated strictly on a closed, supervised test course under qualified engineering and adult supervision. Mandatory Stage 4 Design Approval and Stage 6 Full Scrutineering (roll-cage structure, steering, hydraulic/mechanical braking, seat/harness, battery/electrical isolation, and emergency kill switches) are required before any powered or driver testing.',
   verifiedOfficial: [
     {
       title: 'Solar Car Challenge — Home',
@@ -50,14 +50,14 @@ export const SOLAR_MOTION_REFERENCE_SOURCES = {
     }
   ],
   classroomChallengeRules: [
-    { id: 'envelope', label: 'Vehicle Dimensions (Draft)', rule: 'Proposed maximum benchtop envelope: 300 mm (L) × 200 mm (W) × 150 mm (H), non-passenger scale model. Coach sets final limit to match the selected kit.' },
-    { id: 'power', label: 'Power Source & Energy Storage', rule: 'Default: direct-solar low-voltage kit (≤ 6 V, ≤ 5 W nominal). NO student-built battery packs. Any capacitor or battery storage option requires a separate, written, adult-approved safety procedure.' },
-    { id: 'components', label: 'Approved Components', rule: 'Only coach-approved motors, solar panels, switches, wires, fasteners, and chassis stock operated strictly within manufacturer voltage/current ratings.' },
-    { id: 'course', label: 'Course, Timing & Repeat Trials', rule: 'Flat, smooth, straight 5–10 m marked lane (no debris or slope > 1%). Minimum 3 standing-start timed trials per design configuration; record raw times and mean.' },
-    { id: 'sunlight', label: 'Fair Comparisons Under Changing Sunlight', rule: 'Measure reference panel Voc/Isc (or irradiance meter reading) before each heat. Compare baseline vs improved designs in paired back-to-back heats OR under a standardised coach-supervised halogen test lamp.' },
-    { id: 'reliability', label: 'Mechanical Reliability', rule: 'Vehicle must complete 3 consecutive runs along the lane without shedding parts, scraping wheels, or stalling on launch.' },
-    { id: 'safety_gate', label: 'Human Safety Inspection (Mini-Scrutineering)', rule: 'Mandatory coach sign-off BEFORE powered testing: secure fasteners, no sharp edges, insulated connections, polarity check, rotating-part guard/clearance, working kill switch, and safe light-source handling.' },
-    { id: 'explanation', label: 'Design Explanation & Scoring Balance', rule: 'Every student must explain how their car works and defend one design decision. Assessment rewards justified, evidence-backed improvement and reliable measurement—NOT top speed alone.' }
+    { id: 'envelope', label: 'Vehicle Scope & Dimensions', rule: 'Target vehicle: real full-size, single-passenger solar car with enclosed driver cockpit, roll protection, seat/harness, and stable 3- or 4-wheel chassis (final track/envelope set by engineering supervisor).' },
+    { id: 'power', label: 'Power Source & Battery Isolation', rule: 'Rooftop solar array charging a supervised, fused, properly rated battery pack with dual external/internal emergency kill switches. All high-current wiring must be insulated, fused, and inspected by a qualified adult.' },
+    { id: 'components', label: 'Approved Mechanical & Electrical Parts', rule: 'Only coach- and engineer-approved motors, controllers, solar modules, steering/suspension linkages, hydraulic or mechanical brakes, and rated fasteners operated within datasheet limits.' },
+    { id: 'course', label: 'Closed Test Track & Repeat Trials', rule: 'Closed, flat, debris-free supervised test lane/track with barriers and spotters. Run benchtop & unpowered rolling tests first, then minimum 3 timed trials per approved configuration.' },
+    { id: 'sunlight', label: 'Fair Comparisons Under Changing Sunlight', rule: 'Measure reference irradiance (W/m²) and panel Voc/Isc before each heat so baseline vs improved configurations are compared fairly under recorded sunlight conditions.' },
+    { id: 'reliability', label: 'Mechanical & Braking Reliability', rule: 'Vehicle must pass emergency-stop braking distance checks and complete 3 consecutive supervised runs with zero loose fasteners, scraping wheels, or electrical faults.' },
+    { id: 'safety_gate', label: 'Full Multi-Station Scrutineering Gate', rule: 'Mandatory qualified-adult sign-off BEFORE any powered or occupied driver run: roll-cage welds/joints, steering, brakes, harness, electrical isolation, dual kill switches, rotating-part guards, and heat/fire plan.' },
+    { id: 'explanation', label: 'Design Explanation & Scoring Balance', rule: 'Every student must explain how their car works and defend one design decision. Assessment rewards safety, justified evidence-backed improvement, and reliable engineering—NOT top speed alone.' }
   ],
   educationalModelsAndAssumptions: [
     'Electrical power P = V × I assumes steady DC voltage and current; a real motor load varies rapidly at start-up.',
@@ -124,18 +124,18 @@ export const SOLAR_MOTION_APPROVAL_GATES = [
     id: 'stage4_design_approval',
     stageNumber: 4,
     phaseId: 'stage-4-design-communicate',
-    title: 'Stage 4: Coach Design Approval (Before Fabrication)',
-    owner: 'Qualified human coach only',
-    requirement: 'Required before cutting, printing, gluing, or ordering custom parts. Coach reviews decision matrix, orthographic drawings with tolerances, clearances, 3D model, and THB Bill of Materials.',
+    title: 'Stage 4: Engineer & Coach Design Approval (Before Full-Size Fabrication)',
+    owner: 'Qualified human coach/engineer only',
+    requirement: 'Required before welding, cutting, printing, or ordering full-size vehicle parts. Reviewer checks single-passenger ergonomics, roll-cage structure, braking layout, electrical isolation schematic, tolerances, clearances, 3D CAD, and THB Bill of Materials.',
     aiRule: 'Spark AI cannot approve this gate.'
   },
   {
     id: 'stage6_safety_approval',
     stageNumber: 6,
     phaseId: 'stage-6-inspect-test',
-    title: 'Stage 6: Human Safety & Mini-Scrutineering Approval (Before Powered Testing)',
-    owner: 'Qualified human adult/coach only',
-    requirement: 'Required before energizing the motor on the test lane. Adult verifies low-voltage rating, insulation, polarity, switch operation, no sharp edges, secure rotating parts, and safe lamp/outdoor heat controls.',
+    title: 'Stage 6: Human Safety & Full Scrutineering Approval (Before Powered or Driver Testing)',
+    owner: 'Qualified human adult/engineer only',
+    requirement: 'Required before energizing the drivetrain or placing a passenger/driver on the closed test course. Adult verifies roll protection, steering, brakes, seat/harness, fused battery & solar isolation, dual emergency kill switches, guards, and emergency response plan.',
     aiRule: 'Spark AI cannot certify physical safety or pass inspection.'
   }
 ];
@@ -347,7 +347,7 @@ const RAW_STAGES = [
     title: 'Stage 1: Discover and define',
     strap: 'Week 1 · Constraints & Success Criteria',
     learningGoal: 'Investigate solar transport, separate official competition facts from classroom rules, assign team roles, and write measurable success criteria.',
-    missionIntro: 'Welcome to Solar Motion! Over the next 8 weeks, your team (or solo studio) will design, build, inspect, test, and improve a small low-voltage solar car. Before touching a screwdriver or CAD block, real engineers read the rules, agree on constraints, and define what "better" actually means with numbers.',
+    missionIntro: 'Welcome to Solar Motion! Your team’s goal is to engineer, inspect, and build a real full-size, single-passenger solar car. You will start with safe sub-scale benchtop solar and drivetrain labs (Stages 2–3) to prove the physics before full-size chassis design, scrutineering, and supervised closed-track testing.',
     whatYouWillLearn: [
       'How real solar car competitions (inspired by the Solar Car Challenge) use rules, teamwork, and technical inspection.',
       'The difference between verified official competition rules, our SPARK classroom rules, and simplified educational models.',
@@ -1028,9 +1028,9 @@ export const SOLAR_MOTION_PROGRAM = {
   id: SOLAR_MOTION_PROGRAM_ID,
   slug: SOLAR_MOTION_PROGRAM_ID,
   title: 'SOLAR MOTION: Design, Build and Race a Solar Car',
-  subtitle: '8-week STEAM & mechanical engineering challenge · Foundation (11–14) & Advanced (15–18) · Draft for coach review',
+  subtitle: 'Full-size single-passenger solar car engineering · Foundation (11–14) & Advanced (15–18)',
   introduction:
-    'In teams of 4–5 (with rotating roles) or solo with AI role assistants, learners engineer a small, low-voltage, non-passenger solar car—or follow a clearly labelled simulation-first pathway—and prove with controlled evidence that their design decisions improve performance. Inspired by public Solar Car Challenge engineering, teamwork, and scrutineering practices (not affiliated).',
+    'In teams of 4–5 (with rotating roles), learners work toward building a real full-size, single-passenger solar car—starting with safe sub-scale solar and drivetrain labs to validate physics, then advancing through CAD/electrical blueprints, mandatory engineering design review, multi-station scrutineering, and supervised closed-track testing. Inspired by public Solar Car Challenge practices (not affiliated).',
   drivingQuestion: SOLAR_MOTION_DRIVING_QUESTION,
   theme: 'Solar Engineering & Sustainable Mobility',
   category: 'Engineering & Energy',
@@ -1052,7 +1052,7 @@ export const SOLAR_MOTION_PROGRAM = {
   },
   realProblem: {
     summary: SOLAR_MOTION_DRIVING_QUESTION,
-    peopleImpact: 'Prepares learners to engineer safe, reliable low-voltage solar prototypes and reason quantitatively with transparent evidence.',
+    peopleImpact: 'Prepares learners to safely engineer, inspect, and build a real single-passenger solar vehicle with transparent engineering evidence.',
     environmentalImpact: 'Connects renewable solar power limits, rolling losses, and material lifecycle choices to everyday mobility.'
   },
   measurableImpactCriteria: [
@@ -1091,14 +1091,14 @@ export const SOLAR_MOTION_PROGRAM = {
   },
   teacherGuidance: {
     safetyProtocol: [
-      'Low-voltage direct-solar default ONLY (≤ 6 V / ≤ 5 W kit ratings). NO student-built battery packs. Any capacitor/storage option requires a separate written adult-approved procedure.',
-      'Mandatory human Stage 4 Design Approval before fabrication and human Stage 6 Mini-Scrutineering Safety Approval before powered testing.',
+      'Sub-scale benchtop calibration labs (Stages 2–3) stay low-voltage (≤ 6 V / ≤ 5 W) before advancing to the supervised full-size single-passenger solar car build.',
+      'Mandatory human Stage 4 Design Approval before full-size fabrication and human Stage 6 Full Scrutineering Safety Approval (roll cage, brakes, steering, harness, battery isolation, dual kill switches) before any powered or driver testing.',
       'Cutting tools & drilling: safety glasses, cutting mats, clamped workpieces, one supervised adult station.',
       'Soldering (optional; crimped/screw terminals preferred): adult supervision, fume extraction, brass tip cleaner, heat-proof mat.',
       'Rotating parts: tie back hair/loose clothing/lanyards; keep fingers clear of spinning gears/wheels during bench checks.',
       'Short-circuit & hot surfaces: insulate exposed leads, verify switch OFF during wiring, let hot halogen lamps cool completely before moving.',
       'Outdoor heat: shade breaks, drinking water, sun protection, and max 20 min direct sun exposure blocks.',
-      'Full-size passenger solar vehicles are a separate future program requiring specialist engineering oversight.'
+      'Any full-size single-passenger solar vehicle test requires qualified engineering oversight, closed-course spotters, roll protection, working brakes, and fire/first-aid readiness.'
     ],
     pedagogicalScaffolding: [
       'Accessibility: one clear next action per mission step, short readable blocks, visual SVG diagrams with paired tables, predictable 8-week progress bar.',
