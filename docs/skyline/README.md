@@ -74,7 +74,7 @@ The owner chose a mix of three picture styles. Today shows the active mission in
 | Invent a product | the Projects picture | studio: a bike light in three versions |
 | StreetPaws | street feeding station | the same setting |
 | Hex-City | floating platforms | the same setting |
-| Neo-Bangkok 2040 | canal street at dusk | the same setting |
+| Neo-Bangkok 2040 | canal street with a temple and a long-tail boat; signs in English | the same setting |
 | Genesis Engine | film stage | the same setting |
 | Passion Project | adapted guitar on a workbench | the same setting |
 
