@@ -189,6 +189,8 @@ export async function fetchMySubmissions({ programId = '' } = {}) {
 export async function createSubmission(submissionData) {
   const apiRes = await callSubmissionsApi('', {
     method: 'POST',
+    // A stalled connection must end in an error the learner can retry; the server keeps one copy per sourceKey.
+    signal: AbortSignal.timeout(20000),
     body: JSON.stringify(submissionData || {})
   });
   if (!apiRes?.id && submissionData.requireReceipt) throw new Error('Missing coach receipt');

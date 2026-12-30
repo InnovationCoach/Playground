@@ -183,13 +183,18 @@ const SECTION_ALIASES = {
   syllabus: 'plan'
 };
 
-async function saveToPortfolio(uid, evidenceItem) {
+// A stalled connection never answers, so the save gives up and says so; every caller keeps the work and offers a retry.
+export const PORTFOLIO_SAVE_LIMIT_MS = 12000;
+
+export async function saveToPortfolio(uid, evidenceItem) {
   const termId = TERM.id;
   const key = `hearisland.pbl.v1:${uid}:${termId}`;
   const ref = doc(db, 'users', uid, 'activityProgress', 'pbl-' + termId);
   if (!uid || !db) throw Error('Portfolio unavailable');
-  const project = await db.runTransaction(async tx => {
+  let gaveUp = false;
+  const saving = db.runTransaction(async tx => {
     const snapshot = await tx.get(ref);
+    if (gaveUp) throw Error('Portfolio save timed out');
     const stored = snapshot.exists ? snapshot.data() : JSON.parse(localStorage.getItem(key) || 'null');
     const result = addEvidence(hydrateProject(stored, termId), evidenceItem);
     if (result.error) throw Error(result.error);
@@ -198,6 +203,11 @@ async function saveToPortfolio(uid, evidenceItem) {
     tx.set(ref, nextProject);
     return nextProject;
   });
+  let timer;
+  const limit = new Promise((_, reject) => {
+    timer = setTimeout(() => { gaveUp = true; reject(Error('Portfolio save timed out')); }, PORTFOLIO_SAVE_LIMIT_MS);
+  });
+  const project = await Promise.race([saving, limit]).finally(() => clearTimeout(timer));
   try { localStorage.setItem(key, JSON.stringify(project)); } catch { /* Cloud write confirmed */ }
 }
 
