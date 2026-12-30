@@ -439,6 +439,16 @@ const ROBO_BUDDY_PHASES = {
       { pillar: 'project', criterion: 'Bench Test 1 (Walk + Moods)', target: '4 servos centered, trims ±5°, 5-step balanced walk & alarm logic.' },
       { pillar: 'knowledge', criterion: 'Modular Debugging', target: 'Tests gait and sensor loops independently before integrating.' }
     ],
+    safetyCheck: {
+      title: 'Pre-Build Servo & Battery Safety Check',
+      coachRequired: true,
+      items: [
+        'Pre-center every servo horn to 90° BEFORE tightening screws so limbs cannot jam or strip gears.',
+        'Power all 4 servos from the external 4×AA battery rail with a shared GND — never from the microcontroller logic pin.',
+        'Check polarity carefully (+/−) and verify zero bare wire shorts before inserting batteries.',
+        'Keep fingers clear of moving leg joints and follow hotend/bed safety when using 3D-printed parts.'
+      ]
+    },
     aiCoachPrompts: [
       'My robot leans left when lifting the right foot — which foot trim should I nudge first?',
       'How do I let a student dismiss the alarm by waving without waiting for a walk loop to finish?'
@@ -505,6 +515,16 @@ const ROBO_BUDDY_PHASES = {
       { pillar: 'knowledge', criterion: 'Honest Trial Logging', target: 'All 40 trials recorded with identified failure causes.' },
       { pillar: 'project', criterion: 'Version 2.0 Upgrade Impact', target: 'Clear physical or threshold fix verified by re-test.' }
     ],
+    safetyCheck: {
+      title: 'Pre-Test Reliability Run Safety Check',
+      coachRequired: true,
+      items: [
+        'Inspect battery pack leads and servo mounts for loose screws or warm connections before running 40 trials.',
+        'Keep fingers clear of hip and ankle servo pinch points while the robot is powered.',
+        'Run walking tests on a flat surface away from table edges so the robot cannot drop.',
+        'Ask your coach to verify external 4×AA power shutoff works cleanly before starting timed runs.'
+      ]
+    },
     aiCoachPrompts: [
       'My robot passed 18/20 walks but only 5/10 sensor-care checks — what should I tune first?',
       'Help me calculate the percentage gain from 27/40 to 35/40.'
@@ -1343,6 +1363,16 @@ const VOYAGER_PHASES = {
       { pillar: 'project', criterion: 'Safe Rolling Assembly', target: 'Drivetrain works smoothly, switch kills power, panels mounted.' },
       { pillar: 'independence', criterion: 'Team Build Log', target: 'All role evidence and wiring checks logged honestly.' }
     ],
+    safetyCheck: {
+      title: 'Pre-Build RC Battery & Solar Wiring Safety Check',
+      coachRequired: true,
+      items: [
+        'Inspect the LiPo/RC battery pack visually before use — stop immediately if puffed, cracked, or damaged.',
+        'Charge RC batteries only in a fire-safe bag under direct coach supervision.',
+        'Verify full steering-lock and suspension travel clearances so tires never rub wires or battery leads.',
+        'Confirm solar charge-controller polarity (+/−) and kill-switch cutoff with your coach before power-on.'
+      ]
+    },
     aiCoachPrompts: [
       'My front wheels turn right when I steer left — how do I fix it cleanly?',
       'What makes a good adhesive or fastener seam for PLA shell panels?'
@@ -1409,6 +1439,16 @@ const VOYAGER_PHASES = {
       { pillar: 'knowledge', criterion: 'Controlled Test Data', target: 'Repeatable lap times and real outdoor solar readings.' },
       { pillar: 'project', criterion: 'Verified V2 Upgrade', target: 'Shell, alignment, or roof tilt improved with re-test proof.' }
     ],
+    safetyCheck: {
+      title: 'Pre-Drive Field Test Safety Check',
+      coachRequired: true,
+      items: [
+        'Clear the test lane of pedestrians, cables, and wet puddles before any powered RC drive run.',
+        'Confirm body shell clips and solar panel mounts are locked tight so nothing shifts at speed.',
+        'Check battery temperature and master kill-switch operation between every lap batch.',
+        'Get coach sign-off on steering polarity and safe braking distance before outdoor runs.'
+      ]
+    },
     aiCoachPrompts: [
       'My truck veers slightly right at speed — what 3 checks should I run first?',
       'How do I show a fair before-and-after chart from our solar tilt test?'
@@ -1795,6 +1835,16 @@ const VITAL_FLOW_PHASES = {
       { pillar: 'project', criterion: 'Sealed Primed Loop', target: 'Complete closed loop with lung chamber & zero major leaks.' },
       { pillar: 'knowledge', criterion: 'QC Discipline', target: 'Sub-assemblies tested before final integration.' }
     ],
+    safetyCheck: {
+      title: 'Pre-Build Fluid & Pressure Safety Check',
+      coachRequired: true,
+      items: [
+        'Use clean water only — never seal downstream outlets while squeezing a syringe under high pressure.',
+        'Place splash trays beneath tubing junctions and keep any electrical devices dry and separated.',
+        'Wear eye protection during pressurized valve, clamp, and pump assembly tests.',
+        'Ask your coach to inspect tubing restraints before filling the closed loop.'
+      ]
+    },
     aiCoachPrompts: [
       'My pump feels spongy when squeezed — could an air pocket be hiding in the lung chamber?',
       'Which seal tape or collar stops drips best on flexible silicone tubing?'
@@ -1861,6 +1911,16 @@ const VITAL_FLOW_PHASES = {
       { pillar: 'knowledge', criterion: 'Complete 60s Audit', target: 'Reach, leak, and backflow measured objectively.' },
       { pillar: 'project', criterion: 'Verified V2 Improvement', target: 'Clear measurable gain between V1 and V2 runs.' }
     ],
+    safetyCheck: {
+      title: 'Pre-Test Perfusion Trial Safety Check',
+      coachRequired: true,
+      items: [
+        'Confirm zero pinched/blocked return lines before starting peak-BPM pumping trials.',
+        'Wear eye protection and keep absorbent towels around all one-way valve connectors.',
+        'Keep floors dry around the test bench to prevent slip hazards during 60-second audits.',
+        'Get a quick coach check on pressure relief before running V2 stress comparisons.'
+      ]
+    },
     aiCoachPrompts: [
       'Fluid reaches the fingers in 8 seconds but barely reaches the toes — why?',
       'How do I show a fair V1 vs. V2 test to the Medical Board?'
@@ -2249,6 +2309,16 @@ const KINETIC_PHASES = {
       { pillar: 'project', criterion: 'Working Tile + Telemetry', target: 'Captures steps safely with real rectified output & count.' },
       { pillar: 'knowledge', criterion: 'Mechanical Protection', target: 'Sensors protected by hard stops & shock mounts.' }
     ],
+    safetyCheck: {
+      title: 'Pre-Build Low-Voltage & Tile Safety Check',
+      coachRequired: true,
+      items: [
+        'Double-check rectifier diode and storage capacitor polarity (+/−) so rails cannot short or overheat.',
+        'Keep all test circuits strictly low-voltage DC (<12V) — never connect AC mains power.',
+        'Build hard mechanical stops limiting tile deflection to ≤5 mm with no finger pinch points.',
+        'Use coach supervision for soldering or hot glue, and verify wiring before power-on.'
+      ]
+    },
     aiCoachPrompts: [
       'My step counter adds +4 every time I tap the tile — how many ms should my debounce be?',
       'How do I show proof-of-work without draining the capacitor immediately?'
@@ -2315,6 +2385,16 @@ const KINETIC_PHASES = {
       { pillar: 'knowledge', criterion: 'Honest ROI Math', target: 'Accurate J → kWh → THB conversion with realistic payback.' },
       { pillar: 'project', criterion: '1,000-Step Durability Fix', target: 'Diagnoses fatigue and logs V2 reinforcement.' }
     ],
+    safetyCheck: {
+      title: 'Pre-Test Footstep Load Safety Check',
+      coachRequired: true,
+      items: [
+        'Secure tile edges flat to the floor with non-slip backing so testers cannot trip or roll an ankle.',
+        'Check capacitor discharge state and loose solder joints before starting repeated step trials.',
+        'Test gently with hand/weight loads first before stepping full body weight on the prototype.',
+        'Ask your coach to verify enclosure stability before the 1,000-step durability run.'
+      ]
+    },
     aiCoachPrompts: [
       'If a tile harvests 0.01 J per step for 5,000 steps/day, how many years to reach 1 kWh?',
       'Which smart-city co-benefit adds the most value at a busy school doorway?'
@@ -4516,6 +4596,16 @@ const BIOMECHANICS_PHASES = {
       { pillar: 'project', criterion: 'Rigid Braced Hardware', target: 'Zero flex/slip under torque; neat EMI-safe wiring.' },
       { pillar: 'knowledge', criterion: 'Structured Feedback Code', target: 'Spike-filtered sensors + tuned P/PD loop.' }
     ],
+    safetyCheck: {
+      title: 'Pre-Build Motor & Gearbox Safety Check',
+      coachRequired: true,
+      items: [
+        'Verify motor battery pack voltage and polarity (+/−) before connecting the H-bridge driver.',
+        'Unplug the micro:bit USB cable before rewiring motors, sensors, or power rails.',
+        'Keep fingers, hair, and loose clothing away from spinning gears, wheels, and biomimetic linkages.',
+        'Get your coach to inspect frame bracing and wiring before first motor power-on.'
+      ]
+    },
     aiCoachPrompts: [
       'My robot shakes violently around the target angle — is Kp too high or Kd too low?',
       'Why do diagonal braces resist twisting better than square frames?'
@@ -4584,6 +4674,16 @@ const BIOMECHANICS_PHASES = {
       { pillar: 'knowledge', criterion: 'Rigorous FMEA Analysis', target: 'Diagnoses root causes across Runs 1–5 objectively.' },
       { pillar: 'project', criterion: 'Verified Runs 6–10 Gain', target: 'Hardware + code upgrades prove measurable jump.' }
     ],
+    safetyCheck: {
+      title: 'Pre-Test Obstacle Course Safety Check',
+      coachRequired: true,
+      items: [
+        'Keep hands clear of moving gearboxes and jammed wheels — power OFF before freeing a stalled robot.',
+        'Confirm battery connections are strapped tight and away from sharp rock or ramp edges.',
+        'Set a clear perimeter around ramps and drops so nobody trips chasing the robot.',
+        'Ask your coach to verify emergency stop/power-off access before running Trials 1–10.'
+      ]
+    },
     aiCoachPrompts: [
       'Our front axle stripped on Trial 3 — how do we prioritize it inside FMEA?',
       'Design a simple 3-step unstick routine when wheels stall for >1.5 seconds.'

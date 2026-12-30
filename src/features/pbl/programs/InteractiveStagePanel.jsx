@@ -4,7 +4,7 @@ import { lazy, Suspense, useEffect, useState, useRef } from 'react';
 import {
   Sparkles, BookOpen, Wrench, Bot, HelpCircle, CheckCircle2, XCircle,
   RotateCcw, ExternalLink, Compass, Layers, Send, Trash2, Award, SlidersHorizontal,
-  ArrowRight, ArrowLeft, FlaskConical, Rocket, Volume2, VolumeX, Timer, Play, Pause, Eye
+  ArrowRight, ArrowLeft, FlaskConical, Rocket, Volume2, VolumeX, Timer, Play, Pause, Eye, ShieldAlert
 } from 'lucide-react';
 import {
   LEARNING_MODES,
@@ -487,6 +487,9 @@ export function InteractiveStagePanel({
   const [quizAnswers, setQuizAnswers] = useState({});
   const [quizSubmitted, setQuizSubmitted] = useState({});
 
+  // Interactive pre-build / pre-power safety checklist state
+  const [safetyChecked, setSafetyChecked] = useState({});
+
   // Truthful Edmentum links state (Step 2)
   const [edmentumState, setEdmentumState] = useState({ loading: false, providerStatus: 'unknown', enrolledCourses: [] });
 
@@ -518,6 +521,7 @@ export function InteractiveStagePanel({
     setArtifacts(getCreativeArtifacts(program?.id));
     setQuizAnswers({});
     setQuizSubmitted({});
+    setSafetyChecked({});
     setAiMessages([]);
     let draft;
     try { if (draftKey) draft = JSON.parse(sessionStorage.getItem(draftKey)); } catch { /* private window */ }
@@ -935,6 +939,48 @@ export function InteractiveStagePanel({
                   </div>
                 );
               };
+
+  const safetyItems = Array.isArray(stagePack.safetyCheck?.items) ? stagePack.safetyCheck.items : [];
+  const safetyDoneCount = safetyItems.filter((_, idx) => safetyChecked[idx]).length;
+  const safetyCard = safetyItems.length > 0 ? (
+    <div
+      className="mc-card"
+      role="note"
+      aria-label={stagePack.safetyCheck.title || 'Safety check'}
+      style={{ borderLeft: '4px solid #d97706', background: 'rgba(245, 158, 11, 0.08)' }}
+    >
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem', marginBottom: '0.5rem' }}>
+        <strong style={{ fontSize: '0.94rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+          <ShieldAlert size={16} color="#b45309" aria-hidden="true" />
+          {stagePack.safetyCheck.title || 'Safety Check'}
+        </strong>
+        <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
+          <span className="gh-badge">{stagePack.safetyCheck.coachRequired ? 'Coach check before power-on' : 'Safety check'}</span>
+          <span className="gh-badge">{safetyDoneCount}/{safetyItems.length} checked</span>
+        </div>
+      </div>
+      <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+        {safetyItems.map((item, idx) => (
+          <li key={idx}>
+            <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', cursor: 'pointer', fontSize: '0.88rem', lineHeight: 1.45 }}>
+              <input
+                type="checkbox"
+                checked={Boolean(safetyChecked[idx])}
+                onChange={(e) => setSafetyChecked((prev) => ({ ...prev, [idx]: e.target.checked }))}
+                style={{ marginTop: '0.2rem', flexShrink: 0 }}
+              />
+              <span>{item}</span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      {safetyDoneCount === safetyItems.length && (
+        <p role="status" style={{ margin: '0.6rem 0 0', fontSize: '0.84rem', fontWeight: 600, color: '#92400e' }}>
+          All safety checks reviewed — ask your coach to inspect before powering on or testing.
+        </p>
+      )}
+    </div>
+  ) : null;
 
   const labCard = (planner ? (
             <PassionPlanner key={draftKey || phaseId} onReview={plan => {
@@ -1385,6 +1431,7 @@ export function InteractiveStagePanel({
         supports={supportBar}
         lesson={{ ...lesson, quickMoves: steps }}
         help={academicCard}
+        safety={safetyCard}
         lab={labCard}
         questions={conceptQuiz.map((q, i) => ({ id: q.id, right: Boolean(quizSubmitted[q.id]) && quizAnswers[q.id] === q.correctIndex, node: quizQuestion(q, i) }))}
         tools={launchGrid}
@@ -1495,6 +1542,8 @@ export function InteractiveStagePanel({
             </div>
           )}
 
+          {safetyCard}
+
           <div className="mc-card">
             <strong style={{ fontSize: '0.94rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.45rem' }}>
               <Compass size={15} aria-hidden="true" /> {moves ? 'Your quick moves' : 'What you will do in this stage'}
@@ -1529,6 +1578,7 @@ export function InteractiveStagePanel({
       {/* ==================== STEP 2: HANDS-ON LAB & STUDY BOOST ==================== */}
       <div role="tabpanel" aria-labelledby="mc-tab-2" hidden={activeStep !== 2}>
         <div className="mc-stage-stack">
+          {safetyCard}
           {labCard}
 
           {/* Edmentum Academic Connections */}
