@@ -129,7 +129,7 @@ describe('cards', () => {
     for (const program of programs) { const words = missionWords(program); expect(words.title && words.line && words.theme, program.id).toBeTruthy(); expect(words.title.length, words.title).toBeLessThan(50); }
   });
   it('calls a science picture an illustration, so no learner reads it as measured data', () => {
-    for (const { id } of [...PROGRAMS, ...LIBRARY_PROGRAMS]) { const words = missionWords({ id }); if (words.view === 'science') expect(words.caption, id).toContain('Illustration'); }
+    for (const { id } of [...PROGRAMS, ...LIBRARY_PROGRAMS]) { const words = missionWords({ id }); expect(words.view, id).toBeTruthy(); if (words.view === 'studio') expect(words.parts?.length, id).toBeGreaterThan(3); if (words.view === 'science') expect(words.caption, id).toContain('Illustration'); }
   });
   it('keeps a coach’s own title and question for a program it does not know', () => {
     expect(missionWords({ id: 'mine', title: 'Our garden', drivingQuestion: 'What grows here?' })).toMatchObject({ title: 'Our garden', line: 'What grows here?', theme: '', learn: '' });

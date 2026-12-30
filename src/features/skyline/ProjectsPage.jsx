@@ -42,7 +42,7 @@ function Cover({ words, labels = false, lazy }) {
   return <div className="sky-art" data-view={words.view || undefined}>
     <img src={words.picture} alt="" loading={lazy ? 'lazy' : undefined} width="1600" height="1000" />
     {labels && words.parts && <div className="sky-art-parts" aria-hidden="true">
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false">{words.parts.map(([name, px, py, lx, ly]) => <path key={name} d={`M${px} ${py}L${lx > 50 ? lx - 1 : lx + 6} ${ly}`} />)}</svg>
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false">{words.parts.map(([name, px, py, lx, ly]) => <path key={name} d={`M${px} ${py}L${lx > 50 ? `${lx - 1} ${ly}` : `${lx + 6} ${ly + (py > ly ? 3 : -3)}`}`} />)}</svg>
       {words.parts.map(([name, px, py, lx, ly]) => <span key={name}><i style={{ left: `${px}%`, top: `${py}%` }} /><b style={{ left: `${lx}%`, top: `${ly}%` }}>{name}</b></span>)}
     </div>}
     {words.caption && <p className="sky-art-key">{words.scale && <span><span>{words.scale[0]}</span><i aria-hidden="true" /><span>{words.scale[1]}</span></span>}{words.caption}</p>}

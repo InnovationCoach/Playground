@@ -67,8 +67,18 @@ The owner chose a mix of three picture styles. Today shows the active mission in
 | Solar Motion | car on a road | studio: car taken apart |
 | Vital Flow | blood cells | science: arteries |
 | Project Exodus | crew habitat | the same setting |
+| EcoCool | garden in the sun | science: the same garden as heat |
+| Level Up Your Brain | study desk | science: pathways in a brain |
+| Robo-Buddy | robot on a desk | studio: robot taken apart |
+| Project Voyager | truck under a solar roof | studio: body lifted off |
+| Invent a product | the Projects picture | studio: a bike light in three versions |
+| StreetPaws | street feeding station | the same setting |
+| Hex-City | floating platforms | the same setting |
+| Neo-Bangkok 2040 | canal street at dusk | the same setting |
+| Genesis Engine | film stage | the same setting |
+| Passion Project | adapted guitar on a workbench | the same setting |
 
-The other missions keep their earlier pictures until new ones are approved. Files are in `art/places` and `art/covers`, 1600 × 1000 or 1200 × 750 WebP, made from our own 3D scenes.
+The owner approved the last ten on 2026-12-30. Every program in the catalogue now has one. Files are in `art/places` and `art/covers`, 1600 × 1000 or 1200 × 750 WebP, made from our own 3D scenes.
 
 When a goal step is next and a project is also waiting, the mission leads Today and the goal step sits in one row under it. With no project waiting, the goal step leads.
 
