@@ -1,4 +1,5 @@
 import { EXTRA_INTERACTIVE_PROGRAM_PACKS } from './pblInteractivePacks.js';
+import { cleanDeliverableLabels } from './portfolioBridge.js';
 
 /**
  * Interactive Self-Paced Stage Enrichment Pack for EcoCool and all PBL programs.
@@ -96,7 +97,7 @@ export const CREATIVE_TOOL_CATALOG = [
   {
     toolKind: 'edmentum',
     label: 'Edmentum Math & Science Hub',
-    description: 'Practice linked math ratios, percentages, and neuroscience concepts.',
+    description: 'Practice linked maths, science, and engineering concepts.',
     actionType: 'route',
     routeHash: '#/edmentum'
   }
@@ -1863,9 +1864,10 @@ function buildDefaultInteractiveStagePack(program, phase) {
   const sessionTitles = Array.isArray(phase.sessions)
     ? phase.sessions.map((s) => s?.title || s?.sessionTitle).filter(Boolean)
     : [];
-  const deliverables = Array.isArray(phase.evidence) && phase.evidence.length
+  const rawDeliverables = Array.isArray(phase.evidence) && phase.evidence.length
     ? phase.evidence.filter(Boolean)
     : (Array.isArray(phase.deliverables) ? phase.deliverables.filter(Boolean) : []);
+  const deliverables = cleanDeliverableLabels(rawDeliverables);
   const starters = Array.isArray(phase.aiPromptStarters) ? phase.aiPromptStarters.filter(Boolean) : [];
 
   const baseSteps = tasks.length

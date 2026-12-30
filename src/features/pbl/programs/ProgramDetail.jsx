@@ -34,7 +34,7 @@ import { ProgramMediaProvider, MediaGallery, MediaManager, SessionMedia } from '
 import { RichContentRenderer } from './RichContentRenderer.jsx';
 import { InteractiveStagePanel } from './InteractiveStagePanel.jsx';
 import { hasInteractiveExperience, resolveInteractiveStagePack, stageVideos } from './ecocoolInteractive.js';
-import { buildPortfolioEntry } from './portfolioBridge.js';
+import { buildPortfolioEntry, cleanDeliverableLabels } from './portfolioBridge.js';
 import { createSubmission } from '../../coach/evaluation/evaluationsStore.js';
 import '../../coach/studio/richEditor.css';
 
@@ -62,6 +62,12 @@ function shortStageName(title, fallback = 'Stage') {
   const words = beforeColon.split(/\s+/).filter(Boolean);
   if (words.length <= 2) return words.join(' ') || fallback;
   return words[0].replace(/[,&]+$/, '') || fallback;
+}
+
+/** "Stage 1: Discover and define" -> "Discover and define" so "Challenge 1:" never repeats "Stage 1:". */
+function cleanChallengeTitle(title, fallback = 'Challenge') {
+  const raw = String(title || fallback).trim();
+  return raw.replace(/^(stage|phase)\s*\d+[a-z]?\s*(\([^)]*\))?\s*[:–-]\s*/i, '').trim() || raw || fallback;
 }
 
 /** [minMin, maxMin] from a stage's sessions for a calm duration pill. */
@@ -186,8 +192,10 @@ async function saveToPortfolio(uid, evidenceItem) {
     const stored = snapshot.exists ? snapshot.data() : JSON.parse(localStorage.getItem(key) || 'null');
     const result = addEvidence(hydrateProject(stored, termId), evidenceItem);
     if (result.error) throw Error(result.error);
-    tx.set(ref, result.project);
-    return result.project;
+    const savedPhase = result.project.evidence[0]?.phase;
+    const nextProject = savedPhase ? { ...result.project, currentPhase: savedPhase } : result.project;
+    tx.set(ref, nextProject);
+    return nextProject;
   });
   try { localStorage.setItem(key, JSON.stringify(project)); } catch { /* Cloud write confirmed */ }
 }
@@ -1133,10 +1141,10 @@ function TermPlan({ loading = false, program: p, isCoach, progress, apply, kit, 
   const activeStageIdx = Math.max(0, phases.findIndex((ph) => (ph.id || ph.phaseId) === (phase.id || phase.phaseId)));
   const activeStagePack = resolveInteractiveStagePack(p, phase);
   const activeStageVideos = stageVideos(p, phase);
-  const deliverables = (Array.isArray(phase.evidence) && phase.evidence.length > 0
+  const rawDeliverables = Array.isArray(phase.evidence) && phase.evidence.length > 0
     ? phase.evidence
-    : Array.isArray(phase.deliverables) ? phase.deliverables : []
-  ).map((d) => String(d).split('|')[0].trim()).filter(Boolean).slice(0, 3);
+    : Array.isArray(phase.deliverables) ? phase.deliverables : [];
+  const deliverables = cleanDeliverableLabels(rawDeliverables).slice(0, 3);
   const posterSrc = cover?.url || p.defaultCoverUrl || null;
   const isBuildStage = /prototype|build|make/i.test(`${phase.id || ''} ${phase.title || ''}`);
   const ctaLabel = isBuildStage ? 'Start building' : progress?.startedAt ? 'Continue challenge' : 'Start challenge';
@@ -1179,7 +1187,7 @@ function TermPlan({ loading = false, program: p, isCoach, progress, apply, kit, 
   const challengeHero = (
     <div className="pg-chal-grid" aria-label="Active challenge overview">
       <div className="pg-chal-card">
-        <h2 id="pg-phase-title">Challenge {activeStageIdx + 1}: {phase.title}</h2>
+        <h2 id="pg-phase-title">Challenge {activeStageIdx + 1}: {cleanChallengeTitle(phase.title, `Stage ${activeStageIdx + 1}`)}</h2>
         <p className="pg-chal-goal">
           Your goal: {phase.learningGoal || phase.goal || activeStagePack?.introHook}
         </p>
@@ -1303,6 +1311,7 @@ function TermPlan({ loading = false, program: p, isCoach, progress, apply, kit, 
           kit={kit}
           tools={tools}
           phases={phases}
+          compactHeader={useChallengeLayout}
           onSelectPhase={setOpen}
           lesson={lesson}
           say={say}
@@ -1364,8 +1373,8 @@ function TermPlan({ loading = false, program: p, isCoach, progress, apply, kit, 
         })()}
 
         {!guided && Array.isArray(phase.contentBlocks) && phase.contentBlocks.length > 0 && (
-          labFirst
-            ? <details className="gh-card mc-fold"><summary>Full instructions, materials and success criteria</summary>{renderBlocks(phase.contentBlocks)}</details>
+          !isCoach
+            ? <details className="gh-card mc-fold" style={{ marginTop: '0.75rem' }}><summary style={{ cursor: 'pointer', fontWeight: 700, fontSize: '0.9rem' }}>Full instructions, materials and success criteria</summary><div style={{ marginTop: '0.75rem' }}>{renderBlocks(phase.contentBlocks)}</div></details>
             : <div className="gh-card" style={{ marginBottom: '1rem' }}>{renderBlocks(phase.contentBlocks)}</div>
         )}
 

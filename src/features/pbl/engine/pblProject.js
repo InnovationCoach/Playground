@@ -66,6 +66,8 @@ function cleanEvidence(e) {
     competencies: Array.isArray(e.competencies) ? [...new Set(e.competencies.filter((id) => competencyById(id)))].slice(0, 8) : [],
     createdAt: Number.isFinite(e.createdAt) ? e.createdAt : 0,
     ...(e.sourceKey ? { sourceKey: str(e.sourceKey, 140) } : {}),
+    ...(e.programId ? { programId: str(e.programId, 80) } : {}),
+    ...(e.programTitle ? { programTitle: str(e.programTitle, 140) } : {}),
     ...(e.submissionId ? { submissionId: str(e.submissionId, 80) } : {}),
     ...(e.reviewStatus ? { reviewStatus: str(e.reviewStatus, 40) } : {})
   };

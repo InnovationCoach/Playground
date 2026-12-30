@@ -447,6 +447,7 @@ export function InteractiveStagePanel({
   phases = [],
   onSelectPhase = null,
   deliveryReady = true,
+  compactHeader = false,
   onSaveArtifactToPortfolio = null,
   onQuickSaveToPortfolio = null,
   lesson = null,
@@ -491,9 +492,22 @@ export function InteractiveStagePanel({
 
   useEffect(() => { setMounted(true); }, []);
 
-  // Formative concept quiz state (Step 1)
-  const [quizAnswers, setQuizAnswers] = useState({});
-  const [quizSubmitted, setQuizSubmitted] = useState({});
+  // Formative concept quiz state (Step 1), persisted per learner/program/stage
+  const quizStorageKey = uid && program?.id ? `spark.pbl.quiz.v1:${uid}:${program.id}:${phaseId}` : null;
+  const readQuizState = (key) => {
+    if (!key) return { answers: {}, submitted: {} };
+    try {
+      const parsed = JSON.parse(window.localStorage.getItem(key) || 'null');
+      return {
+        answers: parsed?.answers && typeof parsed.answers === 'object' ? parsed.answers : {},
+        submitted: parsed?.submitted && typeof parsed.submitted === 'object' ? parsed.submitted : {}
+      };
+    } catch {
+      return { answers: {}, submitted: {} };
+    }
+  };
+  const [quizAnswers, setQuizAnswers] = useState(() => readQuizState(quizStorageKey).answers);
+  const [quizSubmitted, setQuizSubmitted] = useState(() => readQuizState(quizStorageKey).submitted);
 
   // Interactive pre-build / pre-power safety checklist state
   const [safetyChecked, setSafetyChecked] = useState({});
@@ -527,8 +541,9 @@ export function InteractiveStagePanel({
     setActiveStep(1);
     setDeliveryError('');
     setArtifacts(getCreativeArtifacts(program?.id));
-    setQuizAnswers({});
-    setQuizSubmitted({});
+    const savedQuiz = readQuizState(quizStorageKey);
+    setQuizAnswers(savedQuiz.answers);
+    setQuizSubmitted(savedQuiz.submitted);
     setSafetyChecked({});
     setAiMessages([]);
     let draft;
@@ -544,7 +559,7 @@ export function InteractiveStagePanel({
       try { window.speechSynthesis.cancel(); } catch { /* ignore */ }
     }
     setSpeaking(false);
-  }, [program?.id, phaseId, draftKey]);
+  }, [program?.id, phaseId, draftKey, quizStorageKey]);
 
   useEffect(() => {
     if (!timerRunning) return undefined;
@@ -819,7 +834,22 @@ export function InteractiveStagePanel({
   const step1Done = conceptQuiz.length > 0 && quizDoneCount === conceptQuiz.length;
   const canSubmit = a => Boolean(a.metadata?.experiment || (a.toolKind === 'canva' && /^https:\/\//i.test(a.link)));
   const planner = program.id === 'passion-project-blueprint-2026' && phaseId === 'explore';
-  const step2Done = Boolean((planner && (evNotes.includes('First prototype:') || stageSubmissions.length)) || availableToolIds.some((tid) => tools?.data?.(tid)) || (embeddedSteamLab && stageArtifacts.some((a) => canSubmit(a) && a.toolKind === embeddedSteamLab.toolKind)));
+  const hasSavedToolWork = (data) => {
+    if (!data || typeof data !== 'object') return false;
+    return Object.values(data).some((v) => {
+      if (Array.isArray(v)) return v.length > 0;
+      if (typeof v === 'string') return v.trim().length > 0;
+      if (typeof v === 'boolean') return v;
+      if (typeof v === 'number') return Number.isFinite(v) && v !== 0;
+      return Boolean(v && typeof v === 'object' && Object.keys(v).length > 0);
+    });
+  };
+  const stageSpecificTools = phaseToolIds.filter((tid) => tid !== 'portfolio-review');
+  const step2Done = Boolean(
+    (planner && (evNotes.includes('First prototype:') || stageSubmissions.length))
+    || stageSpecificTools.some((tid) => hasSavedToolWork(tools?.data?.(tid)))
+    || (embeddedSteamLab && stageArtifacts.some((a) => canSubmit(a) && a.toolKind === embeddedSteamLab.toolKind))
+  );
   const cityTrials = stageArtifacts.map(a => a.metadata?.experiment).filter(e => Array.isArray(e?.readings));
   const latest = cityTrials[0];
   const earlier = cityTrials.slice(1).find(e => e.role === latest.role);
@@ -937,8 +967,13 @@ export function InteractiveStagePanel({
                           style={{ textAlign: 'start', justifyContent: 'flex-start', whiteSpace: 'normal', minBlockSize: '42px' }}
                           disabled={submitted}
                           onClick={() => {
-                            setQuizAnswers((prev) => ({ ...prev, [q.id]: optIdx }));
-                            setQuizSubmitted((prev) => ({ ...prev, [q.id]: true }));
+                            const nextAnswers = { ...quizAnswers, [q.id]: optIdx };
+                            const nextSubmitted = { ...quizSubmitted, [q.id]: true };
+                            setQuizAnswers(nextAnswers);
+                            setQuizSubmitted(nextSubmitted);
+                            if (quizStorageKey) {
+                              try { window.localStorage.setItem(quizStorageKey, JSON.stringify({ answers: nextAnswers, submitted: nextSubmitted })); } catch { /* ignore */ }
+                            }
                           }}
                         >
                           <span>{String.fromCharCode(65 + optIdx)}. {opt}</span>
@@ -958,8 +993,13 @@ export function InteractiveStagePanel({
                             className="gh-btn gh-btn-ghost gh-btn-sm"
                             style={{ marginLeft: '0.5rem' }}
                             onClick={() => {
-                              setQuizAnswers((prev) => { const n = { ...prev }; delete n[q.id]; return n; });
-                              setQuizSubmitted((prev) => { const n = { ...prev }; delete n[q.id]; return n; });
+                              const nextAnswers = { ...quizAnswers }; delete nextAnswers[q.id];
+                              const nextSubmitted = { ...quizSubmitted }; delete nextSubmitted[q.id];
+                              setQuizAnswers(nextAnswers);
+                              setQuizSubmitted(nextSubmitted);
+                              if (quizStorageKey) {
+                                try { window.localStorage.setItem(quizStorageKey, JSON.stringify({ answers: nextAnswers, submitted: nextSubmitted })); } catch { /* ignore */ }
+                              }
                             }}
                           >
                             <RotateCcw size={13} aria-hidden="true" /> Retry
@@ -1577,8 +1617,8 @@ export function InteractiveStagePanel({
             <Sparkles size={14} aria-hidden="true" />
             {currentPhaseIdx >= 0 ? `Stage ${currentPhaseIdx + 1} of ${phases.length} · ` : ''}WeLearn Academy Bangkok
           </span>
-          <h3 className="mc-title">{phase.title}</h3>
-          <p className="mc-hook">{stagePack.introHook}</p>
+          {!compactHeader && <h3 className="mc-title">{phase.title}</h3>}
+          {!compactHeader && <p className="mc-hook">{stagePack.introHook}</p>}
         </div>
         <details className="mc-fold mc-tools">
           <summary><SlidersHorizontal size={15} aria-hidden="true" /> Reading &amp; focus tools</summary>
@@ -1732,7 +1772,7 @@ export function InteractiveStagePanel({
             <ArrowLeft size={15} aria-hidden="true" /> Back
           </button>
           <button type="button" className="gh-btn gh-btn-primary" onClick={() => setActiveStep(4)}>
-            Next · Step 4: Submit &amp; Level Up <ArrowRight size={15} aria-hidden="true" />
+            Next · Step 4: Save to Portfolio <ArrowRight size={15} aria-hidden="true" />
           </button>
         </div>
       </div>

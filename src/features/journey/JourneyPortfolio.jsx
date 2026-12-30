@@ -38,11 +38,17 @@ export function JourneyPortfolio({ uid, profile, printView = false }) {
 
   const stageIndex = STAGES.findIndex((s) => s.id === stageId);
   const stage = STAGES[stageIndex];
+  const programTitles = [...new Set((project?.evidence || []).map((e) => e?.programTitle).filter(Boolean))];
+  const heroEyebrow = programTitles.length === 1
+    ? programTitles[0]
+    : programTitles.length > 1
+      ? 'My Project Portfolio'
+      : TERM.theme;
   return (
     <main className="jp" aria-labelledby="jp-title">
       <header className="jp-hero">
         <div className="jp-hero-text">
-          <span className="jp-eyebrow">{TERM.theme}</span>
+          <span className="jp-eyebrow">{heroEyebrow}</span>
           <h1 id="jp-title">{t('journey.title')}</h1>
           <p>{t('journey.subtitle')}</p>
         </div>
@@ -131,7 +137,7 @@ function EvidenceColumn({ stage, group, space, uid, t }) {
         {group.studio.map((entry) => (
           <li key={`studio-${entry.id}`} className="jp-ev jp-ev-studio">
             <span className="jp-ev-icon" aria-hidden="true"><FileText size={20} /></span>
-            <div className="jp-ev-body"><small>{t('journey.fromStudio')}</small><strong>{entry.title}</strong>{entry.body && <p>{entry.body}</p>}{entry.link && <a href={entry.link} target="_blank" rel="noopener noreferrer">{entry.link}</a>}<LinkedChips ids={linkedCompetencies(entry)} stage={stage} t={t} /></div>
+            <div className="jp-ev-body"><small>{entry.programTitle || t('journey.fromStudio')}</small><strong>{entry.title}</strong>{entry.body && <p>{entry.body}</p>}{entry.link && <a href={entry.link} target="_blank" rel="noopener noreferrer">{entry.link}</a>}<LinkedChips ids={linkedCompetencies(entry)} stage={stage} t={t} /></div>
           </li>
         ))}
       </ul>

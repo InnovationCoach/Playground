@@ -1078,6 +1078,13 @@ button.pg-choice:hover { border-color: var(--gh-purple); }
 .pg-remove-icon { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; margin-bottom: 0.9rem; background: #fcecec; color: #ae3435; }
 .pg-remove-foot { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1.25rem; flex-wrap: wrap; }
 
+/* Keep Ask Spark compact on program pages so it never overlaps Visual Briefs or tools. */
+.pg-detail { padding-bottom: 4.5rem; }
+#pg-stage-workspace { scroll-margin-top: 84px; }
+body:has(.pg-detail) .sk-launcher { width: 48px; height: 48px; padding: 0; justify-content: center; gap: 0; font-size: 0; }
+body:has(.pg-detail) .sk-launcher svg { width: 22px; height: 22px; }
+body:has(.pg-detail) .sk-badge { display: none; }
+
 /* Learner Challenge View (Mockup-aligned: Header + Connected Stepper + 2-Col Hero) */
 .pg-chal-head {
   display: flex;

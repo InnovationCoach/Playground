@@ -8,8 +8,10 @@ import {
   PORTFOLIO_PHASE_IDS,
   resolvePortfolioPhase,
   resolveStageCompetencies,
-  buildPortfolioEntry
+  buildPortfolioEntry,
+  cleanDeliverableLabels
 } from '../src/features/pbl/programs/portfolioBridge.js';
+import { addEvidence, newProject } from '../src/features/pbl/engine/pblProject.js';
 import { groupJourney } from '../src/features/journey/journeyModel.js';
 import { competencyById } from '../src/features/pbl/content/competencies.js';
 import { InteractiveStagePanel } from '../src/features/pbl/programs/InteractiveStagePanel.jsx';
@@ -166,5 +168,49 @@ describe('Solar Motion full-size single-passenger solar car framing', () => {
     expect(SOLAR_MOTION_PROGRAM.referenceSources.fullSizeVehicleNote).toMatch(/full-size, single-passenger solar car/i);
     expect(SOLAR_MOTION_APPROVAL_GATES.map((g) => g.id)).toEqual(['stage4_design_approval', 'stage6_safety_approval']);
     expect(SOLAR_MOTION_APPROVAL_GATES[1].requirement).toMatch(/roll protection|brakes|harness|kill switches/i);
+  });
+});
+
+describe('Playtest polish items 1–3 regression checks', () => {
+  it('strips raw bracket/pipe placeholders from deliverable labels', () => {
+    const cleaned = cleanDeliverableLabels([
+      'Brief: [Problem & Driving Question] | Official vs Classroom note: [2 bullets] | Criteria (3) & Constraints (4)',
+      'Variable Changed (ONE only): [e.g. gear ratio]'
+    ]);
+    expect(cleaned).toEqual(['Brief', 'Official vs Classroom note', 'Criteria (3) & Constraints (4)', 'Variable Changed']);
+    expect(cleaned.join(' ')).not.toMatch(/[\[\]|]/);
+  });
+
+  it('deduplicates Challenge 1 title, hides duplicate cockpit heading, and collapses contentBlocks for learners', async () => {
+    await act(async () => {
+      root.render(<ProgramDetail programId="solar-motion-solar-car-2026" section="plan" uid="synthetic-ux-learner" isCoach={false} />);
+    });
+    const heading = host.querySelector('#pg-phase-title')?.textContent;
+    expect(heading).toBe('Challenge 1: Discover and define');
+    expect(host.querySelector('.mc-title')).toBeNull();
+    expect(host.textContent).toContain('Next · Step 4: Save to Portfolio');
+    expect(host.textContent).not.toContain('Submit & Level Up');
+    expect(host.textContent).not.toContain('neuroscience');
+    const makeList = host.querySelector('.pg-make-list')?.textContent || '';
+    expect(makeList).not.toMatch(/[\[\]|]/);
+    const fullPlan = [...host.querySelectorAll('details')].find((d) => d.textContent.includes('Full instructions, materials and success criteria'));
+    expect(fullPlan).toBeTruthy();
+    expect(fullPlan.open).toBe(false);
+  });
+
+  it('preserves programId and programTitle on saved evidence inside pblProject', () => {
+    const solar = programById('solar-motion-solar-car-2026');
+    const entry = buildPortfolioEntry({
+      program: solar,
+      phase: solar.phases[0],
+      title: 'Solar Criteria',
+      kind: 'note',
+      body: 'Three timed runs.'
+    });
+    const res = addEvidence(newProject('term-2026-t3'), entry);
+    expect(res.error).toBeUndefined();
+    expect(res.project.evidence[0].programId).toBe('solar-motion-solar-car-2026');
+    expect(res.project.evidence[0].programTitle).toBe(solar.title);
+    expect(res.project.evidence[0].competencies.length).toBeGreaterThanOrEqual(1);
   });
 });

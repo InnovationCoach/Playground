@@ -96,6 +96,33 @@ export function resolveStageCompetencies({ phase = null, session = null, explici
 }
 
 /**
+ * Cleans template strings (e.g. "Brief: [Problem & Driving Question] | Criteria (3)")
+ * into crisp, teen-friendly deliverable labels with zero raw brackets or pipes.
+ */
+export function cleanDeliverableLabels(list = []) {
+  const out = [];
+  const seen = new Set();
+  for (const raw of list || []) {
+    const parts = String(raw || '').split('|');
+    for (const part of parts) {
+      const cleaned = part
+        .replace(/:\s*\[[^\]]*\]/g, '')
+        .replace(/\[[^\]]*\]/g, '')
+        .replace(/\s*\([^)]*ONE only[^)]*\)/gi, '')
+        .replace(/[:–-]\s*$/, '')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+      const key = cleaned.toLowerCase();
+      if (cleaned && !seen.has(key)) {
+        seen.add(key);
+        out.push(cleaned);
+      }
+    }
+  }
+  return out;
+}
+
+/**
  * Builds a normalized Portfolio Maker evidence item guaranteed to carry a
  * canonical `phase` and non-empty valid `competencies` array.
  */
@@ -118,6 +145,8 @@ export function buildPortfolioEntry({
     title: String(title || `${phase?.title || session?.title || 'Stage'} Evidence`).trim().slice(0, 120),
     body: String(body || '').trim(),
     link: String(link || '').trim(),
-    competencies: resolveStageCompetencies({ phase, session, explicitCompetencies: competencies })
+    competencies: resolveStageCompetencies({ phase, session, explicitCompetencies: competencies }),
+    ...(program?.id ? { programId: String(program.id).slice(0, 80) } : {}),
+    ...(program?.title ? { programTitle: String(program.title).slice(0, 140) } : {})
   };
 }
