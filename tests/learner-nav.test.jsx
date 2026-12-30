@@ -24,6 +24,11 @@ describe('which menu item a page belongs to', () => {
     expect(currentTab(DESIGNS.SKYLINE, parseRoute(hash))).toBe(skyline);
     expect(currentTab(DESIGNS.EXPLORER, parseRoute(hash))).toBe(explorer);
   });
+  it('marks My Universe for a primary account, whose menu has it, and never an item it lacks', () => {
+    expect(currentTab(DESIGNS.SKYLINE, parseRoute('#/dashboard/universe'), true)).toBe('universe');
+    expect(currentTab(DESIGNS.SKYLINE, parseRoute('#/future-skills'), true)).toBe('more');
+    expect(currentTab(DESIGNS.SKYLINE, parseRoute('#/dashboard'), true)).toBe('today');
+  });
   it('places an activity, which has no address, with projects', () => {
     expect(currentTab(DESIGNS.SKYLINE, null)).toBe('projects');
     expect(currentTab(DESIGNS.EXPLORER, null)).toBe('learning');

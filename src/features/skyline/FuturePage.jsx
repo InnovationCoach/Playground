@@ -1,5 +1,5 @@
 /**
- * Future, for ages 12 to 18: the seven Future Skills as a map, bright where the learner
+ * Future, the seven Future Skills as a map, bright where the learner
  * has added work in the stages that practise that skill. It counts pieces of work and
  * nothing else: never a level, a score or a judgement, which belong to the coach.
  * The full explanation of each skill follows below, unchanged.
@@ -59,7 +59,7 @@ function Detail({ skill, work, waiting, onWhy }) {
   </div>;
 }
 
-export function FuturePage({ uid }) {
+export function FuturePage({ uid, isPrimary = false }) {
   const x = useSkylineText();
   const calm = useDashboardPrefs(uid).prefs.calm;
   const term = useTermProject(uid), space = usePersonalization(uid);
@@ -92,6 +92,6 @@ export function FuturePage({ uid }) {
         <p className="sky-fine">{x('notGrade')} <a href={hrefFor.pbl('competencies')}>{x('seeCompetencies')}</a></p>
       </div>
     </div>
-    <FutureSkillsPage isPrimary={false} map skill={SKILLS[at].id} onSkill={setPicked} />
+    <FutureSkillsPage isPrimary={isPrimary} map skill={SKILLS[at].id} onSkill={setPicked} />
   </main>;
 }

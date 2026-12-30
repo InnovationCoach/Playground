@@ -9,7 +9,7 @@ import { SkylineBar } from '../skyline/SkylineBar.jsx';
 import { currentTab, DESIGNS } from './learnerNav.js';
 import './learnerFrame.css';
 
-export function LearnerFrame({ design, route, uid, profile, onSignOut }) {
+export function LearnerFrame({ design, route, uid, profile, isPrimary = false, onSignOut }) {
   const { t } = useLocale();
   const frame = useRef(null);
   const skyline = design === DESIGNS.SKYLINE;
@@ -29,6 +29,6 @@ export function LearnerFrame({ design, route, uid, profile, onSignOut }) {
   };
   return <div ref={frame} className={`ls-shell ls-frame${skyline ? ' sky-shell' : ''}`} data-theme="light">
     <a className="ls-skip" href="#ls-content" onClick={skip}>{t('explorer.skip')}</a>
-    <Bar uid={uid} profile={profile} current={currentTab(design, route)} onSignOut={onSignOut} />
+    <Bar uid={uid} profile={profile} isPrimary={isPrimary} current={currentTab(design, route, isPrimary)} onSignOut={onSignOut} />
   </div>;
 }

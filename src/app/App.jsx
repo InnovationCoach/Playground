@@ -49,7 +49,7 @@ import { MessagesScreen } from '../features/messages/MessagesScreen.jsx';
 import { AdminAuditView } from '../features/messages/AdminAuditView.jsx';
 import { usingEmulators } from '../firebase.js';
 import { LAYOUTS, pilotContract, selectLayout, shellSection } from '../features/lowerSecondary/layoutSelector.js';
-import { learnsInSkyline, showsSkyline, skylinePilot } from '../features/skyline/skylineSwitch.js';
+import { learnsInSkyline, showsSkyline, showsYoungUniverse } from '../features/skyline/skylineSwitch.js';
 import { DESIGNS } from '../features/shell/learnerNav.js';
 import { useLayoutContract } from '../features/lowerSecondary/useLayoutContract.js';
 import { isPrimaryProfile } from '../auth.js';
@@ -63,6 +63,7 @@ const LowerSecondaryShell = lazy(() => import('../features/lowerSecondary/LowerS
 const SkylineShell = lazy(() => import('../features/skyline/SkylineShell.jsx').then((m) => ({ default: m.SkylineShell })));
 const PortfolioStudio = lazy(() => import('../features/skyline/PortfolioStudio.jsx').then((m) => ({ default: m.PortfolioStudio })));
 const FuturePage = lazy(() => import('../features/skyline/FuturePage.jsx').then((m) => ({ default: m.FuturePage })));
+const YoungUniverse = lazy(() => import('../features/skyline/YoungPages.jsx').then((m) => ({ default: m.YoungUniverse })));
 const LearnerFrame = lazy(() => import('../features/shell/LearnerFrame.jsx').then((m) => ({ default: m.LearnerFrame })));
 const TinkerStudio = lazy(() => import('../features/tinker/TinkerStudio.jsx'));
 
@@ -255,11 +256,10 @@ export function App() {
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   // Which new design this learner has, on every page. Null keeps the header and side menu.
   const pilot = pilotContract({ uid: user?.uid, emulators: usingEmulators, uids: import.meta.env.VITE_EXPLORER_PILOT_UIDS });
-  const skyline = skylinePilot({ uid: user?.uid, emulators: usingEmulators, uids: import.meta.env.VITE_SKYLINE_PILOT_UIDS });
-  const layout = selectLayout({ role, contract: layoutAnswer.contract || pilot }).layout;
+  const layout = selectLayout({ role, contract: pilot }).layout;
   const design = status !== 'ready' || !user ? null
     : layout === LAYOUTS.LOWER_SECONDARY ? DESIGNS.EXPLORER
-      : learnsInSkyline({ contract: layoutAnswer.contract, pilot: skyline, role, isPrimary }) ? DESIGNS.SKYLINE : null;
+      : learnsInSkyline({ contract: layoutAnswer.contract, role }) ? DESIGNS.SKYLINE : null;
   // Moving to another page starts at its top, not where the last one was scrolled to.
   const page = `${route?.screen || view}:${route?.programId || route?.section || ''}`;
   useEffect(() => { if (design) window.scrollTo?.({ top: 0 }); }, [design, page]);
@@ -284,7 +284,7 @@ export function App() {
 
   const header = design ? (
     <Suspense fallback={<div style={{ height: 64 }} />}>
-      <LearnerFrame key={user.uid} design={design} route={route} uid={user.uid} profile={profile}
+      <LearnerFrame key={user.uid} design={design} route={route} uid={user.uid} profile={profile} isPrimary={isPrimary}
                     onSignOut={signOut} />
     </Suspense>
   ) : <Header {...headerProps} />;
@@ -422,7 +422,7 @@ export function App() {
   if (route?.screen === 'portfolio') {
     const owner = !route.uid || route.uid === user?.uid;
     if (owner && role === 'student' && design === DESIGNS.SKYLINE) {
-      return <>{header}<Suspense fallback={<div className="gh-app" role="status" aria-label="Loading" />}><PortfolioStudio key={user.uid} uid={user.uid} name={profile?.displayName?.trim().split(/\s+/)[0] || ''} /></Suspense></>;
+      return <>{header}<Suspense fallback={<div className="gh-app" role="status" aria-label="Loading" />}><PortfolioStudio key={user.uid} uid={user.uid} name={profile?.displayName?.trim().split(/\s+/)[0] || ''} isPrimary={isPrimary} /></Suspense></>;
     }
     return (
       <>
@@ -546,10 +546,9 @@ export function App() {
     );
   }
 
-  // The lower-secondary layout replaces My Dashboard only, after the guarded
-  // screens above, and only for a learner the server chose it for.
+  // Explorer now opens only for made-up pilot accounts on the local emulators.
   // Neither menu yet: showing the old one and then swapping it looked like two different apps.
-  if (layoutAnswer.pending && !pilot && !skyline && onDashboard) {
+  if (layoutAnswer.pending && !pilot && onDashboard) {
     return (
       <>
         <Header />
@@ -573,11 +572,15 @@ export function App() {
     );
   }
 
-  // Ages 12–18, only for a learner the server verified (docs/skyline/README.md).
-  if (showsSkyline({ contract: layoutAnswer.contract, pilot: skyline, role, isPrimary, route })) {
+  if (showsYoungUniverse({ contract: layoutAnswer.contract, role, route, isPrimary })) {
+    return <>{header}<Suspense fallback={<div className="gh-app" role="status" aria-label="Loading" />}><YoungUniverse key={user.uid} uid={user.uid} orgId={effectiveOrgId} onOpenActivity={navigate} /></Suspense></>;
+  }
+
+  // Every learner, whatever their age (docs/skyline/README.md).
+  if (showsSkyline({ contract: layoutAnswer.contract, role, route, isPrimary })) {
     return (
       <Suspense fallback={<div className="gh-app" role="status" aria-label="Loading" />}>
-        <SkylineShell uid={user.uid} profile={profile} classIds={profile?.classIds || []} onJoined={refreshProfile} onSignOut={signOut} />
+        <SkylineShell uid={user.uid} profile={profile} isPrimary={isPrimary} onOpenActivity={navigate} classIds={profile?.classIds || []} onJoined={refreshProfile} onSignOut={signOut} />
       </Suspense>
     );
   }
@@ -597,9 +600,9 @@ export function App() {
         <MyDashboard key={user?.uid} uid={user?.uid} orgId={effectiveOrgId} profile={profile} classIds={profile?.classIds || []} onJoined={refreshProfile}
                      onOpenActivity={navigate} isPrimary={isPrimary} initialSlide={route?.section} />
       ) : route?.screen === 'futureSkills' && design === DESIGNS.SKYLINE ? (
-        <Suspense fallback={<div className="gh-app" role="status" aria-label="Loading" />}><FuturePage key={user.uid} uid={user.uid} /></Suspense>
+        <Suspense fallback={<div className="gh-app" role="status" aria-label="Loading" />}><FuturePage key={user.uid} uid={user.uid} isPrimary={isPrimary} /></Suspense>
       ) : route?.screen === 'courses' && !route.discover && design === DESIGNS.SKYLINE ? (
-        <MyCourses skyline isPrimary={false} onOpenActivity={navigate} uid={user?.uid} classIds={profile?.classIds || []} onJoined={refreshProfile} />
+        <MyCourses skyline isPrimary={isPrimary} onOpenActivity={navigate} uid={user?.uid} classIds={profile?.classIds || []} onJoined={refreshProfile} />
       ) : route?.screen === 'futureSkills' && role === 'student' ? (
         <FutureSkillsPage isPrimary={isPrimary} />
       ) : (route?.screen === 'pbl' || route?.screen === 'programs') && (role === 'student' || role === 'teacher' || role === 'coach') ? (

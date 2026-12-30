@@ -7,6 +7,8 @@ import { fill } from '../dashboard/nextActionText.js';
 
 export const SKYLINE_TEXT = {
   en: {
+    universeTitle: 'Fly to a new world', universeLine: 'Watch the story, choose your job on the ship and land on a planet.', universeGo: 'Enter My Universe', universeOcean: 'Visit an ocean world', universeOceanLine: 'Land on Thalassa and look around', universeJunior: 'Go back to your investigations', universeOpening: 'Opening My Universe…',
+    juniorTitle: 'Junior Explorers', juniorLine: 'Real investigations you do with your hands, one step at a time.', juniorGo: 'Start exploring', youngMore: 'More for you', youngUniverse: 'Visit new worlds', youngPortfolio: 'Keep your best work', youngSheets: 'Worksheets', youngSheetsLine: 'Print one and try it', youngMessages: 'Notes from your coach', youngChoose: 'Choose what to explore',
     mission: 'Active mission',
     nextStep: 'Next: {title}',
     goMission: 'Continue mission',
@@ -112,6 +114,8 @@ export const SKYLINE_TEXT = {
     courses: 'My courses', coursesError: 'Your Edmentum courses can’t be shown right now.', coursesNone: 'Your account is linked. Your courses show here when your coach adds them.', progress: '{n}% complete', noProgress: 'No progress recorded yet', openCourse: 'Open course'
   },
   zh: {
+    universeTitle: '飞向新的世界', universeLine: '观看故事，选择你在飞船上的工作，然后降落在一颗行星上。', universeGo: '进入我的宇宙', universeOcean: '去看海洋世界', universeOceanLine: '降落在 Thalassa，四处看看', universeJunior: '回到你的探究活动', universeOpening: '正在打开我的宇宙…',
+    juniorTitle: '小小探索家', juniorLine: '动手做真正的探究，一步一步来。', juniorGo: '开始探索', youngMore: '更多内容', youngUniverse: '去看新的世界', youngPortfolio: '保存你最好的作品', youngSheets: '练习纸', youngSheetsLine: '打印一张试试看', youngMessages: '教练给你的留言', youngChoose: '选择你想探索的内容',
     mission: '当前任务',
     nextStep: '下一步：{title}',
     goMission: '继续任务',
@@ -217,6 +221,8 @@ export const SKYLINE_TEXT = {
     courses: '我的课程', coursesError: '目前无法显示你的 Edmentum 课程。', coursesNone: '你的账户已关联。教练添加课程后，会显示在这里。', progress: '已完成 {n}%', noProgress: '还没有进度记录', openCourse: '打开课程'
   },
   th: {
+    universeTitle: 'บินไปยังโลกใหม่', universeLine: 'ดูเรื่องราว เลือกหน้าที่ของคุณบนยาน แล้วลงจอดบนดาวเคราะห์', universeGo: 'เข้าสู่จักรวาลของฉัน', universeOcean: 'ไปเยือนโลกแห่งมหาสมุทร', universeOceanLine: 'ลงจอดที่ Thalassa แล้วสำรวจรอบ ๆ', universeJunior: 'กลับไปที่การสำรวจของคุณ', universeOpening: 'กำลังเปิดจักรวาลของฉัน…',
+    juniorTitle: 'นักสำรวจรุ่นเยาว์', juniorLine: 'สำรวจจริงด้วยมือของคุณ ทีละขั้น', juniorGo: 'เริ่มสำรวจ', youngMore: 'มีอีกสำหรับคุณ', youngUniverse: 'ไปดูโลกใหม่', youngPortfolio: 'เก็บผลงานที่ดีที่สุดของคุณ', youngSheets: 'ใบงาน', youngSheetsLine: 'พิมพ์แล้วลองทำ', youngMessages: 'ข้อความจากโค้ช', youngChoose: 'เลือกสิ่งที่อยากสำรวจ',
     mission: 'ภารกิจปัจจุบัน',
     nextStep: 'ต่อไป: {title}',
     goMission: 'ทำภารกิจต่อ',

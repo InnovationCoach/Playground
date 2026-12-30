@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** Projects, Portfolio and Future for ages 15 to 18: what they show, and what they must never show. */
+/** Projects, Portfolio and Future for every learner: what they show, and what they must never show. */
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -8,6 +8,7 @@ const data = vi.hoisted(() => ({}));
 vi.mock('../src/firebase.js', () => ({ db: {}, auth: {}, storage: {}, usingEmulators: false }));
 vi.mock('../src/app/i18n/LocaleProvider.jsx', () => ({ useLocale: () => ({ locale: 'en', t: (key) => key }) }));
 vi.mock('../src/features/dashboard/dashboardStore.js', () => ({ deviceStorage: () => ({ getItem: () => null }), useCloudProject: () => data.cloud, readCloudProject: () => data.read(), useDashboardPrefs: () => ({ prefs: { calm: data.calm } }) }));
+vi.mock('../src/features/school/SchoolLearningPanel.jsx', () => ({ SchoolLearningPanel: () => <div className="school-calendar" /> }));
 vi.mock('../src/features/enrolment/JoinClassPanel.jsx', () => ({ JoinClassPanel: () => <div className="join-panel" /> }));
 vi.mock('../src/features/personalization/usePersonalization.js', () => ({ usePersonalization: () => data.space, uploadLearnerFile: vi.fn() }));
 vi.mock('../src/features/edmentum/edmentumDashboardService.js', () => ({ openEdmentumLtiCourse: (...a) => data.launch(...a) }));
@@ -20,6 +21,7 @@ import { defaults } from '../src/features/personalization/personalizationModel.j
 import { FuturePage } from '../src/features/skyline/FuturePage.jsx';
 import { PortfolioStudio } from '../src/features/skyline/PortfolioStudio.jsx';
 import { ProjectsPage } from '../src/features/skyline/ProjectsPage.jsx';
+import { YoungProjects } from '../src/features/skyline/YoungPages.jsx';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 let host, root;
@@ -89,6 +91,20 @@ describe('Projects', () => {
   });
 });
 
+describe('Projects for a primary account', () => {
+  const props = (extra = {}) => ({ uid: 'a', classIds: ['c1'], joined: null, onJoined: vi.fn(), onOpenActivity: vi.fn(), edmentum: { data: { providerStatus: 'not_connected' } }, edStatus: {}, onRetryEdmentum: vi.fn(), ...extra });
+  it('offers Junior Explorers and the school calendar, and no other activity, project or website', async () => {
+    const p = props(); await render(<YoungProjects {...p} />);
+    expect([...host.querySelectorAll('main button, main a')].map((el) => el.textContent)).toEqual(['Start exploring']);
+    await click(host.querySelector('.ls-primary')); expect(p.onOpenActivity).toHaveBeenCalledWith('junior');
+    expect(host.querySelector('.school-calendar')).not.toBeNull(); expect(host.querySelector('.join-panel')).toBeNull();
+  });
+  it('shows Edmentum only once a coach has linked it', async () => {
+    await render(<YoungProjects {...props({ edmentum: { data: { providerStatus: 'connected', enrolledClasses: [{ classId: 1, courseName: 'Maths', progressPercent: null }] } } })} />);
+    expect(host.querySelector('.sky-academic').textContent).toContain('Maths');
+  });
+});
+
 describe('Portfolio', () => {
   const item = (id, audiences, extra) => ({ id, kind: 'writing', title: `Work ${id}`, body: 'b', link: '', media: null, audiences, ...extra });
   const makeSpace = (change = {}) => {
@@ -104,6 +120,11 @@ describe('Portfolio', () => {
     expect([...host.querySelectorAll('.sky-piece h3')].map((h) => h.textContent)).toEqual(ids.map((id) => `Work ${id}`));
     expect(host.textContent).not.toContain('SECRET');
     if (as !== 'owner') { expect(host.querySelector('.sky-pieces button')).toBeNull(); expect(button('Edit portfolio')).toBeUndefined(); }
+  });
+  it('leaves the term project and maker journey out for a primary account', async () => {
+    await show(); expect(host.querySelector('.sky-ready')).not.toBeNull();
+    await render(<PortfolioStudio uid="a" name="Tom" isPrimary />); expect(host.querySelector('.sky-ready')).toBeNull();
+    expect(host.querySelectorAll('.sky-piece')).toHaveLength(3);
   });
   it('previews what is saved, not an unsaved draft', async () => {
     data.space.draft.portfolio.introduction = 'Draft words';

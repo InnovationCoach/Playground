@@ -7,7 +7,9 @@ const TABS = {
 };
 
 /** `route` is null on an activity, which has no address of its own. Anything not on the bar is found under More. */
-export function currentTab(design, route) {
+export function currentTab(design, route, isPrimary = false) {
+  if (isPrimary && design === DESIGNS.SKYLINE && route?.section === 'universe') return 'universe';
+  if (isPrimary && design === DESIGNS.SKYLINE && route?.screen === 'futureSkills') return 'more';
   if (route?.screen === 'dashboard' && route.section) return design === DESIGNS.EXPLORER ? route.section : 'more';
   if (route?.screen === 'pbl' && ['competencies', 'portfolio'].includes(route.tab)) return route.tab === 'portfolio' ? 'portfolio' : 'more';
   return TABS[design]?.[route?.screen || 'activity'] || 'more';

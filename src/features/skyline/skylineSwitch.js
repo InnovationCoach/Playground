@@ -1,45 +1,30 @@
 /**
- * Who sees Skyline, the design for ages 12 to 18. Pure, tested in
- * tests/skyline.test.jsx.
+ * Skyline is the learner experience for every age. Pure, tested in tests/skyline.test.jsx.
  *
- * The server verifies the age (GET /api/me, server/lib/layoutSelection.js) and
- * answers "eligible" for 11 to 14 or "older" above that; this keeps the part that
- * is 12 to 18. It is asked before Explorer, which keeps the rest of 11 to 14: age
- * 11, a primary account, and a class whose range includes 11. A staff override
- * always wins: "lower-secondary" keeps one learner on Explorer and "existing" on
- * the current dashboard. Anything missing, unverified or unexpected is refused.
- *
- * The owner widened this from 15 to 18 on 2026-12-29, "for now". Setting
- * SKYLINE_MIN_AGE back to 15 gives ages 12 to 14 Explorer again.
+ * The owner replaced the split by age on 2026-12-30: no age, class or missing answer
+ * decides the design any more. The one exception is a staff choice of "existing" for
+ * one learner (GET /api/me, server/lib/layoutSelection.js), which keeps the current
+ * dashboard. The design gives no access: a primary account (`isPrimary`) keeps its own
+ * limits inside Skyline, and every page keeps its own guard.
  */
 import { CONTRACT_VERSION } from '../lowerSecondary/layoutSelector.js';
 
-export const SKYLINE_MIN_AGE = 12;
-export const SKYLINE_MAX_AGE = 18;
-const inRange = (age) => Number.isInteger(age) && age >= SKYLINE_MIN_AGE && age <= SKYLINE_MAX_AGE;
+export const SKYLINE = Object.freeze({ design: 'skyline' });
+export const CURRENT = Object.freeze({ design: 'current' });
 
-/** { verified, design: 'skyline' } when the server's answer for this account allows Skyline, or null. */
-export function readSkylineContract(session, uid) {
+/** The design for this account. Only a staff choice for this same account keeps the current dashboard. */
+export function readDesign(session, uid) {
   const answer = session?.layoutSelection;
-  if (!uid || !answer || typeof answer !== 'object' || session.uid !== uid) return null;
-  if (answer.contractVersion !== CONTRACT_VERSION) return null;
-  const older = answer.layout === 'existing' && answer.reason === 'older';
-  const younger = answer.layout === 'lower-secondary' && answer.reason === 'eligible' && answer.isPrimary === false;
-  if (!older && !younger) return null;
-  if (answer.verified !== true || answer.evidenceVerified !== true || answer.overrideBlocked !== false || answer.override != null) return null;
-  const { age, ageRange } = answer;
-  const fits = age !== undefined ? inRange(age) : inRange(ageRange?.min) && inRange(ageRange?.max) && ageRange.min <= ageRange.max;
-  return fits ? { verified: true, design: 'skyline' } : null;
-}
-
-/** For made-up accounts: needs the local emulators and a build naming this account. A production build has neither. */
-export function skylinePilot({ uid, emulators, uids = '' } = {}) {
-  if (emulators !== true || !uid) return false;
-  return String(uids).split(',').map((id) => id.trim()).filter(Boolean).includes(uid);
+  const staffChoice = Boolean(uid) && session?.uid === uid && answer?.contractVersion === CONTRACT_VERSION
+    && answer.layout === 'existing' && answer.reason === 'staff-override' && answer.override === 'existing';
+  return staffChoice ? CURRENT : SKYLINE;
 }
 
 /** True when Skyline is this learner's design. Its menu then stays on every page. */
-export const learnsInSkyline = ({ contract, pilot, role, isPrimary }) => (pilot === true || (contract?.verified === true && contract.design === 'skyline')) && role === 'student' && !isPrimary;
+export const learnsInSkyline = ({ contract, role }) => role === 'student' && contract?.design !== 'current';
 
-/** The Skyline screen replaces the front of My Dashboard only. Every other page keeps its own content. */
-export const showsSkyline = ({ route, ...who }) => learnsInSkyline(who) && route?.screen === 'dashboard' && !route.section;
+/** The Skyline screen replaces the front of My Dashboard. A primary account also gets it at the old dashboard's other sections, which show secondary work. */
+export const showsSkyline = ({ route, isPrimary = false, ...who }) => learnsInSkyline(who) && route?.screen === 'dashboard' && (!route.section || (isPrimary && route.section !== 'universe'));
+
+/** A primary account has its own My Universe page. The current one sits in the secondary dashboard. */
+export const showsYoungUniverse = ({ route, isPrimary = false, ...who }) => learnsInSkyline(who) && isPrimary && route?.screen === 'dashboard' && route.section === 'universe';

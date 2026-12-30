@@ -1,5 +1,5 @@
 /**
- * The learner's own portfolio, for ages 12 to 18: their work first, editing in a panel
+ * The learner's own portfolio: their work first, editing in a panel
  * at the side. Settings, uploads, audiences and approvals are the same code and the same
  * rules as before (features/personalization); only the layout is new.
  *
@@ -126,15 +126,15 @@ function Ready({ uid }) {
   </section>;
 }
 
-export function PortfolioStudio({ uid, name }) {
+export function PortfolioStudio({ uid, name, isPrimary = false }) {
   const x = useSkylineText();
   const space = usePersonalization(uid);
   const calm = useDashboardPrefs(uid).prefs.calm;
   const [as, setAs] = useState('owner'), [copied, setCopied] = useState(''), [editing, setEditing] = useState(null);
   const opener = useRef(null), editButton = useRef(null);
   const page = (body) => <main className="ls-shell sky-shell sky-page" data-theme="light">{body}</main>;
-  if (space.loading) return page(<div className="sky-wrap"><p className="sky-quiet" role="status">{x('portfolioLoading')}</p></div>);
-  if (!space.saved) return page(<div className="sky-wrap"><p className="ls-note ls-note-warn" role="alert">{space.error}<button type="button" className="ls-retry" onClick={space.reload}>{x('retry')}</button></p></div>);
+  if (space.loading) return page(<div className="sky-wrap"><div className="sky-title"><h1>{x('portfolio')}</h1></div><p className="sky-quiet" role="status">{x('portfolioLoading')}</p></div>);
+  if (!space.saved) return page(<div className="sky-wrap"><div className="sky-title"><h1>{x('portfolio')}</h1></div><p className="ls-note ls-note-warn" role="alert">{space.error}<button type="button" className="ls-retry" onClick={space.reload}>{x('retry')}</button></p></div>);
 
   const owner = as === 'owner';
   const shown = owner ? space.draft : space.saved, look = shown.portfolio, items = previewItems(shown.items, as);
@@ -172,7 +172,7 @@ export function PortfolioStudio({ uid, name }) {
         {items.length ? <ul className={`sky-pieces is-${look.layout}`}>{items.map((item) => <Work key={item.id} item={item} owner={owner} onEdit={(it, from) => open({ tab: 'work', item: it }, from)} />)}</ul>
           : <p className="sky-quiet">{x(owner ? 'workNone' : 'workNoneAudience')}</p>}
       </section>
-      {owner && <Ready uid={uid} />}
+      {owner && !isPrimary && <Ready uid={uid} />}
     </div>
     {editing && <EditPanel space={space} uid={uid} start={editing} changed={changed} onClose={close} />}
   </>);

@@ -1,10 +1,19 @@
-# Skyline (ages 12–18)
+# Skyline (every learner)
 
-**Ages, 2026-12-29:** the owner widened Skyline from 15–18 to 12–18 "for now". Explorer keeps age 11, primary accounts, classes whose range includes 11, and any learner staff set to `lower-secondary`. To go back, set `SKYLINE_MIN_AGE` to 15.
+**Ages, 2026-12-30:** Skyline is the shared learner experience for all ages. It replaces the split by age between Explorer and Skyline. Coach, parent and admin screens are unchanged. Not deployed until the owner approves the release.
 
-The first screen for older learners, chosen by the owner on 2026-12-28. Branch `feature/skyline-15-18`, cut from `feature/explorer-live-contract` (`ef25517`). Turned on from the server's answer on `feature/skyline-live`, after the owner's request on 2026-12-28; not deployed until the owner approves the release.
+It replaces the front of My Dashboard (`#/dashboard`), Projects, Portfolio and Future, and its menu stays on every page.
 
-It replaces only the front of My Dashboard (`#/dashboard`). `#/dashboard/universe` and every other page keep their current design. Explorer covers age 11 and the other cases listed above.
+## What depends on age
+
+The design does not. Access does, and it is the same as before:
+
+| Learner | What Skyline shows |
+| --- | --- |
+| Secondary account, any age or age unknown | Today, Projects, Portfolio, Future and the full More menu |
+| Primary account (`ageBand: 'primary'`) | A simpler Today with Junior Explorers, My Universe, Portfolio, worksheets and Messages. No secondary activities, projects library, goal setting or AI helper |
+
+Each program still states its own age range, and a coach still assigns it. Pages keep their own guards.
 
 ## What each part reads
 
@@ -21,23 +30,17 @@ It replaces only the front of My Dashboard (`#/dashboard`). `#/dashboard/univers
 
 ## Who gets it
 
-`readSkylineContract()` in `src/features/skyline/skylineSwitch.js` reads `GET /api/me`, the same answer Explorer uses. It needs `reason: 'older'` or `reason: 'eligible'` on verified evidence, with a verified age of 12 to 18 or a staff-assigned class entirely in that range. No server change was needed. An error, a slow answer, an unverified age, or age 19 and over keeps the current dashboard. A staff override of `existing` keeps one learner on it too.
+`readDesign()` in `src/features/skyline/skylineSwitch.js`. Every student gets Skyline, also when the server is slow, fails or does not know the age. One exception: a staff override of `existing` on `GET /api/me` keeps that learner on the current dashboard. A staff override of `lower-secondary` no longer has an effect, because Explorer is replaced. No server change was needed.
 
-## The pilot switch
+Explorer's code stays for the made-up pilot accounts on the local emulators (`VITE_EXPLORER_PILOT_UIDS`).
 
-`skylinePilot()` in `src/features/skyline/skylineSwitch.js` needs all three: the local Firebase emulators, a build made with `VITE_SKYLINE_PILOT_UIDS` (a comma-separated list of account ids), and the signed-in student in that list. A production build has neither, so no link, coach or learner can open it.
-
-```
-VITE_API_MODE=live VITE_SKYLINE_PILOT_UIDS=<seeded learner id> npm run dev
-```
-
-Open the app with `?emulators=1`. To see the screen with made-up records and no services at all:
+To see the screen with made-up records and no services at all:
 
 ```
 npx vite --config tests/skyline-preview/vite.config.js
 ```
 
-Then open `http://127.0.0.1:5197`. Add `?learner=new`, `?learner=quiet`, `?courses=error`, `?courses=loading`, `?courses=mixed`, `?edmentum=off` or `?edmentum=failed` for the other states.
+Then open `http://127.0.0.1:5197`. Add `?learner=new`, `?learner=quiet`, `?courses=error`, `?courses=loading`, `?courses=mixed`, `?edmentum=off` or `?edmentum=failed` for the other states, and `?account=primary` for a primary account.
 
 ## Known gaps
 

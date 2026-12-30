@@ -9,9 +9,11 @@ import { useLayoutContract, WAIT_MS } from '../src/features/lowerSecondary/useLa
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 let root, seen, replies;
-const session = (uid, trustedAge = 13) => ({ uid, layoutSelection: evaluateLayoutSelection({ role: 'student', trustedAge, trustedAgeStatus: 'valid' }) });
-const ON = { pending: false, contract: { verified: true, design: 'skyline' } }; // ages 12 to 18
-const OFF = { pending: false, contract: null };
+const session = (uid, staffOverride = null) => ({ uid, layoutSelection: evaluateLayoutSelection({ role: 'student', trustedAge: 13, trustedAgeStatus: 'valid', staffOverride }) });
+const kept = (uid) => session(uid, 'existing'); // staff kept this learner on the current dashboard
+const ON = { pending: false, contract: { design: 'skyline' } };
+const KEPT = { pending: false, contract: { design: 'current' } };
+const OFF = { pending: false, contract: null }; // not a learner
 const WAITING = { pending: true, contract: null };
 function Probe(props) { seen.push({ uid: props.uid, ...useLayoutContract(props) }); return null; }
 const show = (props) => act(async () => { root.render(<Probe isStudent onDashboard {...props} />); });
@@ -38,10 +40,10 @@ describe('asking the server which layout to show', () => {
     await show({ uid: 'a' });
     expect(schoolRequest).toHaveBeenCalledTimes(1);
   });
-  it('gives a verified 11-year-old Explorer', async () => {
+  it('keeps the current dashboard for a learner staff chose it for', async () => {
     await show({ uid: 'a' });
-    await settle(0, session('a', 11));
-    expect(now()).toEqual({ pending: false, contract: { verified: true, age: 11 } });
+    await settle(0, kept('a'));
+    expect(now()).toEqual(KEPT);
   });
   it('never asks for staff, parents or a signed-out visitor', async () => {
     await show({ uid: 'a', isStudent: false });
@@ -49,32 +51,32 @@ describe('asking the server which layout to show', () => {
     expect(schoolRequest).not.toHaveBeenCalled();
     expect(now()).toEqual(OFF);
   });
-  it('keeps the existing layout when the request fails', async () => {
+  it('gives Skyline when the request fails', async () => {
     await show({ uid: 'a' });
     await settle(0, new Error('offline'));
-    expect(now()).toEqual(OFF);
+    expect(now()).toEqual(ON);
   });
-  it('keeps the existing layout when the request cannot even be made', async () => {
+  it('gives Skyline when the request cannot even be made', async () => {
     schoolRequest.mockImplementation(() => { throw new Error('no client'); });
     await show({ uid: 'a' });
-    expect(now()).toEqual(OFF);
+    expect(now()).toEqual(ON);
   });
-  it.each([['empty', null], ['without a layout', { uid: 'a' }], ['for another account', session('b')]])('keeps the existing layout when the answer is %s', async (_, answer) => {
+  it.each([['empty', null], ['without a layout', { uid: 'a' }], ['for another account', kept('b')]])('gives Skyline when the answer is %s', async (_, answer) => {
     await show({ uid: 'a' });
     await settle(0, answer);
-    expect(now()).toEqual(OFF);
+    expect(now()).toEqual(ON);
   });
   it('stops waiting for a slow server, and never swaps a dashboard in use', async () => {
     await show({ uid: 'a' });
     await pass(WAIT_MS - 1);
     expect(now()).toEqual(WAITING);
     await pass(1);
-    expect(now()).toEqual(OFF);
-    await settle(0, session('a'));
-    expect(now()).toEqual(OFF);
+    expect(now()).toEqual(ON);
+    await settle(0, kept('a'));
+    expect(now()).toEqual(ON);
     await show({ uid: 'a', onDashboard: false });
     await show({ uid: 'a' });
-    expect(now()).toEqual(ON);
+    expect(now()).toEqual(KEPT);
   });
   it('drops the first learner\'s answer when another signs in', async () => {
     await show({ uid: 'a' });
@@ -82,12 +84,12 @@ describe('asking the server which layout to show', () => {
     await show({ uid: 'b' });
     expect(seen.filter((s) => s.uid === 'b').every((s) => s.contract === null)).toBe(true);
     await settle(1, new Error('offline'));
-    expect(now()).toEqual(OFF);
+    expect(now()).toEqual(ON);
   });
   it('ignores a reply that arrives after the account has changed', async () => {
     await show({ uid: 'a' });
     await show({ uid: 'b' });
-    await settle(0, session('a'));
+    await settle(0, kept('a'));
     expect(now()).toEqual(WAITING);
   });
   it('asks again after signing out and in, and forgets the old answer', async () => {

@@ -25,9 +25,8 @@ import { SKILLS } from '../src/features/futureSkills/content.js';
 import { PROGRAMS, PUBLISHED_EXTRA_PROGRAMS } from '../src/features/pbl/programs/catalog.js';
 import { LIBRARY_PROGRAMS } from '../src/features/pbl/programs/libraryProgramsData.js';
 import { SKYLINE_TEXT } from '../src/features/skyline/skylineText.js';
-import { readSkylineContract, showsSkyline, skylinePilot } from '../src/features/skyline/skylineSwitch.js';
+import { learnsInSkyline, readDesign, showsSkyline, showsYoungUniverse, SKYLINE } from '../src/features/skyline/skylineSwitch.js';
 import { evaluateLayoutSelection } from '../server/lib/layoutSelection.js';
-import { LAYOUTS, readLayoutContract, selectLayout } from '../src/features/lowerSecondary/layoutSelector.js';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const TODAY = '2026-12-28';
@@ -40,63 +39,39 @@ const course = (id = 'net-zero-microgrid', extra = {}) => ({
 });
 
 describe('who sees Skyline', () => {
-  const pilot = { uid: 'a', emulators: true, uids: 'x, a' };
-  it('needs the emulators and a named account; a production build has neither', () => {
-    expect(skylinePilot(pilot)).toBe(true);
-    for (const off of [{ emulators: false }, { emulators: undefined }, { emulators: 'true' }, { uids: '' }, { uids: undefined }, { uids: 'ab' }, { uid: undefined }]) expect(skylinePilot({ ...pilot, ...off })).toBe(false);
-    expect(skylinePilot()).toBe(false);
-  });
-  it('replaces only the front of My Dashboard, for a secondary student', () => {
-    const ok = { pilot: true, role: 'student', isPrimary: false, route: { screen: 'dashboard' } };
-    expect(showsSkyline(ok)).toBe(true);
-    for (const off of [{ pilot: false }, { role: 'teacher' }, { role: undefined }, { isPrimary: true }, { route: null }, { route: { screen: 'courses' } }, { route: { screen: 'dashboard', section: 'universe' } }]) expect(showsSkyline({ ...ok, ...off })).toBe(false);
-  });
-  it('leaves the server and Explorer rules alone: an older learner still gets the existing layout', () => {
-    expect(selectLayout({ role: 'student', contract: { verified: true, age: 16 } }).layout).toBe(LAYOUTS.EXISTING);
-    const session = { uid: 'a', layoutSelection: { contractVersion: 1, layout: 'higher-secondary', verified: true, evidenceVerified: true, overrideBlocked: false, age: 16 } };
-    expect(readLayoutContract(session, 'a')).toBeNull();
-    expect(readSkylineContract(session, 'a')).toBeNull(); // not an answer the server gives today
-  });
-
   // The server's own function answers here, so a change to it that breaks the app fails this test.
   const answer = (input) => ({ uid: 'a', layoutSelection: evaluateLayoutSelection({ role: 'student', ...input }) });
   const aged = (trustedAge, extra) => answer({ trustedAge, trustedAgeStatus: 'valid', ...extra });
   const cohort = (min, max) => answer({ trustedCohortStatus: 'valid', trustedAgeRange: { min, max } });
-  const design = (session, role = 'student') => {
-    const contract = readSkylineContract(session, 'a') || readLayoutContract(session, 'a'); // the order useLayoutContract.js uses
-    if (selectLayout({ role, contract }).layout === LAYOUTS.LOWER_SECONDARY) return 'explorer';
-    return showsSkyline({ contract, role, isPrimary: false, route: { screen: 'dashboard' } }) ? 'skyline' : 'current';
-  };
-  it('gives every verified age exactly one design', () => {
-    const got = Object.fromEntries(Array.from({ length: 22 }, (_, i) => i + 4).map((age) => [age, design(aged(age))]));
-    for (const [age, value] of Object.entries(got)) expect([age, value]).toEqual([age, age < 11 || age > 18 ? 'current' : age < 12 ? 'explorer' : 'skyline']);
+  const design = (session, role = 'student') => (showsSkyline({ contract: readDesign(session, 'a'), role, route: { screen: 'dashboard' } }) ? 'skyline' : 'current');
+
+  it('is every learner, at every age the server accepts', () => {
+    for (let age = 4; age <= 25; age += 1) for (const isPrimary of [true, false]) expect([age, design(aged(age, { isPrimary }))]).toEqual([age, 'skyline']);
+    for (const [min, max] of [[6, 8], [6, 11], [11, 14], [13, 15], [15, 18], [19, 22]]) expect(design(cohort(min, max))).toBe('skyline');
   });
-  it('accepts a staff-assigned class only when all of it is 12 to 18', () => {
-    expect([[15, 18], [16, 17], [11, 14], [13, 15], [14, 18], [15, 19], [19, 22], [6, 8]].map(([min, max]) => design(cohort(min, max)))).toEqual(['skyline', 'skyline', 'explorer', 'current', 'current', 'current', 'current', 'current']);
+  it('is every learner whose age is unknown or whose answer is missing or damaged', () => {
+    for (const session of [answer({}), answer({ hasUnverifiedAgeSignal: true }), null, undefined, 'text', {}, { uid: 'a' }, { uid: 'a', layoutSelection: 'older' }]) expect(design(session)).toBe('skyline');
   });
-  it('keeps Explorer for age 11, a primary account, a class that includes 11, and a staff choice', () => {
-    expect(design(aged(11))).toBe('explorer');
-    expect(design(aged(12, { isPrimary: true }))).toBe('explorer');
-    expect(design(cohort(11, 14))).toBe('explorer');
-    expect(design(cohort(12, 14))).toBe('skyline');
-    expect(design(aged(13, { staffOverride: 'lower-secondary' }))).toBe('explorer');
-    expect(design(aged(13, { staffOverride: 'existing' }))).toBe('current');
+  it('replaces Explorer for a learner staff had placed there', () => {
+    expect(design(aged(13, { staffOverride: 'lower-secondary' }))).toBe('skyline');
   });
-  it('keeps the current dashboard for staff overrides, unverified ages, other roles and other accounts', () => {
-    expect(design(aged(16, { staffOverride: 'existing' }))).toBe('current');
-    expect(design(aged(16, { staffOverride: 'lower-secondary' }))).toBe('explorer');
-    expect(design(aged(16, { staffOverride: 'nonsense' }))).toBe('current');
-    expect(design(answer({}))).toBe('current');
-    expect(design(answer({ hasUnverifiedAgeSignal: true }))).toBe('current');
-    expect(design(aged(16, { role: 'teacher' }), 'teacher')).toBe('current');
-    expect(design({ ...aged(16), uid: 'b' })).toBe('current');
+  it('leaves out a learner staff kept on the current dashboard, for that account only', () => {
+    for (const age of [9, 13, 16]) expect(design(aged(age, { staffOverride: 'existing' }))).toBe('current');
+    expect(design({ ...aged(16, { staffOverride: 'existing' }), uid: 'b' })).toBe('skyline');
+    expect(design({ uid: 'a', layoutOverride: 'existing', override: 'existing' })).toBe('skyline'); // profile fields never count
   });
-  it('refuses an answer with any part missing or changed', () => {
-    const good = aged(16).layoutSelection;
-    expect(readSkylineContract({ uid: 'a', layoutSelection: good }, 'a')).toEqual({ verified: true, design: 'skyline' });
-    for (const change of [{ contractVersion: 2 }, { layout: 'lower-secondary' }, { reason: 'ambiguous' }, { verified: 'true' }, { evidenceVerified: false }, { overrideBlocked: undefined }, { override: 'existing' }, { age: '16' }, { age: null }, { age: undefined }, { age: 19 }, { age: undefined, ageRange: { min: 18, max: 15 } }]) expect(readSkylineContract({ uid: 'a', layoutSelection: { ...good, ...change } }, 'a')).toBeNull();
-    for (const session of [null, undefined, 'text', {}, { uid: 'a' }, { uid: 'a', layoutSelection: 'older' }]) expect(readSkylineContract(session, 'a')).toBeNull();
-    expect(readSkylineContract({ uid: 'a', age: 16, layoutOverride: 'skyline' }, 'a')).toBeNull(); // profile fields never count
+  it('is never a coach, parent or admin', () => {
+    for (const role of ['teacher', 'coach', 'parent', 'admin', 'supervisor', undefined]) expect(learnsInSkyline({ contract: SKYLINE, role })).toBe(false);
+  });
+  it('never sends a primary account to the older dashboard, which shows secondary work', () => {
+    const at = (section, isPrimary) => ({ contract: SKYLINE, role: 'student', isPrimary, route: { screen: 'dashboard', section } });
+    for (const section of ['learning', 'portfolio']) { expect(showsSkyline(at(section, true))).toBe(true); expect(showsSkyline(at(section, false))).toBe(false); }
+    expect(showsSkyline(at('universe', true))).toBe(false);
+    expect(showsYoungUniverse(at('universe', true))).toBe(true);
+    expect(showsYoungUniverse(at('universe', false))).toBe(false);
+  });
+  it('replaces only the front of My Dashboard', () => {
+    for (const route of [null, { screen: 'courses' }, { screen: 'dashboard', section: 'universe' }]) expect(showsSkyline({ contract: SKYLINE, role: 'student', route })).toBe(false);
   });
 });
 
@@ -235,6 +210,30 @@ describe('the screen', () => {
   });
   afterEach(async () => { await act(async () => root.unmount()); host.remove(); });
 
+  it('gives a primary account its own page: Junior Explorers, and none of the secondary work', async () => {
+    const open = vi.fn(), chatbot = window.senIntegration;
+    window.senIntegration = { chatbot: {} }; // left behind by an older learner on a shared computer
+    data.goals = { loaded: true, plan: plan([goal('g', {}, [step('s')])]) };
+    await show({ isPrimary: true, onOpenActivity: open });
+    expect(host.querySelectorAll('h1')).toHaveLength(1);
+    expect(host.querySelector('.sky-mission h2').textContent).toBe('Junior Explorers');
+    await act(async () => host.querySelector('.ls-primary').click());
+    expect(open).toHaveBeenCalledWith('junior');
+    expect([...host.querySelectorAll('.ls-nav > a')].map((el) => el.getAttribute('href'))).toEqual(['#/dashboard', '#/courses', '#/dashboard/universe', '#/portfolio']);
+    await act(async () => host.querySelector('.ls-more button').click());
+    const links = [...host.querySelectorAll('a')].map((el) => el.getAttribute('href'));
+    expect(links).toContain('#/messages');
+    for (const no of ['#/goals', '#/pbl', '#/future-skills', '#/space', '#/community', '#/tinker']) expect(links.filter((href) => href.startsWith(no)), no).toEqual([]);
+    expect(host.querySelector('.ls-help-menu')).toBeNull();
+    expect(host.textContent).not.toMatch(/net-zero|Step s|help\.spark/);
+    window.senIntegration = chatbot;
+  });
+  it('lets a primary account join a class, and keeps calm view free of pictures', async () => {
+    data.calm = true;
+    await show({ isPrimary: true, classIds: [] });
+    expect(host.querySelector('.join-panel')).toBeTruthy();
+    expect(host.querySelectorAll('img, picture')).toHaveLength(0);
+  });
   it('has one heading, one next action and one main button', async () => {
     await show();
     expect(host.querySelectorAll('h1')).toHaveLength(1);

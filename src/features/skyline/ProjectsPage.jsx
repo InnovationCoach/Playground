@@ -1,5 +1,5 @@
 /**
- * Projects, for ages 12 to 18. MyCourses.jsx loads everything (programs, progress,
+ * Projects. MyCourses.jsx loads everything (programs, progress,
  * class programs, saved courses, Edmentum) and passes it in; this only lays it out,
  * so nothing here decides what a learner may open.
  */
@@ -117,7 +117,7 @@ function Row({ item, program, path, onToggle, onOpenActivity, calm }) {
 }
 
 /** Only what Edmentum has reported. A missing figure is said in words, never shown as 0%. */
-function Academic({ edmentum, status, onRetry }) {
+export function Academic({ edmentum, status, onRetry }) {
   const x = useSkylineText();
   const { t } = useLocale();
   const portal = edmentum.data?.edmentumPortalUrl || PORTAL;

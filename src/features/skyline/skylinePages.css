@@ -1,4 +1,4 @@
-/* Projects, Portfolio and Future for ages 12 to 18. Scoped to .sky-shell like skyline.css. */
+/* Projects, Portfolio and Future for every learner. Scoped to .sky-shell like skyline.css. */
 .ls-shell.sky-page { min-height: calc(100vh - 68px); }
 .sky-wrap { position: relative; display: flex; flex-direction: column; gap: 28px; max-width: 1280px; margin: 0 auto; padding: 28px 32px 56px; }
 .sky-page .sky-block { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
@@ -10,6 +10,8 @@
 .ls-shell .sky-plain { border-color: #8c86a8; background: #fff; color: var(--ls-ink); }
 .ls-shell .sky-solid:hover { background: #4522a8; } .ls-shell .sky-plain:hover { background: #f3f1fa; }
 .ls-shell :is(.sky-solid, .sky-plain):disabled { border-color: #cfc9de; background: #ece9f4; color: #5f5a78; cursor: not-allowed; }
+
+.sky-tools.sky-tools-two { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sky-tools-two > li:first-child, .sky-tools-two > li:first-child > * { border-radius: 15px 0 0 15px; } .sky-tools-two > li:last-child, .sky-tools-two > li:last-child > * { border-radius: 0 15px 15px 0; }
 
 /* ---------- Projects */
 .sky-top-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }

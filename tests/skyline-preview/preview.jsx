@@ -16,5 +16,5 @@ createRoot(document.getElementById('root')).render(<LocaleProvider>
     ? <ProjectsPage uid={uid} classIds={classIds} q="" setQ={none} source="all" setSource={none} searching={false} results={[]} counts={countBySource(catalog, '')} catalog={catalog} programs={programs} continuing={continuing}
       summaries={Object.fromEntries(courses.map((c) => [c.program.id, c.summary]))} byProgram={{}} stats={{ started: continuing.length, sessions: courses.reduce((sum, c) => sum + (c.summary?.done || 0), 0) }} saved={[]} path={[]} onToggleSave={none} onOpenActivity={none}
       edmentum={{ data: { providerStatus: 'not_connected' } }} edStatus={{ state: 'access_pending', label: 'Access pending', detail: '' }} onRetryEdmentum={none} />
-    : <SkylineShell uid={uid} profile={profile} classIds={classIds} onJoined={none} onSignOut={none} />}
+    : <SkylineShell uid={uid} profile={profile} classIds={classIds} isPrimary={mode('account') === 'primary'} onOpenActivity={none} onJoined={none} onSignOut={none} />}
 </LocaleProvider>);

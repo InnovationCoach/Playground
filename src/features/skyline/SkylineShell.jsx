@@ -20,6 +20,7 @@ import campusPhone from './art/campus-phone.webp?url&no-inline';
 import { greetingKey, latestFeedback, missionFor, nextInWeek, projectCard, splitTitle, weekPlan } from './skylineModel.js';
 import { SkylineBar } from './SkylineBar.jsx';
 import { useSkylineText } from './skylineText.js';
+import { YoungToday } from './YoungPages.jsx';
 import './skyline.css';
 
 const Go = ({ href, children, label }) => <a className="sky-link" href={href}>{children}{label && <span className="ls-sr">: {label}</span>}<ArrowRight size={18} aria-hidden="true" /></a>;
@@ -168,10 +169,25 @@ function Workspace({ goals, submissions, linked }) {
 
 export function SkylineShell(props) { return <Shell key={props.uid || 'signed-out'} {...props} />; }
 
-function Shell({ uid, profile, classIds = [], onJoined, onSignOut }) {
+/** The frame every learner shares. What is inside depends on the account: a primary account has its own, simpler page. */
+function Shell({ uid, profile, isPrimary = false, classIds = [], onJoined, onOpenActivity, onSignOut }) {
   const { t } = useLocale();
   const { prefs, update } = useDashboardPrefs(uid);
   const calm = prefs.calm === true;
+  const x = useSkylineText();
+  const name = firstNameOf(profile), hello = x(greetingKey(new Date().getHours()));
+  return <div className={`ls-shell sky-shell${calm ? ' ls-calm' : ''}`} data-theme="light">
+    <a className="ls-skip" href="#sky-main" onClick={(e) => { e.preventDefault(); document.getElementById('sky-main')?.focus(); }}>{t('explorer.skip')}</a>
+    <SkylineBar uid={uid} profile={profile} isPrimary={isPrimary} current="today" calm={calm} onCalm={() => update((state) => ({ ...state, calm: !calm }))} onSignOut={onSignOut} />
+    <main id="sky-main" className="ls-main sky-main" tabIndex={-1}>
+      <div className="sky-title"><h1>{name ? x('named', { hello, name }) : hello}</h1></div>
+      {isPrimary ? <YoungToday uid={uid} classIds={classIds} calm={calm} onJoined={onJoined} onOpenActivity={onOpenActivity} />
+        : <Today uid={uid} profile={profile} classIds={classIds} calm={calm} onJoined={onJoined} />}
+    </main>
+  </div>;
+}
+
+function Today({ uid, profile, classIds, calm, onJoined }) {
   const goals = useGoalPlan(uid);
   const courses = useLearningCourses(uid, classIds, profile?.activeProgramId);
   const submissions = useMySubmissions(uid);
@@ -186,17 +202,11 @@ function Shell({ uid, profile, classIds = [], onJoined, onSignOut }) {
   const waiting = ['goalStep', 'todayItem'].includes(first.id) ? nextActionFor({ ...records, items: [] }) : null;
   const also = waiting?.id === 'session' ? missionFor(waiting, courses.courses) : null;
   const lead = useLocalNext(also ? waiting : first);
-  const name = firstNameOf(profile), hello = x(greetingKey(new Date().getHours()));
-  return <div className={`ls-shell sky-shell${calm ? ' ls-calm' : ''}`} data-theme="light">
-    <a className="ls-skip" href="#sky-main" onClick={(e) => { e.preventDefault(); document.getElementById('sky-main')?.focus(); }}>{t('explorer.skip')}</a>
-    <SkylineBar uid={uid} profile={profile} current="today" calm={calm} onCalm={() => update((state) => ({ ...state, calm: !calm }))} onSignOut={onSignOut} />
-    <main id="sky-main" className="ls-main sky-main" tabIndex={-1}>
-      <div className="sky-title"><h1>{name ? x('named', { hello, name }) : hello}</h1></div>
-      <div className="sky-section"><Mission next={lead} courses={courses.courses} calm={calm} />{also && <GoalStep next={next} />}</div>
-      {(courses.state === 'error' || courses.warnings.length > 0) && <div className="sky-section"><div className="ls-note ls-note-warn" role="alert"><span>{courses.warnings[0] || x('projectsError')}</span><button type="button" className="ls-retry" onClick={courses.retry}><RefreshCw size={15} aria-hidden="true" />{x('retry')}</button></div></div>}
-      {uid && classIds.length === 0 && <div className="sky-section"><JoinClassPanel uid={uid} classIds={classIds} onJoined={onJoined} /></div>}
-      <Workspace goals={goals} submissions={submissions} linked={linked} />
-      <YourSky goals={goals} calm={calm} />
-    </main>
-  </div>;
+  return <>
+    <div className="sky-section"><Mission next={lead} courses={courses.courses} calm={calm} />{also && <GoalStep next={next} />}</div>
+    {(courses.state === 'error' || courses.warnings.length > 0) && <div className="sky-section"><div className="ls-note ls-note-warn" role="alert"><span>{courses.warnings[0] || x('projectsError')}</span><button type="button" className="ls-retry" onClick={courses.retry}><RefreshCw size={15} aria-hidden="true" />{x('retry')}</button></div></div>}
+    {uid && classIds.length === 0 && <div className="sky-section"><JoinClassPanel uid={uid} classIds={classIds} onJoined={onJoined} /></div>}
+    <Workspace goals={goals} submissions={submissions} linked={linked} />
+    <YourSky goals={goals} calm={calm} />
+  </>;
 }

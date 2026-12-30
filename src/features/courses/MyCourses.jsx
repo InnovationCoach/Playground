@@ -29,6 +29,7 @@ import { ProviderStatusCard } from '../edmentum/ProviderStatusCard.jsx';
 import { useSchoolResource } from '../school/useSchoolWorkspace.js';
 import { CatalogCard, srOnly } from './CatalogCard.jsx';
 import { ProjectsPage } from '../skyline/ProjectsPage.jsx';
+import { YoungProjects } from '../skyline/YoungPages.jsx';
 import '../admin/admin.css';
 import '../pbl/pbl.css';
 import '../pbl/programs/programs.css';
@@ -209,7 +210,9 @@ export function MyCourses({ onOpenActivity, isPrimary, displayName, uid, classId
   const { keys: path, added: saved, toggle: onToggleSave } = useAddedCourses(uid, isPrimary ? NO_COURSES : catalog);
   const cardProps = { onOpenActivity, addedKeys: path, onToggleAdd: onToggleSave };
 
-  // Ages 15 to 18: the same records, laid out as Projects.
+  // Skyline: the same records, laid out as Projects. A primary account keeps its own short list.
+  if (skyline && isPrimary) return <YoungProjects {...{ uid, classIds, onOpenActivity, edStatus, joined: joined && { message: joined } }}
+    edmentum={edmentumDashboard} onRetryEdmentum={learningContext.reload} onJoined={(r) => { setJoined(r.message); onJoined?.(r); }} />;
   if (skyline) return <ProjectsPage {...{ uid, classIds, onOpenActivity, q, setQ, source, setSource, searching, results, counts, catalog, continuing, summaries, byProgram, stats, saved, path, onToggleSave, edStatus, joined: joined && { message: joined } }}
     programs={allPrograms} edmentum={edmentumDashboard} onRetryEdmentum={learningContext.reload} onJoined={(r) => { setJoined(r.message); onJoined?.(r); }} />;
 
