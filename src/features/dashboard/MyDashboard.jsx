@@ -44,7 +44,7 @@ import './instrumentStudio.css';
 import './sparkBrand.css';
 import './dashboardScenes.css';
 
-const SECTION_SLIDE = { universe: 'universe', learning: 'daily', portfolio: 'creative' };
+const SECTION_SLIDE = { universe: 'universe', learning: 'daily', portfolio: 'creative', creative: 'creative' };
 
 export function MyDashboard(props) { return <StudentDashboard key={props.uid || 'signed-out'} {...props} />; }
 

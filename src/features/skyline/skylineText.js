@@ -7,6 +7,7 @@ import { fill } from '../dashboard/nextActionText.js';
 
 export const SKYLINE_TEXT = {
   en: {
+    creativeIntro: 'Pick a tool and make something.', creativeNotes: 'My notes', creativeFocus: 'Focus timer and sounds', make_studio: '3D Studio', make_studio_line: 'Model a part, then print it', make_robot: 'Micro:bit Robot Lab', make_robot_line: 'Code a robot and test it', make_canva: 'Canva', make_canva_line: 'Design posters and slides', make_maker: 'Portfolio maker', make_maker_line: 'Turn your project into a design story', make_evidence: 'My project evidence', make_evidence_line: 'Photos, notes and results from your projects',
     universeTitle: 'Fly to a new world', universeLine: 'Watch the story, choose your job on the ship and land on a planet.', universeGo: 'Enter My Universe', universeOcean: 'Visit an ocean world', universeOceanLine: 'Land on Thalassa and look around', universeJunior: 'Go back to your investigations', universeOpening: 'Opening My Universe…',
     juniorTitle: 'Junior Explorers', juniorLine: 'Real investigations you do with your hands, one step at a time.', juniorGo: 'Start exploring', youngMore: 'More for you', youngUniverse: 'Visit new worlds', youngPortfolio: 'Keep your best work', youngSheets: 'Worksheets', youngSheetsLine: 'Print one and try it', youngMessages: 'Notes from your coach', youngChoose: 'Choose what to explore',
     mission: 'Active mission',
@@ -114,6 +115,7 @@ export const SKYLINE_TEXT = {
     courses: 'My courses', coursesError: 'Your Edmentum courses can’t be shown right now.', coursesNone: 'Your account is linked. Your courses show here when your coach adds them.', progress: '{n}% complete', noProgress: 'No progress recorded yet', openCourse: 'Open course'
   },
   zh: {
+    creativeIntro: '选一个工具，动手创作。', creativeNotes: '我的笔记', creativeFocus: '专注计时器和声音', make_studio: '3D 工作室', make_studio_line: '设计零件，然后打印出来', make_robot: 'Micro:bit 机器人实验室', make_robot_line: '给机器人编程并测试', make_canva: 'Canva', make_canva_line: '设计海报和幻灯片', make_maker: '作品集制作', make_maker_line: '把你的项目变成设计故事', make_evidence: '我的项目证据', make_evidence_line: '项目中的照片、笔记和结果',
     universeTitle: '飞向新的世界', universeLine: '观看故事，选择你在飞船上的工作，然后降落在一颗行星上。', universeGo: '进入我的宇宙', universeOcean: '去看海洋世界', universeOceanLine: '降落在 Thalassa，四处看看', universeJunior: '回到你的探究活动', universeOpening: '正在打开我的宇宙…',
     juniorTitle: '小小探索家', juniorLine: '动手做真正的探究，一步一步来。', juniorGo: '开始探索', youngMore: '更多内容', youngUniverse: '去看新的世界', youngPortfolio: '保存你最好的作品', youngSheets: '练习纸', youngSheetsLine: '打印一张试试看', youngMessages: '教练给你的留言', youngChoose: '选择你想探索的内容',
     mission: '当前任务',
@@ -221,6 +223,7 @@ export const SKYLINE_TEXT = {
     courses: '我的课程', coursesError: '目前无法显示你的 Edmentum 课程。', coursesNone: '你的账户已关联。教练添加课程后，会显示在这里。', progress: '已完成 {n}%', noProgress: '还没有进度记录', openCourse: '打开课程'
   },
   th: {
+    creativeIntro: 'เลือกเครื่องมือแล้วลงมือสร้าง', creativeNotes: 'บันทึกของฉัน', creativeFocus: 'ตัวจับเวลาและเสียงช่วยจดจ่อ', make_studio: 'สตูดิโอ 3D', make_studio_line: 'ออกแบบชิ้นส่วน แล้วพิมพ์ออกมา', make_robot: 'ห้องแล็บหุ่นยนต์ Micro:bit', make_robot_line: 'เขียนโค้ดให้หุ่นยนต์แล้วทดสอบ', make_canva: 'Canva', make_canva_line: 'ออกแบบโปสเตอร์และสไลด์', make_maker: 'เครื่องมือทำแฟ้มผลงาน', make_maker_line: 'เปลี่ยนโครงงานของคุณให้เป็นเรื่องราวการออกแบบ', make_evidence: 'หลักฐานโครงงานของฉัน', make_evidence_line: 'รูปภาพ บันทึก และผลลัพธ์จากโครงงาน',
     universeTitle: 'บินไปยังโลกใหม่', universeLine: 'ดูเรื่องราว เลือกหน้าที่ของคุณบนยาน แล้วลงจอดบนดาวเคราะห์', universeGo: 'เข้าสู่จักรวาลของฉัน', universeOcean: 'ไปเยือนโลกแห่งมหาสมุทร', universeOceanLine: 'ลงจอดที่ Thalassa แล้วสำรวจรอบ ๆ', universeJunior: 'กลับไปที่การสำรวจของคุณ', universeOpening: 'กำลังเปิดจักรวาลของฉัน…',
     juniorTitle: 'นักสำรวจรุ่นเยาว์', juniorLine: 'สำรวจจริงด้วยมือของคุณ ทีละขั้น', juniorGo: 'เริ่มสำรวจ', youngMore: 'มีอีกสำหรับคุณ', youngUniverse: 'ไปดูโลกใหม่', youngPortfolio: 'เก็บผลงานที่ดีที่สุดของคุณ', youngSheets: 'ใบงาน', youngSheetsLine: 'พิมพ์แล้วลองทำ', youngMessages: 'ข้อความจากโค้ช', youngChoose: 'เลือกสิ่งที่อยากสำรวจ',
     mission: 'ภารกิจปัจจุบัน',

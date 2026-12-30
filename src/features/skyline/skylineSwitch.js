@@ -26,5 +26,8 @@ export const learnsInSkyline = ({ contract, role }) => role === 'student' && con
 /** The Skyline screen replaces the front of My Dashboard. A primary account also gets it at the old dashboard's other sections, which show secondary work. */
 export const showsSkyline = ({ route, isPrimary = false, ...who }) => learnsInSkyline(who) && route?.screen === 'dashboard' && (!route.section || (isPrimary && route.section !== 'universe'));
 
+/** Creative Space. The old address for it was the dashboard's portfolio section. A primary account does not have it. */
+export const showsCreative = ({ route, isPrimary = false, ...who }) => learnsInSkyline(who) && !isPrimary && route?.screen === 'dashboard' && ['creative', 'portfolio'].includes(route.section);
+
 /** A primary account has its own My Universe page. The current one sits in the secondary dashboard. */
 export const showsYoungUniverse = ({ route, isPrimary = false, ...who }) => learnsInSkyline(who) && isPrimary && route?.screen === 'dashboard' && route.section === 'universe';

@@ -4,6 +4,8 @@
 
 It replaces the front of My Dashboard (`#/dashboard`), Projects, Portfolio and Future, and its menu stays on every page.
 
+Creative Space (`#/dashboard/creative`) holds every making tool: 3D Studio, Micro:bit Robot Lab, Canva, Portfolio maker and project evidence, with the learner's notes and the focus timer.
+
 ## What depends on age
 
 The design does not. Access does, and it is the same as before:

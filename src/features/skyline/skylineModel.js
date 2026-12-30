@@ -59,12 +59,11 @@ export const latestFeedback = (submissions) => (submissions || []).find((item) =
 
 /**
  * The More menu, in groups. Every student page is here or one press away: Home is
- * Today, and My Courses, Find a Quest and the Portfolio maker open from Projects and
- * Portfolio, and My space and Settings are in the account menu (ELSEWHERE). A page added to the student menu later joins the last group.
+ * Today, My Courses and Find a Quest open from Projects, and My space and Settings are in the account menu (ELSEWHERE). A page added to the student menu later joins the last group.
  */
-const GROUPS = [['plan', ['goals', 'competencies']], ['create', ['pbl', 'creative', 'canva']], ['explore', ['universe']], ['connect', ['messages', 'community']]];
-const CREATIVE = { key: 'creative', icon: PencilRuler, label: 'explorer.creative', href: hrefFor.tinker() };
-export const ELSEWHERE = ['space', 'dashboard', 'spark', 'courses', 'homeSearch', 'futureSkills', 'journey', 'settings'];
+const GROUPS = [['plan', ['goals', 'competencies']], ['create', ['creative', 'journey', 'pbl', 'canva']], ['explore', ['universe']], ['connect', ['messages', 'community']]];
+const CREATIVE = { key: 'creative', icon: PencilRuler, label: 'explorer.creative', href: hrefFor.creative() };
+export const ELSEWHERE = ['space', 'dashboard', 'spark', 'courses', 'homeSearch', 'futureSkills', 'settings'];
 export function moreGroups() {
   const items = [CREATIVE, ...menuFor('student').flatMap((group) => group.items).filter((item) => !ELSEWHERE.includes(item.key))]
     .map((item) => (item.key === 'goals' ? { ...item, href: hrefFor.goals() } : item)).filter((item) => item.href);

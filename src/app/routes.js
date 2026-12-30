@@ -32,7 +32,7 @@ const KINDS = ['staff', 'students', 'parents'];
 /** Sections of the parent's child dashboard a link may jump to. */
 export const PARENT_SECTIONS = ['pbl', 'goals', 'competencies', 'edmentum'];
 /** Sections of the lower-secondary shell. Every other layout shows My Dashboard for these addresses. */
-const DASHBOARD_SECTIONS = ['learning', 'universe', 'portfolio'];
+const DASHBOARD_SECTIONS = ['learning', 'universe', 'portfolio', 'creative'];
 
 export function parseRoute(hash) {
   if (String(hash).startsWith('#/spark?')) {
@@ -129,6 +129,7 @@ export const hrefFor = {
   homeSearch: (q) => (q ? `#/search/${encodeURIComponent(q)}` : '#/search'),
   futureSkills: () => '#/future-skills',
   dashboard: () => '#/dashboard',
+  creative: () => '#/dashboard/creative',
   spark: () => '#/spark',
   coach: () => '#/coach/dashboard',
   canva: () => '#/canva',

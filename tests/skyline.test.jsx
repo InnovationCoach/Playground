@@ -25,7 +25,7 @@ import { SKILLS } from '../src/features/futureSkills/content.js';
 import { PROGRAMS, PUBLISHED_EXTRA_PROGRAMS } from '../src/features/pbl/programs/catalog.js';
 import { LIBRARY_PROGRAMS } from '../src/features/pbl/programs/libraryProgramsData.js';
 import { SKYLINE_TEXT } from '../src/features/skyline/skylineText.js';
-import { learnsInSkyline, readDesign, showsSkyline, showsYoungUniverse, SKYLINE } from '../src/features/skyline/skylineSwitch.js';
+import { learnsInSkyline, readDesign, showsCreative, showsSkyline, showsYoungUniverse, SKYLINE } from '../src/features/skyline/skylineSwitch.js';
 import { evaluateLayoutSelection } from '../server/lib/layoutSelection.js';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -69,6 +69,11 @@ describe('who sees Skyline', () => {
     expect(showsSkyline(at('universe', true))).toBe(false);
     expect(showsYoungUniverse(at('universe', true))).toBe(true);
     expect(showsYoungUniverse(at('universe', false))).toBe(false);
+  });
+  it('gives Creative Space its own page, at its old address too, but not to a primary account', () => {
+    const at = (section, isPrimary) => ({ contract: SKYLINE, role: 'student', isPrimary, route: { screen: 'dashboard', section } });
+    for (const section of ['creative', 'portfolio']) { expect(showsCreative(at(section, false))).toBe(true); expect(showsCreative(at(section, true))).toBe(false); expect(showsSkyline(at(section, true))).toBe(true); }
+    for (const section of [undefined, 'universe', 'learning']) expect(showsCreative(at(section, false))).toBe(false);
   });
   it('replaces only the front of My Dashboard', () => {
     for (const route of [null, { screen: 'courses' }, { screen: 'dashboard', section: 'universe' }]) expect(showsSkyline({ contract: SKYLINE, role: 'student', route })).toBe(false);
@@ -141,7 +146,7 @@ describe('cards', () => {
   });
   it('groups the More menu, with a real address each and no second Home', () => {
     const groups = moreGroups();
-    expect(groups.map((g) => [g.id, g.items.map((i) => i.key)])).toEqual([['plan', ['goals', 'competencies']], ['create', ['pbl', 'creative', 'canva']], ['explore', ['universe']], ['connect', ['messages', 'community']]]);
+    expect(groups.map((g) => [g.id, g.items.map((i) => i.key)])).toEqual([['plan', ['goals', 'competencies']], ['create', ['creative', 'journey', 'pbl', 'canva']], ['explore', ['universe']], ['connect', ['messages', 'community']]]);
     expect(groups.flatMap((g) => g.items).every((i) => i.href?.startsWith('#/') && i.icon)).toBe(true);
   });
   it('shows the mission a step opens, and only that one', () => {

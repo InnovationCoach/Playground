@@ -8,6 +8,8 @@ const data = vi.hoisted(() => ({}));
 vi.mock('../src/firebase.js', () => ({ db: {}, auth: {}, storage: {}, usingEmulators: false }));
 vi.mock('../src/app/i18n/LocaleProvider.jsx', () => ({ useLocale: () => ({ locale: 'en', t: (key) => key }) }));
 vi.mock('../src/features/dashboard/dashboardStore.js', () => ({ deviceStorage: () => ({ getItem: () => null }), useCloudProject: () => data.cloud, readCloudProject: () => data.read(), useDashboardPrefs: () => ({ prefs: { calm: data.calm } }) }));
+vi.mock('../src/features/dashboard/NotesWidget.jsx', () => ({ NotesWidget: () => <div className="notes" /> }));
+vi.mock('../src/features/focus/FocusWidget.jsx', () => ({ FocusWidget: () => <div className="focus" /> }));
 vi.mock('../src/features/school/SchoolLearningPanel.jsx', () => ({ SchoolLearningPanel: () => <div className="school-calendar" /> }));
 vi.mock('../src/features/enrolment/JoinClassPanel.jsx', () => ({ JoinClassPanel: () => <div className="join-panel" /> }));
 vi.mock('../src/features/personalization/usePersonalization.js', () => ({ usePersonalization: () => data.space, uploadLearnerFile: vi.fn() }));
@@ -18,6 +20,8 @@ import { buildCatalog, countBySource } from '../src/features/courses/catalog.js'
 import { TERM } from '../src/features/pbl/content/pblModel.js';
 import { hydrateProject, newProject } from '../src/features/pbl/engine/pblProject.js';
 import { defaults } from '../src/features/personalization/personalizationModel.js';
+import { CreativePage } from '../src/features/skyline/CreativePage.jsx';
+import { parseRoute } from '../src/app/routes.js';
 import { FuturePage } from '../src/features/skyline/FuturePage.jsx';
 import { PortfolioStudio } from '../src/features/skyline/PortfolioStudio.jsx';
 import { ProjectsPage } from '../src/features/skyline/ProjectsPage.jsx';
@@ -88,6 +92,17 @@ describe('Projects', () => {
     data.calm = true;
     await render(<ProjectsPage {...props({ classIds: [], continuing: [programs[0]] })} />);
     expect(host.querySelector('.join-panel')).not.toBeNull(); expect(host.querySelectorAll('img')).toHaveLength(0);
+  });
+});
+
+describe('Creative Space', () => {
+  it('has every making tool, each opening a real page, with notes and the focus timer', async () => {
+    const open = vi.fn(); await render(<CreativePage uid="a" onOpenActivity={open} />);
+    const links = [...host.querySelectorAll('.sky-make[href]')].map((a) => a.getAttribute('href'));
+    expect(links).toEqual(['#/tinker', '#/canva', '#/journey', '#/pbl/portfolio']);
+    expect(links.map((href) => parseRoute(href).screen)).toEqual(['tinker', 'canva', 'journey', 'pbl']);
+    await click(button('Micro:bit')); expect(open).toHaveBeenCalledWith('coding');
+    expect(host.querySelector('.notes')).not.toBeNull(); expect(host.querySelector('.focus')).not.toBeNull();
   });
 });
 

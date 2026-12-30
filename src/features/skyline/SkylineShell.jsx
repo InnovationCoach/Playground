@@ -148,7 +148,7 @@ function Workspace({ goals, submissions, linked }) {
   const week = !goals.loaded ? x('weekLoading') : !soon ? x('weekFree') : soon.n === 0 ? x('weekToday', { work: soon.text }) : x('weekDay', { day: dateText(soon.day, locale, { weekday: 'short' }), work: soon.text });
   const cards = [
     { id: 'week', Icon: CalendarDays, title: x('myWeek'), line: week },
-    { id: 'creative', Icon: PencilRuler, title: t('explorer.creative'), line: x('creativeLine'), href: hrefFor.tinker() },
+    { id: 'creative', Icon: PencilRuler, title: t('explorer.creative'), line: x('creativeLine'), href: hrefFor.creative() },
     { id: 'academics', Icon: BookOpen, title: x('academics'), line: x(linked.state === 'hidden' ? 'academicsLine' : 'academicsLinked'), href: linked.state === 'hidden' ? hrefFor.courses() : null },
     { id: 'coach', Icon: MessageSquareText, title: x('myCoach'), line: submissions === null ? x('coachLoading') : note ? x('coachNew', { work: note.milestoneTitle || note.projectTitle || x('yourWork') }) : x('coachLine') }
   ];
