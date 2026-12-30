@@ -321,7 +321,7 @@ describe('All built-in PBL programs share the EcoCool Mission Cockpit structure'
       expect(html, `cockpit for ${c.id}`).toContain('Discover &amp; Check');
       expect(html, `cockpit for ${c.id}`).toContain('Hands-On Lab');
       expect(html, `cockpit for ${c.id}`).toContain('SPARK Quest Tools');
-      expect(html, `cockpit for ${c.id}`).toContain('Submit &amp; Level Up');
+      expect(html, `cockpit for ${c.id}`).toContain('Save to Portfolio');
       expect(html, `diagram for ${c.id}`).toContain(c.expectText);
       expect(html, `no EcoCool bleed for ${c.id}`).not.toContain('Bare Asphalt');
     }
