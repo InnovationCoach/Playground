@@ -8,6 +8,7 @@
  * - text/link evidence already recorded in PBL Studio (read-only here).
  */
 import { PHASES } from '../pbl/content/pblModel.js';
+import { resolvePortfolioPhase } from '../pbl/programs/portfolioBridge.js';
 
 export const STAGES = PHASES;
 
@@ -43,7 +44,8 @@ export function groupJourney(items = [], project = null) {
     else out[item.phase].evidence.push(item);
   }
   for (const entry of project?.evidence || []) {
-    if (out[entry.phase]) out[entry.phase].studio.push(entry);
+    const mappedPhase = out[entry?.phase] ? entry.phase : resolvePortfolioPhase(entry?.phase);
+    if (out[mappedPhase]) out[mappedPhase].studio.push(entry);
   }
   return out;
 }

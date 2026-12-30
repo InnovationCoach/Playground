@@ -4,7 +4,7 @@ import { MediaEmbed } from '../MediaEmbed.jsx';
 import { Alert } from '../../admin/ui/bits.jsx';
 import { saveClassMedia, saveClassCover, explainError } from '../../coach/classCodes.js';
 import {
-  OVERVIEW, TITLE_MAX, mediaPlaces, newMediaItem, addMedia, removeMedia, mediaFor, coverError
+  OVERVIEW, TITLE_MAX, mediaPlaces, newMediaItem, addMedia, removeMedia, mediaFor, coverError, sessionPlace
 } from './programMedia.js';
 
 /**
@@ -73,6 +73,39 @@ export function MediaGallery({ program, place = OVERVIEW, compact = false }) {
 
 export function SessionMedia({ program, sessionNumber }) {
   return <MediaGallery program={program} place={`session-${sessionNumber}`} compact />;
+}
+
+/** Coach-added media across a stage's sessions, rendered inline inside the stage. */
+export function StageClassVideos({ program, phase }) {
+  const { classes } = useContext(MediaContext);
+  if (!program || !phase || !classes.length) return null;
+  const sessionNums = (phase.sessions || []).map((s) => s?.sessionNumber).filter((n) => Number.isFinite(n));
+  const seen = new Set();
+  const items = [];
+  for (const cls of classes) {
+    for (const num of sessionNums) {
+      for (const m of mediaFor(cls.programMedia, program.id, sessionPlace(num))) {
+        const key = `${cls.id}-${m.id}`;
+        if (!seen.has(key)) { seen.add(key); items.push({ ...m, cls }); }
+      }
+    }
+  }
+  if (!items.length) return null;
+  return (
+    <div className="mc-card" aria-label="Coach videos and resources for this stage">
+      <strong style={{ fontSize: '0.94rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.55rem' }}>
+        <Clapperboard size={16} aria-hidden="true" /> Coach videos &amp; resources for this stage
+      </strong>
+      <ul className="pg-media-grid" style={{ margin: 0 }}>
+        {items.map((m) => (
+          <li key={`${m.cls.id}-${m.id}`} className="pg-media-item">
+            <MediaEmbed url={m.url} title={m.title} />
+            <div className="pg-media-meta"><strong>{m.title}</strong></div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 }
 
 /** The coach's tools: add media, and set this program's cover for a class. */

@@ -370,14 +370,14 @@ function SolarCircuitLab({ data, save, onAttachPortfolio, onSaveAiSummary }) {
             </label>
             <label className="pt-field" htmlFor={`${formId}-v`}>
               <span>Voltage (V)</span>
-              <input id={`${formId}-v`} type="number" step="0.01" min="0.01" max="24" className="gh-input"
+              <input id={`${formId}-v`} type="number" step="0.01" min="0.01" max="100" className="gh-input"
                 aria-invalid={Boolean(fieldErrors.voltageV)} aria-describedby={fieldErrors.voltageV ? `${formId}-v-err` : undefined}
                 value={draft.voltageV} onChange={(e) => { setDraft({ ...draft, voltageV: e.target.value }); setFieldErrors((er) => ({ ...er, voltageV: undefined })); }} />
               {fieldErrors.voltageV && <small id={`${formId}-v-err`} className="pt-warn">{fieldErrors.voltageV}</small>}
             </label>
             <label className="pt-field" htmlFor={`${formId}-ma`}>
               <span>Current (mA)</span>
-              <input id={`${formId}-ma`} type="number" step="1" min="0" max="5000" className="gh-input"
+              <input id={`${formId}-ma`} type="number" step="1" min="0" max="50000" className="gh-input"
                 aria-invalid={Boolean(fieldErrors.currentMa)} aria-describedby={fieldErrors.currentMa ? `${formId}-ma-err` : undefined}
                 value={draft.currentMa} onChange={(e) => { setDraft({ ...draft, currentMa: e.target.value }); setFieldErrors((er) => ({ ...er, currentMa: undefined })); }} />
               {fieldErrors.currentMa && <small id={`${formId}-ma-err`} className="pt-warn">{fieldErrors.currentMa}</small>}
@@ -515,7 +515,7 @@ function DrivetrainCalc({ data, save, onAttachPortfolio, onSaveAiSummary }) {
       />
 
       <ModelNote>
-        Ideal geometric speed assumes steady voltage, constant loaded RPM ({s.loadedFraction * 100}% of no-load), and zero wheel slip. Real standing-start runs on a 5–10 m lane are slower because of acceleration, heat, gear mesh, and axle friction.
+        Ideal geometric speed assumes steady pack voltage, constant loaded RPM ({s.loadedFraction * 100}% of no-load), and zero tire slip. Real standing-start runs on a 100 m closed track are slower because of 150 kg inertia, controller current limits, chain friction, and air drag. High-pressure pneumatic tires typically have C_rr ≈ 0.008–0.015.
       </ModelNote>
 
       <SolarMotion3DViewer
@@ -554,23 +554,23 @@ function DrivetrainCalc({ data, save, onAttachPortfolio, onSaveAiSummary }) {
             </label>
             <label className="pt-field" htmlFor={`${formId}-dia`}>
               <span>Wheel diameter (mm)</span>
-              <input id={`${formId}-dia`} type="number" min="5" max="200" className="gh-input"
+              <input id={`${formId}-dia`} type="number" min="5" max="800" className="gh-input"
                 value={s.wheelDiameterMm} onChange={(e) => patch({ wheelDiameterMm: Number(e.target.value) })} />
             </label>
             <label className="pt-field" htmlFor={`${formId}-mass`}>
-              <span>Vehicle mass (g)</span>
-              <input id={`${formId}-mass`} type="number" min="20" max="5000" className="gh-input"
+              <span>Vehicle + driver mass (g)</span>
+              <input id={`${formId}-mass`} type="number" min="20" max="400000" className="gh-input"
                 value={s.massGrams} onChange={(e) => patch({ massGrams: Number(e.target.value) })} />
             </label>
             <label className="pt-field" htmlFor={`${formId}-surf`}>
               <span>Track surface</span>
-              <select id={`${formId}-surf`} className="gh-select" value={s.surface} onChange={(e) => patch({ surface: e.target.value })}>
+              <select id={`${formId}-surf`} className="gh-select" value={s.surface} onChange={(e) => patch({ surface: e.target.value, crr: null })}>
                 {Object.values(SURFACES).map((sf) => <option key={sf.id} value={sf.id}>{sf.label} (Crr {sf.crr})</option>)}
               </select>
             </label>
             <label className="pt-field" htmlFor={`${formId}-dist`}>
               <span>Course distance (m)</span>
-              <input id={`${formId}-dist`} type="number" min="1" max="100" step="0.5" className="gh-input"
+              <input id={`${formId}-dist`} type="number" min="1" max="1000" step="0.5" className="gh-input"
                 value={s.courseDistanceM} onChange={(e) => patch({ courseDistanceM: Number(e.target.value) })} />
             </label>
           </div>
@@ -578,12 +578,12 @@ function DrivetrainCalc({ data, save, onAttachPortfolio, onSaveAiSummary }) {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '0.5rem', marginTop: '0.55rem' }}>
               <label className="pt-field" htmlFor={`${formId}-pw`}>
                 <span>Solar input power (W)</span>
-                <input id={`${formId}-pw`} type="number" min="0" max="20" step="0.1" className="gh-input"
+                <input id={`${formId}-pw`} type="number" min="0" max="3000" step="0.1" className="gh-input"
                   value={s.panelPowerW} onChange={(e) => patch({ panelPowerW: Number(e.target.value) })} />
               </label>
               <label className="pt-field" htmlFor={`${formId}-eff`}>
-                <span>Motor efficiency (0.1–0.95)</span>
-                <input id={`${formId}-eff`} type="number" min="0.1" max="0.95" step="0.05" className="gh-input"
+                <span>Motor efficiency (0.1–0.98)</span>
+                <input id={`${formId}-eff`} type="number" min="0.1" max="0.98" step="0.05" className="gh-input"
                   value={s.motorEfficiency} onChange={(e) => patch({ motorEfficiency: Number(e.target.value) })} />
               </label>
               <label className="pt-field" htmlFor={`${formId}-rpmu`}>
@@ -620,8 +620,12 @@ function DrivetrainCalc({ data, save, onAttachPortfolio, onSaveAiSummary }) {
                 <strong>{rep.gearingLabel}</strong> · {rep.driveLabel} efficiency: {Math.round(rep.driveEfficiency * 100)}%.
               </p>
               <p className="pt-hint">
-                <strong>Rolling vs Aero at {rep.idealSpeedMs} m/s:</strong> Rolling = <strong>{rep.rollingN} N</strong>, Aero = <strong>{rep.aeroN} N</strong>
-                {rep.rollingToAeroRatio != null ? ` (rolling is ${rep.rollingToAeroRatio}× larger than air drag!).` : '.'}
+                <strong>Rolling vs Aero at {rep.idealSpeedMs} m/s (Crr {rep.surfaceCrr}):</strong> Rolling = <strong>{rep.rollingN} N</strong>, Aero = <strong>{rep.aeroN} N</strong>
+                {rep.aeroN > rep.rollingN && rep.rollingN > 0
+                  ? ` (aero drag is ${(rep.aeroN / rep.rollingN).toFixed(1)}× larger than rolling resistance).`
+                  : rep.rollingToAeroRatio != null
+                    ? ` (rolling is ${rep.rollingToAeroRatio}× larger than air drag).`
+                    : '.'}
               </p>
               {s.pathway === 'advanced' && (
                 <div className="pt-tiles" style={{ marginTop: '0.45rem' }}>
@@ -723,7 +727,7 @@ function DrawingWorkspace({ data, save, onAttachPortfolio, onSaveAiSummary }) {
         wheelClearanceMm={s.wheelClearanceMm}
         axleDiameterMm={s.axleDiameterMm}
         exceedsEnvelope={check.overallLengthMm > 300 || check.overallWidthMm > 200 || check.overallHeightMm > 150}
-        readout={`${check.overallLengthMm}×${check.overallWidthMm}×${check.overallHeightMm} mm (classroom limit 300×200×150 mm)`}
+        readout={`${check.overallLengthMm}×${check.overallWidthMm}×${check.overallHeightMm} mm · 1:10 scale sheet (≤ 300×200×150 mm = ≤ 3.0×2.0×1.5 m full-size)`}
       />
 
       <div className="pt-split" style={{ marginTop: '0.6rem' }}>
@@ -733,7 +737,7 @@ function DrawingWorkspace({ data, save, onAttachPortfolio, onSaveAiSummary }) {
             <label className="pt-field" htmlFor={`${formId}-title`}><span>Sheet title</span><input id={`${formId}-title`} className="gh-input" value={s.title} onChange={(e) => patch({ title: e.target.value })} /></label>
             <label className="pt-field" htmlFor={`${formId}-scale`}><span>Scale</span>
               <select id={`${formId}-scale`} className="gh-select" value={s.scaleLabel} onChange={(e) => patch({ scaleLabel: e.target.value })}>
-                {['1:1', '1:2', '2:1', 'NTS'].map((sc) => <option key={sc} value={sc}>{sc}</option>)}
+                {['1:10', '1:1', '1:2', '2:1', 'NTS'].map((sc) => <option key={sc} value={sc}>{sc}</option>)}
               </select>
             </label>
             <label className="pt-field" htmlFor={`${formId}-cl`}><span>Deck length (mm)</span><input id={`${formId}-cl`} type="number" min="40" max="500" className="gh-input" value={s.chassisLengthMm} onChange={(e) => patch({ chassisLengthMm: Number(e.target.value) })} /></label>
@@ -839,7 +843,7 @@ function TestNotebook({ data, save, isCoach = false, verifiedGates = null, onAtt
   const [statusMsg, setStatusMsg] = useState('');
   const [gateAlert, setGateAlert] = useState('');
   const [draft, setDraft] = useState({
-    phase: 'baseline', source: poweredAllowed ? 'measured' : 'simulated', distanceM: '', timeS: '', massGrams: '170', condition: 'full_sun', surface: 'smooth_floor', note: ''
+    phase: 'baseline', source: poweredAllowed ? 'measured' : 'simulated', distanceM: '', timeS: '', massGrams: '150000', condition: 'full_sun', surface: 'smooth_floor', note: ''
   });
   const [errors, setErrors] = useState({});
   const formId = useId();
@@ -867,7 +871,7 @@ function TestNotebook({ data, save, isCoach = false, verifiedGates = null, onAtt
         source: draft.source,
         distanceM: Number(draft.distanceM),
         timeS: Number(draft.timeS),
-        massGrams: Number(draft.massGrams) || 170,
+        massGrams: Number(draft.massGrams) || 150000,
         condition: draft.condition,
         surface: draft.surface,
         note: draft.note.trim()
@@ -908,7 +912,7 @@ function TestNotebook({ data, save, isCoach = false, verifiedGates = null, onAtt
 
       {!poweredAllowed && (
         <p role="note" className="pt-model" style={{ marginTop: '0.5rem' }}>
-          <b>Stage 6 Safety Gate Pending:</b> Physical powered runs are locked until a qualified human coach signs off Mini-Scrutineering Safety Approval. You can still record clearly labelled <strong>Simulated (Model)</strong> trials.
+          <b>Stage 6 Safety Gate Pending:</b> Physical powered runs are locked until a qualified human coach signs off Full Scrutineering Safety Approval. You can still record clearly labelled <strong>Simulated (Model)</strong> trials.
         </p>
       )}
       {gateAlert && (
@@ -928,7 +932,7 @@ function TestNotebook({ data, save, isCoach = false, verifiedGates = null, onAtt
         <label className="pt-field" htmlFor={`${formId}-var`}>
           <span>ONE independent variable changed between Baseline and Improved</span>
           <input id={`${formId}-var`} className="gh-input" value={s.variableChanged} onChange={(e) => patch({ variableChanged: e.target.value })}
-            placeholder="e.g. Swapped plastic straw bearings for brass bushings" />
+            placeholder="e.g. Aligned front Ackermann toe-in to 0° and set tires to 5.5 bar" />
         </label>
       </fieldset>
 
@@ -949,7 +953,7 @@ function TestNotebook({ data, save, isCoach = false, verifiedGates = null, onAtt
               </select>
             </label>
             <label className="pt-field" htmlFor={`${formId}-d`}><span>Distance (m)</span>
-              <input id={`${formId}-d`} type="number" step="0.1" min="0.1" max="100" className="gh-input" aria-invalid={Boolean(errors.distanceM)}
+              <input id={`${formId}-d`} type="number" step="0.1" min="0.1" max="1000" className="gh-input" aria-invalid={Boolean(errors.distanceM)}
                 value={draft.distanceM} onChange={(e) => setDraft({ ...draft, distanceM: e.target.value })} />
               {errors.distanceM && <small className="pt-warn">{errors.distanceM}</small>}
             </label>
@@ -959,7 +963,7 @@ function TestNotebook({ data, save, isCoach = false, verifiedGates = null, onAtt
               {errors.timeS && <small className="pt-warn">{errors.timeS}</small>}
             </label>
             <label className="pt-field" htmlFor={`${formId}-m`}><span>Mass (g)</span>
-              <input id={`${formId}-m`} type="number" min="10" max="5000" className="gh-input" value={draft.massGrams} onChange={(e) => setDraft({ ...draft, massGrams: e.target.value })} />
+              <input id={`${formId}-m`} type="number" min="10" max="400000" className="gh-input" value={draft.massGrams} onChange={(e) => setDraft({ ...draft, massGrams: e.target.value })} />
             </label>
             <label className="pt-field" htmlFor={`${formId}-cond`}><span>Light</span>
               <select id={`${formId}-cond`} className="gh-select" value={draft.condition} onChange={(e) => setDraft({ ...draft, condition: e.target.value })}>
@@ -1089,13 +1093,13 @@ function PartsBudget({ data, save, onAttachPortfolio }) {
       <div className="pt-tiles">
         <Tile label="Estimated total" value={`฿${sum.totalEstThb}`} tone={sum.withinBudget ? 'ok' : 'bad'} strong />
         <Tile label="Actual / projected" value={`฿${sum.totalActualThb}`} />
-        <Tile label="Total kit mass" value={`${sum.totalMassG} g`} />
+        <Tile label="Total vehicle mass" value={`${(sum.totalMassG / 1000).toFixed(1)} kg (${sum.totalMassG} g)`} />
         <Tile label="Unverified estimates" value={`${sum.estimateCount} / ${s.items.length}`} tone={sum.estimateCount > 0 ? 'warn' : 'ok'} />
       </div>
 
       <label className="pt-field" htmlFor={`${formId}-cap`} style={{ maxWidth: 220, marginTop: '0.6rem' }}>
         <span>Budget cap (THB ฿)</span>
-        <input id={`${formId}-cap`} type="number" min="0" max="100000" className="gh-input" value={s.budgetCapThb} onChange={(e) => patch({ budgetCapThb: Number(e.target.value) })} />
+        <input id={`${formId}-cap`} type="number" min="0" max="500000" className="gh-input" value={s.budgetCapThb} onChange={(e) => patch({ budgetCapThb: Number(e.target.value) })} />
       </label>
 
       <div tabIndex={0} role="region" aria-label="Bill of Materials table" style={{ overflowX: 'auto', marginTop: '0.6rem' }}>
@@ -1239,7 +1243,7 @@ function PortfolioReview({ data, save, peek, isCoach, program, onAttachPortfolio
     <div className="pt-tool" data-tone={TONE}>
       <ToolChrome
         title="Design Review and Portfolio"
-        instructions="Manage your team/solo role, classroom mini-scrutineering checklist, human coach approval gates, AI assistance summaries, and exportable portfolio dossier."
+        instructions="Manage your team/solo role, Full Scrutineering Checklist (Single-Passenger), human coach approval gates, AI assistance summaries, and exportable portfolio dossier."
         pathway={s.pathway}
         onPathway={(v) => patch({ pathway: v })}
         onAttach={onAttachPortfolio ? attachDossier : null}
@@ -1278,7 +1282,7 @@ function PortfolioReview({ data, save, peek, isCoach, program, onAttachPortfolio
       </fieldset>
 
       <fieldset className="pt-fieldset" style={{ marginTop: '0.65rem' }}>
-        <legend><ShieldCheck size={15} aria-hidden="true" /> Classroom Mini-Scrutineering Checklist ({dossier.inspection.done}/{dossier.inspection.total})</legend>
+        <legend><ShieldCheck size={15} aria-hidden="true" /> Full Scrutineering Checklist (Single-Passenger) ({dossier.inspection.done}/{dossier.inspection.total})</legend>
         {SCRUTINEERING_ITEMS.map((it) => (
           <Check key={it.id} checked={s.inspection[it.id]} onChange={(on) => patch({ inspection: { ...s.inspection, [it.id]: on } })}>
             {it.label}

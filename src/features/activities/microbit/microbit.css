@@ -48,7 +48,7 @@
 .mb-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .mb .mb-btn.mb-stop { background: linear-gradient(135deg, #ef4444, #f87171); color: #fff; }
 .mb-speed { white-space: nowrap; display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; color: var(--text-muted, #94a3b8); }
-.mb-speed select { background: #0b1220; color: #e2e8f0; border: 1px solid #334155; padding: 0.3rem 0.4rem; }
+.mb-speed select { background: #0b1220 !important; color: #e2e8f0; border: 1px solid #334155; padding: 0.3rem 0.4rem; }
 .mb-snippets { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-bottom: 0.6rem; }
 .mb-snippets button { font: inherit; font-size: 0.78rem; padding: 0.25rem 0.6rem; border-radius: 999px; border: 1px dashed var(--act-line); background: transparent; color: var(--text-light, #e2e8f0); cursor: pointer; }
 .mb-snippets button:hover:not(:disabled) { background: var(--act-soft); }
@@ -113,7 +113,7 @@
 .mb-snippet { margin: 0.4rem 0 0; padding: 0.55rem 0.7rem; border-radius: 10px; background: #050a14; color: #fde68a; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 0.8rem; white-space: pre-wrap; }
 .mb-coach-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 .mb-ask { display: flex; gap: 0.5rem; margin-top: 0.6rem; }
-.mb-ask input { flex: 1; min-width: 0; background: #0b1220; color: #e2e8f0; border: 1px solid #334155; padding: 0.55rem 0.8rem; font: inherit; }
+.mb-ask input { flex: 1; min-width: 0; background: #0b1220 !important; color: #e2e8f0; border: 1px solid #334155; padding: 0.55rem 0.8rem; font: inherit; }
 
 @media (max-width: 480px) {
   .mb-board { max-width: 100%; box-sizing: border-box; gap: 0.5rem; padding-left: 0.5rem; padding-right: 0.5rem; }

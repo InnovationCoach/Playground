@@ -3,7 +3,7 @@ import { useAuth } from './AuthProvider.jsx';
 import { useTheme } from './theme/ThemeProvider.jsx';
 import { useHashRoute } from './useHashRoute.js';
 import { parseRoute, hrefFor } from './routes.js';
-import { askedFor, signInDestination } from './landing.js';
+import { askedFor, signInDestination, signedInAuthScreenRedirect } from './landing.js';
 import { CONSOLE_ROLES } from './roles.js';
 import { AdminConsole } from '../features/admin/AdminConsole.jsx';
 import { SettingsPage } from '../features/settings/SettingsPage.jsx';
@@ -186,6 +186,13 @@ export function App() {
     if (destination) setHash(destination);
   }, [status, role, isPrimary, user, setHash]);
 
+  // Never strand an already-signed-in user on #/login (e.g. after sign-out -> switch account).
+  useEffect(() => {
+    if (status !== 'ready' || !user || !role) return;
+    const redirect = signedInAuthScreenRedirect(role, route?.screen);
+    if (redirect) setHash(redirect);
+  }, [status, user, role, route?.screen, setHash]);
+
   // A learner with no screen in the address (the logo, or the legacy
   // switchPhase('home')) goes back to My Dashboard. Activities keep their view.
   useEffect(() => {
@@ -355,6 +362,18 @@ export function App() {
           else setHash(hrefFor.spark());
         }}
       />
+    );
+  }
+
+  // A signed-in user still on #/login sees a brief loader until redirected to their home.
+  if (signedInAuthScreenRedirect(role, route?.screen)) {
+    return (
+      <>
+        <Header />
+        <div className="gh-app" role="status" aria-label="Loading" style={{ display: 'grid', placeItems: 'center', minHeight: 'calc(100vh - 64px)' }}>
+          <div className="gh-skel" style={{ width: 180, height: 10 }} />
+        </div>
+      </>
     );
   }
 

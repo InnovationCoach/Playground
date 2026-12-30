@@ -33,3 +33,12 @@ describe('Skyline in dark', () => {
     for (const file of readdirSync(dir).filter((f) => f.endsWith('.jsx'))) expect(read(file), file).not.toContain('data-theme="light"');
   });
 });
+
+describe('mission stage names', () => {
+  it('shows a name, not a bare number, when the stage title starts with one', async () => {
+    const { shortStageName } = await import('../src/features/pbl/programs/ProgramDetail.jsx');
+    expect(shortStageName('5. Prototype — Weeks 7–9: Walking Gait')).toBe('Prototype');
+    expect(shortStageName('Stage 1: Discover and define')).toBe('Discover');
+    expect(shortStageName('PROTOTYPE — Building the External Support System')).toBe('PROTOTYPE');
+  });
+});

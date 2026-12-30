@@ -80,7 +80,7 @@ describe('Solar Motion Creative Space Tools UI', () => {
     expect(host.textContent).toContain('Voc × Isc readings are scaled');
     expect(host.textContent).toContain('3:1');
     expect(host.textContent).toContain('Educational 2D drawing workspace — not production CAD');
-    expect(host.textContent).toContain('฿485');
+    expect(host.textContent).toContain('฿61500');
     // Ensure Drawing Workspace revision form does not use rigid 90px/1fr/1fr/auto grid
     const forms = [...host.querySelectorAll('form')];
     for (const form of forms) {

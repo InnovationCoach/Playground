@@ -10,3 +10,11 @@ export function signInDestination(role, isPrimary, openedHash) {
   if (role === 'teacher' || role === 'coach') return hrefFor.coach();
   return hrefFor.spark();
 }
+
+/** Destination when an already-signed-in user is still sitting on #/login. */
+export function signedInAuthScreenRedirect(role, routeScreen) {
+  if (!role || routeScreen !== 'login') return null;
+  if (role === 'student') return hrefFor.dashboard();
+  if (role === 'teacher' || role === 'coach') return hrefFor.coach();
+  return hrefFor.spark();
+}

@@ -1,4 +1,5 @@
 import { EXTRA_INTERACTIVE_PROGRAM_PACKS } from './pblInteractivePacks.js';
+import { cleanDeliverableLabels } from './portfolioBridge.js';
 
 /**
  * Interactive Self-Paced Stage Enrichment Pack for EcoCool and all PBL programs.
@@ -96,7 +97,7 @@ export const CREATIVE_TOOL_CATALOG = [
   {
     toolKind: 'edmentum',
     label: 'Edmentum Math & Science Hub',
-    description: 'Practice linked math ratios, percentages, and neuroscience concepts.',
+    description: 'Practice linked maths, science, and engineering concepts.',
     actionType: 'route',
     routeHash: '#/edmentum'
   }
@@ -192,6 +193,10 @@ const ECOCOOL_PHASES = {
         explanation: 'Bare resistive prongs corrode quickly in wet soil when current flows through them, causing readings to drift.'
       }
     ],
+    rubricCriteria: [
+      { pillar: 'knowledge', criterion: 'Microclimate Heat Data', target: 'Compares peak surface temperatures (°C) and computes percentage thermal drop.' },
+      { pillar: 'project', criterion: 'Explore Evidence Log', target: 'Records one Urban Heat Lab intervention delta and explains why root-zone watering beats midday spray.' }
+    ],
     aiCoachPrompts: [
       'Help me calculate the percentage cooling drop between 43°C bare soil and 27.5°C shaded soil.',
       'Explain why capacitive moisture readings are higher in dry air than in wet soil without giving away the answer.',
@@ -272,6 +277,10 @@ const ECOCOOL_PHASES = {
         explanation: 'Open narrative questions reveal real routines, pain points, and constraints without biasing the user toward your first idea.'
       }
     ],
+    rubricCriteria: [
+      { pillar: 'community', criterion: 'Gardener Empathy Insights', target: 'Synthesizes real open-ended interview notes into Says/Thinks/Does/Feels themes.' },
+      { pillar: 'project', criterion: 'Visual Empathy Artifact', target: 'Attaches a clear Canva Empathy Map or storyboard with one surprising finding.' }
+    ],
     aiCoachPrompts: [
       'Review my 3 interview questions and suggest how to make them more open-ended.',
       'Help me turn my gardener notes into a clear "How Might We..." problem statement.'
@@ -340,6 +349,10 @@ const ECOCOOL_PHASES = {
         correctIndex: 0,
         explanation: 'Small analog sensor fluctuations around a single threshold cause rapid relay switching that damages hardware and wastes power.'
       }
+    ],
+    rubricCriteria: [
+      { pillar: 'knowledge', criterion: 'Hysteresis & ADC Calibration', target: 'Sets safe deadband (10–30%) and hits >=40% projected water savings without pump chatter.' },
+      { pillar: 'project', criterion: 'Testable Specification Sheet', target: 'Defines measurable targets for soil temperature, 5V isolation, and reservoir layout.' }
     ],
     aiCoachPrompts: [
       'Walk me through converting my dry (820) and wet (340) ADC readings into a 35% trigger value.',
@@ -418,6 +431,10 @@ const ECOCOOL_PHASES = {
         explanation: 'Physical separation below electronics ensures any tubing leak drains safely away from circuits and batteries.'
       }
     ],
+    rubricCriteria: [
+      { pillar: 'project', criterion: 'IP54 Enclosure & Canopy CAD', target: 'Verified TinkerStudio model with >=2.2 mm walls, drip lip, and separate dry/wet zones.' },
+      { pillar: 'independence', criterion: 'Design Trade-Off Rationale', target: 'Compares two shade canopy concepts and justifies material/power choices.' }
+    ],
     aiCoachPrompts: [
       'Help me check whether my 120×90×60 mm enclosure fits a micro:bit breakout board and battery pack.',
       'What are the pros and cons of a fixed angled shade canopy vs. a servo-motor canopy?'
@@ -495,6 +512,20 @@ const ECOCOOL_PHASES = {
         explanation: 'GPIO pins are logic signals (a few milliamps). A MOSFET or relay safely switches higher motor current from a separate 5V supply.'
       }
     ],
+    rubricCriteria: [
+      { pillar: 'project', criterion: 'Safe 5V Hardware & Control Loop', target: 'Drives 5V pump via MOSFET/relay, separates water below electronics, and verifies dry logic first.' },
+      { pillar: 'knowledge', criterion: 'Hysteresis Firmware Clarity', target: 'Clean MicroPython or MakeCode loop combining moisture threshold with time/heat guards.' }
+    ],
+    safetyCheck: {
+      title: 'Pre-Power Low-Voltage & Water Safety Check',
+      coachRequired: true,
+      items: [
+        'Power only with 3.3V–5V DC battery/USB supplies — never wall mains AC.',
+        'Place the water reservoir and drip tubing physically below and partitioned from the micro:bit and battery pack.',
+        'Verify the 5V pump runs through a MOSFET or relay driver (never directly from a micro:bit GPIO pin).',
+        'Run a dry logic test first and get a coach check before connecting water and power.'
+      ]
+    },
     aiCoachPrompts: [
       'My moisture reading jumps up and down by 30 units — give me a hint on how to smooth it in code.',
       'Check my state-machine conditions for watering only when soil is dry and it is past 17:00.'
@@ -570,6 +601,10 @@ const ECOCOOL_PHASES = {
         explanation: 'Water saved = 12 - 6.6 = 5.4 L. 5.4 / 12 = 0.45 = 45%, which exceeds the >=40% target!'
       }
     ],
+    rubricCriteria: [
+      { pillar: 'knowledge', criterion: '14-Day Water & Budget Proof', target: 'Accurately computes savings (%) against control bed, THB cost per bed, and tending minutes saved.' },
+      { pillar: 'project', criterion: 'Failure Mode & Patch Log', target: 'Documents at least one real leak, drift, or power failure and how it was fixed.' }
+    ],
     aiCoachPrompts: [
       'Help me check my percentage water-savings calculation step by step.',
       'How should I write up a sensor leak failure so it strengthens my engineering portfolio?'
@@ -632,6 +667,10 @@ const ECOCOOL_PHASES = {
         correctIndex: 1,
         explanation: 'Leading with human and ecological impact helps your audience care before you dive into the engineering evidence.'
       }
+    ],
+    rubricCriteria: [
+      { pillar: 'community', criterion: 'Human-First Impact Pitch', target: 'Leads 90-second demo with Bangkok heat problem, live prototype, and verified impact numbers.' },
+      { pillar: 'independence', criterion: 'Gardener Operator Guide', target: 'Delivers clear jargon-free Canva poster/maintenance card and reflective learning summary.' }
     ],
     aiCoachPrompts: [
       'Help me tighten my 90-second EcoCool pitch script so it leads with community impact.',
@@ -734,6 +773,10 @@ const HEX_CITY_PHASES = {
         explanation: 'A low, centered center of gravity maximizes righting stability and prevents capsizing during waves.'
       }
     ],
+    rubricCriteria: [
+      { pillar: 'knowledge', criterion: 'Scale & Buoyancy Accuracy', target: 'Converts full-scale meters to 1:2500 model cm and explains low center-of-mass stability.' },
+      { pillar: 'project', criterion: 'Balanced Sector Plan', target: 'Places at least 3 balanced sectors in the Hex-Grid Lab and documents team role choice.' }
+    ],
     aiCoachPrompts: [
       'Help me convert a 250 m floating sector into centimeters at 1:2500 scale.',
       'Give me a hint on balancing Energy, Water, and Food sectors so citizens survive a 7-day monsoon.'
@@ -745,6 +788,15 @@ const HEX_CITY_PHASES = {
   },
   empathise: {
     introHook: 'A resilient floating city must feel like a joyful home, not just a concrete barge. Research how coastal Bangkok residents experience flooding, noise, heat, and community life.',
+    videoSpotlight: {
+      title: 'Designing Flood-Resilient Cities People Love Living In',
+      duration: '3 min visual brief',
+      keyTakeaways: [
+        'Engineering resilience fails if homes feel noisy, cramped, or disconnected from neighborhood life.',
+        'Interviewing diverse residents (vendors, students, elders) reveals hidden heat, mobility, and safety needs.',
+        'Cross-team planning separates 24/7 pump and generator noise from sleeping and learning zones.'
+      ]
+    },
     selfPacedSteps: {
       guided: [
         '1. Open Canva Studio and create a Resident Persona Card (e.g., street vendor, student, elder).',
@@ -789,12 +841,25 @@ const HEX_CITY_PHASES = {
         explanation: 'Cross-subsystem design prevents noise fatigue and keeps shared civic spaces healthy and livable.'
       }
     ],
+    rubricCriteria: [
+      { pillar: 'community', criterion: 'Resident Empathy Insights', target: 'Captures daily flood, noise, and wellbeing needs from real coastal stakeholder perspectives.' },
+      { pillar: 'project', criterion: 'Civic Empathy Board', target: 'Attaches a clear Canva persona card connecting resident needs to your subsystem role.' }
+    ],
     aiCoachPrompts: [
       'What questions should I ask to understand how flood-prone families prioritize safety vs. community space?'
     ]
   },
   define: {
     introHook: 'Lock down measurable engineering targets for your sector: 92% greywater recycling, 1.8 kg/citizen daily food output, and 7-day monsoon power autonomy.',
+    videoSpotlight: {
+      title: 'Per-Capita Resource Math & Sector Interface Specs',
+      duration: '4 min visual brief',
+      keyTakeaways: [
+        'Multiply per-capita daily rates (food, clean water, kWh) by population (1,500 residents) to size real sectors.',
+        'Every floating sector depends on neighboring modules for power cables, greywater pipes, and safe walkways.',
+        'Testable numerical limits turn a nice idea into a buildable engineering specification.'
+      ]
+    },
     selfPacedSteps: {
       guided: [
         '1. Review your role’s key engineering challenge and write 2 testable specifications.',
@@ -826,13 +891,49 @@ const HEX_CITY_PHASES = {
         phaseTarget: 'hexgrid'
       }
     ],
-    conceptCheck: [],
+    conceptCheck: [
+      {
+        id: 'hex-def-q1',
+        prompt: 'If 1,500 citizens each need 1.8 kg of food per day, how much total food must the floating city supply daily?',
+        options: [
+          '1,500 kg/day',
+          '2,700 kg/day',
+          '4,500 kg/day'
+        ],
+        correctIndex: 1,
+        explanation: '1,500 × 1.8 kg = 2,700 kg of food every day before counting reserve buffer!'
+      },
+      {
+        id: 'hex-def-q2',
+        prompt: 'Why is a greywater recycling target of 92% essential on a floating delta city?',
+        options: [
+          'It cuts freshwater intake and storage weight dramatically so barges stay buoyant during dry or storm weeks.',
+          'Because rain never falls in Bangkok.',
+          'To eliminate the need for clean drinking water tanks.'
+        ],
+        correctIndex: 0,
+        explanation: 'Recycling greywater slashes dead-weight tank mass and keeps communities independent when river water quality drops.'
+      }
+    ],
+    rubricCriteria: [
+      { pillar: 'knowledge', criterion: 'Quantitative Demand Math', target: 'Calculates per-capita daily water, food, or power targets accurately for 1,500 citizens.' },
+      { pillar: 'project', criterion: 'Inter-Sector Interface Spec', target: 'Lists at least 2 testable requirements and how your sector docks with a neighbor.' }
+    ],
     aiCoachPrompts: [
       'Help me calculate daily food mass needed for 1,500 residents at 1.8 kg per citizen.'
     ]
   },
   ideate: {
     introHook: 'Design modular hexagonal hulls, snap-fit connectors, and vertical hydroponic or solar decks that assemble quickly and detach safely during a crisis.',
+    videoSpotlight: {
+      title: 'Hexagonal Geometry, Modular Connectors & Rapid Isolation',
+      duration: '4 min visual brief',
+      keyTakeaways: [
+        'Each interior angle of a regular hexagon measures 120°, letting identical decks lock flat with zero gaps.',
+        'Modular snap-fit mooring brackets let crews detach one damaged sector without sinking the whole city.',
+        'Vertical decks stack hydroponics, solar canopies, and shading while preserving open airflow.'
+      ]
+    },
     selfPacedSteps: {
       guided: [
         '1. Open 3D TinkerStudio and sketch a modular hexagonal platform or snap-fit connector.',
@@ -864,7 +965,34 @@ const HEX_CITY_PHASES = {
         routeHash: '#/tinker'
       }
     ],
-    conceptCheck: [],
+    conceptCheck: [
+      {
+        id: 'hex-ide-q1',
+        prompt: 'What is the interior angle of every corner of a regular hexagonal deck module?',
+        options: [
+          '90°',
+          '108°',
+          '120°'
+        ],
+        correctIndex: 2,
+        explanation: 'Three 120° corners meet at 360°, which is why regular hexagons tessellate seamlessly with zero gaps!'
+      },
+      {
+        id: 'hex-ide-q2',
+        prompt: 'What is the biggest engineering advantage of modular detachable connectors between city hexagons?',
+        options: [
+          'They allow crews to isolate a damaged module quickly during a barge impact or storm repair.',
+          'They make every hexagon heavier and harder to move.',
+          'They prevent solar panels from facing the sun.'
+        ],
+        correctIndex: 0,
+        explanation: 'Detachable connectors stop localized damage from cascading across the entire floating city.'
+      }
+    ],
+    rubricCriteria: [
+      { pillar: 'project', criterion: 'Modular 3D Hex Design', target: 'Builds a clean 60°/120° TinkerStudio deck or connector that passes Mesh Check.' },
+      { pillar: 'knowledge', criterion: 'Concept Comparison', target: 'Compares two deck or connector layouts explaining buoyancy and repair trade-offs.' }
+    ],
     aiCoachPrompts: [
       'What internal angle do regular hexagon connectors need to snap together cleanly?'
     ]
@@ -877,6 +1005,15 @@ const HEX_CITY_PHASES = {
       toolKind: 'hexGrid'
     },
     introHook: 'Build your physical bench-lab prototype and digital 3D twin — whether a buoyancy hull test, solar-to-battery switch, biochar water filter, or 3D-printed connector.',
+    videoSpotlight: {
+      title: 'Bench Prototyping: Buoyancy Tests & Safe Low-Voltage Builds',
+      duration: '4 min visual brief',
+      keyTakeaways: [
+        'Test hull balance dry first, then add equal ballast slowly in a shallow tank while measuring tilt.',
+        'Always mount 5V solar/battery wiring strictly above the splash line and isolated from water.',
+        'Pair your physical bench-test photo with measurable before/after data (grams held, clarity, or volts).'
+      ]
+    },
     selfPacedSteps: {
       guided: [
         '1. Build or refine your subsystem 3D model in TinkerStudio (or bench prototype photo).',
@@ -915,13 +1052,59 @@ const HEX_CITY_PHASES = {
         phaseTarget: 'solar'
       }
     ],
-    conceptCheck: [],
+    conceptCheck: [
+      {
+        id: 'hex-pro-q1',
+        prompt: 'During a buoyancy tank test, what happens when you add a heavy battery block only to one outer edge of the foam hull?',
+        options: [
+          'The hull stays perfectly flat regardless of weight placement.',
+          'The center of mass shifts off-center, creating a tipping torque that tilts that edge toward the water.',
+          'Buoyant force disappears completely.'
+        ],
+        correctIndex: 1,
+        explanation: 'Off-center mass creates an overturning moment; keeping heavy parts low and centered maximizes stability.'
+      },
+      {
+        id: 'hex-pro-q2',
+        prompt: 'Where must 5V solar and battery test wiring be placed during a floating-hull prototype test?',
+        options: [
+          'Inside the bottom of the water tank for cooling.',
+          'Sealed inside a dry compartment mounted safely above the splash zone.',
+          'Wrapped loosely around wet foam edges.'
+        ],
+        correctIndex: 1,
+        explanation: 'Physical separation above the waterline prevents shorts, corrosion, and component damage.'
+      }
+    ],
+    rubricCriteria: [
+      { pillar: 'project', criterion: 'Bench Prototype & 3D Twin', target: 'Produces a verified TinkerStudio part or physical subsystem model with clean build quality.' },
+      { pillar: 'knowledge', criterion: 'Baseline Measurement', target: 'Logs concrete loaded test data (buoyancy mass, filter clarity, or DC switchover reading).' }
+    ],
+    safetyCheck: {
+      title: 'Pre-Build & Water-Tank Safety Check',
+      coachRequired: true,
+      items: [
+        'Keep all low-voltage 5V solar/battery wiring physically above and sealed away from the water test tank.',
+        'Use cutting mats, safety rulers, and coach supervision for foam-board knives or hot glue.',
+        'Confirm hull stability dry before adding weighted ballast blocks in water.',
+        'Get your coach to inspect wiring polarity and wet-zone separation before power-on.'
+      ]
+    },
     aiCoachPrompts: [
       'Give me a hint on testing whether my foam hull stays level when I add weight to one side.'
     ]
   },
   test: {
     introHook: 'Stress-test Hex-City against Bangkok crisis scenarios: a runaway barge hull impact, a 7-day monsoon blackout, or a biosecurity water alert!',
+    videoSpotlight: {
+      title: 'Crisis Stress-Testing: Monsoon Blackouts & Patch Protocols',
+      duration: '4 min visual brief',
+      keyTakeaways: [
+        'Calculate battery autonomy directly: Storage (MWh) ÷ Load (MW) = Hours of backup power.',
+        'Trace the single weakest link first when simulating a barge strike or cloudy monsoon week.',
+        'Good resilience engineering records both the failure AND the manual override or patch that recovers it.'
+      ]
+    },
     selfPacedSteps: {
       guided: [
         '1. Pick one Crisis Scenario (Barge Impact or 7-Day Monsoon) and trace what breaks first in your sector.',
@@ -953,13 +1136,49 @@ const HEX_CITY_PHASES = {
         phaseTarget: 'hexgrid'
       }
     ],
-    conceptCheck: [],
+    conceptCheck: [
+      {
+        id: 'hex-tst-q1',
+        prompt: 'A floating city holds 40 MWh of battery storage and drops to an emergency load of 0.5 MW during a monsoon. How many hours will the backup last?',
+        options: [
+          '20 hours',
+          '40 hours',
+          '80 hours'
+        ],
+        correctIndex: 2,
+        explanation: '40 MWh ÷ 0.5 MW = 80 hours (3.3 days) — showing why load shedding + secondary generation matter for a 7-day storm!'
+      },
+      {
+        id: 'hex-tst-q2',
+        prompt: 'After a crisis drops city water output from 100 L to 60 L, a patch restores it to 90 L. What percentage of original capacity is restored?',
+        options: [
+          '60%',
+          '90%',
+          '150%'
+        ],
+        correctIndex: 1,
+        explanation: '90 L ÷ 100 L = 90% of baseline capacity recovered, meeting high resilience standards.'
+      }
+    ],
+    rubricCriteria: [
+      { pillar: 'knowledge', criterion: 'Crisis Telemetry Analysis', target: 'Measures capacity retained (%) and battery/resource duration accurately under stress.' },
+      { pillar: 'project', criterion: 'Actionable Patch Protocol', target: 'Documents one realistic failure mode plus a verified patch or manual override.' }
+    ],
     aiCoachPrompts: [
       'Walk me through calculating how many hours our 40 MWh battery bank lasts during a monsoon blackout.'
     ]
   },
   showcase: {
     introHook: 'Present Hex-City Thailand to Bangkok urban planners and families! Combine your 3D modules, Hex-Grid telemetry, and Canva blueprint into a compelling public showcase.',
+    videoSpotlight: {
+      title: 'Civic Expo Pitch: Data, Scale Model & Human Impact',
+      duration: '3 min visual brief',
+      keyTakeaways: [
+        'Open with the real Chao Phraya flood challenge before walking through technical subsystem specs.',
+        'Back every feasibility claim with one concrete number (scale ratio, recovery %, or THB budget share).',
+        'Highlight one honest bug your team caught during crisis testing and how your patch fixed it.'
+      ]
+    },
     selfPacedSteps: {
       guided: [
         '1. Create a visual Sector Blueprint Poster in Canva Studio and attach the view link back here.',
@@ -991,7 +1210,34 @@ const HEX_CITY_PHASES = {
         routeHash: '#/canva'
       }
     ],
-    conceptCheck: [],
+    conceptCheck: [
+      {
+        id: 'hex-shw-q1',
+        prompt: 'Which opening makes a Bangkok urban-planning showcase most persuasive to families and engineers?',
+        options: [
+          'Listing every fastener size before mentioning floods.',
+          'Connecting a real local flood risk to one verified resilience metric and a clear scale-model demonstration.',
+          'Claiming the city can never experience any storms or maintenance needs.'
+        ],
+        correctIndex: 1,
+        explanation: 'Ground your pitch in real human stakes, verified numbers, and a concrete physical or digital demo.'
+      },
+      {
+        id: 'hex-shw-q2',
+        prompt: 'Why should your final expo presentation include at least one failure caught during stress-testing?',
+        options: [
+          'It proves real engineering rigor and shows how evidence guided a stronger final design.',
+          'To convince judges that the design should be abandoned.',
+          'Because failing a test automatically earns full credit.'
+        ],
+        correctIndex: 0,
+        explanation: 'Honest iteration evidence distinguishes authentic engineering from untested slogans.'
+      }
+    ],
+    rubricCriteria: [
+      { pillar: 'community', criterion: 'Evidence-Backed Civic Pitch', target: 'Delivers clear 90-second story uniting flood problem, resilience metrics, and THB feasibility.' },
+      { pillar: 'project', criterion: 'Complete Blueprint Poster', target: 'Links a cohesive Canva Sector Poster, 3D artifact, and test reflection in portfolio.' }
+    ],
     aiCoachPrompts: [
       'Help me structure a 90-second pitch for our Hex-City Water & Energy resilience design.'
     ],
@@ -1520,7 +1766,30 @@ const LEVEL_UP_BRAIN_PHASES = {
         routeHash: '#/dashboard/universe'
       }
     ],
-    conceptCheck: [],
+    conceptCheck: [
+      {
+        id: 'brain-shw-q1',
+        prompt: 'What makes a 60-second Superpower Playbook pitch clearest for parents and coaches?',
+        options: [
+          'Three crowded paragraphs explaining every detail of dopamine chemistry.',
+          'Three visual slides: Brain Superpowers, What I Built, and Real 5-Day Data Proof with one support request.',
+          'Hiding any tough days from your 5-day sprint chart.'
+        ],
+        correctIndex: 1,
+        explanation: 'Clear visual highlights plus one honest number and actionable ask help adults support your brain immediately.'
+      },
+      {
+        id: 'brain-shw-q2',
+        prompt: 'Why is sharing a real number like "+260 hours/year reclaimed" stronger than saying "I focused better"?',
+        options: [
+          'Concrete numbers show measurable impact and help you track what actually works for your focus.',
+          'Adults only read paragraphs that have zero visuals.',
+          'Numbers mean you never need to adjust your habits again.'
+        ],
+        correctIndex: 0,
+        explanation: 'Quantifying small wins turns self-advocacy into clear, undeniable evidence you can build on!'
+      }
+    ],
     rubricCriteria: [
       { pillar: 'project', criterion: 'Complete Multi-Tool Portfolio', target: 'Unites 3D model, code/math evidence, and visual playbook.' },
       { pillar: 'independence', criterion: 'Self-Advocacy Clarity', target: 'Clearly communicates personal focus strengths and needs to adults.' }
@@ -1595,9 +1864,10 @@ function buildDefaultInteractiveStagePack(program, phase) {
   const sessionTitles = Array.isArray(phase.sessions)
     ? phase.sessions.map((s) => s?.title || s?.sessionTitle).filter(Boolean)
     : [];
-  const deliverables = Array.isArray(phase.evidence) && phase.evidence.length
+  const rawDeliverables = Array.isArray(phase.evidence) && phase.evidence.length
     ? phase.evidence.filter(Boolean)
     : (Array.isArray(phase.deliverables) ? phase.deliverables.filter(Boolean) : []);
+  const deliverables = cleanDeliverableLabels(rawDeliverables);
   const starters = Array.isArray(phase.aiPromptStarters) ? phase.aiPromptStarters.filter(Boolean) : [];
 
   const baseSteps = tasks.length
@@ -1695,22 +1965,7 @@ export function resolveInteractiveStagePack(program, phase) {
   const builtIn = getInteractivePhasePack(program.id, phaseId);
   const authored = phase.interactive && typeof phase.interactive === 'object' ? phase.interactive : null;
 
-  if (!builtIn && !authored) {
-    return buildDefaultInteractiveStagePack(program, phase);
-  }
-
-  const base = guideFor(phase, builtIn || buildDefaultInteractiveStagePack(program, phase));
-
-  if (!authored) return base;
-
-  const authoredSteps = authored.selfPacedSteps || {};
-  const mergedSteps = {
-    guided: authoredSteps.guided?.length ? authoredSteps.guided : (base.selfPacedSteps?.guided || []),
-    standard: authoredSteps.standard?.length ? authoredSteps.standard : (base.selfPacedSteps?.standard || []),
-    stretch: authoredSteps.stretch?.length ? authoredSteps.stretch : (base.selfPacedSteps?.stretch || [])
-  };
-
-  // Include stage-authored quizzes cleanly alongside built-in formative checks
+  // Map stage-authored quizzes even when `phase.interactive` is absent (e.g., Solar Motion)
   const authoredQuiz = Array.isArray(phase.quiz) && phase.quiz.length > 0
     ? phase.quiz.map((q, idx) => ({
         id: q.id || `stage-q-${idx}`,
@@ -1720,6 +1975,24 @@ export function resolveInteractiveStagePack(program, phase) {
         explanation: q.explanation || ''
       }))
     : [];
+
+  if (!builtIn && !authored) {
+    const defPack = buildDefaultInteractiveStagePack(program, phase);
+    return authoredQuiz.length > 0 ? { ...defPack, conceptCheck: authoredQuiz } : defPack;
+  }
+
+  const base = guideFor(phase, builtIn || buildDefaultInteractiveStagePack(program, phase));
+
+  if (!authored) {
+    return authoredQuiz.length > 0 ? { ...base, conceptCheck: authoredQuiz } : base;
+  }
+
+  const authoredSteps = authored.selfPacedSteps || {};
+  const mergedSteps = {
+    guided: authoredSteps.guided?.length ? authoredSteps.guided : (base.selfPacedSteps?.guided || []),
+    standard: authoredSteps.standard?.length ? authoredSteps.standard : (base.selfPacedSteps?.standard || []),
+    stretch: authoredSteps.stretch?.length ? authoredSteps.stretch : (base.selfPacedSteps?.stretch || [])
+  };
 
   return {
     ...base,
@@ -1732,6 +2005,7 @@ export function resolveInteractiveStagePack(program, phase) {
     rubricCriteria: authored.rubricCriteria?.length ? authored.rubricCriteria : (base.rubricCriteria || []),
     aiCoachPrompts: authored.aiCoachPrompts?.length ? authored.aiCoachPrompts : (base.aiCoachPrompts || []),
     conceptCheck: authoredQuiz.length > 0 ? authoredQuiz : (base.conceptCheck || []),
+    safetyCheck: authored.safetyCheck || base.safetyCheck || null,
     embeddedSteamLab: base.embeddedSteamLab || null
   };
 }

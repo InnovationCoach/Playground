@@ -163,7 +163,7 @@ export function SolarMotion3DViewer(props) {
         marginBottom: '0.6rem',
         borderRadius: 12,
         border: '1px solid rgba(130, 80, 160, 0.25)',
-        background: 'rgba(248, 250, 252, 0.72)'
+        background: '#f8fafc'
       }}
     >
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', alignItems: 'center', justifyContent: 'space-between' }}>

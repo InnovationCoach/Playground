@@ -155,3 +155,11 @@
   .sky-panel-body .lp-entry { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sky-panel-body .lp-entry :is(strong, span:not(.lp-sr)) { grid-column: 1 / -1; grid-row: auto; } .sky-panel-body .lp-entry button { grid-row: auto; }
 }
 @media (forced-colors: active) { .sky-dot, .sky-piece, .sky-panel { border: 2px solid; } [aria-pressed='true'] > .sky-dot { outline: 3px solid Highlight; } }
+
+/* Synced project entries from Portfolio Maker */
+.sky-pbl-entries { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 14px; }
+.sky-pbl-entry { display: grid; gap: 8px; padding: 16px 18px; border-radius: 16px; border: 1px solid var(--ls-line); background: var(--sky-card); box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); align-content: start; }
+.sky-pbl-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; font-weight: 700; color: var(--ls-lilac-ink); }
+.sky-pbl-stage { padding: 2px 8px; border-radius: 999px; background: var(--ls-lilac); color: var(--ls-lilac-ink); font-size: 11px; font-weight: 700; }
+.sky-pbl-entry h4 { margin: 0; font-size: 15px; color: var(--ls-ink); line-height: 1.3; }
+.sky-pbl-entry p { margin: 0; font-size: 13px; color: var(--ls-ink-2); line-height: 1.45; }

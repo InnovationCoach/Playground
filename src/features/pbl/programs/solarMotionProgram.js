@@ -15,14 +15,14 @@ import solarMotionHeroWebp from './art/solar-motion-solar-car-2026.webp';
 export { SOLAR_MOTION_PROGRAM_ID };
 
 export const SOLAR_MOTION_DRIVING_QUESTION =
-  'How can we engineer a reliable vehicle that travels using sunlight, and prove that our design decisions improve its performance?';
+  'How can our team engineer, inspect, and build a real full-size, single-passenger solar car that runs safely on sunlight, and prove that our design decisions improve its performance?';
 
 export const SOLAR_MOTION_REFERENCE_SOURCES = {
   disclaimer:
     'WeLearn SPARK is NOT affiliated with, endorsed by, or an official qualifier for the Solar Car Challenge Foundation. Links point to original public resources for inspiration, engineering practice, teamwork, and technical inspection.',
   checkedDate: '2026-12-27',
   fullSizeVehicleNote:
-    'Full-size, roadworthy passenger solar vehicles involve high-voltage battery packs, roll cages, braking systems, and road traffic hazards. They are treated as a SEPARATE future upper-school/specialist program requiring qualified engineering oversight.',
+    'This program targets a real full-size, single-passenger solar car operated strictly on a closed, supervised test course under qualified engineering and adult supervision. Mandatory Stage 4 Design Approval and Stage 6 Full Scrutineering (roll-cage structure, steering, hydraulic/mechanical braking, seat/harness, battery/electrical isolation, and emergency kill switches) are required before any powered or driver testing.',
   verifiedOfficial: [
     {
       title: 'Solar Car Challenge — Home',
@@ -46,24 +46,24 @@ export const SOLAR_MOTION_REFERENCE_SOURCES = {
       title: 'Solar Car Challenge — Navigating Scrutineering',
       url: 'https://www.solarcarchallenge.org/challenge/scrutineering.shtml',
       summary:
-        'Documents the multi-station pre-race technical and safety inspection process every car must pass before entering the track, including a Sample Scrutineering Packet and advisor tips. Used here solely as inspiration for our classroom safety mini-scrutineering gate.'
+        'Documents the multi-station pre-race technical and safety inspection process every car must pass before entering the track, including a Sample Scrutineering Packet and advisor tips. Used here as inspiration for our full multi-station single-passenger scrutineering gate.'
     }
   ],
   classroomChallengeRules: [
-    { id: 'envelope', label: 'Vehicle Dimensions (Draft)', rule: 'Proposed maximum benchtop envelope: 300 mm (L) × 200 mm (W) × 150 mm (H), non-passenger scale model. Coach sets final limit to match the selected kit.' },
-    { id: 'power', label: 'Power Source & Energy Storage', rule: 'Default: direct-solar low-voltage kit (≤ 6 V, ≤ 5 W nominal). NO student-built battery packs. Any capacitor or battery storage option requires a separate, written, adult-approved safety procedure.' },
-    { id: 'components', label: 'Approved Components', rule: 'Only coach-approved motors, solar panels, switches, wires, fasteners, and chassis stock operated strictly within manufacturer voltage/current ratings.' },
-    { id: 'course', label: 'Course, Timing & Repeat Trials', rule: 'Flat, smooth, straight 5–10 m marked lane (no debris or slope > 1%). Minimum 3 standing-start timed trials per design configuration; record raw times and mean.' },
-    { id: 'sunlight', label: 'Fair Comparisons Under Changing Sunlight', rule: 'Measure reference panel Voc/Isc (or irradiance meter reading) before each heat. Compare baseline vs improved designs in paired back-to-back heats OR under a standardised coach-supervised halogen test lamp.' },
-    { id: 'reliability', label: 'Mechanical Reliability', rule: 'Vehicle must complete 3 consecutive runs along the lane without shedding parts, scraping wheels, or stalling on launch.' },
-    { id: 'safety_gate', label: 'Human Safety Inspection (Mini-Scrutineering)', rule: 'Mandatory coach sign-off BEFORE powered testing: secure fasteners, no sharp edges, insulated connections, polarity check, rotating-part guard/clearance, working kill switch, and safe light-source handling.' },
-    { id: 'explanation', label: 'Design Explanation & Scoring Balance', rule: 'Every student must explain how their car works and defend one design decision. Assessment rewards justified, evidence-backed improvement and reliable measurement—NOT top speed alone.' }
+    { id: 'envelope', label: 'Vehicle Scope & Dimensions', rule: 'Target vehicle: real full-size, single-passenger solar car with enclosed driver cockpit, roll protection, seat/harness, and stable 3- or 4-wheel chassis (final track/envelope set by engineering supervisor).' },
+    { id: 'power', label: 'Power Source & Battery Isolation', rule: 'Rooftop solar array charging a supervised, fused, properly rated battery pack with dual external/internal emergency kill switches. All high-current wiring must be insulated, fused, and inspected by a qualified adult.' },
+    { id: 'components', label: 'Approved Mechanical & Electrical Parts', rule: 'Only coach- and engineer-approved motors, controllers, solar modules, steering/suspension linkages, hydraulic or mechanical brakes, and rated fasteners operated within datasheet limits.' },
+    { id: 'course', label: 'Closed Test Track & Repeat Trials', rule: 'Closed, flat, debris-free supervised test lane/track with barriers and spotters. Run benchtop & unpowered rolling tests first, then minimum 3 timed trials per approved configuration.' },
+    { id: 'sunlight', label: 'Fair Comparisons Under Changing Sunlight', rule: 'Measure reference irradiance (W/m²) and panel Voc/Isc before each heat so baseline vs improved configurations are compared fairly under recorded sunlight conditions.' },
+    { id: 'reliability', label: 'Mechanical & Braking Reliability', rule: 'Vehicle must pass emergency-stop braking distance checks and complete 3 consecutive supervised runs with zero loose fasteners, scraping wheels, or electrical faults.' },
+    { id: 'safety_gate', label: 'Full Multi-Station Scrutineering Gate', rule: 'Mandatory qualified-adult sign-off BEFORE any powered or occupied driver run: roll-cage welds/joints, steering, brakes, harness, electrical isolation, dual kill switches, rotating-part guards, and heat/fire plan.' },
+    { id: 'explanation', label: 'Design Explanation & Scoring Balance', rule: 'Every student must explain how their car works and defend one design decision. Assessment rewards safety, justified evidence-backed improvement, and reliable engineering—NOT top speed alone.' }
   ],
   educationalModelsAndAssumptions: [
-    'Electrical power P = V × I assumes steady DC voltage and current; a real motor load varies rapidly at start-up.',
-    'Open-circuit voltage (Voc) times short-circuit current (Isc) overestimates real panel output; our lab uses a fill-factor estimate FF ≈ 0.70 (typical classroom silicon cells: 0.65–0.75) unless you measure a real loaded V–I curve.',
-    'Ideal geometric speed v = (motor RPM under load / gear ratio) × wheel circumference / 60 assumes zero wheel slip, constant battery-free voltage, and steady RPM.',
-    'Rolling resistance (typically Crr ≈ 0.03–0.06 on smooth classroom floors) dominates aerodynamic drag at small-model speeds (1–3 m/s) because drag scales with v² and frontal area is tiny.',
+    'Electrical power P = V × I assumes steady DC voltage and current; a real BLDC motor load varies sharply at standing-start launch, cushioned by the supervised 48 V LiFePO4 buffer pack.',
+    'Open-circuit voltage (Voc) times short-circuit current (Isc) overestimates real panel output; our lab uses a fill-factor estimate FF ≈ 0.70 (typical silicon cells: 0.65–0.75) unless you measure a real loaded V–I curve.',
+    'Ideal geometric speed v = (motor RPM under load / gear ratio) × wheel circumference / 60 assumes zero tire slip, constant pack voltage, and steady RPM.',
+    'Full-size physics crossover: during slow standing starts (< 5 m/s), rolling resistance (~12 N on high-pressure tires) dominates, whereas at cruise speed (10.6 m/s ≈ 38 km/h), aerodynamic drag (~24 N) exceeds rolling resistance because drag scales with v².',
     'Simulated or calculated data is ALWAYS labelled "Simulated (Model)" and MUST NEVER be counted as proof of physical construction or physical safety.'
   ]
 };
@@ -94,13 +94,13 @@ export const SOLAR_MOTION_TEAM_ROLES = [
     id: 'solar-electrical',
     title: 'Solar/electrical investigator',
     rotateWeeks: 'Rotates every 2 weeks',
-    summary: 'Leads multimeter measurements, circuit sketches, panel angle/shading tests, and electrical safety checks (within approved low-voltage limits).'
+    summary: 'Leads multimeter measurements, circuit sketches, panel angle/shading tests, benchtop ≤ 6 V calibration, and supervised 48 V array/battery isolation & kill-switch checks.'
   },
   {
     id: 'mechanical-engineer',
     title: 'Mechanical engineer',
     rotateWeeks: 'Rotates every 2 weeks',
-    summary: 'Leads chassis stiffness, axle alignment, wheel traction, gear mesh selection, fasteners, and mechanical reliability checks.'
+    summary: 'Leads tubular chassis/roll cage layout, Ackermann steering, dual disc brakes, chain alignment, wheel traction, fasteners, and mechanical reliability checks.'
   },
   {
     id: 'cad-drawing',
@@ -124,18 +124,18 @@ export const SOLAR_MOTION_APPROVAL_GATES = [
     id: 'stage4_design_approval',
     stageNumber: 4,
     phaseId: 'stage-4-design-communicate',
-    title: 'Stage 4: Coach Design Approval (Before Fabrication)',
-    owner: 'Qualified human coach only',
-    requirement: 'Required before cutting, printing, gluing, or ordering custom parts. Coach reviews decision matrix, orthographic drawings with tolerances, clearances, 3D model, and THB Bill of Materials.',
+    title: 'Stage 4: Engineer & Coach Design Approval (Before Full-Size Fabrication)',
+    owner: 'Qualified human coach/engineer only',
+    requirement: 'Required before welding, cutting, printing, or ordering full-size vehicle parts. Reviewer checks single-passenger ergonomics, roll-cage structure, braking layout, electrical isolation schematic, tolerances, clearances, 3D CAD, and THB Bill of Materials.',
     aiRule: 'Spark AI cannot approve this gate.'
   },
   {
     id: 'stage6_safety_approval',
     stageNumber: 6,
     phaseId: 'stage-6-inspect-test',
-    title: 'Stage 6: Human Safety & Mini-Scrutineering Approval (Before Powered Testing)',
-    owner: 'Qualified human adult/coach only',
-    requirement: 'Required before energizing the motor on the test lane. Adult verifies low-voltage rating, insulation, polarity, switch operation, no sharp edges, secure rotating parts, and safe lamp/outdoor heat controls.',
+    title: 'Stage 6: Human Safety & Full Scrutineering Approval (Before Powered or Driver Testing)',
+    owner: 'Qualified human adult/engineer only',
+    requirement: 'Required before energizing the drivetrain or placing a passenger/driver on the closed test course. Adult verifies roll protection, steering, brakes, seat/harness, fused battery & solar isolation, dual emergency kill switches, guards, and emergency response plan.',
     aiRule: 'Spark AI cannot certify physical safety or pass inspection.'
   }
 ];
@@ -269,9 +269,9 @@ export const SOLAR_MOTION_OBJECTIVE_MAP = [
   { id: 'lo-s3', domain: 'Mathematics', objective: 'Calculate speed, power, energy (W vs Wh), circumference, wheel RPM, and gear ratios with explicit units and assumptions.', stage: 3, task: 'Stage 3: Drivetrain Calculator & Workbook', evidence: 'Calculation workbook & justified speed/gear targets', rubric: 'mathematical-reasoning' },
   { id: 'lo-s4', domain: 'Engineering Drawing', objective: 'Create concept sketches, Top/Front/Side orthographic views with dimensions/tolerances, 3D assembly, BOM (THB), and revision log.', stage: 4, task: 'Stage 4: Design Package & Coach Gate', evidence: 'Decision matrix, dimensioned drawings, 3D assembly, THB BOM & coach approval', rubric: 'engineering-drawing' },
   { id: 'lo-s5', domain: 'Mechanical Engineering', objective: 'Build a stiff, lightweight chassis with aligned axles, suitable drivetrain/traction, and log deviations from drawings.', stage: 5, task: 'Stage 5: Fabrication & Integration Log', evidence: 'Build log, dated photos, assembly checklist & deviation notes', rubric: 'mechanical-design' },
-  { id: 'lo-s6', domain: 'Safety & Testing', objective: 'Complete human mini-scrutineering inspection, run repeatable trials, and diagnose faults from observations.', stage: 6, task: 'Stage 6: Mini-Scrutineering & Baseline Trials', evidence: 'Safety record (coach-signed), test plan, 3+ baseline trials & fault log', rubric: 'testing-iteration' },
+  { id: 'lo-s6', domain: 'Safety & Testing', objective: 'Complete human full-scrutineering inspection, run repeatable closed-track trials, and diagnose faults from observations.', stage: 6, task: 'Stage 6: Full Scrutineering & Track Baseline Trials', evidence: 'Safety record (coach-signed), test plan, 3+ 100 m baseline trials & fault log', rubric: 'testing-iteration' },
   { id: 'lo-s7', domain: 'Data & Iteration', objective: 'Change one variable at a time, calculate mean/spread/% improvement, update drawings, and justify trade-offs.', stage: 7, task: 'Stage 7: Single-Variable Improvement Sprint', evidence: 'Before/after comparison chart, updated revision drawing & trade-off memo', rubric: 'testing-iteration' },
-  { id: 'lo-s8', domain: 'Communication & Defence', objective: 'Run the classroom challenge, present portfolio evidence (separating sim vs measured), and defend decisions orally.', stage: 8, task: 'Stage 8: Classroom Challenge & Oral Defence', evidence: 'Final run record, portfolio dossier, oral defence & individual reflection', rubric: 'collaboration-individual' }
+  { id: 'lo-s8', domain: 'Communication & Defence', objective: 'Run the closed-track reliability showcase, present portfolio evidence (separating sim vs measured), and defend decisions orally.', stage: 8, task: 'Stage 8: Closed-Track Showcase & Oral Defence', evidence: 'Final 100 m run & brake record, portfolio dossier, oral defence & individual reflection', rubric: 'collaboration-individual' }
 ];
 
 // Helper to build rich structured blocks for each stage so ProgramDetail renders clean, accessible lessons.
@@ -347,7 +347,7 @@ const RAW_STAGES = [
     title: 'Stage 1: Discover and define',
     strap: 'Week 1 · Constraints & Success Criteria',
     learningGoal: 'Investigate solar transport, separate official competition facts from classroom rules, assign team roles, and write measurable success criteria.',
-    missionIntro: 'Welcome to Solar Motion! Over the next 8 weeks, your team (or solo studio) will design, build, inspect, test, and improve a small low-voltage solar car. Before touching a screwdriver or CAD block, real engineers read the rules, agree on constraints, and define what "better" actually means with numbers.',
+    missionIntro: 'Welcome to Solar Motion! Your team’s goal is to engineer, inspect, and build a real full-size, single-passenger solar car. You will start with safe sub-scale benchtop solar and drivetrain labs (Stages 2–3) to prove the physics before full-size chassis design, scrutineering, and supervised closed-track testing.',
     whatYouWillLearn: [
       'How real solar car competitions (inspired by the Solar Car Challenge) use rules, teamwork, and technical inspection.',
       'The difference between verified official competition rules, our SPARK classroom rules, and simplified educational models.',
@@ -361,14 +361,14 @@ const RAW_STAGES = [
     ],
     miniLesson: {
       title: 'Criteria vs Constraints & Three Kinds of Rules',
-      body: 'A <strong>constraint</strong> is a hard limit you cannot break (example: "direct solar only, ≤ 6 V panel, no student-built battery packs"). A <strong>criterion</strong> is a measurable goal you try to optimise (example: "complete 3 consecutive 5 m runs with mean speed ≥ 0.8 m/s"). Always keep three buckets separate: (1) Verified official Solar Car Challenge facts (full-size high school roadworthy cars under the 2027 Rules), (2) SPARK classroom rules for our benchtop kit, and (3) Simplified educational models (equations that ignore slip or changing clouds).'
+      body: 'A <strong>constraint</strong> is a hard limit you cannot break (example: "48 V / 600 W rooftop array + supervised fused LiFePO4 pack + dual kill switches + roll cage + dual independent disc brakes; envelope ≤ 3.5 × 1.5 × 1.3 m"). A <strong>criterion</strong> is a measurable goal you try to optimise (example: "complete 3 consecutive 100 m closed-track runs with mean speed ≥ 7.0 m/s (25.2 km/h) and clean emergency stop"). Always keep three buckets separate: (1) Verified official Solar Car Challenge 2027 Rules (external event, not affiliated), (2) SPARK full-size single-passenger build & safety rules, and (3) Simplified educational models (equations that ignore slip, wind gusts, or passing clouds).'
     },
-    workedExample: 'Weak criterion: "Make a fast, cool solar car." Strong measurable criterion: "Car completes 3 straight 5.0 m runs on smooth hall floor in ≥ 600 W/m² light with mean time ≤ 5.0 s (mean speed ≥ 1.0 m/s) and zero detached parts." Constraint: "Fits inside 300 × 200 × 150 mm envelope; cost ≤ 600 THB estimated."',
-    independentApplication: 'Write 3 measurable success criteria and 4 hard constraints for your team’s car. Mark each item as either [Classroom Rule] or [Team Target], and include a unit on every number.',
-    foundationScaffold: 'Use the fill-in criterion sentence frame: "Our car must travel [distance in m] in under [time in s] on [surface] without [failure mode]." Pick your first team role from the 5 role cards.',
-    advancedExtension: 'Include a weighted priority trade-off statement comparing reliability, mass, solar power margin, and maintainability, and explain why full-size Solar Car Challenge rules (roll bars, high-voltage packs) do not scale linearly down to a 250 g classroom model.',
+    workedExample: 'Weak criterion: "Make a fast, cool solar car." Strong measurable criterion: "Single-passenger car completes 3 consecutive 100 m runs on flat closed track in ≥ 600 W/m² sun with mean time ≤ 14.0 s (≥ 7.1 m/s ≈ 25.7 km/h), zero electrical/mechanical faults, and emergency brake stop ≤ 8.0 m from 25 km/h." Constraint: "Fits inside ≤ 3.5 × 1.5 × 1.3 m envelope; estimated BOM ≤ 65,000 THB."',
+    independentApplication: 'Write 3 measurable success criteria and 4 hard constraints for your team’s car. Mark each item as either [SPARK Safety Rule] or [Team Target], and include a unit on every number.',
+    foundationScaffold: 'Use the fill-in criterion sentence frame: "Our car must travel [distance in m] in under [time in s] on [surface] and stop within [braking distance in m] without [failure mode]." Pick your first team role from the 5 role cards.',
+    advancedExtension: 'Include a weighted priority trade-off statement comparing driver safety margin, chassis mass vs roll-cage stiffness, solar power margin, braking distance, and maintainability, explaining why every mass addition in a 150 kg passenger vehicle must earn its structural or safety keep.',
     misconceptions: [
-      '"Our classroom car is eligible for the official Solar Car Challenge." → False. That competition is for full-size roadworthy high school vehicles; our class builds safe, low-voltage non-passenger scale models.',
+      '"Our car is automatically entered in the official Solar Car Challenge." → False. We are NOT an official Solar Car Challenge qualifier — we build our own supervised full-size single-passenger solar car under SPARK\'s engineering and multi-station scrutineering gates.',
       '"Fastest car wins automatically." → False. SPARK grades justified engineering decisions, inspection readiness, reliability, and honest data.',
       '"Simulated speed counts the same as a stopwatch run." → False. Simulation explores ideas before building; it never proves physical construction.'
     ],
@@ -396,7 +396,7 @@ const RAW_STAGES = [
           '80–90 min: Record 3 testable curiosity questions and take the short baseline understanding check.'
         ],
         evidenceToCollect: { kind: 'note', prompt: 'Initial questions, rule-sorting summary, and team role charter.', targetCompetencies: ['ctps-01', 'lc-04'] },
-        reflectionPrompt: 'Which rule surprised you most when comparing a full-size solar car to our classroom model?',
+        reflectionPrompt: 'Which safety rule (roll cage, dual disc brakes, or dual kill switches) changes your car layout the most, and why?',
         teacherTips: 'Emphasize non-affiliation explicitly. If running simulation-first, confirm which learners lack kits/sunlight and show the labelled Simulated (Model) mode.'
       },
       {
@@ -420,7 +420,7 @@ const RAW_STAGES = [
     ],
     quiz: [
       { id: 'sm-q1-1', prompt: 'Which edition of the Solar Car Challenge rules was published on rules.shtml when checked for this program?', options: ['2020 Rules', '2027 Rules', '2018 Draft', 'No rules exist online'], answers: [1], explanation: 'rules.shtml lists the 2027 Rules alongside a tracked-changes PDF from 2026 and links to the Event Updates page.' },
-      { id: 'sm-q1-2', prompt: 'Which statement is a measurable engineering criterion?', options: ['Make the car super cool', 'Use the fastest motor anywhere', 'Mean speed ≥ 0.8 m/s across three 5.0 m runs on smooth floor', 'Use sunlight'], answers: [2], explanation: 'A measurable criterion specifies a number, unit, and repeatable test condition.' },
+      { id: 'sm-q1-2', prompt: 'Which statement is a measurable engineering criterion?', options: ['Make the car super cool', 'Use the fastest motor anywhere', 'Mean speed ≥ 7.0 m/s across three 100 m closed-track runs with clean emergency stop', 'Use sunlight'], answers: [2], explanation: 'A measurable criterion specifies a number, unit, and repeatable test condition.' },
       { id: 'sm-q1-3', prompt: 'Can a simulated run prove that your physical car is safe and built correctly?', options: ['Yes, if the simulation looks realistic', 'No—simulated data is a model and never proves physical construction or safety', 'Yes, for Foundation teams only'], answers: [1], explanation: 'Simulated evidence must always be labelled separately from physical measurements and adult inspection.' }
     ],
     coachCue: 'Total Stage 1 time: 180 min (2 × 90 min). Completion: Project Brief, rule separation, role agreement, and baseline check submitted. No approval gate yet.'
@@ -435,7 +435,7 @@ const RAW_STAGES = [
     title: 'Stage 2: Investigate solar energy',
     strap: 'Week 2 · Photovoltaics, Circuits & Controlled Tests',
     learningGoal: 'Explore photovoltaic conversion, series vs parallel circuits, V/I/P measurements, shading, and panel angle using controlled variables.',
-    missionIntro: 'Sunlight is your fuel tank—but how much usable electrical power does your panel actually deliver? Today you become an electrical investigator: sketch your circuit, hold variables constant, and test how tilt angle and shading change power.',
+    missionIntro: 'Sunlight is your fuel tank—but how much usable electrical power does your rooftop array actually deliver? Start with our safe single-module benchtop shade calibration (5.5 V kit/simulator) to see series-cell shading physics first-hand, then scale those calculations to our full-size 48 V / 600 W rooftop array (4 × 150 W, 24 V panels in 2S2P + MPPT + fused 48 V / 20 Ah LiFePO4 pack).',
     whatYouWillLearn: [
       'Energy conversion chain: radiant light energy → electrical energy → kinetic energy (+ thermal & friction losses).',
       'How voltage (V), current (A or mA), power (W = V × I), and energy (J = W × s; Wh = W × h) relate.',
@@ -443,17 +443,17 @@ const RAW_STAGES = [
       'How to run a controlled (fair) investigation by changing one variable and holding others constant.'
     ],
     materials: [
-      'Approved low-voltage solar panel (e.g., 5–6 V, 0.5–2 W kit panel), test leads with insulated clips, digital multimeter.',
-      'Protractor/angle card, opaque shading cards (25%, 50%), ruler to fix lamp distance (if indoor halogen lamp used with adult supervision).',
-      'Solar & Circuit Lab tool in SPARK.',
-      'Simulation-first alternative: Solar & Circuit Lab "Simulated (Model)" mode with cosine-angle irradiance model (assumptions shown explicitly).'
+      'Safe benchtop calibration panel (5.5 V / 1–2 W kit or simulator) for hands-on shade experiments, digital multimeter, insulated clips.',
+      'Full-size reference datasheets: 4 × 150 W (24 V) monocrystalline panels wired 2S2P = 48 V / 600 W, MPPT charge controller, fused 48 V / 20 Ah (960 Wh) LiFePO4 pack.',
+      'Protractor/angle card, opaque shading cards (25%, 50%), ruler to fix test distance (supervised indoor lamp or outdoor sun).',
+      'Solar & Circuit Lab tool in SPARK (supports both benchtop calibration and full-size 48 V array entries).'
     ],
     miniLesson: {
-      title: 'Power (W) vs Energy (Wh) and Voc × Isc Limits',
-      body: '<strong>Power</strong> is the rate of transferring energy: <code>P (W) = V (V) × I (A)</code> (remember 1 A = 1,000 mA!). <strong>Energy</strong> is power multiplied by time: <code>E (J) = P (W) × t (s)</code> or <code>E (Wh) = P (W) × t (h)</code>. A 1.5 W panel running for 10 seconds delivers 15 Joules (~0.0042 Wh)—not "15 Watts". Also, open-circuit voltage (Voc) and short-circuit current (Isc) never occur simultaneously; approximate max power uses fill factor: <code>P_max ≈ Voc × Isc × 0.70</code>.'
+      title: 'Power (W) vs Energy (Wh), 2S2P Arrays & Voc × Isc Limits',
+      body: '<strong>Power</strong> is the rate of transferring energy: <code>P (W) = V (V) × I (A)</code> (1 A = 1,000 mA). <strong>Energy</strong> is power multiplied by time: <code>E (J) = P (W) × t (s)</code> or <code>E (Wh) = P (W) × t (h)</code>. Four 150 W (24 V) rooftop panels wired <strong>2S2P</strong> deliver 48 V × 12.5 A = 600 W steady (600 Wh per hour of peak sun). Open-circuit voltage (Voc) and short-circuit current (Isc) never occur simultaneously; approximate max power uses fill factor: <code>P_max ≈ Voc × Isc × 0.70</code>.'
     },
-    workedExample: 'Panel measured at 0° tilt under direct sun: Voc = 5.8 V, Isc = 320 mA = 0.320 A. Estimated P_max ≈ 5.8 × 0.320 × 0.70 = 1.30 W. Over a 6.0 s sprint, total electrical energy ≈ 1.30 W × 6.0 s = 7.8 J = 1.30 × (6 / 3600) = 0.00217 Wh. With 50% card shading across one strip of series cells, Isc drops to 110 mA → P_max ≈ 0.45 W (a ~65.6% drop!).',
-    independentApplication: 'Run a controlled tilt test at 0°, 15°, 30°, and 45° (plus one shading test) holding light source, distance, and meter range constant. Enter every row into the Solar & Circuit Lab, mark Measured vs Simulated honestly, and compute the % power drop from shading.',
+    workedExample: 'Benchtop-to-full-size scaling: After measuring series shading safely on our 5.5 V lab module, scale to our 48 V / 600 W rooftop array (two parallel strings of 2 × 150 W panels in series = 48.0 V × 12.5 A = 600 W). Over a 60 s closed-track run, E = 600 W × 60 s = 36,000 J = 10.0 Wh (600 Wh per hour). If one series cell on ONE 2S string is shaded, that string drops ~70% (6.25 A → 1.88 A), pulling total array power from 600 W to ~390 W (−35% across 2S2P, or −70% on a single un-bypassed string!).',
+    independentApplication: 'First complete the quick benchtop shade experiment above to verify series-cell behaviour. Then enter tilt tests at 0°, 15°, 30°, and 45° (plus one shading test) in the Solar & Circuit Lab, mark Measured vs Simulated honestly, and compute the % power drop for both the benchtop module and a 2S2P 48 V / 600 W array.',
     foundationScaffold: 'Use the pre-built angle table (0°, 15°, 30°). Convert mA → A by dividing by 1,000 (use the calculator button in Solar & Circuit Lab). Write one sentence naming two things you kept the same.',
     advancedExtension: 'Plot a measured V–I curve using a variable resistor or different loads to find the real Maximum Power Point (MPP), compare it to the Voc × Isc × 0.70 estimate, and calculate the panel’s actual fill factor FF = (Vmp × Imp) / (Voc × Isc).',
     misconceptions: [
@@ -466,7 +466,7 @@ const RAW_STAGES = [
       '≥ 3 controlled measurements (or explicitly labelled simulated rows) across ≥ 2 angles or shading levels.',
       'Graphs interpreted and control variables named clearly.'
     ],
-    submissionTemplate: 'Data Mode: [Measured / Simulated (Model)] | Light Source: [Full sun / Halogen @ X cm / Model] | Constants Held: [3 items] | Angle Table (deg, V, mA, W) | Shading % loss | Energy for 6 s run (J & Wh) | Decision checkpoint',
+    submissionTemplate: 'Data Mode: [Measured / Simulated (Model)] | Light Source: [Full sun / Halogen @ X cm / Model] | Constants Held: [3 items] | Angle Table (deg, V, mA, W) | Shading % loss (module & 2S2P 600 W array) | Energy for 60 s run (J & Wh) | Decision checkpoint',
     competencies: ['ctps-01', 'ctps-03', 'ctps-02', 'sdl-05'],
     stretchCompetencies: ['ctps-05', 'ctps-10'],
     sessions: [
@@ -508,9 +508,9 @@ const RAW_STAGES = [
       }
     ],
     quiz: [
-      { id: 'sm-q2-1', prompt: 'A solar panel delivers 5.0 V and 250 mA to a motor. What is its steady electrical power?', options: ['1,250 W', '1.25 W', '50 W', '0.05 W'], answers: [1], explanation: 'Convert 250 mA to 0.250 A first: P = 5.0 V × 0.250 A = 1.25 W.' },
-      { id: 'sm-q2-2', prompt: 'What is the difference between 2 W and 2 Wh?', options: ['They are identical units', '2 W is power (rate); 2 Wh is total energy (2 W delivered for 1 hour)', '2 Wh is current', '2 W is only for batteries'], answers: [1], explanation: 'Watts measure the rate of energy transfer; Watt-hours measure total energy transferred over time.' },
-      { id: 'sm-q2-3', prompt: 'Why can shading just 20% of a series-wired solar panel cut power by more than 50%?', options: ['Solar panels only work in pitch dark', 'One shaded cell limits current through the entire series chain', 'Shading reverses gravity'], answers: [1], explanation: 'Cells in series share one current path, so the weakest (shaded) cell bottlenecks the string.' }
+      { id: 'sm-q2-1', prompt: 'A 48 V rooftop solar array delivers 12.5 A at full sun. What is its steady electrical power?', options: ['60 W', '600 W', '3.84 W', '6,000 W'], answers: [1], explanation: 'P = V × I = 48.0 V × 12.5 A = 600 W (four 150 W panels wired 2S2P).' },
+      { id: 'sm-q2-2', prompt: 'What is the difference between 600 W and 600 Wh?', options: ['They are identical units', '600 W is power (rate); 600 Wh is total energy (600 W delivered for 1 hour)', '600 Wh is current', '600 W is only for batteries'], answers: [1], explanation: 'Watts measure the rate of energy transfer; Watt-hours measure total energy transferred over time.' },
+      { id: 'sm-q2-3', prompt: 'Why can shading just 20% of a series-wired solar string cut power by more than 50%?', options: ['Solar panels only work in pitch dark', 'One shaded cell limits current through the entire series chain', 'Shading reverses gravity'], answers: [1], explanation: 'Cells in series share one current path, so the weakest (shaded) cell bottlenecks the string.' }
     ],
     coachCue: 'Total Stage 2 time: 180 min. Supervise lamp heat & outdoor hydration. Completion: circuit sketch, ≥ 3 controlled trials, graph, explanation, quiz.'
   },
@@ -522,30 +522,30 @@ const RAW_STAGES = [
     title: 'Stage 3: Calculate and predict',
     strap: 'Week 3 · Wheel Math, Gear Ratios & Power Limits',
     learningGoal: 'Estimate wheel circumference, wheel RPM, gear ratios, ideal travel speed, and power needs using explicit units and assumptions.',
-    missionIntro: 'Guessing gear ratios wastes build time. Before cutting a chassis, use mathematics to predict how fast different wheels and gears can carry your car—and learn why real stopwatches almost always run slower than "ideal" maths!',
+    missionIntro: 'Guessing sprocket ratios wastes build time and metal. Before cutting or welding your full-size chassis, use mathematics to predict how fast a 48 V / 1,500 W BLDC motor and 20-inch wheels carry a 150 kg car + driver—and see where aerodynamic drag overtakes rolling resistance!',
     whatYouWillLearn: [
       'Speed = distance / time, wheel circumference C = π × d, and ideal travel speed from wheel RPM.',
-      'Gear ratio defined unambiguously: Gear Ratio = driven gear teeth ÷ driver (motor pinion) teeth.',
-      'Torque–speed trade-offs and why rolling resistance dominates aerodynamic drag at slow model speeds.',
+      'Gear ratio defined unambiguously: Gear Ratio = driven sprocket teeth ÷ driver (motor sprocket) teeth.',
+      'Torque–speed trade-offs and the full-size crossover where aerodynamic drag (∝ v²) exceeds rolling resistance at cruise speed.',
       'Advanced: wheel torque τ, force balance, electrical-to-mechanical efficiency η, and uncertainty propagation.'
     ],
     materials: [
-      'Ruler/callipers to measure wheel diameter (mm), actual gear tooth counts, and motor datasheet RPM.',
-      'Kitchen scale (0.1 g or 1 g resolution) to weigh kit parts.',
-      'Drivetrain Calculator tool in SPARK.',
-      'Simulation-first alternative: use starter kit preset dimensions/masses clearly labelled as estimated values.'
+      'Tape measure/callipers for 20-inch (Ø508 mm) wheel diameter, sprocket tooth counts, and 48 V BLDC motor datasheet RPM.',
+      'Vehicle + driver mass budget (~96 kg unloaded car + ~54 kg driver = 150 kg total target).',
+      'Drivetrain Calculator tool in SPARK (pre-loaded with full-size defaults).',
+      'Simulation-first alternative: compare 12T:24T, 12T:36T, and 12T:48T chain/sprocket sets inside the calculator.'
     ],
     miniLesson: {
-      title: 'Driver vs Driven Gears & Ideal vs Real Speed',
-      body: 'Always label BOTH gears: the <strong>driver gear (pinion)</strong> sits on the motor shaft; the <strong>driven gear</strong> sits on the wheel axle. <code>Gear Ratio G = N_driven / N_driver</code>. When G > 1 (e.g., 36T ÷ 12T = 3:1), the wheels spin 3× slower than the motor, multiplying torque by ~3× (helpful for starting from rest!). Ideal geometric speed is <code>v = (RPM_motor_loaded / G) × (π × d) / 60</code>. This assumes steady voltage, zero slip, and enough power—real cars on a 5 m course accelerate from 0 and lose energy to motor heat, gear mesh, and axle friction.'
+      title: 'Driver vs Driven Sprockets, Full-Size Force Balance & Cruise Power',
+      body: 'Always label BOTH sprockets: the <strong>driver sprocket</strong> sits on the BLDC motor shaft; the <strong>driven sprocket</strong> sits on the rear axle. <code>Gear Ratio G = N_driven / N_driver</code>. When G = 3.0:1 (36T ÷ 12T), the rear wheel spins 3× slower than the motor, multiplying torque by ~3× to launch a 150 kg car + driver cleanly from rest. Ideal geometric speed is <code>v = (RPM_motor_loaded / G) × (π × d) / 60</code>. At slow launch speeds rolling resistance dominates—but at 35–40 km/h (10 m/s), <code>F_aero = ½·ρ·C_d·A·v²</code> becomes MORE than double rolling resistance!'
     },
-    workedExample: 'Motor loaded RPM = 3,600 RPM, driver pinion = 12T, driven wheel gear = 36T, wheel diameter d = 40 mm = 0.040 m. Gear ratio G = 36 / 12 = 3.0:1. Wheel RPM = 3,600 / 3.0 = 1,200 RPM. Wheel circumference C = π × 0.040 m = 0.1257 m. Ideal steady speed v = (1,200 × 0.1257) / 60 = 2.51 m/s (9.0 km/h). Time at steady speed for 5.0 m = 5.0 / 2.51 = 1.99 s — BUT from a standing start with power limits, expect slower!',
-    independentApplication: 'Compare at least TWO gear-and-wheel options in the Drivetrain Calculator (e.g., 12T:24T vs 12T:48T, or 32 mm vs 45 mm wheels). Record your predicted speed, rolling resistance vs aero drag, and justify which option you will build.',
+    workedExample: 'Full-size 1-passenger car: 48 V 1,500 W BLDC motor (1,600 RPM no-load, 75% loaded = 1,200 RPM), 12T motor sprocket (driver) → 36T rear axle sprocket (driven) → G = 36 / 12 = 3.0:1. Wheel RPM = 1,200 / 3.0 = 400 RPM. 20-inch wheel (d = 508 mm = 0.508 m) → C = π × 0.508 = 1.596 m. Ideal steady speed v = (400 × 1.596) / 60 = 10.64 m/s (38.3 km/h). Steady 100 m time = 9.40 s (standing start slower due to 150 kg inertia!). Force balance at 10.64 m/s (150 kg = 96 kg car + 54 kg driver, C_rr = 0.008, C_d = 0.35, A = 1.0 m²): F_roll = 11.8 N, F_aero = 24.3 N (F_total = 36.0 N). Mechanical cruise power P_mech = 36.0 × 10.64 ≈ 384 W → ~480 W electrical at 80% overall η, fitting inside our 600 W rooftop array!',
+    independentApplication: 'Compare at least TWO sprocket-and-wheel options in the Drivetrain Calculator (e.g., 12T:24T vs 12T:36T vs 12T:48T). Record predicted cruise speed, rolling vs aero drag at 10 m/s, and justify which ratio launches 150 kg safely within our 600 W solar array.',
     foundationScaffold: 'Follow the 4-step strip: (1) Convert mm → m (÷ 1,000), (2) Multiply by π (3.14), (3) Divide motor RPM by gear ratio, (4) Divide by 60 for m/s. Use the Drivetrain Calculator to verify your hand calculation.',
-    advancedExtension: 'Calculate total resisting force F_r = C_rr·m·g + ½·ρ·C_d·A·v², solve mechanical power required P = F_r·v, estimate overall efficiency η = P_mech / P_elec, and propagate ±5% RPM and ±1 mm wheel-diameter uncertainty into your predicted speed.',
+    advancedExtension: 'Calculate total resisting force F_r = C_rr·m·g + ½·ρ·C_d·A·v², solve mechanical power required P = F_r·v, estimate overall efficiency η = P_mech / P_elec, and propagate ±5% RPM and ±2 mm wheel-diameter uncertainty into your predicted speed.',
     misconceptions: [
-      '"Bigger wheels always make a solar car faster." → False. Bigger wheels increase speed per rotation, but also reduce thrust force at the ground—the car may stall or crawl if solar power is low.',
-      '"Aerodynamic nose cones are the #1 speed boost at 1.5 m/s." → False. On a 250 g car at 1.5 m/s, rolling/axle friction is typically 20–50× larger than air drag!',
+      '"Bigger wheels always make a solar car faster." → False. Bigger wheels raise top speed per rotation, but reduce thrust force at the contact patch—the 150 kg car can struggle to accelerate or draw excessive current.',
+      '"Aerodynamics don\'t matter on a student solar car." → False! At slow launch (3 m/s) rolling resistance dominates, but at 35–40 km/h (10 m/s) on a 150 kg single-passenger car, aerodynamic drag (~24 N) is MORE than double rolling resistance (~12 N) because drag scales with v²!',
       '"Gear ratio 3:1 means the wheel spins 3× faster." → False. When driven teeth > driver teeth (36T ÷ 12T = 3:1), speed divides by 3 and torque multiplies by 3.'
     ],
     successCriteria: [
@@ -583,21 +583,21 @@ const RAW_STAGES = [
         durationMin: 90,
         learningGoal: 'Link Stage 2 solar power measurements to Stage 3 drivetrain targets and lock design goals.',
         activities: [
-          '0–15 min: Review Stage 2 effective power (W) and compare to motor/drivetrain losses (~50% motor × ~88% spur gears).',
-          '15–45 min: Test mass changes (+50 g, −50 g) and surface Crr (smooth floor vs tarmac/carpet) in Drivetrain Calculator.',
-          '45–70 min: Advanced track computes torque, force balance & uncertainty; Foundation sets clear gear ratio + target time.',
+          '0–15 min: Review Stage 2 solar array power (600 W) and compare to motor/chain losses (~85% BLDC × ~92% chain drive ≈ 78–80% overall).',
+          '15–45 min: Test mass changes (±10 kg driver/frame mass), tire rolling resistance (C_rr 0.008 high-pressure vs 0.020 under-inflated tires), and aero fairing C_d in Drivetrain Calculator.',
+          '45–70 min: Advanced track computes torque, force balance & uncertainty; Foundation sets clear sprocket ratio + 100 m target time.',
           '70–85 min: Attach Drivetrain Calculator snapshot to portfolio with "Explain your decision" checkpoint.',
-          '85–90 min: Quiz check and preview Stage 4 sketching.'
+          '85–90 min: Quiz check and preview Stage 4 chassis & cockpit sketching.'
         ],
         evidenceToCollect: { kind: 'data', prompt: 'Drivetrain Calculator snapshot with justified design targets and assumption list.', targetCompetencies: ['ctps-02', 'ct-03'] },
-        reflectionPrompt: 'Why is reducing axle friction likely a bigger win than reshaping the front bumper on our model?',
+        reflectionPrompt: 'At what speed does air drag overtake tire rolling resistance on our 150 kg solar car?',
         teacherTips: 'Watch for confusion between gear ratio G and its reciprocal 1/G—enforce "driven ÷ driver" consistently.'
       }
     ],
     quiz: [
       { id: 'sm-q3-1', prompt: 'A motor pinion (driver) has 10 teeth and the axle gear (driven) has 40 teeth. What is the gear ratio and effect?', options: ['0.25:1 — wheels spin 4× faster', '4.0:1 — wheels spin 4× slower with ~4× torque before losses', '30:1 — wheels stop', '1:1 — no change'], answers: [1], explanation: 'Gear ratio = driven ÷ driver = 40 ÷ 10 = 4:1, trading speed for torque.' },
-      { id: 'sm-q3-2', prompt: 'A wheel has diameter 50 mm. What is its circumference in metres?', options: ['0.157 m', '157 m', '0.0785 m', '0.50 m'], answers: [0], explanation: 'd = 0.050 m; C = π × 0.050 ≈ 0.157 m.' },
-      { id: 'sm-q3-3', prompt: 'Why is rolling/axle resistance usually far larger than aerodynamic drag on a classroom solar car?', options: ['Air has zero density indoors', 'Slow speeds (1–3 m/s) and small frontal area make v² drag tiny compared with axle/bearing friction', 'Rolling resistance ignores mass'], answers: [1], explanation: 'Aero drag scales with v² and area, whereas axle/wheel friction acts immediately from 0 m/s.' }
+      { id: 'sm-q3-2', prompt: 'A 20-inch solar car wheel has diameter 508 mm (0.508 m). What is its circumference in metres?', options: ['1.596 m', '159.6 m', '0.798 m', '0.508 m'], answers: [0], explanation: 'd = 0.508 m; C = π × 0.508 ≈ 1.596 m per revolution.' },
+      { id: 'sm-q3-3', prompt: 'Why does aerodynamic drag overtake rolling resistance at 35–40 km/h on a full-size 150 kg solar car?', options: ['Rolling resistance disappears above 20 km/h', 'Aerodynamic drag grows with speed squared (v²), overtaking nearly constant tire rolling resistance', 'Tires have zero friction on tarmac'], answers: [1], explanation: 'F_aero = ½·ρ·C_d·A·v² quadruples whenever speed doubles, overtaking ~12 N rolling resistance near 38 km/h.' }
     ],
     coachCue: 'Total Stage 3 time: 180 min. Completion: workbook with ≥ 2 options, unit check, assumptions, decision checkpoint, quiz.'
   },
@@ -609,39 +609,39 @@ const RAW_STAGES = [
     title: 'Stage 4: Design and communicate',
     strap: 'Week 4 · Drawings, 3D Assembly & Coach Gate',
     learningGoal: 'Generate alternatives, select one using a decision matrix, produce orthographic drawings with tolerances/BOM, build a simple 3D assembly, and earn coach design approval before fabrication.',
-    missionIntro: 'A drawing is a promise between engineers. Before anyone cuts foam board, drills an axle hole, or prints plastic, your design must be crystal clear on paper and in 3D—and signed off by your coach at our mandatory Stage 4 Gate!',
+    missionIntro: 'A drawing is a promise between engineers. Before any steel/aluminium tube is cut, welded, or ordered, your single-passenger cockpit ergonomics, roll cage, Ackermann steering, dual disc brakes, 48 V isolation schematic, and ฿61,500 est. BOM must be signed off by your coach and engineer at our mandatory Stage 4 Gate!',
     whatYouWillLearn: [
-      'How to sketch rapid concepts and score them fairly in a weighted decision matrix.',
-      'How to draw aligned Top, Front, and Side orthographic views plus a simple isometric view with scale, mm dimensions, and tolerances.',
-      'How to specify clearances, exploded part labels, a THB Bill of Materials (labelling unverified prices as estimates), and revision history.',
-      'How to assemble a starter 3D car in SPARK’s existing 3D Tinker Studio and inspect its orthographic blueprint.'
+      'How to sketch rapid full-size concepts and score them fairly in a weighted decision matrix.',
+      'How to draw aligned Top, Front, and Side 1:10 scale orthographic views (mm on sheet = cm on car) with driver helmet clearance and roll-hoop dimensions.',
+      'How to lay out Ackermann steering, dual independent disc brakes, and a 48 V electrical schematic (array → MPPT → fused LiFePO4 → contactor → dual E-stops → controller → motor).',
+      'How to draft a full-size THB Bill of Materials (~฿61,500 est. within ฿65,000 cap, ~96 kg unloaded mass) and revision log.'
     ],
     materials: [
-      'Graph paper/pencils/rulers for freehand concept & isometric sketches.',
-      'SPARK Engineering Drawing Workspace (educational 2D grid + tolerance/revision log — NOT production CAD).',
-      'SPARK 3D Tinker Studio (#/tinker) with built-in Solar Car Kits & 3-view Engineering Blueprint modal (benchtop kit uses Ø3 mm steel axles + brass bushings, Ø38 mm wheels, 110 × 65 mm panel, ~168 g est. BOM; 3D-printed Tinker Studio chassis uses Ø6 mm outer sleeve bore).',
-      'SPARK Parts & Budget Planner (THB default; unverified prices marked as estimates).'
+      'Graph paper/pencils/rulers for freehand concept, cockpit ergonomics, and 1:10 scale orthographic sketches.',
+      'SPARK Engineering Drawing Workspace (1:10 scale orthographic sheet: ≤ 300 × 200 × 150 mm on sheet = ≤ 3.0 × 2.0 × 1.5 m full-size car — NOT production CAD).',
+      'SPARK 3D Tinker Studio (#/tinker) with concept Solar Car layout & 3-view blueprint modal.',
+      'SPARK Parts & Budget Planner (THB default; ~฿61,500 est. across 8 full-size subsystems, all unverified prices labelled Estimate).'
     ],
     miniLesson: {
-      title: 'Orthographic Views, Clearances & Tolerances',
-      body: 'An <strong>orthographic drawing</strong> shows 3 flat views (Top/Plan, Front, Side) lined up in millimetres so builders never guess a size. Every moving part needs a <strong>clearance</strong> (empty gap so wheels never rub the chassis, e.g. ≥ 3 mm) and a <strong>tolerance</strong> (acceptable build variation, e.g. axle hole = 3.2 mm ± 0.2 mm for a 3.0 mm steel rod). Always track revisions (Rev A → Rev B) and price every item in THB—marking supplier quotes vs rough estimates.'
+      title: '1:10 Scale Orthographic Views, Cockpit Ergonomics & 48 V Isolation',
+      body: 'A <strong>1:10 scale orthographic drawing</strong> maps every 100 mm on paper to 1.0 m on the full-size car, aligning Top/Plan, Front, and Side views so fabricators never guess a tube length. Every design MUST reserve <strong>≥ 50 mm helmet clearance</strong> under the roll hoop, <strong>≤ 5 s unaided driver egress</strong>, dual independent disc brakes, and a 48 V power chain: <code>Array → MPPT → Fused LiFePO4 → Contactor → Cockpit & Exterior E-stops → Controller → Motor</code>.'
     },
-    workedExample: 'Chassis 160 mm (L) × 70 mm (W) × 6 mm (H). Wheel diameter = 38 mm, wheel width = 12 mm, positioned at z = ±44 mm → gap to chassis edge = 44 − 35 − 6 = 3.0 mm clearance on each side! Axle rod = Ø3.0 mm inside Ø3.4 mm brass bush/straw bearing (0.4 mm diametral clearance). Revision Rev B: shifted solar deck forward 10 mm to keep centre of mass between axles.',
-    independentApplication: 'Compare 3 concept sketches in a decision matrix (criteria: stiffness/mass, axle alignment ease, solar panel angle, cost THB, maintainability). Complete Top/Front/Side dimensions + BOM + 3D Tinker Studio layout, then submit for Coach Design Approval.',
-    foundationScaffold: 'Start from the "Sprint Racer" or "Endurance Cruiser" kit inside 3D Tinker Studio (#/tinker), inspect the auto-generated Top/Side/Front blueprint, and copy the L × W × H dimensions into the Engineering Drawing Workspace.',
-    advancedExtension: 'Include explicit tolerances (±mm) on axle parallelism and gear centre-to-centre distance, an exploded assembly callout table with fastener specs, and a verified supplier-linked BOM comparing two lightweight chassis material options (e.g., corrugated polypropylene vs 3 mm birch ply vs PLA).',
+    workedExample: 'Full-size target envelope: 3,000 mm (L) × 1,400 mm (W) × 1,150 mm (H), drawn on a 1:10 sheet as 300 × 140 × 115 mm. Wheelbase 1,900 mm, track width 1,240 mm, 20-inch (Ø508 mm) wheels with ≥ 35 mm steering lock-to-lock fender clearance. Roll hoop rises 65 mm above seated driver helmet top. Estimated unloaded mass: ~96.0 kg; estimated BOM: ~฿61,500 (within ฿65,000 cap). Revision Rev B: shifted 11 kg battery enclosure forward 180 mm to balance front/rear weight 48/52%.',
+    independentApplication: 'Compare 3 full-size vehicle concepts (e.g., tadpole 3-wheel vs stable 4-wheel) in a decision matrix (roll stability, helmet clearance/egress, brake stopping, mass vs stiffness, cost THB). Complete 1:10 orthographic sheets + 48 V schematic + THB BOM, then submit for Stage 4 Engineer & Coach Approval.',
+    foundationScaffold: 'Start from a starter Solar Car layout inside 3D Tinker Studio (#/tinker), inspect the auto-generated Top/Side/Front blueprint, and map each 1:10 sheet dimension to metres (× 10) for the full-size car.',
+    advancedExtension: 'Include explicit tolerances (±2 mm) on steering knuckle geometry and diagonal frame symmetry, an electrical wiring diagram with AWG wire gauges and 60 A main fuse rating, and a verified local-supplier BOM comparing tubular mild steel vs 6061-T6 aluminium.',
     misconceptions: [
-      '"A 2D sketch tool is the same as production CAD." → False. Our Engineering Drawing Workspace is an educational drafting aid; 3D Tinker Studio handles basic 3D block assemblies; full CAD (e.g. Solid Edge from official resources) is separate.',
-      '"Exact 0 mm gaps give the best fit." → False. With zero clearance, glue, warping, or 3D-print swell jams rotating axles and wheels immediately.',
-      '"AI can approve our Stage 4 drawing so we can start cutting." → False. Stage 4 approval is a mandatory human coach gate.'
+      '"A 2D sketch tool is the same as production CAD." → False. Our Engineering Drawing Workspace is a 1:10 educational drafting aid; full structural/welding CAD (e.g. Solid Edge from official resources) must be checked by a qualified engineer before fabrication.',
+      '"Exact 0 mm wheel-arch gaps give the cleanest look." → False. Zero clearance causes tires to rub the frame or canopy when turning, flexing, or carrying a driver.',
+      '"AI can approve our Stage 4 drawing so we can start welding." → False. Stage 4 approval is a mandatory human coach and engineer gate.'
     ],
     successCriteria: [
-      'Weighted decision matrix comparing ≥ 3 distinct concepts.',
-      'Orthographic Top/Front/Side dimensions in mm consistent across views with wheel clearance ≥ 2 mm and axle tolerances noted.',
-      '3D Tinker Studio assembly link/screenshot and THB Bill of Materials (estimates labelled).',
-      'HUMAN Coach Design Approval recorded before Stage 5 fabrication begins.'
+      'Weighted decision matrix comparing ≥ 3 distinct full-size concepts.',
+      '1:10 orthographic Top/Front/Side sheets with consistent dimensions, ≥ 50 mm helmet clearance, ≤ 5 s egress plan, dual brakes, and 48 V isolation schematic.',
+      '3D Tinker Studio concept layout and THB Bill of Materials (~฿61,500 est., unverified quotes labelled Estimate).',
+      'HUMAN Coach & Engineer Design Approval recorded before Stage 5 fabrication begins.'
     ],
-    submissionTemplate: 'Selected Concept & Matrix Score | Scale & Envelope (L×W×H mm) | Wheel/Axle Clearances & Tolerances | 3D Tinker Studio Note | Revision History (Rev A/B) | THB BOM Total (Estimated vs Verified) | Gate Status: [Pending Coach / Approved by Coach Name]',
+    submissionTemplate: 'Selected Concept & Matrix Score | Scale (1:10) & Full-Size Envelope (L×W×H m) | Roll-Hoop Clearance, Egress & Brake Layout | 48 V Schematic Note | Revision History (Rev A/B) | THB BOM Total (Estimated vs Verified) | Gate Status: [Pending Coach / Approved by Coach Name]',
     approvalGate: SOLAR_MOTION_APPROVAL_GATES[0],
     competencies: ['ct-02', 'ct-03', 'ec-03', 'sdl-10'],
     stretchCompetencies: ['ct-07', 'ent-03'],
@@ -662,7 +662,7 @@ const RAW_STAGES = [
         ],
         evidenceToCollect: { kind: 'prototype', prompt: '3 concept sketches, decision matrix, and initial THB Bill of Materials.', targetCompetencies: ['ct-02', 'ct-03'] },
         reflectionPrompt: 'Which tempting idea did your decision matrix reject, and why?',
-        teacherTips: 'Make sure teams include an estimate for fasteners, glue, wires, and tape—small items affect mass and cost.'
+        teacherTips: 'Make sure teams include an estimate for fasteners, fuses, wiring, brake cables, and safety gear—small items add up in cost and mass.'
       },
       {
         sessionNumber: 8,
@@ -679,7 +679,7 @@ const RAW_STAGES = [
         ],
         evidenceToCollect: { kind: 'prototype', prompt: 'Orthographic drawing, 3D assembly snapshot, revision log, and Stage 4 coach approval request.', targetCompetencies: ['ec-03', 'sdl-10'] },
         reflectionPrompt: 'What clearance or alignment detail did you revise before submitting to your coach?',
-        teacherTips: 'MANDATORY GATE: Do not unlock cutting tools or 3D printers until you physically verify envelope, wheel clearance, low-voltage kit ratings, and BOM.'
+        teacherTips: 'MANDATORY GATE: Do not unlock cutting, welding, or parts ordering until you physically verify envelope, roll-cage clearance, dual brakes, 48 V isolation schematic, and THB BOM.'
       }
     ],
     quiz: [
@@ -695,83 +695,84 @@ const RAW_STAGES = [
     week: 5,
     portfolioPhaseId: 'prototype',
     title: 'Stage 5: Build and integrate',
-    strap: 'Week 5 · Fabrication, Alignment & Deviations',
-    learningGoal: 'Construct the approved chassis, align axles squarely, install wheels/drivetrain/panel/wiring safely, and log every deviation from Stage 4 drawings.',
-    missionIntro: 'Time to turn drawings into hardware! A well-aligned, light, sturdy build beats a flashy crooked one every time. Measure twice, cut safely under supervision, and keep an honest record whenever reality differs from your drawing.',
+    strap: 'Week 5 · Frame, Steering, Brakes & 48 V Integration',
+    learningGoal: 'Fabricate the approved tubular chassis & roll hoop under certified adult supervision, align Ackermann steering and dual disc brakes, integrate the 48 V solar/battery system safely, and log every deviation from Stage 4 drawings.',
+    missionIntro: 'Time to turn blueprints into real hardware! All welding and grinding are performed by a certified adult fabricator or under direct qualified engineering supervision. Measure twice, align steering and brakes meticulously, and log every deviation honestly.',
     whatYouWillLearn: [
-      'Chassis stiffness vs mass (using ribs, bends, or triangulation instead of heavy thick slabs).',
-      'Axle parallelism, wheel squareness, bearing friction, and gear mesh backlash (paper-strip gap).',
-      'Centre of mass placement, wheel traction, maintainable fasteners, and strain-relieved low-voltage wiring.',
+      'Tubular spaceframe & roll-hoop stiffness vs mass (triangulation, gussets, and certified weld inspection).',
+      'Ackermann steering geometry, front wheel toe-in alignment, diagonal frame X-check (±2 mm), and hydraulic/mechanical disc brake setup.',
+      'Chain/sprocket alignment, tensioning, protective guards, and 48 V fused battery enclosure with dual red mushroom emergency kill switches.',
       'Why recording build deviations (and updating drawings) matters in engineering.'
     ],
     materials: [
-      'Coach-approved Stage 4 chassis stock, Ø3 mm steel axles + brass bushings (~168 g est. benchtop BOM; or Ø6 mm printed axle sleeve bore if 3D-printing via Tinker Studio), Ø38 mm wheels, 110 × 65 mm ≤ 6 V panel, gears/pulleys, motor, switch, wires, fasteners.',
-      'Safety PPE (safety glasses for cutting/drilling/soldering), cutting mats, rulers, set square, masking tape.',
-      'Simulation-first alternative: build a detailed digital assembly in 3D Tinker Studio + write step-by-step virtual assembly procedure & tolerance audit (explicitly labelled SIMULATED — not physical build proof).'
+      'Coach- & engineer-approved Stage 4 full-size parts (~96 kg unloaded est. BOM): 25 mm tubular steel/6061-T6 frame & roll hoop, 20-inch (Ø508 mm) wheels + hubs, Ackermann steering knuckles/tie rods, dual independent disc brakes.',
+      '48 V / 600 W rooftop array (4 × 150 W panels), MPPT, fused 48 V / 20 Ah LiFePO4 battery enclosure, 1,500 W BLDC motor + controller, chain/sprocket set, guards, cockpit + exterior red mushroom kill switches, 60 A main fuse, AWG 8 cable.',
+      'PPE (safety glasses, welding screen/gloves for adult fabricator, ear protection, closed-toe boots), torque wrench, alignment strings, laser/straightedge.',
+      'Simulation-first alternative: complete 3D Tinker Studio concept + full step-by-step virtual assembly & torque-check procedure (explicitly labelled SIMULATED — not physical build proof).'
     ],
     miniLesson: {
-      title: 'The Square Axle & Paper-Strip Gear Mesh Rule',
-      body: 'If front and rear axles are not parallel, the car scrubs sideways and wastes up to half its energy fighting friction. Check with a set square AND diagonal X-measurements (front-left to rear-right must equal front-right to rear-left within ±1 mm). For spur gears, slide a thin strip of notebook paper between teeth when tightening the motor mount—pull it out so the teeth have tiny backlash instead of binding tightly. Keep heavy parts low and between axles for stability.'
+      title: 'Frame X-Check, Chain Alignment & Dual Kill-Switch Rule',
+      body: 'If front and rear axles are not parallel or the steering toes out, tires scrub sideways and waste precious solar watts. Check diagonal X-measurements corner-to-corner on the tubular frame within <strong>±2 mm</strong>. Align the 12T motor and 36T axle sprockets with a straightedge (≤ 1 mm offset) and set chain slack (~10–15 mm mid-span) before tightening guards. Wire <strong>BOTH</strong> cockpit and exterior red mushroom kill switches in series with the main contactor coil so either press kills all power immediately.'
     },
-    workedExample: 'During assembly, Team B’s motor pinion bound tightly against the 36T axle gear, causing the motor to stall on 1.0 W. Instead of adding glue or larger panels, they added 1.0 mm cardboard shims under the motor mount to widen centre distance by ~0.5 mm (logged as Deviation D-01, updating Drawing Rev C). Free-spin test jumped from 0.5 s to 4.2 s!',
-    independentApplication: 'Assemble chassis, bearings, axles, wheels, drivetrain, panel mount, and switch. Run an unpowered push-coast check across 1 m to inspect straight tracking, then document at least 2 dated photos and every deviation from your Stage 4 drawing.',
-    foundationScaffold: 'Use tape to dry-fit every part BEFORE gluing or cutting permanently. Check straight rolling with a gentle unpowered push along a hallway tile line.',
-    advancedExtension: 'Measure total unpowered coast-down distance on a smooth floor from a consistent ramp release height to estimate effective rolling resistance C_rr empirically, and record build mass vs BOM predicted mass (% variance).',
+    workedExample: 'During assembly, Team B\'s rear chain rubbed slightly against the inner chain guard, slowing free-wheel spin to 2 s. Instead of bending the frame, they fabricated a +2.0 mm laser-cut aluminium spacer behind the rear sprocket carrier (logged as Deviation D-01, updating Drawing Rev C). Free-wheel spin jumped from 2 s to 14 s with smooth alignment and zero guard rub!',
+    independentApplication: 'Under adult/fabricator supervision, assemble frame/roll hoop, steering, dual disc brakes, wheels, BLDC chain drive, guards, rooftop solar panels, fused battery box, and dual E-stops. Perform an unpowered roll & brake push-check, then log ≥ 2 dated photos and every deviation from Stage 4.',
+    foundationScaffold: 'Use colour-coded tape and checklist cards to dry-fit brackets and label every bolt torque & wire polarity (+/− red/black) before final tightening.',
+    advancedExtension: 'Measure total unpowered coast-down deceleration on flat tarmac to estimate empirical tire rolling resistance C_rr, and compare actual weighed vehicle mass (kg) vs the 96.0 kg BOM prediction (% variance).',
     misconceptions: [
-      '"Hot-gluing everything permanently is fastest." → False. Permanent glue makes gear changes, repairs, and Stage 7 single-variable tests nearly impossible. Prefer removable screws, clips, zip-ties, or slotted mounts.',
-      '"Tighter gear mesh transfers more power." → False. Zero-gap mesh creates huge friction and can stall a 1 W solar motor.',
-      '"Deviations from the drawing are cheating." → False. Hiding deviations is poor engineering; documenting them in your revision log is professional practice.'
+      '"Welding just a few quick tacks without a helmet or supervisor is fine." → False. All welding and grinding require certified adult fabrication or direct qualified engineering supervision and full PPE.',
+      '"Tighter chain tension transfers more power." → False. Over-tightened chains overload motor bearings and waste watts; keep ~10–15 mm mid-span slack.',
+      '"Deviations from the drawing are cheating." → False. Hiding deviations is dangerous; documenting them in your revision log is professional practice.'
     ],
     successCriteria: [
-      'Physical build matches coach-approved Stage 4 design (or documented deviations logged).',
-      'Axles square and free-spinning; gear mesh has smooth backlash; panel & switch mounted securely with no loose wires.',
-      'Dated build log photos, assembly checklist, and Rev C deviation notes attached.'
+      'Physical build matches coach/engineer-approved Stage 4 design (or documented deviations logged).',
+      'Frame X-check within ±2 mm; steering & dual disc brakes functional; chain aligned with guards; 48 V wiring fused & insulated with dual E-stops.',
+      'Dated build log photos, assembly/torque checklist, and Rev C deviation notes attached.'
     ],
-    submissionTemplate: 'Build Mode: [Physical Build / Virtual Sim Procedure] | Measured Mass (g) vs Predicted Mass (g) | Diagonal X-Check (mm / mm) | Free-spin notes | Deviations Log (D-01, D-02…) | Photo/link references',
+    submissionTemplate: 'Build Mode: [Physical Build / Virtual Sim Procedure] | Weighed Mass (kg) vs 96.0 kg Est. | Diagonal X-Check (mm / mm) | Chain/Brake/Steering Check | Deviations Log (D-01, D-02…) | Photo/link references',
     competencies: ['ct-03', 'ct-12', 'lc-01', 'sdl-03'],
     stretchCompetencies: ['ct-10', 'lc-02'],
     sessions: [
       {
         sessionNumber: 9,
         week: 5,
-        title: 'Session 5A: Chassis, Axles & Alignment',
+        title: 'Session 5A: Tubular Chassis, Roll Hoop, Steering & Brakes',
         minutes: 90,
         durationMin: 90,
-        learningGoal: 'Fabricate chassis safely, mount bearings squarely, and verify axle alignment and free wheel spin.',
+        learningGoal: 'Supervise tubular frame & roll-hoop fabrication, verify diagonal X-check, and mount Ackermann steering & dual disc brakes.',
         activities: [
-          '0–10 min: Safety briefing — cutting tools, safety glasses, hot glue/soldering rules, rotating-part guards.',
-          '10–40 min: Mark out approved Stage 4 dimensions on chassis stock; cut/drill/finish edges smoothly.',
-          '40–70 min: Mount axle bearings/bushings, check diagonal X-symmetry (±1 mm), fit axles & wheels with clearance.',
-          '70–85 min: Perform unpowered push test (straight line? rubbing? wobble?); log measurements and photo.',
-          '85–90 min: Tidy bench, secure parts tray, and note deviations.'
+          '0–10 min: Safety briefing — PPE, certified adult welding station boundary, torque wrench & jack-stand rules.',
+          '10–40 min: Lay out approved Stage 4 dimensions on tubular stock; adult fabricator welds/tacks frame & roll hoop with ≥ 50 mm helmet clearance check.',
+          '40–70 min: Check diagonal X-symmetry (±2 mm), mount hubs/wheels, Ackermann steering knuckles/tie rods, and dual independent disc brake calipers & rotors.',
+          '70–85 min: Perform unpowered push & brake-hold check on flat floor; log measurements and photo.',
+          '85–90 min: Tidy bay, torque-mark fasteners with paint pen, and note deviations.'
         ],
-        evidenceToCollect: { kind: 'media', prompt: 'Chassis/axle build photos, diagonal alignment check, and deviation entry.', targetCompetencies: ['ct-03', 'sdl-03'] },
-        reflectionPrompt: 'How did you keep your chassis stiff without making it unnecessarily heavy?',
-        teacherTips: 'Keep cutting and any soldering at ONE supervised adult station. Do NOT energize motors with solar panels yet—powered testing follows Stage 6 inspection.'
+        evidenceToCollect: { kind: 'media', prompt: 'Frame/steering/brake build photos, diagonal X-check, and deviation entry.', targetCompetencies: ['ct-03', 'sdl-03'] },
+        reflectionPrompt: 'How did you keep the tubular frame rigid for a passenger without exceeding the 96 kg unloaded mass target?',
+        teacherTips: 'Welding and grinding strictly by certified adult fabricator. Do NOT energize the 48 V drivetrain or seat a driver on track yet—Stage 6 Full Scrutineering comes first.'
       },
       {
         sessionNumber: 10,
         week: 5,
-        title: 'Session 5B: Drivetrain, Panel Mount & Electrical Integration',
+        title: 'Session 5B: BLDC Chain Drive, Solar Array & 48 V Integration',
         minutes: 90,
         durationMin: 90,
-        learningGoal: 'Install motor, gears/pulleys, solar panel mount, and switched low-voltage wiring cleanly.',
+        learningGoal: 'Install BLDC motor/chain drive with guards, rooftop 48 V solar panels, fused LiFePO4 pack, and dual kill switches.',
         activities: [
-          '0–35 min: Mount motor and set gear mesh with paper-strip backlash check (or pulley tension check).',
-          '35–60 min: Mount solar panel at Stage 2 target angle using maintainable fixings; protect panel underside from sharp pins.',
-          '60–80 min: Wire panel → switch → motor (insulated connections, strain relief, clear +/− polarity labels). Do NOT switch ON for track run until Stage 6.',
-          '80–90 min: Complete assembly checklist, weigh finished car (g), log deviations in Drawing Workspace, and attach build log.'
+          '0–35 min: Mount 1,500 W BLDC motor, align 12T:36T sprockets with straightedge, set 10–15 mm chain slack, and bolt protective chain guard.',
+          '35–60 min: Mount 4 × 150 W rooftop panels (2S2P) and secure fused 48 V / 20 Ah LiFePO4 enclosure with strain-relieved AWG 8 cable.',
+          '60–80 min: Wire MPPT, contactor, cockpit & exterior red mushroom kill switches, and controller with clear +/− labels. Keep main fuse OUT until Stage 6.',
+          '80–90 min: Complete torque/assembly checklist, weigh unloaded car (kg), log deviations in Drawing Workspace, and attach build log.'
         ],
-        evidenceToCollect: { kind: 'media', prompt: 'Integrated build photos, assembly checklist, total mass, and updated Rev notes.', targetCompetencies: ['ct-12', 'lc-01'] },
-        reflectionPrompt: 'Which part took the most adjustment to match your drawing, and what would you change in the drawing?',
-        teacherTips: 'Verify that every team has a working off/kill switch and zero bare twisted copper wires that could short.'
+        evidenceToCollect: { kind: 'media', prompt: 'Integrated build photos, assembly checklist, total mass (kg), and updated Rev notes.', targetCompetencies: ['ct-12', 'lc-01'] },
+        reflectionPrompt: 'Which subsystem took the most adjustment to match your drawing, and what would you update in Rev C?',
+        teacherTips: 'Verify main fuse stays disconnected during wiring and both emergency kill switches are unobstructed and clearly labelled.'
       }
     ],
     quiz: [
-      { id: 'sm-q5-1', prompt: 'Why do engineers leave a tiny paper-strip gap between spur gear teeth?', options: ['So the gears look bigger', 'To prevent binding friction and allow smooth rotation', 'To increase weight'], answers: [1], explanation: 'Slight backlash prevents tight tooth jamming and reduces drivetrain losses.' },
-      { id: 'sm-q5-2', prompt: 'If you must modify an axle slot during construction, what is the right engineering step?', options: ['Hide the change', 'Log the deviation and update your drawing revision history', 'Erase your earlier plan'], answers: [1], explanation: 'Recording build deviations preserves accurate documentation for testing and Stage 7 iteration.' }
+      { id: 'sm-q5-1', prompt: 'Why do engineers leave ~10–15 mm mid-span slack and align sprockets with a straightedge?', options: ['So the chain looks loose', 'To prevent binding friction, bearing overload, and thrown chains', 'To increase vehicle mass'], answers: [1], explanation: 'Proper sprocket alignment and slight slack minimise drivetrain losses and mechanical failures.' },
+      { id: 'sm-q5-2', prompt: 'If you must add a spacer or modify a bracket during fabrication, what is the right engineering step?', options: ['Hide the change', 'Log the deviation and update your drawing revision history', 'Erase your earlier plan'], answers: [1], explanation: 'Recording build deviations preserves accurate documentation for scrutineering, testing, and Stage 7 iteration.' }
     ],
-    coachCue: 'Total Stage 5 time: 180 min. Supervise cutting/soldering strictly. Remember: NO powered track testing before Stage 6 human safety approval.'
+    coachCue: 'Total Stage 5 time: 180 min. Certified adult welding only. Remember: NO energized drivetrain or driver seating on track before Stage 6 Full Scrutineering approval.'
   },
   {
     id: 'stage-6-inspect-test',
@@ -779,38 +780,38 @@ const RAW_STAGES = [
     week: 6,
     portfolioPhaseId: 'test',
     title: 'Stage 6: Inspect and test',
-    strap: 'Week 6 · Mini-Scrutineering & Baseline Trials',
-    learningGoal: 'Pass a human-approved classroom technical inspection, write a repeatable test plan, run ≥ 3 baseline trials, and diagnose faults from observations.',
-    missionIntro: 'In the real Solar Car Challenge, NO car touches the track until it passes scrutineering. Today you run our classroom Mini-Scrutineering inspection—and once your coach signs off safety approval, you capture your honest baseline speed!',
+    strap: 'Week 6 · Full Multi-Station Scrutineering & 100 m Baseline Trials',
+    learningGoal: 'Pass human-signed Full Multi-Station Scrutineering, complete progressive safety runs, execute ≥ 3 timed 100 m baseline trials, and diagnose faults systematically.',
+    missionIntro: 'In the real Solar Car Challenge, NO car touches the track until it passes multi-station scrutineering. Today you clear every full-size safety station—roll cage, 4-point harness, ≤ 5 s egress, dual independent brakes, 48 V fuse/isolation, dual kill switches—and ONLY after adult sign-off capture your 100 m baseline speed!',
     whatYouWillLearn: [
-      'How structured technical inspection catches electrical, mechanical, and safety faults before testing.',
-      'How to design a repeatable test plan controlling start line, timing method, surface, and sunlight.',
+      'How multi-station technical inspection verifies structural, braking, steering, electrical, and egress safety before energizing a passenger vehicle.',
+      'How progressive track testing works: (1) unoccupied roll/brake test → (2) low-speed supervised driver crawl → (3) ≥ 3 timed 100 m baseline runs.',
       'How to diagnose drivetrain and electrical faults systematically from observations instead of guessing.'
     ],
     materials: [
-      'Completed vehicle (or clearly labelled simulation plan if equipment unavailable).',
-      'Marked 5–10 m flat straight lane, stopwatch (or phone timer), tape measure, reference panel/multimeter, kitchen scale.',
-      'Design Review & Portfolio tool (Mini-Scrutineering checklist + Human Safety Gate) and Test & Data Notebook.'
+      'Completed single-passenger vehicle (or clearly labelled simulation plan if equipment unavailable).',
+      'Closed flat 100 m test lane with cones/barriers, adult spotters, helmet/closed shoes, Class C/ABC fire extinguisher, stopwatch/timing gates, array voltmeter/ammeter.',
+      'Design Review & Portfolio tool (Full Scrutineering checklist + Human Safety Gate) and Test & Data Notebook.'
     ],
     miniLesson: {
-      title: 'Systematic Fault Diagnosis & Controlling Test Sunlight',
-      body: 'If a car fails to launch, trace energy in order: <strong>(1) Light</strong> (is irradiance steady?), <strong>(2) Panel</strong> (Voc/Isc normal?), <strong>(3) Wiring & switch</strong> (continuity, polarity, tight clips?), <strong>(4) Motor</strong> (spins free uncoupled?), <strong>(5) Gears</strong> (binding or skipping?), <strong>(6) Axles & wheels</strong> (rubbing chassis or slipping?), <strong>(7) Track</strong> (bumps, debris, wind). Log reference sunlight readings before every trial so Tuesday vs Thursday runs stay honest!'
+      title: 'Systematic Fault Diagnosis & Progressive Track Protocol',
+      body: 'Never jump straight to full speed. Follow the 3-step sequence: <strong>(1) Unoccupied unpowered roll & brake test</strong>, <strong>(2) Slow driver crawl & emergency-stop check</strong>, <strong>(3) Timed 100 m runs</strong>. If performance falls short, trace energy in order: <strong>Light → 48 V Array → MPPT/Battery Fuse → Contactor & Dual E-stops → Controller → BLDC Motor → Chain/Sprockets → Wheel Toe-In & Tire Pressure → Track</strong>.'
     },
-    workedExample: 'Baseline Test Plan: Course = 5.0 m smooth hall floor. Light = outdoor direct sun (ref Voc = 5.9 V, Isc = 310 mA) between 10:30–10:45. Start = nose behind tape line, hand-held behind bumper until switch ON at "Go". Trials: Run 1 = 4.82 s (1.04 m/s), Run 2 = 5.10 s (0.98 m/s), Run 3 = 4.91 s (1.02 m/s). Mean = 4.94 s, Mean speed = 1.01 m/s, Range = 0.28 s.',
-    independentApplication: 'Complete the Mini-Scrutineering self-check, request HUMAN Coach Safety Approval (Stage 6 gate), and ONLY after approval conduct ≥ 3 standing-start baseline trials in Test & Data Notebook. Log one fault or variability note.',
-    foundationScaffold: 'Use one teammate to release the car and the same teammate to operate the stopwatch for all 3 baseline runs to reduce human timing error.',
-    advancedExtension: 'Calculate reaction-time uncertainty (±0.2 s) and distance uncertainty (±0.02 m), propagate them to baseline speed uncertainty, and compare measured baseline speed with your Stage 3 predicted speed (% difference + physical causes).',
+    workedExample: 'Baseline Test Plan (post-scrutineering): Closed flat 100 m tarmac lane. Sunlight ref: 48.2 V / 11.8 A (~570 W array) at 10:30–10:50. Unoccupied push-brake & slow crawl passed. Timed 100 m runs: Run 1 = 15.8 s (6.33 m/s), Run 2 = 15.4 s (6.49 m/s), Run 3 = 15.7 s (6.37 m/s). Mean time = 15.63 s, Mean speed = 6.40 m/s (23.0 km/h), Speed range = 0.16 m/s. Note: emergency brake stop from 25 km/h = 6.4 m (PASS ≤ 8.0 m).',
+    independentApplication: 'Complete the Full Scrutineering self-check, request HUMAN Coach/Engineer Safety Approval (Stage 6 gate), and ONLY after approval run progressive tests plus ≥ 3 timed 100 m baseline trials in Test & Data Notebook. Log one fault or variability note.',
+    foundationScaffold: 'Assign one dedicated spotter at the start, one at 50 m, and one at the finish/braking zone for all 3 timed runs, using the same timer operator each run.',
+    advancedExtension: 'Calculate timing uncertainty (±0.2 s) and distance uncertainty (±0.2 m), propagate them into baseline speed uncertainty, and compare measured 6.40 m/s against your Stage 3 steady-state prediction (10.64 m/s — explaining launch inertia & rolling losses).',
     misconceptions: [
-      '"Testing just once gives our true speed." → False. A single trial hides gusts, uneven push starts, and stopwatch error. Always take ≥ 3 trials.',
-      '"Spark AI can pass our safety check if we tell it our wires are tidy." → False. Physical safety certification MUST be done in person by a qualified adult.',
-      '"A slight push at launch helps show the car’s potential." → False. Pushing invalidates fair solar-only testing—always use a repeatable standing start.'
+      '"Testing just once gives our true speed." → False. A single trial hides wind gusts, driver throttle differences, and timing error. Always run ≥ 3 trials.',
+      '"Spark AI can pass our scrutineering check if we tell it our brakes work." → False. Physical safety certification MUST be done in person by a qualified adult/engineer.',
+      '"Skipping the slow crawl test saves time." → False. Always verify braking, steering, and exterior E-stop cutoff at crawling speed before any timed run.'
     ],
     successCriteria: [
-      'Mini-Scrutineering checklist complete AND signed off by a human coach BEFORE powered testing.',
-      'Repeatable test plan with fixed distance, surface, start rule, and light condition logged.',
-      '≥ 3 baseline trials recorded in Test & Data Notebook (Measured or clearly labelled Simulated) + fault diagnosis log.'
+      'Full Multi-Station Scrutineering checklist complete AND signed off by a qualified human coach/engineer BEFORE energized or driver testing.',
+      'Progressive test plan (unoccupied roll/brake → slow crawl → 100 m lane) with spotters, helmet, extinguisher, and sunlight ref logged.',
+      '≥ 3 timed 100 m baseline trials recorded in Test & Data Notebook (Measured or clearly labelled Simulated) + fault diagnosis log.'
     ],
-    submissionTemplate: 'Inspection Gate: [Approved by Coach Name / Date] | Course (m & surface) | Light Reference (V / mA or condition) | 3+ Trial Times (s) | Mean Speed (m/s) & Range | Fault Diagnosis / Variability Note',
+    submissionTemplate: 'Scrutineering Gate: [Approved by Coach/Engineer Name / Date] | Track (100 m surface) | Array Ref (V / A) | Brake Stop (m) | 3+ Trial Times (s) | Mean Speed (m/s) & Range | Fault Log',
     approvalGate: SOLAR_MOTION_APPROVAL_GATES[1],
     competencies: ['ctps-03', 'ctps-12', 'sdl-03', 'sea-12'],
     stretchCompetencies: ['ctps-02', 'sea-03'],
@@ -818,43 +819,43 @@ const RAW_STAGES = [
       {
         sessionNumber: 11,
         week: 6,
-        title: 'Session 6A: Classroom Mini-Scrutineering & Test Plan',
+        title: 'Session 6A: Full Multi-Station Scrutineering & Track Plan',
         minutes: 90,
         durationMin: 90,
-        learningGoal: 'Inspect vehicle against classroom safety stations and secure human coach safety approval before powered runs.',
+        learningGoal: 'Inspect the full-size vehicle across all safety stations and secure human coach/engineer approval before any energized or driver test.',
         activities: [
-          '0–20 min: Review classroom Mini-Scrutineering packet (envelope, low-voltage rating, insulation, polarity, switch, sharp edges, rotating guards, heat safety).',
-          '20–50 min: Peer pre-inspection swap: check another team’s car (unpowered) and log any items needing repair.',
-          '50–70 min: Fix inspection findings and write formal repeatable test plan (course, start, timing, light check).',
-          '70–90 min: HUMAN Coach Stage 6 Safety Gate sign-off per team. Cars failing inspection remain in repair bay until re-checked.'
+          '0–20 min: Review Full Scrutineering packet (envelope, roll cage/≥ 50 mm helmet clearance, 4-point harness, ≤ 5 s egress, dual independent brakes, steering lock-to-lock, 48 V fuse/isolation, interior + exterior E-stops, guards, helmet/extinguisher).',
+          '20–50 min: Peer pre-inspection swap: check another team’s unpowered vehicle station-by-station and log repair items.',
+          '50–70 min: Fix inspection findings and complete formal closed-track progressive test plan.',
+          '70–90 min: HUMAN Coach/Engineer Stage 6 Safety Gate sign-off (including live ≤ 5 s egress & both E-stop cutoffs). Vehicles failing any station remain in pit bay.'
         ],
-        evidenceToCollect: { kind: 'note', prompt: 'Completed Mini-Scrutineering checklist with human coach sign-off and test plan.', targetCompetencies: ['sea-12', 'sdl-03'] },
-        reflectionPrompt: 'Which inspection check caught something you would not have noticed on your own?',
-        teacherTips: 'MANDATORY HUMAN GATE: Physically check panel/motor ratings, wiring, kill switch, sharp edges, and heat precautions before permitting powered runs.'
+        evidenceToCollect: { kind: 'note', prompt: 'Completed Full Scrutineering checklist with human coach/engineer sign-off and test plan.', targetCompetencies: ['sea-12', 'sdl-03'] },
+        reflectionPrompt: 'Which scrutineering station caught an issue you would not have spotted from a visual glance?',
+        teacherTips: 'MANDATORY HUMAN GATE: Personally test both interior & exterior kill switches, dual brake hold, 4-point harness, ≤ 5 s egress, and 48 V fuse rating before clearing the track.'
       },
       {
         sessionNumber: 12,
         week: 6,
-        title: 'Session 6B: Repeatable Baseline Runs & Fault Diagnosis',
+        title: 'Session 6B: Progressive Track Runs & 100 m Baseline Trials',
         minutes: 90,
         durationMin: 90,
-        learningGoal: 'Run ≥ 3 repeatable baseline trials (coach-approved cars only) and diagnose faults systematically.',
+        learningGoal: 'Run unoccupied roll/brake check, slow driver crawl, and ≥ 3 timed 100 m baseline trials (approved cars only).',
         activities: [
-          '0–10 min: Verify outdoor heat/hydration safety or indoor lamp clamp stability; measure reference panel reading.',
-          '10–55 min: Run ≥ 3 standing-start trials on the 5–10 m lane; enter distance, time, mass, V, I, and conditions into Test & Data Notebook.',
-          '55–75 min: Compare measured baseline speed against Stage 3 prediction; run systematic fault diagnosis for stalls, drift, or scatter.',
-          '75–90 min: Log baseline mean/range/stdDev, attach notebook snapshot, and identify the #1 performance limitation for Stage 7.'
+          '0–15 min: Verify closed lane clear, spotters positioned, helmet/extinguisher ready, heat/hydration plan, and array V/I reference.',
+          '15–55 min: Step 1 unoccupied roll/brake check → Step 2 slow supervised driver crawl & E-stop test → Step 3 ≥ 3 timed 100 m baseline trials entered in Test & Data Notebook.',
+          '55–75 min: Compare measured baseline speed against Stage 3 prediction; run systematic fault diagnosis for drag, wobble, or power limits.',
+          '75–90 min: Log baseline mean/range/stdDev, attach notebook snapshot, and identify the #1 limitation for Stage 7.'
         ],
-        evidenceToCollect: { kind: 'data', prompt: 'Baseline dataset (≥ 3 trials), summary stats, and fault diagnosis entry.', targetCompetencies: ['ctps-03', 'ctps-12'] },
-        reflectionPrompt: 'What was the single biggest gap between your Stage 3 prediction and your measured baseline speed?',
-        teacherTips: 'If weather blocks sunlight, switch to the supervised halogen lamp OR clearly flag notebook entries as Simulated (Model) until sun returns.'
+        evidenceToCollect: { kind: 'data', prompt: '100 m baseline dataset (≥ 3 trials), emergency brake distance, summary stats, and fault entry.', targetCompetencies: ['ctps-03', 'ctps-12'] },
+        reflectionPrompt: 'What caused the biggest gap between your Stage 3 steady-state prediction (10.64 m/s) and your standing-start 100 m baseline?',
+        teacherTips: 'Abort immediately if braking feels soft, steering binds, or any smell/heat appears in the 48 V pack.'
       }
     ],
     quiz: [
-      { id: 'sm-q6-1', prompt: 'When MUST Stage 6 human safety inspection approval happen?', options: ['After the final race', 'Before ANY powered testing on the track', 'Only if the car crashes'], answers: [1], explanation: 'Safety inspection (mini-scrutineering) always precedes powered testing.' },
-      { id: 'sm-q6-2', prompt: 'Your car stalls on launch after your baseline run. What is the best first diagnostic step?', options: ['Rebuild the entire car from scratch', 'Check systematically along the energy chain (light → panel → switch/wires → motor → gears → wheels)', 'Push the car harder'], answers: [1], explanation: 'Systematic observation isolates the actual fault without wasting effort or masking causes.' }
+      { id: 'sm-q6-1', prompt: 'When MUST Stage 6 human scrutineering approval happen?', options: ['After the final showcase', 'Before ANY energized or driver testing on the track', 'Only after a mechanical failure'], answers: [1], explanation: 'Full multi-station scrutineering always precedes powered or occupied driver runs.' },
+      { id: 'sm-q6-2', prompt: 'Your car stalls or feels sluggish on launch during baseline trials. What is the best first diagnostic step?', options: ['Rebuild the entire frame from scratch', 'Check systematically along the energy & mechanical chain (light → array/fuse → E-stops → motor → chain → toe-in/tires)', 'Bypass the main fuse'], answers: [1], explanation: 'Systematic observation isolates the actual fault safely without bypassing protection.' }
     ],
-    coachCue: 'Total Stage 6 time: 180 min. HARD GATE: No powered testing without adult safety sign-off. Require outdoor heat breaks & hydration when outside.'
+    coachCue: 'Total Stage 6 time: 180 min. HARD GATE: No energized or driver track runs without qualified adult sign-off. Require helmet, fire extinguisher, spotters, and heat breaks.'
   },
   {
     id: 'stage-7-improve-evidence',
@@ -872,17 +873,17 @@ const RAW_STAGES = [
       'How to update drawing revisions and articulate engineering trade-offs honestly.'
     ],
     materials: [
-      'Stage 6 baseline car & logged baseline dataset (same course, matched light condition).',
-      'Optional swappable parts: alternate gear ratio, bearings/bushings, lighter deck cutout, panel tilt wedge.',
+      'Stage 6 baseline car & logged 100 m baseline dataset (same track, matched sunlight).',
+      'Optional swappable/adjustable setups: front Ackermann toe-in adjustment, alternate rear sprocket, front wheel aero fairings, non-structural mass reduction.',
       'Test & Data Notebook, Engineering Drawing Workspace (Rev D), and Data Analyst AI mode.'
     ],
     miniLesson: {
       title: 'Percentage Improvement & Signal vs Noise',
-      body: '<code>% Improvement (speed) = ((v_new − v_baseline) / v_baseline) × 100%</code>. Be careful: faster time means SMALLER seconds, so for time: <code>((t_baseline − t_new) / t_baseline) × 100%</code>. Always check trial spread! If your baseline speeds were 0.90, 1.00, 1.10 m/s (range 0.20 m/s) and your new mean is 1.04 m/s, that +4% "gain" sits inside your measurement noise—you cannot claim proof yet.'
+      body: '<code>% Improvement (speed) = ((v_new − v_baseline) / v_baseline) × 100%</code>. Be careful: faster time means SMALLER seconds, so for time: <code>((t_baseline − t_new) / t_baseline) × 100%</code>. Always check trial spread! If your baseline 100 m speeds scattered ±0.25 m/s and your new mean only moved +0.10 m/s, that gain sits inside your measurement noise—you cannot claim proof yet.'
     },
-    workedExample: 'Stage 6 showed tight axle rubbing (limit #1). Single variable changed: replaced plastic straw axles with brass bushings (mass +4 g). Paired heat under identical halogen light: Baseline mean speed = 0.80 m/s (range 0.05 m/s). Improved mean speed = 0.98 m/s (range 0.04 m/s). Improvement = (0.98 − 0.80) / 0.80 × 100% = +22.5% — over 3× larger than trial spread! Trade-off: +4 g mass and +35 THB cost.',
-    independentApplication: 'Select ONE variable to modify, state your hypothesis + predicted % change, execute the modification, update Drawing Revision History (Rev D), re-run ≥ 3 matched trials, and compute % improvement plus trade-off explanation.',
-    foundationScaffold: 'Pick from one clear variable card: (A) Panel angle, (B) Gear ratio swap, (C) Remove extra mass, or (D) Reduce axle rubbing. Keep every other part taped in the same spot.',
+    workedExample: 'Stage 6 showed front wheel toe-out scrubbing and under-inflated tires (limit #1). Single variable changed: aligned front Ackermann toe-in to 0° ± 0.2° and set high-pressure tires to rated 5.5 bar (verified safe by coach). Paired 100 m closed-track runs under matched sun (~820 W/m²): Baseline mean = 6.40 m/s (range 0.17 m/s) → Improved mean = 7.84 m/s (28.2 km/h, range 0.14 m/s). Improvement = (7.84 − 6.40) / 6.40 × 100% = +22.5% — over 8× larger than trial spread! Trade-off: firmer ride on rough tarmac and stricter pre-run tire-pressure checks.',
+    independentApplication: 'Select ONE variable to modify, state your hypothesis + predicted % change, execute the modification, update Drawing Revision History (Rev D), pass a quick safety re-check, re-run ≥ 3 matched 100 m trials, and compute % improvement plus trade-off explanation.',
+    foundationScaffold: 'Pick from one clear variable card: (A) Front wheel toe-in alignment, (B) Rear sprocket ratio swap, (C) Add front wheel aero fairings, or (D) Reduce non-structural mass. Keep every other setting locked.',
     advancedExtension: 'Calculate combined uncertainty (e.g., standard error or half-range) for both baseline and improved means, plot overlapping/non-overlapping error intervals, and evaluate whether sunlight drift could explain the difference.',
     misconceptions: [
       '"Changing three upgrades at once shows faster engineering." → False. Multi-variable changes destroy causal evidence—one change might have helped while another hurt!',
@@ -936,8 +937,8 @@ const RAW_STAGES = [
       }
     ],
     quiz: [
-      { id: 'sm-q7-1', prompt: 'Mean speed increased from 0.80 m/s to 1.00 m/s. What is the percentage improvement?', options: ['+20%', '+25%', '+0.20%', '+125%'], answers: [1], explanation: '(1.00 − 0.80) / 0.80 × 100% = 0.20 / 0.80 × 100% = +25%.' },
-      { id: 'sm-q7-2', prompt: 'Which change makes it impossible to know what actually helped performance?', options: ['Keeping the course length identical', 'Swapping gears, wheels, AND panel angle all before one test batch', 'Measuring reference light before each heat'], answers: [1], explanation: 'Changing multiple variables simultaneously confounds cause and effect.' }
+      { id: 'sm-q7-1', prompt: 'Mean speed increased from 6.40 m/s to 8.00 m/s on the 100 m track. What is the percentage improvement?', options: ['+20%', '+25%', '+1.60%', '+125%'], answers: [1], explanation: '(8.00 − 6.40) / 6.40 × 100% = 1.60 / 6.40 × 100% = +25%.' },
+      { id: 'sm-q7-2', prompt: 'Which change makes it impossible to know what actually helped performance?', options: ['Keeping the 100 m lane identical', 'Changing sprocket ratio, tire pressure, AND wheel fairings all before one test batch', 'Measuring reference irradiance before each heat'], answers: [1], explanation: 'Changing multiple variables simultaneously confounds cause and effect.' }
     ],
     coachCue: 'Total Stage 7 time: 180 min. Re-verify safety after any electrical/structural change. Completion: 1-variable change, ≥ 3 matched trials, Rev D, % improvement, trade-offs.'
   },
@@ -947,56 +948,56 @@ const RAW_STAGES = [
     week: 8,
     portfolioPhaseId: 'share',
     title: 'Stage 8: Demonstrate and defend',
-    strap: 'Week 8 · Classroom Challenge, Portfolio & Oral Defence',
-    learningGoal: 'Run the final classroom solar challenge, present the engineering portfolio, and individually defend how the car works and why design decisions improved performance.',
-    missionIntro: 'Showtime! Today you race cleanly under classroom rules, share your full engineering story (failures included!), and defend your decisions so anyone in the room sees you truly understand every bolt, circuit, and calculation.',
+    strap: 'Week 8 · Closed-Track Reliability Showcase, Portfolio & Oral Defence',
+    learningGoal: 'Complete the closed-track reliability showcase (3 consecutive 100 m runs + clean emergency stop), present the engineering portfolio, and individually defend decisions orally.',
+    missionIntro: 'Showtime! Today your single-passenger car completes 3 consecutive 100 m closed-track runs plus a clean emergency braking check—then you share your full engineering story (failures included!) and defend your decisions independently.',
     whatYouWillLearn: [
-      'How to communicate engineering evidence clearly: question → model → build → inspection → iteration → limits.',
+      'How to communicate engineering evidence clearly: question → model → build → scrutineering → iteration → limits.',
       'How to present measured vs simulated data transparently without over-claiming.',
       'How to answer technical oral-defence questions individually and reflect honestly on teamwork and growth.'
     ],
     materials: [
-      'Safety-approved final car (with spare tape/fasteners/driver in pit kit) OR labelled simulation showcase deck if sim-first.',
-      'Complete Design Review & Portfolio dossier (drawings, calculations, BOM, inspection record, test notebook, AI assistance summaries, coach feedback).',
+      'Scrutineering-approved single-passenger car (helmet, spotters, extinguisher, pit tools) OR labelled simulation showcase deck if sim-first.',
+      'Complete Design Review & Portfolio dossier (1:10 drawings, calculations, THB BOM, scrutineering record, 100 m test notebook, AI assistance summaries, coach feedback).',
       'Presentation Coach AI mode for rehearsal.'
     ],
     miniLesson: {
       title: 'The 3-Minute Evidence-First Defence',
-      body: 'Great engineers don’t just say "our car was fast." Structure your pitch in 4 beats: <strong>(1) Problem & Rules (20 s)</strong> — driving question & key constraint. <strong>(2) Prediction vs Build (50 s)</strong> — Stage 2/3 science & maths choice + drawing revision. <strong>(3) Proof of Improvement (60 s)</strong> — Stage 6 inspection & Stage 7 baseline vs improved graph (honest units & light note). <strong>(4) Trade-off & Limit (50 s)</strong> — what still limits performance and one next test you would run.'
+      body: 'Great engineers don’t just say "our car was fast." Structure your pitch in 4 beats: <strong>(1) Problem & Rules (20 s)</strong> — driving question & key safety constraint. <strong>(2) Prediction vs Build (50 s)</strong> — Stage 2/3 science & maths choice + Rev C/D update. <strong>(3) Proof of Improvement (60 s)</strong> — Stage 6 scrutineering & Stage 7 baseline vs improved 100 m graph (honest units & sunlight note). <strong>(4) Trade-off & Limit (50 s)</strong> — what still limits performance and one next test you would run.'
     },
-    workedExample: 'Strong oral defence answer: "We kept the 3:1 gear ratio because at 1.2 W effective solar power, a 2:1 ratio stalled on rough tarmac during Stage 6 trials. Changing to brass bushings reduced friction and lifted mean speed by +22.5%—well outside our ±3% trial scatter—even though mass rose 4 g."',
-    independentApplication: 'Deliver your team presentation AND complete your individual 2-minute oral defence explaining one science concept, one math calculation, and one mechanical decision without reading from AI notes.',
+    workedExample: 'Strong oral defence answer: "We kept the 3:1 sprocket ratio because at 570 W effective solar power, a 2:1 ratio lugged the 150 kg vehicle during standing starts. Setting front toe-in to 0° and inflating tires to 5.5 bar lifted 100 m mean speed from 6.40 to 7.84 m/s (+22.5%), well outside our ±1.5% trial scatter, while keeping emergency braking under 7 m."',
+    independentApplication: 'Deliver your team presentation AND complete your individual 2-minute oral defence explaining one science concept, one math calculation, and one mechanical/safety decision without reading from AI notes.',
     foundationScaffold: 'Use the 4-card cue sheet (1. Our Goal, 2. Our Prediction, 3. Our Change & Graph, 4. One Thing We Learned) during oral defence.',
-    advancedExtension: 'Include a critical appendix evaluating system efficiency end-to-end (irradiance → electrical → mechanical → kinetic), measurement uncertainty impact on final rankings, and how the team would adapt the approach to a separate future full-size safety-engineered program.',
+    advancedExtension: 'Include a critical appendix evaluating end-to-end solar-to-wheel efficiency (irradiance → 48 V array → MPPT/battery → BLDC → road), measurement uncertainty impact, and how your vehicle strategy would adapt for multi-hour endurance racing (MPPT + battery SOC management).',
     misconceptions: [
-      '"If our car wins the race, we automatically get 4/4 on the rubric." → False. The rubric evaluates science, maths, drawing, mechanics, iteration, collaboration, and communication—not speed alone.',
+      '"If our car wins the race, we automatically get 4/4 on the rubric." → False. The rubric evaluates science, maths, drawing, mechanics, safety, iteration, collaboration, and communication—not speed alone.',
       '"One person can answer all oral-defence questions for the team." → False. Every individual learner must demonstrate understanding personally.'
     ],
     successCriteria: [
-      'Final classroom challenge completed reliably (or clearly labelled simulation showcase).',
-      'Exported/saved portfolio dossier includes drawings, calculations, THB BOM, inspection record, measured vs simulated tables, and AI assistance summaries.',
+      '3 consecutive 100 m closed-track reliability runs + clean emergency-stop verification completed (or clearly labelled simulation showcase).',
+      'Exported/saved portfolio dossier includes 1:10 drawings, calculations, THB BOM, scrutineering record, measured vs simulated tables, and AI assistance summaries.',
       'Individual oral defence and honest reflection completed.'
     ],
-    submissionTemplate: 'Final Run Record (3 trials, light ref, reliability pass/fail) | Portfolio Dossier Export | 3-min Team Pitch Outline | Individual Defence Notes (1 science, 1 math, 1 mechanical) | Final Reflection',
+    submissionTemplate: 'Final Run Record (3 × 100 m trials, emergency stop m, sunlight ref, reliability pass/fail) | Portfolio Dossier Export | 3-min Team Pitch Outline | Individual Defence Notes (1 science, 1 math, 1 mechanical/safety) | Final Reflection',
     competencies: ['ec-01', 'ec-04', 'ec-11', 'sdl-04'],
     stretchCompetencies: ['ec-02', 'ec-12'],
     sessions: [
       {
         sessionNumber: 15,
         week: 8,
-        title: 'Session 8A: Final Classroom Challenge & Reliability Heats',
+        title: 'Session 8A: Closed-Track Reliability Showcase & Braking Check',
         minutes: 90,
         durationMin: 90,
-        learningGoal: 'Run safe, fair final challenge heats under paired sunlight/lamp conditions and log official classroom results.',
+        learningGoal: 'Run safe, fair closed-track reliability heats (3 × 100 m + emergency stop) under logged sunlight and record official results.',
         activities: [
-          '0–15 min: Final safety spot-check and reference panel reading; review classroom track etiquette and heat protection.',
-          '15–65 min: Run paired reliability and speed heats (3 consecutive runs per car; record raw times, mean, light ref, and reliability).',
+          '0–15 min: Final pre-run safety spot-check (tires, brakes, E-stops, harness, helmet, extinguisher) and array V/I reading.',
+          '15–65 min: Run 3 consecutive supervised 100 m closed-track reliability runs plus clean emergency-stop verification; record raw times, mean, brake distance, and sunlight ref.',
           '65–85 min: Rehearse 3-minute team presentation + individual oral defence questions with Presentation Coach AI.',
           '85–90 min: Export final Portfolio Dossier checklist.'
         ],
-        evidenceToCollect: { kind: 'data', prompt: 'Final classroom challenge run record and reliability result.', targetCompetencies: ['ec-04', 'sdl-04'] },
-        reflectionPrompt: 'How reliably did your car perform under challenge conditions compared with practice?',
-        teacherTips: 'Pair heats closely in time so cloud shifts don’t penalise one team unfairly. Remind audience that full-size racing is a separate future program.'
+        evidenceToCollect: { kind: 'data', prompt: 'Final 3 × 100 m run record, emergency-stop distance, and reliability result.', targetCompetencies: ['ec-04', 'sdl-04'] },
+        reflectionPrompt: 'How reliably did your vehicle launch, track, and brake across all three showcase runs?',
+        teacherTips: 'Keep spotters and extinguisher active for every run, enforce heat/hydration breaks, and pair runs closely so cloud shifts stay fair.'
       },
       {
         sessionNumber: 16,
@@ -1028,9 +1029,9 @@ export const SOLAR_MOTION_PROGRAM = {
   id: SOLAR_MOTION_PROGRAM_ID,
   slug: SOLAR_MOTION_PROGRAM_ID,
   title: 'SOLAR MOTION: Design, Build and Race a Solar Car',
-  subtitle: '8-week STEAM & mechanical engineering challenge · Foundation (11–14) & Advanced (15–18) · Draft for coach review',
+  subtitle: 'Full-size single-passenger solar car engineering · Foundation (11–14) & Advanced (15–18)',
   introduction:
-    'In teams of 4–5 (with rotating roles) or solo with AI role assistants, learners engineer a small, low-voltage, non-passenger solar car—or follow a clearly labelled simulation-first pathway—and prove with controlled evidence that their design decisions improve performance. Inspired by public Solar Car Challenge engineering, teamwork, and scrutineering practices (not affiliated).',
+    'In teams of 4–5 (with rotating roles), learners work toward building a real full-size, single-passenger solar car—starting with safe sub-scale solar and drivetrain labs to validate physics, then advancing through CAD/electrical blueprints, mandatory engineering design review, multi-station scrutineering, and supervised closed-track testing. Inspired by public Solar Car Challenge practices (not affiliated).',
   drivingQuestion: SOLAR_MOTION_DRIVING_QUESTION,
   theme: 'Solar Engineering & Sustainable Mobility',
   category: 'Engineering & Energy',
@@ -1052,12 +1053,12 @@ export const SOLAR_MOTION_PROGRAM = {
   },
   realProblem: {
     summary: SOLAR_MOTION_DRIVING_QUESTION,
-    peopleImpact: 'Prepares learners to engineer safe, reliable low-voltage solar prototypes and reason quantitatively with transparent evidence.',
+    peopleImpact: 'Prepares learners to safely engineer, inspect, and build a real single-passenger solar vehicle with transparent engineering evidence.',
     environmentalImpact: 'Connects renewable solar power limits, rolling losses, and material lifecycle choices to everyday mobility.'
   },
   measurableImpactCriteria: [
     { id: 'mic-power', metric: 'Controlled PV Output', target: '≥ 3 angle/shading readings w/ constants named', verificationMethod: 'Solar & Circuit Lab snapshot' },
-    { id: 'mic-reliability', metric: 'Mechanical Reliability', target: '3 consecutive 5–10 m runs, 0 detached parts', verificationMethod: 'Stage 8 heat log' },
+    { id: 'mic-reliability', metric: 'Mechanical & Braking Reliability', target: '3 consecutive 100 m supervised closed-track runs + clean emergency stop, 0 faults', verificationMethod: 'Stage 8 showcase log' },
     { id: 'mic-iteration', metric: 'Evidence-Based Improvement', target: '1-variable change compared vs baseline (≥ 3 + ≥ 3 trials)', verificationMethod: 'Test & Data Notebook % improvement' },
     { id: 'mic-safety', metric: 'Safety & Design Gates', target: '100% pass of Stage 4 & Stage 6 human coach gates', verificationMethod: 'Signed Design Review & Portfolio' }
   ],
@@ -1071,34 +1072,34 @@ export const SOLAR_MOTION_PROGRAM = {
   rubric: SOLAR_MOTION_RUBRIC,
   objectiveMap: SOLAR_MOTION_OBJECTIVE_MAP,
   materialsAndKit: {
-    microcontrollers: ['None required by default (pure solar-to-DC-motor model keeps focus on physics, maths, drawing, and mechanics).'],
+    microcontrollers: ['None required by default (direct MPPT + BLDC controller keeps focus on physics, maths, drawing, electrical safety, and mechanical engineering).'],
     sensorsAndActuators: [
-      'Coach-approved low-voltage solar panel (default ≤ 6 V, ≤ 5 W nominal, direct-solar only — NO student-built battery packs).',
-      'Matching low-voltage brushed DC motor with datasheet RPM.',
-      'SPST toggle/slide kill switch, insulated test leads, digital multimeter (V and mA ranges).'
+      'Stage 2 benchtop calibration module (5.5 V / 1–2 W safe PV kit or simulator) + digital multimeter (V and mA ranges).',
+      'Full-size power train: 4 × 150 W (24 V) solar panels in 2S2P (48 V / 600 W), MPPT charge controller, supervised fused 48 V / 20 Ah (960 Wh) LiFePO4 battery + BMS.',
+      '48 V 1,500 W BLDC motor + controller + throttle, main contactor, 60 A main fuse, AWG 8 cable, and dual cockpit + exterior red mushroom emergency kill switches.'
     ],
     fabricationMaterials: [
-      'Lightweight chassis stock (corrugated polypropylene / birch ply / balsa / approved PLA).',
-      'Steel axles (e.g., Ø3 mm), brass bushings or low-friction bearings, wheels with rubber traction rings.',
-      'Spur gear set (e.g., 10–12T driver pinion + 24T/36T/48T driven gears) OR belt/pulley set, fasteners, zip ties, tape, shims.',
-      'Optional supervised halogen test lamp (fixed clamp distance) + protractor + opaque shading cards.'
+      'Tubular steel / 6061-T6 aluminium 25 mm spaceframe & roll hoop (≥ 50 mm helmet clearance; welding/grinding strictly by certified adult fabricator).',
+      '4 × 20-inch (Ø508 mm) high-pressure solar-car wheels/tires with sealed hubs, Ackermann steering knuckles/tie rods, and dual independent hydraulic/mechanical disc brakes.',
+      '12T:36T (3:1) chain/sprocket kit with protective chain guard, bucket seat, 4-point safety harness, lightweight canopy shell.',
+      'Track & safety gear: closed flat 100 m lane with cones/barriers, adult spotters, helmet/closed shoes, Class C/ABC fire extinguisher, and shade/hydration station.'
     ],
     softwareAndTools: [
-      'SPARK Solar & Circuit Lab, Drivetrain Calculator, Engineering Drawing Workspace, Test & Data Notebook, Parts & Budget Planner (THB), Design Review & Portfolio.',
-      'Existing SPARK 3D Tinker Studio (#/tinker) with Solar Car Kits & orthographic blueprint viewer.',
+      'SPARK Solar & Circuit Lab, Drivetrain Calculator, Engineering Drawing Workspace (1:10 scale), Test & Data Notebook, Parts & Budget Planner (THB), Design Review & Portfolio.',
+      'Existing SPARK 3D Tinker Studio (#/tinker) with concept Solar Car layouts & 3-view blueprint viewer.',
       'Optional external reference: Siemens Solid Edge academic grant (verify school licensing separately; free fallback works with zero paid services).'
     ]
   },
   teacherGuidance: {
     safetyProtocol: [
-      'Low-voltage direct-solar default ONLY (≤ 6 V / ≤ 5 W kit ratings). NO student-built battery packs. Any capacitor/storage option requires a separate written adult-approved procedure.',
-      'Mandatory human Stage 4 Design Approval before fabrication and human Stage 6 Mini-Scrutineering Safety Approval before powered testing.',
+      'Sub-scale benchtop calibration labs (Stages 2–3) stay low-voltage (≤ 6 V / ≤ 5 W) before advancing to the supervised full-size single-passenger solar car build.',
+      'Mandatory human Stage 4 Design Approval before full-size fabrication and human Stage 6 Full Scrutineering Safety Approval (roll cage, brakes, steering, harness, battery isolation, dual kill switches) before any powered or driver testing.',
       'Cutting tools & drilling: safety glasses, cutting mats, clamped workpieces, one supervised adult station.',
       'Soldering (optional; crimped/screw terminals preferred): adult supervision, fume extraction, brass tip cleaner, heat-proof mat.',
       'Rotating parts: tie back hair/loose clothing/lanyards; keep fingers clear of spinning gears/wheels during bench checks.',
       'Short-circuit & hot surfaces: insulate exposed leads, verify switch OFF during wiring, let hot halogen lamps cool completely before moving.',
       'Outdoor heat: shade breaks, drinking water, sun protection, and max 20 min direct sun exposure blocks.',
-      'Full-size passenger solar vehicles are a separate future program requiring specialist engineering oversight.'
+      'Any full-size single-passenger solar vehicle test requires qualified engineering oversight, closed-course spotters, roll protection, working brakes, and fire/first-aid readiness.'
     ],
     pedagogicalScaffolding: [
       'Accessibility: one clear next action per mission step, short readable blocks, visual SVG diagrams with paired tables, predictable 8-week progress bar.',
@@ -1119,15 +1120,15 @@ export const SOLAR_MOTION_PROGRAM = {
   assumptions: [
     {
       id: 'sm-kit-spec',
-      domain: 'Approved Solar Kit & Budget',
-      assumption: 'Assumes school confirms exact low-voltage panel rating (≤ 6 V / ≤ 5 W), motor RPM datasheet, gear tooth options, and THB budget cap before Stage 1.',
-      confirmation: { status: 'needs_owner_confirmation', ownerVerificationNeeded: 'Confirm kit model, voltage/current rating, and THB cap with school STEM lead.' }
+      domain: 'Approved Full-Size Drivetrain & Budget',
+      assumption: 'Assumes school confirms exact 48 V / 600 W rooftop array, 1,500 W BLDC motor datasheet, fused 48 V / 20 Ah LiFePO4 pack, and ~฿65,000 THB budget cap before Stage 1 (default BOM prices are unverified estimates).',
+      confirmation: { status: 'needs_owner_confirmation', ownerVerificationNeeded: 'Confirm full-size drivetrain specs, certified fabricator access, and THB budget cap with school STEM lead.' }
     },
     {
       id: 'sm-course-space',
-      domain: 'Test Course & Lighting',
-      assumption: 'Assumes access to a flat 5–10 m straight indoor/outdoor lane and either reliable midday sun or a supervised halogen test lamp.',
-      confirmation: { status: 'needs_owner_confirmation', ownerVerificationNeeded: 'Confirm test lane location, timing gear, and heat/shade plan.' }
+      domain: 'Closed Test Track & Safety Support',
+      assumption: 'Assumes access to a flat, closed, debris-free 100 m test lane with cones/barriers, adult spotters, helmet, Class C/ABC fire extinguisher, and shade/hydration station.',
+      confirmation: { status: 'needs_owner_confirmation', ownerVerificationNeeded: 'Confirm closed 100 m track site, emergency response plan, and heat/shade schedule.' }
     },
     {
       id: 'sm-curriculum-codes',
@@ -1138,8 +1139,8 @@ export const SOLAR_MOTION_PROGRAM = {
     {
       id: 'sm-safety-officer',
       domain: 'Stage 4 & Stage 6 Human Gate Owners',
-      assumption: 'Requires named qualified adult(s) assigned to sign off Stage 4 Design Approval and Stage 6 Mini-Scrutineering Safety Approval.',
-      confirmation: { status: 'needs_owner_confirmation', ownerVerificationNeeded: 'Assign named coach/lab safety reviewer before student cohort begins.' }
+      assumption: 'Requires named qualified engineer/adult(s) assigned to sign off Stage 4 Design Approval and Stage 6 Full Scrutineering Safety Approval before any fabrication, energized run, or driver seating.',
+      confirmation: { status: 'needs_owner_confirmation', ownerVerificationNeeded: 'Assign named coach, certified fabricator, and lab safety reviewer before student cohort begins.' }
     }
   ],
   phases: RAW_STAGES.map((st) => ({
@@ -1205,8 +1206,8 @@ export const SOLAR_MOTION_UNIT = {
     appliedAccommodations: ['One clear next action', 'Optional read-aloud instructions', 'Simulation-first fallback', 'Flexible evidence formats']
   },
   makerSpaceSpecs: [
-    { toolType: 'Low-Voltage Solar Bench', specs: '≤ 6 V / ≤ 5 W direct-solar panel, DC motor, switch, multimeter', safetyGuidelines: 'No student-built battery packs. Verify ratings and polarity before powered test.' },
-    { toolType: 'Hand Tools & Assembly', specs: 'Rulers, set square, cutting mats, approved lightweight chassis stock', safetyGuidelines: 'Safety glasses, adult supervision for cutting/drilling/soldering, keep clear of rotating parts.' }
+    { toolType: '48 V Electrical & Benchtop PV Lab', specs: '5.5 V benchtop shade kit + 48 V / 600 W array, MPPT, fused 48 V / 20 Ah LiFePO4 pack, 60 A fuse, dual red mushroom E-stops', safetyGuidelines: 'Main fuse removed during wiring. Qualified adult inspects polarity, insulation, and both kill switches before any energized test.' },
+    { toolType: 'Full-Size Chassis, Welding & Track Pit', specs: '25 mm tubular frame & roll hoop, 20" wheels, Ackermann steering, dual disc brakes, torque wrench, closed 100 m lane', safetyGuidelines: 'Welding/grinding strictly by certified adult fabricator. Full PPE, spotters, helmet, 4-point harness, ≤ 5 s egress, and Class C/ABC fire extinguisher required.' }
   ],
   coachCues: {
     leadCoach: 'Assigned STEM Coach',

@@ -31,7 +31,7 @@ function load(key) {
 }
 
 export function GuidedStage({
-  storageKey, phase, videos = [], stageNumber, stageCount, pack, easyRead, notices, supports, lesson, help, lab, questions, tools,
+  storageKey, phase, videos = [], stageNumber, stageCount, pack, easyRead, notices, supports, lesson, help, safety = null, lab, questions, tools,
   savedTrials, send, coachHelp, isCoach, labDone, sent, nextStage, onNextStage
 }) {
   const [saved, setSaved] = useState(() => ({ ...load(storageKey), ...(lesson?.openMission ? { step: 'make' } : {}) }));
@@ -135,6 +135,7 @@ export function GuidedStage({
 
       {panel('make', <>
         <p className="gs-lead">This stage has {phase.sessions.length === 1 ? '1 mission' : `${phase.sessions.length} missions`}. {pack.guided.makeNote || (phase.sessions.length === 1 ? 'It takes about' : 'Each takes about') + ` ${phase.sessions[0]?.minutes || phase.sessions[0]?.durationMin || 90} minutes. Stop whenever you need to and come back.`}</p>
+        {safety}
         {missions.length > 0 ? <>
           <div className="gs-missions" role="group" aria-label="Missions">
             {missions.map((m) => <button key={m.number} type="button" aria-pressed={m.number === mission} onClick={() => setMission(m.number)}>
