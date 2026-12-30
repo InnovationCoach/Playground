@@ -56,6 +56,7 @@ import {
   evaluateStageGateAccess,
   canLogMeasuredPoweredRun,
   DEFAULT_BOM_ITEMS,
+  SCRUTINEERING_ITEMS,
   cleanDrivetrain,
   cleanNotebook,
   earnedBadges,
@@ -236,6 +237,8 @@ describe('Drivetrain Calculator', () => {
 
     const defaults = calculateDrivetrainReport(null);
     expect(defaults.valid).toBe(true);
+    expect(defaults.surfaceCrr).toBe(0.008);
+    expect(defaults.aeroN).toBeGreaterThan(defaults.rollingN);
     expect(Number.isFinite(defaults.idealSpeedMs)).toBe(true);
     expect(Number.isFinite(defaults.gearRatio)).toBe(true);
   });
@@ -432,22 +435,59 @@ describe('Test Notebook, Badges, Coach Gates & Persistence', () => {
     expect(canLogMeasuredPoweredRun({ verifiedGates: revoked6 })).toBe(false);
   });
 
-  it('aligns physical kit defaults across BOM, Drivetrain, Drawing, Notebook, and Tinker Studio', () => {
+  it('aligns full-size BOM, Drivetrain, and Notebook defaults and 1:10 scale Drawing ↔ Tinker Studio dimensions', () => {
     const bomSummary = summariseBudget({ items: DEFAULT_BOM_ITEMS });
     const drive = cleanDrivetrain({});
     const drawing = cleanDrawing({});
-    const nbTrial = cleanNotebook({ trials: [{ id: 't1', phase: 'baseline', source: 'measured', distanceM: 5, timeS: 5 }] }).trials[0];
+    const nbTrial = cleanNotebook({ trials: [{ id: 't1', phase: 'baseline', source: 'measured', distanceM: 100, timeS: 15.6 }] }).trials[0];
     const tinkerPanel = SOLAR_CAR_PARTS.find((part) => part.name.includes('Solar Panel'));
     const tinkerWheel = SOLAR_CAR_PARTS.find((part) => part.name.includes('Standard Grip Tire'));
 
-    expect(bomSummary.totalMassG).toBe(168);
-    expect(Math.abs(drive.massGrams - bomSummary.totalMassG)).toBeLessThanOrEqual(5);
-    expect(Math.abs(nbTrial.massGrams - bomSummary.totalMassG)).toBeLessThanOrEqual(5);
-    expect(drive.wheelDiameterMm).toBe(38);
-    expect(drawing.wheelDiameterMm).toBe(38);
-    expect(tinkerWheel?.w).toBe(38);
+    expect(bomSummary.totalMassG).toBe(96000);
+    expect(bomSummary.totalEstThb).toBe(61500);
+    expect(bomSummary.withinBudget).toBe(true);
+    expect(drive.massGrams).toBe(150000);
+    expect(nbTrial.massGrams).toBe(150000);
+    expect(drive.wheelDiameterMm).toBe(508);
+    expect(drawing.scaleLabel).toBe('1:10');
+    expect(drawing.wheelDiameterMm).toBe(tinkerWheel?.w);
     expect(drawing.panelLengthMm).toBe(tinkerPanel?.w);
     expect(drawing.panelWidthMm).toBe(tinkerPanel?.d);
+  });
+
+  it('models full-size single-passenger physics where aero drag exceeds rolling resistance at cruise speed', () => {
+    const rep = calculateDrivetrainReport({
+      motorNoLoadRpm: 1600,
+      loadedFraction: 0.75,
+      driverTeeth: 12,
+      drivenTeeth: 36,
+      wheelDiameterMm: 508,
+      massGrams: 150000,
+      courseDistanceM: 100,
+      panelPowerW: 600,
+      motorEfficiency: 0.85,
+      crr: 0.008,
+      frontalAreaM2: 1.0,
+      dragCoefficient: 0.35
+    });
+    expect(rep.valid).toBe(true);
+    expect(rep.gearRatio).toBe(3);
+    expect(rep.wheelRpm).toBe(400);
+    expect(rep.idealSpeedMs).toBeCloseTo(10.64, 2);
+    expect(rep.aeroN).toBeGreaterThan(rep.rollingN);
+  });
+
+  it('has zero leftover tabletop contradictions in SOLAR_MOTION_PROGRAM and full-size scrutineering coverage', () => {
+    const serialized = JSON.stringify(SOLAR_MOTION_PROGRAM);
+    expect(serialized).not.toMatch(/non-passenger scale model|168 g|250 g classroom|plastic straw axles|drinking straw|full-size racing is a separate future program/i);
+
+    const scText = SCRUTINEERING_ITEMS.map((item) => item.label).join(' ');
+    expect(scText).toMatch(/roll cage/i);
+    expect(scText).toMatch(/4-point harness/i);
+    expect(scText).toMatch(/egress/i);
+    expect(scText).toMatch(/dual independent.*disc brakes/i);
+    expect(scText).toMatch(/48 V/i);
+    expect(scText).toMatch(/interior.*exterior.*kill switches/i);
   });
 
   it('round-trips tool state inside progress limits and attaches evidence to Portfolio', () => {

@@ -83,7 +83,7 @@ export const BADGES = normalizeBadges([
     name: 'Safety Inspector',
     icon: '🛡️',
     xpAward: 200,
-    condition: 'Coach-verified: Passed Stage 6 classroom mini-scrutineering before powered testing.'
+    condition: 'Coach-verified: Passed Stage 6 Full Scrutineering before energized or driver testing.'
   },
   {
     id: 'badge-sm-test-engineer',
@@ -149,7 +149,7 @@ export const TOOLS = [
     id: 'portfolio-review',
     emoji: '🗂️',
     title: 'Design Review & Portfolio',
-    blurb: 'Mini-scrutineering checklist, Stage 4 & Stage 6 human coach gates, AI assistance summaries, rubric, and exportable dossier.',
+    blurb: 'Full scrutineering checklist, Stage 4 & Stage 6 human coach gates, AI assistance summaries, rubric, and exportable dossier.',
     sessions: [1, 2, 8, 11, 16]
   }
 ];
@@ -265,11 +265,11 @@ export function readShadeTest(rows) {
 
 export function validateSolarTrial(row) {
   const errors = {};
-  if (!validNumber(row?.voltageV) || Number(row.voltageV) <= 0 || Number(row.voltageV) > 24) {
-    errors.voltageV = 'Enter voltage between 0.01 and 24 V (default classroom limit ≤ 6 V).';
+  if (!validNumber(row?.voltageV) || Number(row.voltageV) <= 0 || Number(row.voltageV) > 100) {
+    errors.voltageV = 'Enter voltage between 0.01 and 100 V (benchtop calibration ≤ 6 V; full-size array ≤ 60 V DC).';
   }
-  if (!validNumber(row?.currentMa) || Number(row.currentMa) < 0 || Number(row.currentMa) > 5000) {
-    errors.currentMa = 'Enter current between 0 and 5000 mA.';
+  if (!validNumber(row?.currentMa) || Number(row.currentMa) < 0 || Number(row.currentMa) > 50000) {
+    errors.currentMa = 'Enter current between 0 and 50000 mA.';
   }
   if (!validNumber(row?.tiltDeg) || Number(row.tiltDeg) < 0 || Number(row.tiltDeg) > 90) {
     errors.tiltDeg = 'Tilt angle must be 0°–90°.';
@@ -288,15 +288,15 @@ export function cleanSolarLab(d) {
     readingType: pick(t?.readingType, ['loaded', 'voc_isc'], 'loaded'),
     tiltDeg: num(t?.tiltDeg, 0, 90) ?? 0,
     shadingPct: num(t?.shadingPct, 0, 100) ?? 0,
-    voltageV: num(t?.voltageV, 0, 24) ?? 0,
-    currentMa: num(t?.currentMa, 0, 5000) ?? 0,
+    voltageV: num(t?.voltageV, 0, 100) ?? 0,
+    currentMa: num(t?.currentMa, 0, 50000) ?? 0,
     condition: pick(t?.condition, Object.keys(SUN_CONDITIONS), 'full_sun'),
     note: text(t?.note, 140)
   }));
   return {
     pathway: pick(d?.pathway, PATHWAYS, 'foundation'),
-    panelLengthMm: num(d?.panelLengthMm, 10, 400) ?? 110,
-    panelWidthMm: num(d?.panelWidthMm, 10, 400) ?? 65,
+    panelLengthMm: num(d?.panelLengthMm, 10, 3000) ?? 110,
+    panelWidthMm: num(d?.panelWidthMm, 10, 3000) ?? 65,
     sunAltitudeDeg: num(d?.sunAltitudeDeg, 10, 90) ?? 75,
     durationSec: num(d?.durationSec, 1, 3600) ?? 6,
     constantsHeld: text(d?.constantsHeld, 240),
@@ -369,23 +369,26 @@ export function summariseSolarLab(state) {
  * ========================================================================== */
 
 export function cleanDrivetrain(d) {
+  const resolvedMassGrams = num(d?.massGrams, 20, 400000) ?? 150000;
+  const isBenchtopMass = resolvedMassGrams < 5000;
   return {
     pathway: pick(d?.pathway, PATHWAYS, 'foundation'),
     driveType: pick(d?.driveType, Object.keys(DRIVE_TYPES), 'spur_gears'),
     surface: pick(d?.surface, Object.keys(SURFACES), 'smooth_floor'),
-    motorNoLoadRpm: num(d?.motorNoLoadRpm, 100, 30000) ?? 4800,
+    motorNoLoadRpm: num(d?.motorNoLoadRpm, 100, 30000) ?? 1600,
     loadedFraction: num(d?.loadedFraction, 0.3, 1) ?? 0.75,
     driverTeeth: int(d?.driverTeeth, 1, 200) ?? 12,
     drivenTeeth: int(d?.drivenTeeth, 1, 200) ?? 36,
-    wheelDiameterMm: num(d?.wheelDiameterMm, 5, 200) ?? 38,
-    massGrams: num(d?.massGrams, 20, 5000) ?? 170,
-    courseDistanceM: num(d?.courseDistanceM, 1, 100) ?? 5,
-    panelPowerW: num(d?.panelPowerW, 0, 20) ?? 1.2,
-    motorEfficiency: num(d?.motorEfficiency, 0.1, 0.95) ?? 0.5,
+    wheelDiameterMm: num(d?.wheelDiameterMm, 5, 800) ?? 508,
+    massGrams: resolvedMassGrams,
+    courseDistanceM: num(d?.courseDistanceM, 1, 1000) ?? 100,
+    panelPowerW: num(d?.panelPowerW, 0, 3000) ?? 600,
+    motorEfficiency: num(d?.motorEfficiency, 0.1, 0.98) ?? 0.85,
+    crr: num(d?.crr, 0.003, 0.3) ?? (isBenchtopMass || d?.surface ? null : 0.008),
     rpmUncertaintyPct: num(d?.rpmUncertaintyPct, 0, 30) ?? 5,
     diaUncertaintyMm: num(d?.diaUncertaintyMm, 0, 5) ?? 1,
-    frontalAreaM2: num(d?.frontalAreaM2, 0.001, 0.2) ?? 0.012,
-    dragCoefficient: num(d?.dragCoefficient, 0.1, 2) ?? 0.65,
+    frontalAreaM2: num(d?.frontalAreaM2, 0.001, 3.0) ?? (isBenchtopMass ? 0.012 : 1.0),
+    dragCoefficient: num(d?.dragCoefficient, 0.1, 2) ?? (isBenchtopMass ? 0.65 : 0.35),
     comparisonNotes: text(d?.comparisonNotes, 400)
   };
 }
@@ -436,10 +439,11 @@ export function calculateDrivetrainReport(input) {
   const idealTimeS = idealSpeedMs > 0 ? round(s.courseDistanceM / idealSpeedMs, 2) : null;
 
   const surfaceMeta = SURFACES[s.surface] || SURFACES.smooth_floor;
+  const effectiveCrr = s.crr ?? surfaceMeta.crr;
   const massKg = s.massGrams / 1000;
   const resist = resistanceAt(idealSpeedMs, {
     massKg,
-    crr: surfaceMeta.crr,
+    crr: effectiveCrr,
     dragCoefficient: s.dragCoefficient,
     frontalAreaM2: s.frontalAreaM2
   });
@@ -495,7 +499,7 @@ export function calculateDrivetrainReport(input) {
     speedUncertaintyMs,
     speedUncertaintyPct: round(relSpeedUnc * 100, 1),
     surfaceLabel: surfaceMeta.label,
-    surfaceCrr: surfaceMeta.crr
+    surfaceCrr: effectiveCrr
   };
 }
 
@@ -518,8 +522,8 @@ export function cleanDrawing(d) {
     note: text(p?.note, 100)
   }));
   return {
-    title: text(d?.title, 80) || 'Solar Car Assembly — Sheet 1',
-    scaleLabel: pick(d?.scaleLabel, ['1:1', '1:2', '2:1', 'NTS'], '1:2'),
+    title: text(d?.title, 80) || 'Solar Car Assembly — Sheet 1 (1:10 Scale)',
+    scaleLabel: pick(d?.scaleLabel, ['1:10', '1:1', '1:2', '2:1', 'NTS'], '1:10'),
     chassisLengthMm: num(d?.chassisLengthMm, 40, 500) ?? 160,
     chassisWidthMm: num(d?.chassisWidthMm, 25, 300) ?? 70,
     chassisThicknessMm: num(d?.chassisThicknessMm, 1, 40) ?? 6,
@@ -537,10 +541,10 @@ export function cleanDrawing(d) {
     externalDrawingNote: text(d?.externalDrawingNote, 200),
     revisions: revisions.length ? revisions : [{ rev: 'Rev A', date: '', change: 'Initial baseline orthographic layout', reason: 'Stage 4 submission draft' }],
     parts: parts.length ? parts : [
-      { id: 'pt-1', label: 'Chassis Deck', qty: 1, material: '3 mm corrugated PP / ply', note: 'Main frame' },
-      { id: 'pt-2', label: 'Solar Panel', qty: 1, material: '≤ 6 V PV module', note: 'Tilted mount' },
-      { id: 'pt-3', label: 'Axles & Bushings', qty: 2, material: 'Ø3 mm steel + brass', note: 'Low friction' },
-      { id: 'pt-4', label: 'Wheels', qty: 4, material: 'Plastic + rubber ring', note: 'Aligned square' }
+      { id: 'pt-1', label: 'Tubular Frame & Roll Hoop', qty: 1, material: '25 mm steel / 6061-T6', note: '1:10 scale view' },
+      { id: 'pt-2', label: '48 V Solar Array (4 × 150 W)', qty: 4, material: '2S2P monocrystalline', note: '600 W rooftop' },
+      { id: 'pt-3', label: 'Ackermann Axles & Disc Brakes', qty: 1, material: 'Steel knuckles + rotors', note: 'Dual independent' },
+      { id: 'pt-4', label: '20-inch Solar-Car Wheels', qty: 4, material: 'Ø508 mm high-pressure', note: 'Aligned toe-in' }
     ],
     decisionNote: text(d?.decisionNote, 360)
   };
@@ -552,7 +556,7 @@ export function validateDrawingSpec(spec) {
   const axleFitGapMm = round(s.axleHoleMm - s.axleDiameterMm, 2);
   const fitsDraftEnvelope = s.chassisLengthMm <= 300 && overallWidthMm <= 200 && s.overallHeightMm <= 150;
   const checks = [
-    { id: 'envelope', ok: fitsDraftEnvelope, label: `Draft classroom envelope (≤ 300 × 200 × 150 mm): ${s.chassisLengthMm} × ${overallWidthMm} × ${s.overallHeightMm} mm` },
+    { id: 'envelope', ok: fitsDraftEnvelope, label: `1:10 scale orthographic sheet envelope (≤ 300 × 200 × 150 mm = ≤ 3.0 × 2.0 × 1.5 m full-size): ${s.chassisLengthMm} × ${overallWidthMm} × ${s.overallHeightMm} mm` },
     { id: 'wheel-clearance', ok: s.wheelClearanceMm >= 2, label: `Wheel-to-chassis clearance (≥ 2 mm): ${s.wheelClearanceMm} mm` },
     { id: 'axle-fit', ok: axleFitGapMm >= 0.1 && axleFitGapMm <= 1.2, label: `Axle hole diametral clearance (0.1–1.2 mm): ${axleFitGapMm} mm` },
     { id: 'panel-fit', ok: s.panelLengthMm <= s.chassisLengthMm + 20, label: `Solar panel overhang reasonable: ${s.panelLengthMm} mm on ${s.chassisLengthMm} mm deck` },
@@ -575,8 +579,8 @@ export function validateDrawingSpec(spec) {
 
 export function validateRunTrial(row) {
   const errors = {};
-  if (!validNumber(row?.distanceM) || Number(row.distanceM) <= 0 || Number(row.distanceM) > 100) {
-    errors.distanceM = 'Distance must be between 0.1 and 100 m.';
+  if (!validNumber(row?.distanceM) || Number(row.distanceM) <= 0 || Number(row.distanceM) > 1000) {
+    errors.distanceM = 'Distance must be between 0.1 and 1000 m.';
   }
   if (!validNumber(row?.timeS) || Number(row.timeS) <= 0 || Number(row.timeS) > 600) {
     errors.timeS = 'Time must be greater than 0 s.';
@@ -593,12 +597,12 @@ export function cleanNotebook(d) {
     id: safeId(t?.id, `run-${i + 1}`),
     phase: pick(t?.phase, ['baseline', 'improved'], 'baseline'),
     source: pick(t?.source, DATA_SOURCES, 'measured'),
-    distanceM: num(t?.distanceM, 0.1, 100) ?? 5,
+    distanceM: num(t?.distanceM, 0.1, 1000) ?? 100,
     timeS: num(t?.timeS, 0.05, 600) ?? 5,
-    massGrams: num(t?.massGrams, 10, 5000) ?? 170,
+    massGrams: num(t?.massGrams, 10, 400000) ?? 150000,
     // The form never asked for these, but older runs were saved with a made-up 5.4 V and 240 mA. Show no power for them.
     ...(Number(t?.voltageV) === 5.4 && Number(t?.currentMa) === 240 ? { voltageV: null, currentMa: null }
-      : { voltageV: num(t?.voltageV, 0, 24), currentMa: num(t?.currentMa, 0, 5000) }),
+      : { voltageV: num(t?.voltageV, 0, 100), currentMa: num(t?.currentMa, 0, 50000) }),
     condition: pick(t?.condition, Object.keys(SUN_CONDITIONS), 'full_sun'),
     surface: pick(t?.surface, Object.keys(SURFACES), 'smooth_floor'),
     note: text(t?.note, 140)
@@ -701,13 +705,14 @@ export function summariseNotebook(state) {
  * ========================================================================== */
 
 export const DEFAULT_BOM_ITEMS = [
-  { id: 'bom-1', name: 'Low-voltage solar panel (≤ 6 V)', spec: '110 × 65 mm, ~1–2 W', qty: 1, massG: 30, estCostThb: 120, actualCostThb: null, priceStatus: 'estimate', supplierUrl: '', alternative: 'Shared school kit panel' },
-  { id: 'bom-2', name: 'Brushed DC solar motor', spec: '3–6 V, low-current', qty: 1, massG: 18, estCostThb: 65, actualCostThb: null, priceStatus: 'estimate', supplierUrl: '', alternative: 'Salvaged kit motor' },
-  { id: 'bom-3', name: 'Chassis sheet (PP / birch ply)', spec: '160 × 70 × 3–6 mm', qty: 1, massG: 45, estCostThb: 40, actualCostThb: null, priceStatus: 'estimate', supplierUrl: '', alternative: 'Upcycled rigid boxboard' },
-  { id: 'bom-4', name: 'Spur gear set (pinion + driven)', spec: '12T / 36T plastic', qty: 1, massG: 8, estCostThb: 55, actualCostThb: null, priceStatus: 'estimate', supplierUrl: '', alternative: 'Belt + pulley drive' },
-  { id: 'bom-5', name: 'Wheels + tyres (set of 4)', spec: 'Ø38 mm, rubber grip ring', qty: 4, massG: 9, estCostThb: 25, actualCostThb: null, priceStatus: 'estimate', supplierUrl: '', alternative: '3D-printed hubs + O-rings' },
-  { id: 'bom-6', name: 'Steel axles + brass bushings', spec: 'Ø3 mm rod, pair', qty: 2, massG: 8, estCostThb: 30, actualCostThb: null, priceStatus: 'estimate', supplierUrl: '', alternative: 'Drinking straw bearings' },
-  { id: 'bom-7', name: 'Switch, wires & fasteners', spec: 'SPST slide switch + tape', qty: 1, massG: 15, estCostThb: 45, actualCostThb: null, priceStatus: 'estimate', supplierUrl: '', alternative: 'School maker bin stock' }
+  { id: 'bom-1', name: 'Monocrystalline solar panels (4 × 150 W, 24 V)', spec: '2S2P array = 48 V / 600 W total', qty: 4, massG: 7500, estCostThb: 2800, actualCostThb: null, priceStatus: 'estimate', supplierUrl: '', alternative: 'Flexible marine PV panels' },
+  { id: 'bom-2', name: '48 V 1,500 W BLDC motor + controller + throttle', spec: 'Chain/sprocket kit, 1,600 RPM no-load', qty: 1, massG: 6500, estCostThb: 9500, actualCostThb: null, priceStatus: 'estimate', supplierUrl: '', alternative: 'Hub-motor rear wheel' },
+  { id: 'bom-3', name: '48 V 20 Ah LiFePO4 battery + BMS + MPPT', spec: '960 Wh supervised pack, fused enclosure', qty: 1, massG: 11000, estCostThb: 14500, actualCostThb: null, priceStatus: 'estimate', supplierUrl: '', alternative: '48 V 15 Ah certified pack' },
+  { id: 'bom-4', name: 'Tubular steel / 6061-T6 aluminium frame & roll hoop', spec: '25 mm welded/bolted spaceframe + roll cage', qty: 1, massG: 24000, estCostThb: 8500, actualCostThb: null, priceStatus: 'estimate', supplierUrl: '', alternative: 'Local TIG-welded mild steel' },
+  { id: 'bom-5', name: '20-inch (Ø508 mm) solar-car wheels + tires', spec: 'High-pressure tires, sealed hubs, axles', qty: 4, massG: 2500, estCostThb: 1500, actualCostThb: null, priceStatus: 'estimate', supplierUrl: '', alternative: 'Cargo-bike spoked rims' },
+  { id: 'bom-6', name: 'Dual independent disc brakes + Ackermann steering', spec: 'Calipers, rotors, tie rods, steering knuckles', qty: 1, massG: 4500, estCostThb: 4800, actualCostThb: null, priceStatus: 'estimate', supplierUrl: '', alternative: 'Hydraulic MTB disc pair' },
+  { id: 'bom-7', name: 'Driver bucket seat, 4-point harness & canopy skin', spec: 'Lightweight aero shell + safety harness', qty: 1, massG: 7500, estCostThb: 4500, actualCostThb: null, priceStatus: 'estimate', supplierUrl: '', alternative: 'Aluminium seat + polycarbonate visor' },
+  { id: 'bom-8', name: 'Dual emergency kill switches, main fuse & wiring', spec: 'Cockpit + exterior E-stops, 60 A fuse, AWG 8', qty: 1, massG: 2500, estCostThb: 2500, actualCostThb: null, priceStatus: 'estimate', supplierUrl: '', alternative: 'Anderson SB50 quick-disconnect' }
 ];
 
 export function cleanBudget(d) {
@@ -717,16 +722,16 @@ export function cleanBudget(d) {
     name: text(it?.name, 80) || 'Part',
     spec: text(it?.spec, 100),
     qty: int(it?.qty, 0, 100) ?? 1,
-    massG: num(it?.massG, 0, 5000) ?? 0,
-    estCostThb: num(it?.estCostThb, 0, 100000) ?? 0,
-    actualCostThb: validNumber(it?.actualCostThb) ? Math.max(0, Math.min(100000, Number(it.actualCostThb))) : null,
+    massG: num(it?.massG, 0, 250000) ?? 0,
+    estCostThb: num(it?.estCostThb, 0, 500000) ?? 0,
+    actualCostThb: validNumber(it?.actualCostThb) ? Math.max(0, Math.min(500000, Number(it.actualCostThb))) : null,
     priceStatus: pick(it?.priceStatus, ['estimate', 'verified'], 'estimate'),
     supplierUrl: safeUrl(it?.supplierUrl),
     alternative: text(it?.alternative, 120)
   }));
   return {
     currency: 'THB',
-    budgetCapThb: num(d?.budgetCapThb, 0, 100000) ?? 600,
+    budgetCapThb: num(d?.budgetCapThb, 0, 500000) ?? 65000,
     items
   };
 }
@@ -770,13 +775,13 @@ export function summariseBudget(state) {
  * ========================================================================== */
 
 export const SCRUTINEERING_ITEMS = [
-  { id: 'sc-envelope', label: 'Vehicle fits within coach-approved classroom envelope (draft ≤ 300 × 200 × 150 mm).' },
-  { id: 'sc-voltage', label: 'Direct-solar low-voltage kit only (≤ 6 V / ≤ 5 W rated); NO student-built battery pack.' },
-  { id: 'sc-wiring', label: 'All wires insulated, strain-relieved, polarity labelled (+/−), no bare short risk.' },
-  { id: 'sc-switch', label: 'Accessible ON/OFF kill switch reliably cuts motor power.' },
-  { id: 'sc-edges', label: 'No sharp metal/plastic burrs or loose unsecured fasteners.' },
-  { id: 'sc-rotating', label: 'Rotating gears/wheels clear chassis (≥ 2 mm) and fingers/hair stay clear.' },
-  { id: 'sc-heat', label: 'Test lamp clamp/cooling OR outdoor shade & hydration plan confirmed with adult.' }
+  { id: 'sc-envelope', label: 'Vehicle fits full-size single-passenger envelope (≤ 3.5 × 1.5 × 1.3 m) with stable 3- or 4-wheel stance.' },
+  { id: 'sc-rollcage', label: 'Tubular roll cage/hoop (≥ 50 mm helmet clearance), bolted bucket seat, 4-point harness, and ≤ 5 s driver egress verified.' },
+  { id: 'sc-brakes', label: 'Dual independent hydraulic/mechanical disc brakes hold on incline and stop cleanly; Ackermann steering moves freely lock-to-lock.' },
+  { id: 'sc-electrical', label: '48 V solar array, MPPT, and LiFePO4 battery pack enclosed, insulated, polarity-labelled, and protected by rated main fuse/contactor.' },
+  { id: 'sc-killswitch', label: 'BOTH interior cockpit and exterior red mushroom emergency kill switches immediately cut motor and battery power.' },
+  { id: 'sc-guards', label: 'Chain, sprockets, and wheels have protective guards; zero sharp edges, loose fasteners, or pinch points near driver.' },
+  { id: 'sc-track', label: 'Closed flat test lane clear with adult spotters, driver helmet/closed shoes, Class C/ABC fire extinguisher, and heat/hydration plan.' }
 ];
 
 const ROLE_IDS = SOLAR_MOTION_TEAM_ROLES.map((r) => r.id);
@@ -965,14 +970,14 @@ export function evaluateStageGateAccess({
         allowed: true,
         lockedBy: null,
         physicalTestingAllowed: false,
-        reason: 'Simulation-first mode: measured powered testing remains locked until a qualified human coach signs off Stage 6 Mini-Scrutineering Safety Approval.'
+        reason: 'Simulation-first mode: measured powered testing remains locked until a qualified human coach signs off Stage 6 Full Scrutineering Safety Approval.'
       };
     }
     return {
       allowed: false,
       lockedBy: 'stage6_safety_approval',
       physicalTestingAllowed: false,
-      reason: 'Blocked until a qualified human coach signs off Stage 6 Mini-Scrutineering Safety Approval (verified Firestore record).'
+      reason: 'Blocked until a qualified human coach signs off Stage 6 Full Scrutineering Safety Approval (verified Firestore record).'
     };
   }
 
