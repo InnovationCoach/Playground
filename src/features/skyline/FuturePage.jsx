@@ -20,6 +20,7 @@ import { skillWork } from './skylineModel.js';
 import { useSkylineText } from './skylineText.js';
 import './skyline.css';
 import './skylinePages.css';
+import './skylineDark.css';
 
 const ICONS = { Brain, Lightbulb, Cpu, Megaphone, HeartHandshake, Mountain, ShieldCheck };
 const stageName = (id) => PHASES.find((p) => p.id === id)?.title || id;
@@ -73,7 +74,7 @@ export function FuturePage({ uid, isPrimary = false }) {
   const why = () => { const el = document.getElementById('fs-skills'); el?.setAttribute('tabindex', '-1'); el?.scrollIntoView({ block: 'start' }); el?.focus({ preventScroll: true }); };
 
   return <main className="sky-future">
-    <div className="ls-shell sky-shell sky-page sky-space" data-theme="light">
+    <div className="ls-shell sky-shell sky-page sky-space">
       {!calm && <svg className="sky-dust" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">{DUST.map((s, i) => <path key={i} d={`M${s.x.toFixed(1)} ${s.y.toFixed(1)}h0`} strokeWidth={s.r * 7} />)}</svg>}
       <div className="sky-wrap">
         <div className="sky-title"><h1>{x('futureTitle')}</h1><p>{x('futureLine')}</p></div>

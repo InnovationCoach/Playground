@@ -43,7 +43,7 @@ export function YoungUniverse({ uid, orgId = null, onOpenActivity }) {
   const { t } = useLocale();
   const calm = useDashboardPrefs(uid).prefs.calm === true;
   const [visit, setVisit] = useState(null);
-  return <main className="ls-shell sky-shell sky-page" data-theme="light">
+  return <main className="ls-shell sky-shell sky-page">
     {visit && <Suspense fallback={<p className="ls-sr" role="status">{x('universeOpening')}</p>}>
       <MyUniverseExplorer preview={false} enablePlayground catalogUrl="/cosmos/v2/catalog.json" allowInReviewMissions={false} missionRegistry={PILOT_RELEASES} initialArrival={visit.arrival}
         uid={uid} viewer={uid && orgId ? { uid, orgId } : null} calm={calm} active onClose={() => setVisit(null)}
@@ -86,7 +86,7 @@ export function YoungProjects({ uid, classIds, joined, onJoined, onOpenActivity,
   const x = useSkylineText();
   const calm = useDashboardPrefs(uid).prefs.calm;
   const linked = edmentum.data?.providerStatus === 'connected' && edmentum.data.enrolledClasses?.length > 0;
-  return <main className="ls-shell sky-shell sky-page" data-theme="light">
+  return <main className="ls-shell sky-shell sky-page">
     <div className="sky-wrap">
       <div className="sky-title"><h1>{x('youngChoose')}</h1></div>
       {joined && <p className="ls-note" role="status">{joined.message}</p>}

@@ -1,0 +1,80 @@
+/* Skyline in dark. It follows the learner's own Settings choice (Light, Dark or System),
+   which ThemeProvider puts on <html>. Light is the default and lives in skyline.css. */
+:root[data-theme="dark"] .ls-shell.sky-shell {
+  --ls-ink: #f3f1fb; --ls-ink-2: #bcb6d3; --ls-line: #3a3558; --ls-card: #1f1b34; --ls-purple: #bda6ff; --ls-lilac: #30275a; --ls-lilac-ink: #ddd0ff;
+  --ls-mint: #15342a; --ls-mint-ink: #9ce3c2; --ls-peach: #3b2a17; --ls-peach-ink: #ffcfa3; --ls-warn: #3b2d12; --ls-warn-ink: #ffdf9e;
+  --sky-page: #141124; --sky-card: #1f1b34; --sky-soft: #2b2646; --sky-hover: #262140; --sky-edge: #8a82ad; --sky-off: #2a2640; --sky-off-line: #4a4466; --sky-off-ink: #a8a2c2; --sky-fill: #6b45dc; --sky-fill-hover: #7b57e6; --sky-warm: #3b2a17; --sky-warm-ink: #ffd9a8; --sky-blue: #1d2b4d; --sky-blue-line: #44629d; --sky-blue-ink: #9cc1ff; --sky-blue-deep: #b5d0ff; --sky-teal-ink: #6fd6c8; --sky-track: #46406a; --sky-track-soft: #46406a; --sky-chip: #6b45dc; --sky-tile: #262b47; --sky-warm-tile: #3b2a17; --sky-warm-tile-ink: #ffc98a; --sky-teal: #15342f; --sky-teal-deep: #c9efe7;
+  --gh-bg: #141124; --gh-surface: #1f1b34; --gh-subtle: #2b2646; --gh-border-strong: #8a82ad; --gh-purple-text: #cdbaff; --gh-purple-50: #30275a; --gh-purple-100: #3d3270;
+  --gh-green-50: #1f2f10; --gh-green-text: #b6e35c; --gh-amber-50: #3b2d12; --gh-amber-text: #ffdf9e; --gh-red: #ff9c94; --gh-red-50: #3f1d20;
+  color-scheme: dark;
+}
+:root[data-theme="dark"] body:has(.sky-shell) { background: #141124; }
+
+/* Pieces borrowed from the shared shell, which has light colours only. */
+:root[data-theme="dark"] .sky-shell :is(.ls-menu, .ls-retry, .ls-skip, .sp-bell-btn, .sp-bell-panel) { background: var(--sky-card); }
+:root[data-theme="dark"] .sky-shell .ls-menu { box-shadow: 0 18px 44px rgba(0, 0, 0, .55); }
+:root[data-theme="dark"] .sky-shell :is(.ls-nav > a[aria-current='page'], .ls-more.is-current > .ls-disclosure-button) { background: #3d3270; color: #efe8ff; }
+:root[data-theme="dark"] .sky-shell .ls-avatar { background: #4a3c8c; color: #f3edff; }
+:root[data-theme="dark"] .sky-shell .ls-empty { background: var(--sky-soft); }
+:root[data-theme="dark"] .sky-shell .ls-secondary:hover { background: #3d3270; }
+@media (max-width: 640px) { :root[data-theme="dark"] .sky-shell .ls-nav { background: var(--sky-card); box-shadow: 0 -6px 20px rgba(0, 0, 0, .4); } }
+
+/* White cards on a light page have a shadow of contrast; dark ones need the line. */
+:root[data-theme="dark"] .sky-shell :is(.sky-mission, .sky-active[data-over], .sky-night, .sky-skill) { box-shadow: 0 0 0 1px var(--ls-line); }
+
+/* The older pages that open under the learner menu: the same dark, instead of a grey one beside it. */
+:root[data-theme="dark"] body:has(.sky-shell) .gh-app { --gh-bg: #141124; --gh-surface: #1f1b34; --gh-subtle: #2b2646; --gh-border: #3a3558; --gh-border-strong: #8a82ad; --gh-text-2: #bcb6d3; --gh-text-3: #aaa4c4; }
+:root[data-theme="dark"] body:has(.sky-shell) .sw-panel { --sw-ink: #f3f1fb; --sw-muted: #bcb6d3; --sw-line: #3a3558; --sw-accent: #bda6ff; }
+:root[data-theme="dark"] body:has(.sky-shell) .gl-recs-header { color: #cdbaff; }
+
+/* The goal coach. */
+:root[data-theme="dark"] body:has(.sky-shell) .gc-log { background: linear-gradient(180deg, #1a1630, #1f1b34 60%); }
+:root[data-theme="dark"] body:has(.sky-shell) :is(.gc-quick, .gc-input-row) { border-color: #3a3558; background: #1f1b34; }
+:root[data-theme="dark"] body:has(.sky-shell) .gc-msg-coach .gc-bubble { border-color: #3a3558; background: #2b2646; color: #f3f1fb; }
+:root[data-theme="dark"] body:has(.sky-shell) :is(.gc-chip:not(.is-primary), .gc-src-gemini, .gc-step-n, .gc-bp-sub) { border-color: #5a4d92; background: #30275a; color: #ddd0ff; }
+:root[data-theme="dark"] body:has(.sky-shell) .gc-chip:not(.is-primary):hover:not(:disabled) { background: #3d3270; }
+:root[data-theme="dark"] body:has(.sky-shell) .gc-chip-date input { color: inherit; }
+:root[data-theme="dark"] body:has(.sky-shell) :is(.gc-input, .gc-input:focus, .gc-step-text, .gc-step-freq, .gc-smart-item:not(.is-met) .gc-smart-letter) { border-color: #8a82ad; background: #141124; color: #f3f1fb; }
+:root[data-theme="dark"] body:has(.sky-shell) .gc-input::placeholder { color: #aaa4c4; }
+:root[data-theme="dark"] body:has(.sky-shell) .gc-blueprint { background: linear-gradient(#1f1b34, #1f1b34) padding-box, linear-gradient(135deg, #7c5fd6, #3f9c90 60%, #8fb53d) border-box; }
+:root[data-theme="dark"] body:has(.sky-shell) .gc-bp-card { border-color: #3a3558; background: #2b2646; }
+:root[data-theme="dark"] body:has(.sky-shell) .gc-bp-cat { background: #6b45dc; }
+:root[data-theme="dark"] body:has(.sky-shell) :is(.gc-bp-card h3:not(.is-placeholder), .gc-bp-facts dd, .gc-smart-ring strong, .gc-steps-head, .gc-smart-label) { color: #f3f1fb; }
+:root[data-theme="dark"] body:has(.sky-shell) :is(.gc-bp-card h3.is-placeholder, .gc-bp-facts dt, .gc-smart-tip, .gc-steps-empty) { color: #bcb6d3; }
+:root[data-theme="dark"] body:has(.sky-shell) :is(.gc-bp-kicker, .gc-blueprint .gc-text-btn) { color: #cdbaff; }
+:root[data-theme="dark"] body:has(.sky-shell) .gc-blueprint :is(.gc-text-btn, .gc-icon-btn):hover { background: #30275a; }
+:root[data-theme="dark"] body:has(.sky-shell) .gc-blueprint .gc-icon-btn { border-color: #3a3558; background: #1f1b34; color: #bcb6d3; }
+:root[data-theme="dark"] body:has(.sky-shell) .gc-smart-item { background: #2b2646; } :root[data-theme="dark"] body:has(.sky-shell) .gc-smart-item.is-met { background: #15342a; }
+:root[data-theme="dark"] body:has(.sky-shell) .gc-smart-tick { color: #9ce3c2; } :root[data-theme="dark"] body:has(.sky-shell) .gc-ring-track { stroke: #3d3270; } :root[data-theme="dark"] body:has(.sky-shell) .gc-ring-value { stroke: #bda6ff; }
+:root[data-theme="dark"] body:has(.sky-shell) .gc-src-local { background: #3a3558; color: #ddd8ec; }
+:root[data-theme="dark"] body:has(.sky-shell) .gc-save:disabled { background: #2a2640; color: #a8a2c2; }
+
+/* Portfolio: the learner's own page tint, in dark, and the editing panel. */
+:root[data-theme="dark"] .sky-cover[data-tint] { --sky-cover: var(--sky-card) !important; } :root[data-theme="dark"] .sky-cover[data-tint='mist'] { --sky-cover: #1b2744 !important; } :root[data-theme="dark"] .sky-cover[data-tint='cream'] { --sky-cover: #33281a !important; }
+:root[data-theme="dark"] .sky-panel-body :is(.lp-editor, .lp-work-editor) { color: var(--ls-ink); }
+:root[data-theme="dark"] .sky-panel-body button:not([type='submit']):not(:disabled) { background: var(--sky-card); }
+:root[data-theme="dark"] .sky-panel-body :focus-visible { outline-color: var(--ls-purple); }
+:root[data-theme="dark"] .sky-shell .sp-bell-cat { color: #9cc1ff !important; }
+:root[data-theme="dark"] body:has(.sky-shell) .gh-app .mc-card-btn { background: var(--gh-surface); border-color: var(--gh-border); }
+
+/* The mission page. Its cards ask for --gh-surface-2, which has no value of its own and falls back to near-white. */
+:root[data-theme="dark"] body:has(.sky-shell) .gh-app { --gh-surface-2: #262140; --gh-bg-subtle: #262140; }
+/* Easy-read swaps its cream paper for a warm dark one; its wider spacing stays. */
+:root[data-theme="dark"] body:has(.sky-shell) .mc-cockpit.mc-easy-read { --gh-surface: #2a2419; --gh-surface-2: #342d20; --gh-subtle: #342d20; --gh-border: #57492f; background: #2a2419; color: #f7f0e1; }
+:root[data-theme="dark"] body:has(.sky-shell) .mc-cockpit.mc-easy-read :is(.mc-support-bar, .mc-card) { border-color: #57492f; background: #342d20; }
+:root[data-theme="dark"] body:has(.sky-shell) :is(.mc-timer-pill, .mc-timer-pill > span) { color: #b9f0d5 !important; }
+:root[data-theme="dark"] body:has(.sky-shell) .mc-cockpit footer { color: #bcb6d3 !important; }
+:root[data-theme="dark"] body:has(.sky-shell) :is(.mc-card li > strong, .pb-steam-head .pb-kicker) { color: #cdbaff !important; }
+/* admin.css paints these with fixed greys. */
+:root[data-theme="dark"] body:has(.sky-shell) .gh-app :is(.gh-card, .gh-table-card, .gh-table td, .gh-pager, .gh-segmented button[aria-checked="true"]) { border-color: var(--gh-border); background: var(--gh-surface); }
+/* One step at a time. */
+:root[data-theme="dark"] body:has(.sky-shell) .gs { --gs-violet: #bda6ff; }
+:root[data-theme="dark"] body:has(.sky-shell) .gs :is(.gs-path button, .gs-path [aria-current]) { color: #ddd8ec; }
+:root[data-theme="dark"] body:has(.sky-shell) .gs .gs-path li + li::before { background: #46406a; }
+:root[data-theme="dark"] body:has(.sky-shell) .gs :is(.gs-dot, .gs-dots button, .gs-missions button) { border-color: #8a82ad; background: #262140; color: #f3f1fb; }
+:root[data-theme="dark"] body:has(.sky-shell) .gs .gs-path [data-done] .gs-dot { border-color: #5fc08d; background: #15342a; color: #9ce3c2; }
+:root[data-theme="dark"] body:has(.sky-shell) .gs .gs-path [aria-current] .gs-dot { border-color: #bda6ff; background: #6b45dc; color: #fff; }
+:root[data-theme="dark"] body:has(.sky-shell) .gs [aria-pressed='true']:is(.gs-dots *, .gs-missions *) { border-color: #bda6ff; background: #3d3270; }
+:root[data-theme="dark"] body:has(.sky-shell) .gs :is(.gs-win, .gs-notice) { background: #15342a; color: #b9f0d5; } :root[data-theme="dark"] body:has(.sky-shell) .gs .gs-notice[role='alert'] { background: #3f1d20; color: #ffc9c4; }
+/* PBL Studio. */
+:root[data-theme="dark"] body:has(.sky-shell) .pb-form { background: #262140; border-color: #3d3270; } :root[data-theme="dark"] body:has(.sky-shell) .pb-issues { background: #3b2d12; border-color: #6b5320; }

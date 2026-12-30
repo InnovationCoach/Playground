@@ -11,6 +11,7 @@ import { useLearnerAvatar } from '../shell/useLearnerAvatar.js';
 import { moreGroups } from './skylineModel.js';
 import { useSkylineText } from './skylineText.js';
 import './skyline.css';
+import './skylineDark.css';
 
 const NAV = [
   { id: 'today', Icon: House, href: hrefFor.dashboard() },

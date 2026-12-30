@@ -44,6 +44,15 @@ npx vite --config tests/skyline-preview/vite.config.js
 
 Then open `http://127.0.0.1:5197`. Add `?learner=new`, `?learner=quiet`, `?courses=error`, `?courses=loading`, `?courses=mixed`, `?edmentum=off` or `?edmentum=failed` for the other states, and `?account=primary` for a primary account.
 
+## Light and dark
+
+Skyline follows the learner's own choice in Settings (Light, Dark or System). Light is the default.
+
+- Name every surface colour: add it to the `--sky-*` list in `skyline.css` and give it a dark value in `skylineDark.css`. A test fails if one is missing.
+- `--ls-purple` is for words, icons and outlines. `--sky-fill` goes under white words.
+- The last part of `skylineDark.css` darkens the older pages that open under the learner menu. It applies only when that menu is on the page, so coach and parent pages don't change.
+- Still light in dark mode: Course discovery (`#/courses/discover`) and the picture crop window. The activities keep their own colours.
+
 ## Known gaps
 
 1. **Projects.** `net-zero-microgrid` and `project-arachne`, the two projects drawn in the design, are outlines in the coach's planning list (`programCatalogue.js`). They have no sessions, so learners can't open them yet.

@@ -22,6 +22,7 @@ import campus from './art/campus.webp?url&no-inline';
 import { useSkylineText } from './skylineText.js';
 import './skyline.css';
 import './skylinePages.css';
+import './skylineDark.css';
 
 const TILE = { code: Code2, model: Box, writing: FileText, recording: Mic, image: FileText };
 
@@ -132,7 +133,7 @@ export function PortfolioStudio({ uid, name, isPrimary = false }) {
   const calm = useDashboardPrefs(uid).prefs.calm;
   const [as, setAs] = useState('owner'), [copied, setCopied] = useState(''), [editing, setEditing] = useState(null);
   const opener = useRef(null), editButton = useRef(null);
-  const page = (body) => <main className="ls-shell sky-shell sky-page" data-theme="light">{body}</main>;
+  const page = (body) => <main className="ls-shell sky-shell sky-page">{body}</main>;
   if (space.loading) return page(<div className="sky-wrap"><div className="sky-title"><h1>{x('portfolio')}</h1></div><p className="sky-quiet" role="status">{x('portfolioLoading')}</p></div>);
   if (!space.saved) return page(<div className="sky-wrap"><div className="sky-title"><h1>{x('portfolio')}</h1></div><p className="ls-note ls-note-warn" role="alert">{space.error}<button type="button" className="ls-retry" onClick={space.reload}>{x('retry')}</button></p></div>);
 
@@ -149,7 +150,7 @@ export function PortfolioStudio({ uid, name, isPrimary = false }) {
 
   return page(<>
     <div className="sky-wrap" {...(editing ? { inert: '' } : {})} style={{ '--sky-accent': PALETTES[look.appearance.accent]?.accent }}>
-      <div className="sky-cover" style={{ background: BACKGROUNDS[look.appearance.background] }}>
+      <div className="sky-cover" data-tint={look.appearance.background} style={{ '--sky-cover': BACKGROUNDS[look.appearance.background] }}>
         {cover ? <img className="sky-cover-art" src={cover} alt="" /> : !calm ? <img className="sky-cover-art is-campus" src={campus} alt="" width="2560" height="880" /> : <div className="sky-cover-art" />}
         <div className="sky-cover-copy">
           {picture ? <img className="sky-face" src={picture} alt="" /> : <span className="sky-face" aria-hidden="true">{(name || heading).slice(0, 1).toUpperCase()}</span>}

@@ -20,6 +20,7 @@ import { projectCard } from './skylineModel.js';
 import { useSkylineText } from './skylineText.js';
 import './skyline.css';
 import './skylinePages.css';
+import './skylineDark.css';
 
 const PORTAL = 'https://f1.apps.elf.edmentum.com/courseware';
 
@@ -150,7 +151,7 @@ export function ProjectsPage({ uid, classIds, onJoined, joined, onOpenActivity, 
   const picks = of('program').filter((item) => !going.has(item.id)).sort((a, b) => Boolean(missionWords(b).view) - Boolean(missionWords(a).view));
   const rows = (items) => <ul className="sky-rows">{items.map((item) => <Row key={item.key} item={item} program={item.source === 'program' ? byId.get(item.id) : null} path={path} onToggle={onToggleSave} onOpenActivity={onOpenActivity} calm={calm} />)}</ul>;
 
-  return <main className="ls-shell sky-shell sky-page" data-theme="light">
+  return <main className="ls-shell sky-shell sky-page">
     <div className="sky-wrap">
       <div className="sky-top-row">
         <div className="sky-title"><h1>{x('chooseTitle')}</h1></div>

@@ -23,7 +23,7 @@ const TOOLS = [
 export function CreativePage({ uid, onOpenActivity }) {
   const x = useSkylineText();
   const { t } = useLocale();
-  return <main className="ls-shell sky-shell sky-page" data-theme="light">
+  return <main className="ls-shell sky-shell sky-page">
     <div className="sky-wrap">
       <div className="sky-title"><h1>{t('explorer.creative')}</h1><p>{x('creativeIntro')}</p></div>
       <ul className="sky-making">{TOOLS.map(({ id, Icon, href, activity }) => {

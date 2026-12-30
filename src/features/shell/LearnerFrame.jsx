@@ -27,7 +27,7 @@ export function LearnerFrame({ design, route, uid, profile, isPrimary = false, o
     if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
     main.focus();
   };
-  return <div ref={frame} className={`ls-shell ls-frame${skyline ? ' sky-shell' : ''}`} data-theme="light">
+  return <div ref={frame} className={`ls-shell ls-frame${skyline ? ' sky-shell' : ''}`} data-theme={skyline ? undefined : 'light'}>
     <a className="ls-skip" href="#ls-content" onClick={skip}>{t('explorer.skip')}</a>
     <Bar uid={uid} profile={profile} isPrimary={isPrimary} current={currentTab(design, route, isPrimary)} onSignOut={onSignOut} />
   </div>;

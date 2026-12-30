@@ -176,7 +176,7 @@ function Shell({ uid, profile, isPrimary = false, classIds = [], onJoined, onOpe
   const calm = prefs.calm === true;
   const x = useSkylineText();
   const name = firstNameOf(profile), hello = x(greetingKey(new Date().getHours()));
-  return <div className={`ls-shell sky-shell${calm ? ' ls-calm' : ''}`} data-theme="light">
+  return <div className={`ls-shell sky-shell${calm ? ' ls-calm' : ''}`}>
     <a className="ls-skip" href="#sky-main" onClick={(e) => { e.preventDefault(); document.getElementById('sky-main')?.focus(); }}>{t('explorer.skip')}</a>
     <SkylineBar uid={uid} profile={profile} isPrimary={isPrimary} current="today" calm={calm} onCalm={() => update((state) => ({ ...state, calm: !calm }))} onSignOut={onSignOut} />
     <main id="sky-main" className="ls-main sky-main" tabIndex={-1}>
