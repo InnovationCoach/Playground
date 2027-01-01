@@ -248,7 +248,8 @@ export function programProgress(progress, program) {
   const inFinished = new Set(finished.size ? program.phases.filter((ph) => finished.has(ph.id || ph.phaseId)).flatMap((ph) => ph.sessions.map((s) => s.sessionNumber)) : []);
   const isDone = (s) => inFinished.has(s.sessionNumber) || isSessionDone(progress.sessions[s.sessionNumber], s);
   const done = program.sessions.filter(isDone).length;
-  const next = program.sessions.find((s) => !isDone(s)) || null;
+  const upNext = program.sessions.find((s) => !isDone(s)) || null;
+  const next = upNext?.nextTitle ? { ...upNext, title: upNext.nextTitle } : upNext;
   const byPhase = Object.fromEntries(program.phases.map((ph) => {
     const n = ph.sessions.length;
     const d = ph.sessions.filter(isDone).length;

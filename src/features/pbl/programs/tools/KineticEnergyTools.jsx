@@ -53,7 +53,7 @@ function RectifierBench({ data, save }) {
             <Seg label="Diode type" value={d.diodeId} onChange={(id) => { playToolSound('pop'); set({ diodeId: id }); }}
                  options={r.runs.map((x) => ({ id: x.diode.id, label: `${x.diode.label} · ${x.drop} V bridge drop` }))} />
             <p className="pt-hint">Two diodes conduct at a time, so the bridge costs 2 × {r.chosen.diode.dropPerDiode} V = {r.chosen.drop} V of every pulse.</p>
-            <Slider label="Footsteps" value={d.steps} min={1} max={200} onChange={(v) => set({ steps: v })} hint={`Activity 2.2 uses ${LAB_STEPS} footsteps.`} />
+            <Slider label="Footsteps" value={d.steps} min={1} max={200} onChange={(v) => set({ steps: v })} hint={`The lab uses ${LAB_STEPS} footsteps.`} />
             <Slider label="Load on the capacitor after the steps stop" value={d.loadKohm} min={1} max={100} unit=" kΩ" onChange={(v) => set({ loadKohm: v })}
                     hint={`Time constant RC = ${r.tauSec} s: the voltage falls to 37% in that time.`} />
           </fieldset>
@@ -79,7 +79,7 @@ function RectifierBench({ data, save }) {
         </div>
       </div>
       <ModelNote>Peak voltages are examples, not product figures. The shape of the curve is a model: plot your own multimeter readings beside it.</ModelNote>
-      <BadgeLine badge={badge('badge-lossless-rectifier')}>deploy your 48-hour ESP32 logger and show your own Schottky savings on a real 1000 µF capacitor.</BadgeLine>
+      <BadgeLine badge={badge('badge-lossless-rectifier')}>finish stage 3: choose a job your floor can really do and write design rules you can test.</BadgeLine>
     </div>
   );
 }
@@ -162,10 +162,10 @@ function DeflectionChecker({ data, save }) {
               <Check key={c.id} checked={d.checks.includes(c.id)} onChange={(on) => set({ checks: on ? [...d.checks, c.id] : d.checks.filter((x) => x !== c.id) })}>{c.label}</Check>
             ))}
           </fieldset>
-          <p className={r.pass ? 'pt-ok' : 'pt-hint'}>{r.pass ? '✓ Ready for Deliverable #1: the tile passes the deflection spec and the audit.' : 'Pass the limit and tick all five audit checks.'}</p>
+          <p className={r.pass ? 'pt-ok' : 'pt-hint'}>{r.pass ? '✓ Ready: the tile passes the movement limit and the safety check.' : 'Pass the limit and tick all five audit checks.'}</p>
         </div>
       </div>
-      <BadgeLine badge={badge('badge-smart-tile-fabricator')}>finish the soldered tile, the live OLED telemetry and the 3-panel A1 blueprint.</BadgeLine>
+      <BadgeLine badge={badge('badge-smart-tile-fabricator')}>finish stage 5: build a real tile that counts 20 steps, checked by your coach.</BadgeLine>
     </div>
   );
 }
@@ -190,7 +190,7 @@ function RoiCalculator({ data, save }) {
     <div className="pt-tool" data-tone={TONE}>
       <Vocab terms={VOCAB} />
       <fieldset className="pt-fieldset">
-        <legend>1. The 1,000-footstep stress test (Activity 5.1)</legend>
+        <legend>1. The 1,000-footstep stress test</legend>
         <div className="pt-grid3">
           {field('Footsteps completed', 'steps', 'steps', '1')}
           {field('Energy per step at the start', 'jStart', 'J')}

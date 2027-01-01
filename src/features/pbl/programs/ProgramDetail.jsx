@@ -855,7 +855,7 @@ function LearnerBar({ loading = false, program: p, progress, summary, apply, uid
   if (!progress.startedAt) {
     return (
       <div className="pg-learner-bar">
-        <span>Ready when you are: {(p.sessions || []).length} sessions over {p.durationWeeks || 12} weeks.</span>
+        <span>Ready when you are: {p.countStages ? `${p.phases.length} stages` : `${(p.sessions || []).length} sessions`} over {p.durationWeeks || 12} weeks.</span>
         <a className="gh-btn gh-btn-primary" href={hrefFor.program(p.id, 'plan')} onClick={() => {
           apply((x) => startProgram(x));
           if (uid) addToMyCourse(p.id, uid).catch(() => {});
@@ -869,7 +869,7 @@ function LearnerBar({ loading = false, program: p, progress, summary, apply, uid
     <div className="pg-learner-bar">
       <div className="pg-learner-meter">
         <span className="pb-meter" aria-hidden="true"><span style={{ width: `${summary.pct}%` }} /></span>
-        <span>{summary.done} of {summary.total} sessions done</span>
+        <span>{p.countStages ? `${p.phases.filter((ph) => summary.byPhase?.[ph.id]?.complete).length} of ${p.phases.length} stages complete` : `${summary.done} of ${summary.total} sessions done`}</span>
       </div>
       {summary.next ? (
         <button
@@ -883,7 +883,7 @@ function LearnerBar({ loading = false, program: p, progress, summary, apply, uid
             }
           }}
         >
-          Next: session {summary.next.sessionNumber}<ArrowRight size={16} aria-hidden="true" />
+          Next: {p.countStages ? shortStageName(p.phases.find((ph) => ph.id === summary.next.phaseId)?.title) : `session ${summary.next.sessionNumber}`}<ArrowRight size={16} aria-hidden="true" />
         </button>
       ) : (
         <span className="gh-badge gh-badge-active">Program complete</span>

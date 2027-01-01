@@ -23,6 +23,7 @@ import { SOLAR_MOTION_PROGRAM } from './solarMotionProgram.js';
 import { ARACHNE_PROGRAM } from './arachneProgram.js';
 import { numberCourseSessions } from './sessionNumbering.js';
 import { currentEdition } from './programEditions.js';
+import { frontWords } from './movingFloor/frontWords.js';
 import { registerProgramLookup } from './progress.js';
 
 export const TERM_WEEKS = SCHOOL_SCHEDULE_CONFIG.weeksPerTerm;
@@ -143,7 +144,7 @@ export function normaliseProgram(saved) {
     issues: []
   };
   program.issues = checkProgram(raw, program, unknown);
-  return program;
+  return frontWords(program, PROGRAM_REGISTRY[program.id]);
 }
 
 /**

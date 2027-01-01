@@ -6,6 +6,11 @@ import { CAMPUS_HINTS, CAMPUS_IDS, CAMPUS_STAGES, CODE_LINES, IDEAS, PANEL_QUEST
 import { campusDone, campusSummary, carriedIn, cleanCampus, improvement, jobSteps, placeTotals, ruleResults, simReadings, specCheck, stagesDone, workingPrototype } from '../src/features/pbl/programs/movingFloor/campusWork.js';
 import { programProgress, hydrateProgress, setTool, newProgress } from '../src/features/pbl/programs/progress.js';
 import { getAllPrograms } from '../src/features/pbl/programs/catalog.js';
+import { COACH_SESSIONS } from '../src/features/pbl/programs/movingFloor/coachGuide.js';
+import { STAGE_WORDS } from '../src/features/pbl/programs/movingFloor/frontWords.js';
+import { BADGE_WORDS } from '../src/features/pbl/programs/movingFloor/badges.js';
+import { BADGES, earnedBadges } from '../src/features/pbl/programs/tools/kineticEnergy.js';
+import { KINETIC_GAMIFICATION_BADGES } from '../prototypes/DonPBL/kineticEnergyProgram.ts';
 import { programView } from '../src/features/pbl/programs/movingFloor/programView.js';
 import { resolveInteractiveStagePack } from '../src/features/pbl/programs/ecocoolInteractive.js';
 
@@ -45,9 +50,39 @@ describe('one connected project', () => {
     expect(view.phases.filter((ph) => /empathi[sz]e/i.test(ph.title))).toHaveLength(1);
     expect(JSON.stringify([view.phases.map((ph) => [ph.title, ph.goal, ph.tasks]), view.materialsAndKit, view.description])).not.toMatch(/ESP32|Arduino|INA219|Peltier/);
     expect(view.phases.map((ph) => [ph.id, ph.sessions])).toEqual(program.phases.map((ph) => [ph.id, ph.sessions]));
-    expect(programView(program, true).phases).toBe(program.phases);
     const other = getAllPrograms().find((p) => p.id !== program.id);
     expect(programView(other)).toBe(other);
+  });
+  it('gives coaches the same seven stages, 24 numbered sessions and no old hardware', () => {
+    const coach = programView(program, true);
+    expect(coach.phases.filter((ph) => /empathi[sz]e/i.test(ph.title))).toHaveLength(1);
+    expect(coach.sessions.map((x) => x.sessionNumber)).toEqual(program.sessions.map((x) => x.sessionNumber));
+    expect(coach.sessions.map((x) => [x.phaseId, x.sessionNumber])).toEqual(Object.entries(COACH_SESSIONS).map(([n, x]) => [x.stage, Number(n)]));
+    for (const x of coach.sessions) {
+      expect([45, 90]).toContain(x.durationMin);
+      expect(x.evidenceToCollect.targetCompetencies).toEqual(program.sessions.find((y) => y.sessionNumber === x.sessionNumber).evidenceToCollect.targetCompetencies);
+    }
+    const shown = JSON.stringify([coach.subtitle, coach.drivingQuestion, coach.realProblem, coach.teacherGuidance, coach.materialsAndKit, coach.assumptions, coach.measurableImpactCriteria, coach.phases, coach.sessions, BADGES]);
+    expect(shown).not.toMatch(/ESP32|Arduino|INA219|Peltier|OLED|KiCad|Activity \d|Phase \d/);
+    for (const id of Object.keys(CAMPUS_STAGES)) expect(STAGE_WORDS[id]).toEqual({ name: CAMPUS_STAGES[id].name, title: CAMPUS_STAGES[id].title, goal: CAMPUS_STAGES[id].goal });
+  });
+  it('never replaces what a coach wrote', () => {
+    const mine = JSON.parse(JSON.stringify(program));
+    Object.assign(mine.phases[2], { title: 'My own stage', goal: 'My own goal', tasks: ['My task'] });
+    Object.assign(mine.phases[2].sessions[0], { title: 'My own session', teacherTips: 'My tip' });
+    const view = programView(mine, true);
+    expect(view.phases[2]).toMatchObject({ title: 'My own stage', goal: 'My own goal', tasks: ['My task'] });
+    expect(view.phases[2].sessions[0]).toMatchObject({ title: 'My own session', teacherTips: 'My tip', activities: mine.phases[2].sessions[0].activities });
+    expect(view.phases[2].sessions[1].title).toBe(COACH_SESSIONS[6].title);
+  });
+  it('names the stage, not the old session, as the next thing to do', () => {
+    const start = { sessions: {}, tools: {} };
+    expect(programProgress(start, program).next).toMatchObject({ sessionNumber: 1, title: 'Discover: Can our floor power a small light?' });
+  });
+  it('keeps every badge id and its points', () => {
+    expect(BADGES.map((b) => [b.id, b.xpAward])).toEqual(KINETIC_GAMIFICATION_BADGES.map((b) => [b.id, b.xpAward]));
+    expect(BADGES.every((b) => BADGE_WORDS[b.id])).toBe(true);
+    expect(earnedBadges({ badges: ['badge-human-watt'] })).toEqual(['badge-human-watt']);
   });
   it('has hints for every screen, short build steps, and right answers in different places', () => {
     for (const s of Object.values(CAMPUS_STAGES)) for (const x of s.screens) if (x.id !== 'save') { expect(CAMPUS_HINTS[x.id], x.id).toHaveLength(3); expect(s.left[x.id], x.id).toBeTruthy(); }

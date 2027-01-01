@@ -25,11 +25,12 @@ import {
 import { SESSION_XP, int, num, bool, pick, idList, round, normalizeBadges, makeEarnedBadges, weekSessions, sessionToolMap } from './kit.js';
 
 import { LIMITS, captureShare } from '../movingFloor/assumptions.js';
+import { BADGE_WORDS } from '../movingFloor/badges.js';
 import { stepEnergyJ } from '../movingFloor/model.js';
 
 export const PROGRAM_ID = 'kinetic-smart-energy-2026';
 export { SESSION_XP };
-export const BADGES = normalizeBadges(KINETIC_GAMIFICATION_BADGES);
+export const BADGES = normalizeBadges(KINETIC_GAMIFICATION_BADGES).map((b) => ({ ...b, ...BADGE_WORDS[b.id] }));
 /** Example peak volts for the bench, all under 12 V. `share` is the part of a footstep each one keeps. */
 const MODELLED = {
   'transducer-piezo-array': { openCircuitPeakV: 9, share: captureShare.piezo },
@@ -38,8 +39,12 @@ const MODELLED = {
   'transducer-hybrid-tile': { openCircuitPeakV: 7, share: captureShare.piezo + captureShare.induction }
 };
 export const MODEL_MASS_KG = LIMITS.massKg.start;
+const SHORT_NAMES = {
+  'transducer-piezo-array': 'Crystal discs (piezo)', 'transducer-em-spring': 'Magnet and coil (motor)',
+  'transducer-peltier-seebeck': 'Hot and cold sides', 'transducer-hybrid-tile': 'Crystal discs and motor'
+};
 export const TRANSDUCERS = KINETIC_TRANSDUCER_OPTIONS.map(({ shortCircuitCurrentMa, engineeringTradeoff, ...t }) => ({
-  ...t, short: t.mechanism.replace(/\s*\(.*\)/, ''),
+  ...t, short: SHORT_NAMES[t.id] || t.mechanism.replace(/\s*\(.*\)/, ''),
   openCircuitPeakV: MODELLED[t.id].openCircuitPeakV,
   joulesPerFootstepOrCycle: stepEnergyJ(MODEL_MASS_KG, t.verticalDeflectionMm) * MODELLED[t.id].share
 }));
