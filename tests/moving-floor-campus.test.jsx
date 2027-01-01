@@ -79,10 +79,13 @@ describe('one connected project', () => {
     const start = { sessions: {}, tools: {} };
     expect(programProgress(start, program).next).toMatchObject({ sessionNumber: 1, title: 'Discover: Can our floor power a small light?' });
   });
-  it('shows the build video in stage 5 only, with a note about the different parts', () => {
-    const withBuild = program.phases.filter((ph) => stageVideos(program, ph).some((v) => /YZ4OBxyyqOg/.test(v.url)));
-    expect(withBuild.map((ph) => ph.id)).toEqual(['prototype']);
-    expect(stageVideos(program, withBuild[0])[0].description).toMatch(/Do not copy those parts/);
+  it('shows each example video in its own stage, with a question or warning', () => {
+    const stagesWith = (id) => program.phases.filter((ph) => stageVideos(program, ph).some((v) => v.url.includes(id))).map((ph) => ph.id);
+    expect(stagesWith('ukAteH8uAL4')).toEqual(['ideate']);
+    expect(stagesWith('YZ4OBxyyqOg')).toEqual(['prototype']);
+    const words = (id) => stageVideos(program, program.phases.find((ph) => ph.id === id))[0].description;
+    expect(words('ideate')).toMatch(/Where does the energy really come from/);
+    expect(words('prototype')).toMatch(/Do not copy those parts/);
   });
   it('keeps every badge id and its points', () => {
     expect(BADGES.map((b) => [b.id, b.xpAward])).toEqual(KINETIC_GAMIFICATION_BADGES.map((b) => [b.id, b.xpAward]));

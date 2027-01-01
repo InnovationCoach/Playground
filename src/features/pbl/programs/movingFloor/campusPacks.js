@@ -16,6 +16,13 @@ const LINKS = {
 };
 /** A video for a stage. It opens on the first screen and folds away after that. */
 const VIDEOS = {
+  ideate: {
+    id: 'kinetic-idea-example',
+    title: 'See one idea: a floor with crystal discs',
+    description: 'A video by Maker Science, about 4 minutes. This floor uses crystal discs, not a motor. Look for the parts you know: diodes, a capacitor and an LED. The video says “free electricity”. Is that true? Where does the energy really come from?',
+    url: 'https://youtu.be/ukAteH8uAL4',
+    embedUrl: 'https://www.youtube-nocookie.com/embed/ukAteH8uAL4'
+  },
   prototype: {
     id: 'kinetic-build-example',
     title: 'See how another maker built a footstep floor',
