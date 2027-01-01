@@ -92,7 +92,7 @@ const EVIDENCE_LABEL = { note: 'Note', media: 'Photo or video', code: 'Code', da
  * (sessions done, choices, reflections - saved); coaches get the same plan
  * read-only plus the teaching guide and the content checks.
  */
-export function ProgramDetail({ programId, section, uid, isCoach, classIds = [] }) {
+export function ProgramDetail({ programId, section, uid, isCoach, classIds = [], displayName = '' }) {
   const [reloadTick, setReloadTick] = useState(0);
   const [asyncProg, setAsyncProg] = useState(() => programById(programId));
   const [loading, setLoading] = useState(!asyncProg);
@@ -165,15 +165,15 @@ export function ProgramDetail({ programId, section, uid, isCoach, classIds = [] 
   return (
     <ProgramMediaProvider value={{ classes: running, isCoach, uid, reload }}>
       {isCoach
-        ? <DetailView program={program} section={section} cover={cover} isCoach uid={uid} classes={running} />
-        : <LearnerDetail classes={running} program={program} section={section} uid={uid} cover={cover} />}
+        ? <DetailView program={program} section={section} cover={cover} isCoach uid={uid} classes={running} displayName={displayName} />
+        : <LearnerDetail displayName={displayName} classes={running} program={program} section={section} uid={uid} cover={cover} />}
     </ProgramMediaProvider>
   );
 }
 
-function LearnerDetail({ classes, program, section, uid, cover }) {
+function LearnerDetail({ displayName = '', classes, program, section, uid, cover }) {
   const { progress, apply, syncState, loading } = useProgramProgress(uid, program);
-  return <DetailView loading={loading} classes={classes} program={program} section={section} cover={cover} progress={progress} apply={apply} syncState={syncState} uid={uid} />;
+  return <DetailView displayName={displayName} loading={loading} classes={classes} program={program} section={section} cover={cover} progress={progress} apply={apply} syncState={syncState} uid={uid} />;
 }
 
 const SECTION_ALIASES = {
@@ -211,7 +211,7 @@ export async function saveToPortfolio(uid, evidenceItem) {
   try { localStorage.setItem(key, JSON.stringify(project)); } catch { /* Cloud write confirmed */ }
 }
 
-function DetailView({ program: p, section, cover, isCoach = false, progress = null, apply = null, syncState, loading = false, uid = null, classes = [] }) {
+function DetailView({ program: p, section, cover, isCoach = false, progress = null, apply = null, syncState, loading = false, uid = null, classes = [], displayName = '' }) {
   const kit = toolkitFor(p.id);
   const hasInteractivePack = hasInteractiveExperience(p);
   const sections = SECTIONS.filter((s) => (!s.coach || isCoach) && (!s.kit || kit)).map((s) => (
@@ -605,6 +605,7 @@ function DetailView({ program: p, section, cover, isCoach = false, progress = nu
       )}
       {active === 'plan' && (
         <TermPlan
+          displayName={displayName}
           loading={loading}
           program={p}
           isCoach={isCoach}
@@ -1078,7 +1079,7 @@ function Overview({ program: p }) {
 
 /* ----------------------------------------------------------------- Term plan */
 
-function TermPlan({ loading = false, program: p, isCoach, progress, apply, kit, tools, say, classes = [], cover = null, hasInteractivePack = false, selectedPhase, selectedSessionNum, uid, onEditStage, verifiedGates = null, onPersistCoachGate = null }) {
+function TermPlan({ displayName = '', loading = false, program: p, isCoach, progress, apply, kit, tools, say, classes = [], cover = null, hasInteractivePack = false, selectedPhase, selectedSessionNum, uid, onEditStage, verifiedGates = null, onPersistCoachGate = null }) {
   const summary = progress ? programProgress(progress, p) : null;
   const phases = Array.isArray(p.phases) && p.phases.length > 0
     ? p.phases
@@ -1155,7 +1156,7 @@ function TermPlan({ loading = false, program: p, isCoach, progress, apply, kit, 
   const rawDeliverables = Array.isArray(phase.evidence) && phase.evidence.length > 0
     ? phase.evidence
     : Array.isArray(phase.deliverables) ? phase.deliverables : [];
-  const deliverables = cleanDeliverableLabels(rawDeliverables).slice(0, 3);
+  const deliverables = activeStagePack?.challenge?.makes || cleanDeliverableLabels(rawDeliverables).slice(0, 3);
   const posterSrc = cover?.url || p.defaultCoverUrl || null;
   const isBuildStage = /prototype|build|make/i.test(`${phase.id || ''} ${phase.title || ''}`);
   const ctaLabel = isBuildStage ? 'Start building' : progress?.startedAt ? 'Continue challenge' : 'Start challenge';
@@ -1198,13 +1199,13 @@ function TermPlan({ loading = false, program: p, isCoach, progress, apply, kit, 
   const challengeHero = (
     <div className="pg-chal-grid" aria-label="Active challenge overview">
       <div className="pg-chal-card">
-        <h2 id="pg-phase-title">Challenge {activeStageIdx + 1}: {cleanChallengeTitle(phase.title, `Stage ${activeStageIdx + 1}`)}</h2>
+        <h2 id="pg-phase-title">Challenge {activeStageIdx + 1}: {activeStagePack?.challenge?.title || cleanChallengeTitle(phase.title, `Stage ${activeStageIdx + 1}`)}</h2>
         <p className="pg-chal-goal">
-          Your goal: {String(phase.learningGoal || phase.goal || activeStagePack?.introHook || '').replace(/\*\*|`/g, '')}
+          Your goal: {String(activeStagePack?.challenge?.goal || phase.learningGoal || phase.goal || activeStagePack?.introHook || '').replace(/\*\*|`/g, '')}
         </p>
         <div className="pg-chal-pills">
           <span className="pg-chal-pill">
-            <Clock size={14} aria-hidden="true" /> {stageDurationLabel(phase)}
+            <Clock size={14} aria-hidden="true" /> {activeStagePack?.challenge?.time || stageDurationLabel(phase)}
           </span>
           <span className="pg-chal-pill">
             <Users size={14} aria-hidden="true" /> {p.teamRoles?.length ? 'Team activity' : 'Studio activity'}
@@ -1326,6 +1327,8 @@ function TermPlan({ loading = false, program: p, isCoach, progress, apply, kit, 
           onSelectPhase={setOpen}
           lesson={lesson}
           say={say}
+          displayName={displayName}
+          loading={loading}
           deliveryReady={Boolean(deliveryClass)}
           onQuickSaveToPortfolio={async (evItem) => {
             if (!uid || isCoach) throw new Error('Sign in as a learner to save to Portfolio Maker.');

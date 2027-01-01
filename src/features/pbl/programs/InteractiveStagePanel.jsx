@@ -1,6 +1,6 @@
 import { PassionPlanner } from './PassionPlanner.jsx';
 import { HeatComparison } from './HeatComparison.jsx';
-import { lazy, Suspense, useEffect, useState, useRef } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState, useRef } from 'react';
 import {
   Sparkles, BookOpen, Wrench, Bot, HelpCircle, CheckCircle2, XCircle,
   RotateCcw, ExternalLink, Compass, Layers, Send, Trash2, Award, SlidersHorizontal,
@@ -41,6 +41,7 @@ const EMBEDDED_STEAM_LABS = {
   balance: lazy(() => import('../../activities/balance/BalanceLab.jsx').then((m) => ({ default: m.BalanceLab }))),
   hexgrid: lazy(() => import('../../activities/hexGrid/ProjectHexGrid.jsx').then((m) => ({ default: m.ProjectHexGrid })))
 };
+const MovingFloorLesson = lazy(() => import('./movingFloor/MovingFloorLesson.jsx').then((m) => ({ default: m.MovingFloorLesson })));
 
 const MODE_STORAGE_KEY = 'spark.pbl.learningMode.v1';
 const EVIDENCE_STORAGE_KEY = 'spark.pbl.evidenceMode.v1';
@@ -451,7 +452,9 @@ export function InteractiveStagePanel({
   onSaveArtifactToPortfolio = null,
   onQuickSaveToPortfolio = null,
   lesson = null,
-  say = null
+  say = null,
+  displayName = '',
+  loading = false
 }) {
   const phaseId = phase?.id || phase?.phaseId || 'explore';
   const stagePack = resolveInteractiveStagePack(program, phase);
@@ -518,7 +521,7 @@ export function InteractiveStagePanel({
   // Direct Stage Evidence submission state (Step 4)
   const draftKey = uid && !isCoach && program?.id ? 'spark.stageDraft.v1:' + JSON.stringify([uid,program.id,phaseId]) : null;
   const [draftWarning, setDraftWarning] = useState('');
-  const [evTitle, setEvTitle] = useState(() => `${phase?.title || 'Stage'} Evidence`);
+  const [evTitle, setEvTitle] = useState(() => `${stagePack?.challenge?.title || phase?.title || 'Stage'} Evidence`);
   const [evNotes, setEvNotes] = useState('');
   const [evLink, setEvLink] = useState('');
   const [confidence, setConfidence] = useState(3);
@@ -548,7 +551,7 @@ export function InteractiveStagePanel({
     setAiMessages([]);
     let draft;
     try { if (draftKey) draft = JSON.parse(sessionStorage.getItem(draftKey)); } catch { /* private window */ }
-    setEvTitle(typeof draft?.title === 'string' ? draft.title : `${phase?.title || 'Stage'} Evidence`);
+    setEvTitle(typeof draft?.title === 'string' ? draft.title : `${stagePack?.challenge?.title || phase?.title || 'Stage'} Evidence`);
     setEvNotes(typeof draft?.notes === 'string' ? draft.notes : '');
     setEvLink(typeof draft?.link === 'string' ? draft.link : '');
     setConfidence(draft?.confidence || 3);
@@ -608,6 +611,11 @@ export function InteractiveStagePanel({
     return () => { cancelled = true; };
   }, [uid, program?.id, Boolean(stagePack)]);
 
+  /** Puts the lesson's own work in the save form. It never replaces words the learner already wrote there. */
+  const fillNotes = useCallback((text, onlyIfEmpty) => {
+    setEvNotes((now) => (onlyIfEmpty && now.trim() ? now : text));
+  }, []);
+
   if (!stagePack) return null;
 
   const toggleEasyRead = () => {
@@ -618,7 +626,7 @@ export function InteractiveStagePanel({
     });
   };
 
-  const toggleReadAloud = () => {
+  const toggleReadAloud = (words) => {
     try {
       if (typeof window === 'undefined' || !window.speechSynthesis) {
         say?.('Read aloud is not supported in this browser.');
@@ -631,7 +639,7 @@ export function InteractiveStagePanel({
       }
       window.speechSynthesis.cancel();
       const rawSteps = (stagePack.selfPacedSteps?.[learningMode] || stagePack.selfPacedSteps?.standard || []).map(stripLeadingNumber);
-      const speechText = `${phase.title}. ${stagePack.guided?.lead || stagePack.introHook} Here are your steps: ${rawSteps.join('. ')}`;
+      const speechText = typeof words === 'string' ? words : `${phase.title}. ${stagePack.guided?.lead || stagePack.introHook} Here are your steps: ${rawSteps.join('. ')}`;
       const utter = new SpeechSynthesisUtterance(speechText);
       utter.rate = 0.95;
       utter.onend = () => setSpeaking(false);
@@ -1527,6 +1535,30 @@ export function InteractiveStagePanel({
               </a>
             </div>
           );
+
+  if (stagePack.movingFloor) {
+    if (loading) return <p role="status">Loading your work…</p>;
+    return (
+      <Suspense fallback={<p role="status">Loading the lesson…</p>}>
+        <MovingFloorLesson
+          tools={tools}
+          easyRead={easyRead}
+          isCoach={isCoach}
+          displayName={displayName}
+          stageCount={phases.length || 7}
+          notices={[deliveryError && ['alert', deliveryError], (submittedNotice || localNotice) && ['status', submittedNotice || localNotice]].filter(Boolean)}
+          supports={supportBar}
+          send={<>{savedTrials}{sendPanel}</>}
+          fillNotes={fillNotes}
+          more={<>{launchGrid}{academicCard}{universeCard}</>}
+          speaking={speaking}
+          onReadAloud={toggleReadAloud}
+          nextStage={nextPhase?.title?.replace(/^Phase \d+[^:]*:\s*/i, '') || ''}
+          onNextStage={nextPhase && onSelectPhase ? () => onSelectPhase(nextPhase.id || nextPhase.phaseId) : null}
+        />
+      </Suspense>
+    );
+  }
 
   if (stagePack.guided) {
     return (

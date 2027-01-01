@@ -7,7 +7,11 @@
  * voltage, joules per footstep, deflection, BOM at 1 / 100 / 10,000 units),
  * the 3 site bottlenecks with their footfall and deflection notes, the diode
  * drops in the Activity 2.2 prompt (0.7 V per 1N4007, 0.25 V per 1N5819), the
- * 1000 uF capacitor and the under-5 mm trip-free limit. Imported as-is.
+ * 1000 uF capacitor and the under-5 mm trip-free limit.
+ *
+ * The guide's volts and joules per footstep are NOT used: several were higher
+ * than a footstep can give (mass x 9.81 x travel) or over the 12 V safety limit.
+ * They are replaced here by example volts and the shared moving-floor model.
  *
  * In a full-wave bridge the current always passes through two diodes, so the
  * bridge costs twice the single-diode drop: 1.4 V silicon, 0.5 V Schottky.
@@ -20,10 +24,27 @@ import {
 } from '../../../../../prototypes/DonPBL/kineticEnergyProgram.ts';
 import { SESSION_XP, int, num, bool, pick, idList, round, normalizeBadges, makeEarnedBadges, weekSessions, sessionToolMap } from './kit.js';
 
+import { LIMITS, captureShare } from '../movingFloor/assumptions.js';
+import { stepEnergyJ } from '../movingFloor/model.js';
+
 export const PROGRAM_ID = 'kinetic-smart-energy-2026';
 export { SESSION_XP };
 export const BADGES = normalizeBadges(KINETIC_GAMIFICATION_BADGES);
-export const TRANSDUCERS = KINETIC_TRANSDUCER_OPTIONS.map((t) => ({ ...t, short: t.mechanism.replace(/\s*\(.*\)/, '') }));
+/** Example peak volts for the bench, all under 12 V. `share` is the part of a footstep each one keeps. */
+const MODELLED = {
+  'transducer-piezo-array': { openCircuitPeakV: 9, share: captureShare.piezo },
+  'transducer-em-spring': { openCircuitPeakV: 6, share: captureShare.induction },
+  'transducer-peltier-seebeck': { openCircuitPeakV: 2, share: captureShare.thermal },
+  'transducer-hybrid-tile': { openCircuitPeakV: 7, share: captureShare.piezo + captureShare.induction }
+};
+export const MODEL_MASS_KG = LIMITS.massKg.start;
+export const TRANSDUCERS = KINETIC_TRANSDUCER_OPTIONS.map(({ shortCircuitCurrentMa, engineeringTradeoff, ...t }) => ({
+  ...t, short: t.mechanism.replace(/\s*\(.*\)/, ''),
+  openCircuitPeakV: MODELLED[t.id].openCircuitPeakV,
+  joulesPerFootstepOrCycle: stepEnergyJ(MODEL_MASS_KG, t.verticalDeflectionMm) * MODELLED[t.id].share
+}));
+/** The most one footstep can give: a 100 kg person and the full 5 mm. A higher "measurement" is a mistake. */
+export const MAX_J_PER_STEP = stepEnergyJ(LIMITS.massKg.max, LIMITS.travelMm.max);
 const TRANSDUCER_IDS = TRANSDUCERS.map((t) => t.id);
 /** Deflection limits written into each site's accessibility notes; the general limit is under 5.0 mm. */
 const SITE_LIMIT_MM = { 'site-main-staircase': 3.5, 'site-cafeteria-queue': 4.5, 'site-park-plaza': 5.0 };
@@ -154,13 +175,19 @@ export function cleanRoi(d) {
 }
 
 export function stressReport(r) {
-  const logged = r.jStart != null && r.jStart > 0 && r.jEnd != null && r.jEnd >= 0;
+  const filled = r.jStart != null && r.jStart > 0 && r.jEnd != null && r.jEnd >= 0;
+  const impossible = Math.max(r.jStart ?? 0, r.jEnd ?? 0) > MAX_J_PER_STEP;
+  const logged = filled && !impossible;
   return {
     logged,
+    impossible,
     complete: logged && r.steps >= STRESS_STEPS,
     fadePct: logged ? Math.round((1 - r.jEnd / r.jStart) * 100) : null
   };
 }
+
+/** Three useful digits, so very small energy is shown honestly and not rounded to zero. */
+const sig = (x) => (x ? Number(x.toPrecision(3)) : 0);
 
 export function roiReport(r) {
   const t = TRANSDUCERS.find((x) => x.id === r.transducerId);
@@ -176,14 +203,14 @@ export function roiReport(r) {
   const avgWatts = (r.footfall * jPerStep * r.tiles) / 86400;
   return {
     transducer: t, stress, measured, jPerStep, unitUsd, costUsd,
-    whDay: round((r.footfall * jPerStep * r.tiles) / 3600, 1),
-    kwhYear: round(kwhYear, 2),
-    gridUsdYear: round(gridUsdYear, 2),
+    whDay: sig((r.footfall * jPerStep * r.tiles) / 3600),
+    kwhYear: sig(kwhYear),
+    gridUsdYear: sig(gridUsdYear),
     sensorUsdYear: round(sensorUsdYear, 2),
     gridPaybackYears: years(gridUsdYear),
     totalPaybackYears: years(gridUsdYear + sensorUsdYear),
     usdPerAvgWatt: avgWatts > 0 ? Math.round(costUsd / avgWatts) : null,
-    avgWatts: round(avgWatts, 2)
+    avgWatts: sig(avgWatts)
   };
 }
 

@@ -13,7 +13,12 @@ describe('content wiring', () => {
     expectKitWiring(m, { auto: ['badge-honest-roi-analyst'] });
     expect(TRANSDUCERS).toHaveLength(4);
     expect(SITES.map((s) => s.limitMm)).toEqual([3.5, 4.5, 5.0]);
-    for (const t of TRANSDUCERS) expect(t.verticalDeflectionMm).toBeLessThan(TRIP_LIMIT_MM);
+    for (const t of TRANSDUCERS) {
+      expect(t.verticalDeflectionMm).toBeLessThan(TRIP_LIMIT_MM);
+      // Never more energy than a 50 kg footstep gives, and never 12 V or more.
+      expect(t.joulesPerFootstepOrCycle).toBeLessThanOrEqual(50 * 9.81 * t.verticalDeflectionMm / 1000);
+      expect(t.openCircuitPeakV).toBeLessThan(12);
+    }
   });
 });
 
@@ -75,14 +80,20 @@ describe('deflection checker', () => {
 describe('stress test and honest ROI', () => {
   it('turns footsteps into kWh and an honest payback', () => {
     const r = roiReport(cleanRoi({ transducerId: 'transducer-em-spring', footfall: 10000, tiles: 10, scale: 'bulk100', gridUsdPerKwh: 0.1 }));
-    // 10,000 steps x 3.2 J x 10 tiles x 365 / 3.6e6 = 32.44 kWh a year.
-    expect(r.jPerStep).toBe(3.2);
-    expect(r.kwhYear).toBe(32.44);
-    expect(r.gridUsdYear).toBe(3.24);
+    // 50 kg x 9.81 x 4.5 mm = 2.207 J in, and the model keeps 0.01% of it.
+    expect(r.jPerStep).toBeCloseTo(0.0002207, 7);
+    // 10,000 steps x 0.0002207 J x 10 tiles x 365 / 3.6e6 = 0.00224 kWh a year.
+    expect(r.kwhYear).toBe(0.00224);
     expect(r.costUsd).toBe(410);
-    expect(Math.round(r.gridPaybackYears)).toBe(126);
+    expect(r.gridPaybackYears).toBeGreaterThan(1e6);
     expect(r.totalPaybackYears).toBe(r.gridPaybackYears);
-    expect(r.avgWatts).toBe(3.7);
+    expect(roiReport(cleanRoi({ transducerId: 'transducer-peltier-seebeck' })).gridPaybackYears).toBe(null);
+  });
+
+  it('refuses a measured energy that no footstep can give', () => {
+    const r = roiReport(cleanRoi({ steps: 1000, jStart: 6, jEnd: 5.5, useMeasured: true }));
+    expect(r.stress).toMatchObject({ impossible: true, logged: false, complete: false });
+    expect(r.measured).toBe(false);
   });
 
   it('shortens the payback only when a researched sensor saving is entered', () => {
@@ -93,8 +104,7 @@ describe('stress test and honest ROI', () => {
     expect(sensing.sensorUsdYear).toBe(192);
     expect(sensing.totalPaybackYears).toBeLessThan(1);
     expect(sensing.gridPaybackYears).toBe(plain.gridPaybackYears);
-    // 3.65 kWh a year is worth about 0.44 USD against 152 USD of tiles.
-    expect(Math.round(plain.gridPaybackYears)).toBe(347);
+    expect(plain.gridPaybackYears).toBeGreaterThan(1e6);
   });
 
   it('clamps footfall to 1,000-100,000 a day and refuses negative prices', () => {

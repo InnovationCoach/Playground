@@ -1,5 +1,5 @@
 import {
-  BADGES, TRANSDUCERS, SITES, TRIP_LIMIT_MM, DIODES, LAB_STEPS, cleanRectifier, rectifierReport,
+  BADGES, TRANSDUCERS, MAX_J_PER_STEP, SITES, TRIP_LIMIT_MM, DIODES, LAB_STEPS, cleanRectifier, rectifierReport,
   ACCESS_CHECKS, cleanDeflection, deflectionReport, STRESS_STEPS, FOOTFALL, SCALES, cleanRoi, roiReport, honestRoiDone, VOCAB
 } from './kineticEnergy.js';
 import { Slider, Seg, Tile, Gauge, Check, Chips, Vocab, BadgeLine, ModelNote, useDing } from './ToolBits.jsx';
@@ -7,7 +7,9 @@ import { playToolSound } from './sound.js';
 
 const TONE = 'green';
 const badge = (id) => BADGES.find((b) => b.id === id);
-const usd = (n) => `$${Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+const milli = (j) => Number((j * 1000).toPrecision(3));
+const small = (n) => Number(n).toLocaleString(undefined, { maximumSignificantDigits: 3 });
+const usd = (n) => (n > 0 && n < 0.01 ? 'less than $0.01' : `$${Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 })}`);
 const years = (y) => (y == null ? 'never' : y >= 1000 ? `${Math.round(y).toLocaleString()} years` : y >= 10 ? `${Math.round(y)} years` : `${y.toFixed(1)} years`);
 
 export function ToolFor({ id, data, save }) {
@@ -44,7 +46,7 @@ function RectifierBench({ data, save }) {
         <div className="pt-stack">
           <fieldset className="pt-fieldset">
             <legend>1. What makes the electricity?</legend>
-            <TransducerPicker value={d.transducerId} onChange={(id) => set({ transducerId: id })} detail={(t) => `${t.openCircuitPeakV} V peak · ${t.shortCircuitCurrentMa} mA`} />
+            <TransducerPicker value={d.transducerId} onChange={(id) => set({ transducerId: id })} detail={(t) => `${t.openCircuitPeakV} V peak (example)`} />
           </fieldset>
           <fieldset className="pt-fieldset">
             <legend>2. Bridge diodes</legend>
@@ -76,7 +78,7 @@ function RectifierBench({ data, save }) {
           <p className="pt-formula">Energy = ½ × C × V² = ½ × 1000 µF × ({r.chosen.v} V)² = <b>{r.chosen.energyMj} mJ</b></p>
         </div>
       </div>
-      <ModelNote>Peak voltages and diode drops are from your program guide. The shape of the curve is a model: plot your own multimeter readings beside it.</ModelNote>
+      <ModelNote>Peak voltages are examples, not product figures. The shape of the curve is a model: plot your own multimeter readings beside it.</ModelNote>
       <BadgeLine badge={badge('badge-lossless-rectifier')}>deploy your 48-hour ESP32 logger and show your own Schottky savings on a real 1000 µF capacitor.</BadgeLine>
     </div>
   );
@@ -195,6 +197,7 @@ function RoiCalculator({ data, save }) {
           {field('Energy per step at the end', 'jEnd', 'J')}
         </div>
         <Gauge label="Footsteps" value={(d.steps / STRESS_STEPS) * 100} text={`${d.steps.toLocaleString()} of ${STRESS_STEPS.toLocaleString()}`} state={d.steps >= STRESS_STEPS ? 'ok' : 'warn'} />
+        {r.stress.impossible && <p className="pt-warn" role="status">More than {MAX_J_PER_STEP.toFixed(1)} J from one step is impossible. Check your reading and its unit: 1,000 mJ = 1 J.</p>}
         {r.stress.fadePct != null && (
           <p className={r.stress.fadePct <= 10 ? 'pt-ok' : 'pt-warn'}>
             {r.stress.fadePct <= 0 ? '✓ No fade: the tile gives as much at the end as at the start.' : `Output faded ${r.stress.fadePct}% over the test. What wore out? That is your V2.0 fix.`}
@@ -206,7 +209,7 @@ function RoiCalculator({ data, save }) {
         <div className="pt-stack">
           <fieldset className="pt-fieldset">
             <legend>2. The site and the tiles</legend>
-            <TransducerPicker value={d.transducerId} onChange={(id) => set({ transducerId: id })} detail={(t) => `${t.joulesPerFootstepOrCycle} J per step · $${t.unitPrototypeBomUSD} prototype`} />
+            <TransducerPicker value={d.transducerId} onChange={(id) => set({ transducerId: id })} detail={(t) => `${t.joulesPerFootstepOrCycle ? `${milli(t.joulesPerFootstepOrCycle)} mJ per step (simulated)` : 'nothing from footsteps'} · $${t.unitPrototypeBomUSD} prototype (example)`} />
             <Check checked={d.useMeasured} onChange={(on) => set({ useMeasured: on })}>
               Use our own measured energy per step{r.stress.logged ? ` (${d.jEnd} J)` : ' (log the stress test first)'}
             </Check>
@@ -231,8 +234,8 @@ function RoiCalculator({ data, save }) {
 
         <div className="pt-stack" aria-live="polite">
           <div className="pt-tiles">
-            <Tile label="Energy per day" value={`${r.whDay.toLocaleString()} Wh`} />
-            <Tile label="Energy per year" value={`${r.kwhYear.toLocaleString()} kWh`} strong />
+            <Tile label="Energy per day" value={`${small(r.whDay)} Wh`} />
+            <Tile label="Energy per year" value={`${small(r.kwhYear)} kWh`} strong />
             <Tile label="Worth on the grid, per year" value={usd(r.gridUsdYear)} />
             <Tile label={`Cost of ${d.tiles} tiles`} value={usd(r.costUsd)} />
           </div>
@@ -247,11 +250,11 @@ function RoiCalculator({ data, save }) {
             </div>
           </div>
           <p className="pt-formula">
-            {d.footfall.toLocaleString()} steps × {r.jPerStep} J × {d.tiles} tiles × 365 ÷ 3,600,000 = <b>{r.kwhYear.toLocaleString()} kWh a year</b><br />
-            Average power {r.avgWatts} W{r.usdPerAvgWatt != null ? <> · <b>{usd(r.usdPerAvgWatt)}</b> per average watt. Compare that with a solar panel you priced.</> : '.'}
+            {d.footfall.toLocaleString()} steps × {small(r.jPerStep)} J × {d.tiles} tiles × 365 ÷ 3,600,000 = <b>{small(r.kwhYear)} kWh a year</b><br />
+            Average power {small(r.avgWatts)} W{r.usdPerAvgWatt != null ? <> · <b>{usd(r.usdPerAvgWatt)}</b> per average watt. Compare that with a solar panel you priced.</> : '.'}
           </p>
           <p className="pt-verdict">
-            {r.measured ? 'This runs on your own stress-test number.' : 'This runs on the program guide\'s energy-per-step figure. Tick "use our own" once you have measured.'}
+            {r.measured ? 'This runs on your own stress-test number.' : 'This runs on a simulated energy per step, not a measurement. Tick "use our own" once you have measured.'}
             {' '}Where does harvesting footsteps honestly make sense?
           </p>
         </div>

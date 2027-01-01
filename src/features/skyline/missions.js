@@ -41,7 +41,7 @@ const TRUCK_PARTS = [['Printed body', 62, 16, 80, 8], ['Solar panel', 30, 42, 6,
 const LIGHT_PARTS = [['Cardboard model', 18, 63, 4, 53], ['Printed model', 42, 58, 24, 47], ['Case', 55, 24, 48, 9], ['Battery', 65, 28, 60, 9], ['Lights', 74, 28, 76, 9], ['Lens', 92, 28, 90, 9]];
 
 const MISSIONS = {
-  'kinetic-smart-energy-2026': { picture: kinetic, view: 'place', theme: 'Smart cities', title: 'Turn movement into electricity', line: 'Investigate how footsteps can power your school.', learn: 'site research, energy testing and costs.' },
+  'kinetic-smart-energy-2026': { picture: kinetic, view: 'place', theme: 'Smart cities', title: 'Turn movement into electricity', line: 'Find out if footsteps can power a small light.', learn: 'site research, energy testing and costs.' },
   'ecocool-smart-garden-2026': { picture: ecocoolCover, view: 'science', place: ecocoolPlace, scale: ['Cool', 'Hot'], caption: 'Heat in a garden. Illustration.', theme: 'Climate engineering', title: 'EcoCool: design a cooler city', line: 'Protect a community garden from extreme heat.', learn: 'sensors, heat data and saving water.' },
   'solar-motion-solar-car-2026': { picture: solarCover, view: 'studio', place: solarPlace, parts: CAR_PARTS, theme: 'Physics and engineering', title: 'Solar Motion: build a solar-powered car', line: 'Test how sunlight, angle and shade change the power you get.', learn: 'solar power, forces and fair testing.' },
   'interstellar-ark-horizon-2026': { picture: exodus, view: 'place', theme: 'Space exploration', title: 'Project Exodus: a new home in space', line: 'Keep a crew healthy on a long trip to a distant planet.', learn: 'closed-loop farming and habitat design.' },

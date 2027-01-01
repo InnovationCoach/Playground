@@ -1999,32 +1999,27 @@ const VITAL_FLOW_PHASES = {
 /* ========================================================================== */
 const KINETIC_PHASES = {
   explore: {
-    introHook: 'Thousands of footsteps cross your school hallway every single day — how much clean energy can we actually capture from them, and how much is just physics hype?',
+    movingFloor: true,
+    challenge: {
+      title: 'Can our floor power a small light?',
+      goal: 'Find the best way to turn footsteps into electricity, and prove it with your own tests.',
+      time: 'About 30 minutes, then the build',
+      makes: ['A results table from your own tests', 'A claim, evidence and reason', 'A small moving floor, real or simulated']
+    },
+    introHook: 'The canteen doorway gets thousands of steps. Can our floor power a small light? Test before you promise.',
     videoSpotlight: {
-      title: 'Piezo vs. Induction vs. Thermal Harvesting',
-      duration: '4 min visual brief',
+      title: 'Magnet and coil, crystal disc, or hot and cold sides?',
+      duration: 'about 30 minutes, then the build',
       keyTakeaways: [
-        'Piezoelectric discs make high-voltage, tiny-current AC spikes when flexed.',
-        'Electromagnetic induction turns larger motion into lower-voltage, higher-current pulses.',
-        'Always verify REAL watts collected (mW or µW) rather than guessing!'
+        'A magnet and coil make electricity only while one of them moves. A small DC motor does this inside.',
+        'Bending a crystal disc makes a quick voltage spike with very little current.',
+        'Heat needs a hot side and a cold side. Footsteps do not power it.'
       ]
     },
     selfPacedSteps: {
-      guided: [
-        'Open the Bridge Rectifier Bench in Step 2 and step-pulse a capacitor.',
-        'Compare silicon (1N4007) vs. Schottky (1N5819) diode drops.',
-        'Complete the Concept Check and log one energy-harvesting discovery.'
-      ],
-      standard: [
-        'Compare piezo, electromagnetic, and Peltier thermoelectric case studies.',
-        'Run oscilloscope/bench comparisons capturing voltage vs. current reality.',
-        'Document your team pod contract and baseline readings.'
-      ],
-      stretch: [
-        'Estimate total theoretical kinetic energy per 60 kg footstep dropping 5 mm (E = m·g·h).',
-        'Contrast peak open-circuit piezo volts with actual power delivered into a capacitor.',
-        'Critique published Pavegen marketing claims against real physics.'
-      ]
+      guided: ['Predict which method works best.', 'Try all three methods on screen.', 'Run one test for each method.'],
+      standard: ['Predict, then see how each method works.', 'Run a fair test and fill the table.', 'Explain your choice, then practise the build.'],
+      stretch: ['Change the body mass. Predict the new energy before you test.', 'Find out why most of the energy is lost.', 'Build the small floor with your coach and compare it with the simulator.']
     },
     academicConnections: [
       {
@@ -2041,14 +2036,10 @@ const KINETIC_PHASES = {
     conceptCheck: [
       {
         id: 'ke-exp-q1',
-        prompt: 'Why can a piezoelectric disc NOT power a classroom air conditioner directly?',
-        options: [
-          'It produces brief voltage spikes with very tiny current (micro- to milliwatts per step).',
-          'Piezo discs only work underwater.',
-          'Air conditioners run on sound waves.'
-        ],
-        correctIndex: 0,
-        explanation: 'High voltage without current means low power — great for tiny sensors/LEDs, tiny compared to HVAC loads.'
+        prompt: 'The magnet is inside the coil, but it is not moving. What does the meter show?',
+        options: ['A high voltage, because the magnet is strong', 'A small steady voltage', 'Zero'],
+        correctIndex: 2,
+        explanation: 'No movement means no electricity. The magnet or the coil must move.'
       }
     ],
     rubricCriteria: [
@@ -2056,8 +2047,8 @@ const KINETIC_PHASES = {
       { pillar: 'project', criterion: 'Tech Teardown Quality', target: 'Compares piezo, induction & thermal trade-offs clearly.' }
     ],
     aiCoachPrompts: [
-      'Calculate E = mgh for a 55 kg student dipping a tile 4 mm — is that enough to charge a phone?',
-      'Why do piezo discs output AC instead of steady DC?'
+      'How much energy can a 55 kg student give if the panel moves 4 mm?',
+      'Why does a motor make electricity when we spin it?'
     ],
     universeLink: {
       title: 'Connect to My Universe: Energy Systems Crew',
