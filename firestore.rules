@@ -702,6 +702,13 @@ service cloud.firestore {
         allow delete: if isOwner(userId);
       }
 
+      // Server-authored coach badge awards. Learners and their assigned coach
+      // may read; no browser (including coaches and admins) may write.
+      match /programBadges/{programId} {
+        allow read: if isOwner(userId) || isCoachOf(userId);
+        allow create, update, delete: if false;
+      }
+
       match /activityPreferences/{document=**} {
         allow read, write: if isOwner(userId);
       }

@@ -51,6 +51,7 @@ import parentsRouter from './routes/parents.js';
 import ltiRouter from './routes/lti.js';
 import oneRosterRouter from './routes/oneroster.js';
 import createLearnerRouter from './routes/create-learner.js';
+import coachProgramBadgesRouter from './routes/coach-program-badges.js';
 import canvaRouter from './routes/canva.js';
 import { createUniverseRouter } from './routes/universe.js';
 import { createCoachUniverseRouter } from './routes/coach-universe.js';
@@ -299,7 +300,7 @@ export function createApp(options = {}) {
   app.use('/api', parentsRouter);
   app.use('/api/lti', ltiRouter);
   app.use('/api/oneroster/v1p1', oneRosterRouter);
-  app.use('/api/coach/learners', requireClaims, createLearnerRouter);
+  app.use('/api/coach/learners', requireClaims, createLearnerRouter, coachProgramBadgesRouter);
   app.use('/api', studentProfilesRouter);
   app.use('/api/submissions', submissionsRouter);
   app.use('/api/canva', canvaRouter);
