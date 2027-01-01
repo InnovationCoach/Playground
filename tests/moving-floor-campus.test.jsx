@@ -6,6 +6,7 @@ import { CAMPUS_HINTS, CAMPUS_IDS, CAMPUS_STAGES, CODE_LINES, IDEAS, PANEL_QUEST
 import { campusDone, campusSummary, carriedIn, cleanCampus, improvement, jobSteps, placeTotals, ruleResults, simReadings, specCheck, stagesDone, workingPrototype } from '../src/features/pbl/programs/movingFloor/campusWork.js';
 import { programProgress, hydrateProgress, setTool, newProgress } from '../src/features/pbl/programs/progress.js';
 import { getAllPrograms } from '../src/features/pbl/programs/catalog.js';
+import { programView } from '../src/features/pbl/programs/movingFloor/programView.js';
 import { resolveInteractiveStagePack } from '../src/features/pbl/programs/ecocoolInteractive.js';
 
 vi.mock('../src/services/api/apiClient.js', () => ({ apiRequest: vi.fn().mockRejectedValue(new Error('off')) }));
@@ -38,6 +39,15 @@ describe('one connected project', () => {
   it('names the seven stages once each, in order', () => {
     expect(program.phases.map((ph) => resolveInteractiveStagePack(program, ph).challenge.name)).toEqual(['Discover', 'Empathize', 'Define', 'Ideate', 'Prototype', 'Test', 'Pitch']);
     expect(program.phases.slice(1).map((ph) => ph.id)).toEqual(CAMPUS_IDS);
+  });
+  it('tells learners one story on every program page, and leaves the source and other programs alone', () => {
+    const view = programView(program);
+    expect(view.phases.filter((ph) => /empathi[sz]e/i.test(ph.title))).toHaveLength(1);
+    expect(JSON.stringify([view.phases.map((ph) => [ph.title, ph.goal, ph.tasks]), view.materialsAndKit, view.description])).not.toMatch(/ESP32|Arduino|INA219|Peltier/);
+    expect(view.phases.map((ph) => [ph.id, ph.sessions])).toEqual(program.phases.map((ph) => [ph.id, ph.sessions]));
+    expect(programView(program, true).phases).toBe(program.phases);
+    const other = getAllPrograms().find((p) => p.id !== program.id);
+    expect(programView(other)).toBe(other);
   });
   it('has hints for every screen, short build steps, and right answers in different places', () => {
     for (const s of Object.values(CAMPUS_STAGES)) for (const x of s.screens) if (x.id !== 'save') { expect(CAMPUS_HINTS[x.id], x.id).toHaveLength(3); expect(s.left[x.id], x.id).toBeTruthy(); }

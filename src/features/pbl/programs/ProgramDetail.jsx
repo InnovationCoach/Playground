@@ -33,6 +33,7 @@ import { ProgramPoster } from './ProgramPoster.jsx';
 import { ProgramMediaProvider, MediaGallery, MediaManager, SessionMedia } from './ProgramMediaPanel.jsx';
 import { RichContentRenderer } from './RichContentRenderer.jsx';
 import { InteractiveStagePanel } from './InteractiveStagePanel.jsx';
+import { programView } from './movingFloor/programView.js';
 import { hasInteractiveExperience, resolveInteractiveStagePack, stageVideos } from './ecocoolInteractive.js';
 import { buildPortfolioEntry, cleanDeliverableLabels } from './portfolioBridge.js';
 import { createSubmission } from '../../coach/evaluation/evaluationsStore.js';
@@ -211,7 +212,8 @@ export async function saveToPortfolio(uid, evidenceItem) {
   try { localStorage.setItem(key, JSON.stringify(project)); } catch { /* Cloud write confirmed */ }
 }
 
-function DetailView({ program: p, section, cover, isCoach = false, progress = null, apply = null, syncState, loading = false, uid = null, classes = [], displayName = '' }) {
+function DetailView({ program: source, section, cover, isCoach = false, progress = null, apply = null, syncState, loading = false, uid = null, classes = [], displayName = '' }) {
+  const p = useMemo(() => programView(source, isCoach), [source, isCoach]);
   const kit = toolkitFor(p.id);
   const hasInteractivePack = hasInteractiveExperience(p);
   const sections = SECTIONS.filter((s) => (!s.coach || isCoach) && (!s.kit || kit)).map((s) => (

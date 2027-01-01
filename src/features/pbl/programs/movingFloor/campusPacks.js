@@ -22,7 +22,8 @@ const pack = (id, s) => ({
   videoSpotlight: { title: s.question, duration: s.time, keyTakeaways: s.doneWhen.map((d) => d.text) },
   selfPacedSteps: { guided: s.screens.map((x) => x.title), standard: s.screens.map((x) => x.title), stretch: s.screens.map((x) => x.title) },
   academicConnections: [{ subject: LINKS[id][0], topic: LINKS[id][1], edmentumKeywords: LINKS[id][2], coachFallbackGuide: LINKS[id][3] }],
-  creativeTools: [{ toolKind: 'canva', label: LINKS[id][4], description: 'Open Canva and use your own results.', actionType: 'route', routeHash: '#/canva' }],
+  creativeTools: [{ toolKind: 'canva', label: LINKS[id][4], description: 'Open Canva and use your own results.', actionType: 'route', routeHash: '#/canva' },
+    { toolKind: 'tinker', label: 'Try it in 3D', description: 'Open Tinker Studio and make a 3D model of your floor.', actionType: 'route', routeHash: '#/tinker' }],
   conceptCheck: [{ id: `ke-campus-${id}`, prompt: s.check[0], options: s.check[1], correctIndex: s.check[2], explanation: s.check[3] }],
   rubricCriteria: [{ pillar: 'project', criterion: s.rubric[0], target: s.rubric[1] }, { pillar: 'knowledge', criterion: 'Honest numbers', target: 'Says if each number was measured, calculated or simulated.' }],
   aiCoachPrompts: ['Ask me one question that helps me start.', 'Give me a clue, not the answer.']
