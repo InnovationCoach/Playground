@@ -1556,7 +1556,7 @@ export function InteractiveStagePanel({
           supports={supportBar}
           send={<>{savedTrials}{sendPanel}</>}
           fillNotes={fillNotes}
-          more={phaseId === 'explore' || stageArtifacts.length ? <>{launchGrid}{academicCard}{universeCard}</> : null}
+          more={<>{launchGrid}{academicCard}{universeCard}</>}
           speaking={speaking}
           onReadAloud={toggleReadAloud}
           onNextStage={nextPhase && onSelectPhase ? () => onSelectPhase(nextPhase.id || nextPhase.phaseId) : null}
