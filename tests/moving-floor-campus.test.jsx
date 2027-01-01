@@ -12,7 +12,7 @@ import { BADGE_WORDS } from '../src/features/pbl/programs/movingFloor/badges.js'
 import { BADGES, earnedBadges } from '../src/features/pbl/programs/tools/kineticEnergy.js';
 import { KINETIC_GAMIFICATION_BADGES } from '../prototypes/DonPBL/kineticEnergyProgram.ts';
 import { programView } from '../src/features/pbl/programs/movingFloor/programView.js';
-import { resolveInteractiveStagePack } from '../src/features/pbl/programs/ecocoolInteractive.js';
+import { resolveInteractiveStagePack, stageVideos } from '../src/features/pbl/programs/ecocoolInteractive.js';
 
 vi.mock('../src/services/api/apiClient.js', () => ({ apiRequest: vi.fn().mockRejectedValue(new Error('off')) }));
 const { CampusStage } = await import('../src/features/pbl/programs/movingFloor/CampusStage.jsx');
@@ -78,6 +78,11 @@ describe('one connected project', () => {
   it('names the stage, not the old session, as the next thing to do', () => {
     const start = { sessions: {}, tools: {} };
     expect(programProgress(start, program).next).toMatchObject({ sessionNumber: 1, title: 'Discover: Can our floor power a small light?' });
+  });
+  it('shows the build video in stage 5 only, with a note about the different parts', () => {
+    const withBuild = program.phases.filter((ph) => stageVideos(program, ph).some((v) => /YZ4OBxyyqOg/.test(v.url)));
+    expect(withBuild.map((ph) => ph.id)).toEqual(['prototype']);
+    expect(stageVideos(program, withBuild[0])[0].description).toMatch(/Do not copy those parts/);
   });
   it('keeps every badge id and its points', () => {
     expect(BADGES.map((b) => [b.id, b.xpAward])).toEqual(KINETIC_GAMIFICATION_BADGES.map((b) => [b.id, b.xpAward]));

@@ -14,7 +14,18 @@ const LINKS = {
   test: ['Science and maths', 'Fair tests and averages', ['science', 'statistics', 'math'], 'Same person, same shoes, 20 steps, start at 0 V. Change one thing only.', 'Make a before-and-after chart'],
   share: ['English', 'Explaining with evidence', ['english', 'speaking', 'writing'], 'Listen for one measured number and one honest limit.', 'Make your talk slides']
 };
+/** A video for a stage. It opens on the first screen and folds away after that. */
+const VIDEOS = {
+  prototype: {
+    id: 'kinetic-build-example',
+    title: 'See how another maker built a footstep floor',
+    description: 'A 12-minute video by MK Smart creations. This maker uses different parts: an Arduino, crystal discs and loose batteries. Do not copy those parts. Use your own plan, a motor, and a micro:bit with its battery box. While you watch, ask: what is the same as our floor, and what is different?',
+    url: 'https://youtu.be/YZ4OBxyyqOg',
+    embedUrl: 'https://www.youtube-nocookie.com/embed/YZ4OBxyyqOg'
+  }
+};
 const pack = (id, s) => ({
+  ...(VIDEOS[id] ? { introVideo: VIDEOS[id] } : {}),
   ...(id === 'prototype' || id === 'test' ? { safetyCheck: SAFETY_CHECK } : {}),
   movingFloor: true,
   challenge: { name: s.name, title: s.title, goal: s.goal, time: s.time, makes: s.makes },
