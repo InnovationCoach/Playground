@@ -86,3 +86,10 @@
 :root[data-theme="dark"] body:has(.sky-shell) .pg-stepper-status[data-status="current"] { background: #30275a; color: #ddd0ff; }
 :root[data-theme="dark"] body:has(.sky-shell) .pg-make-list svg { color: #b6e35c; }
 :root[data-theme="dark"] body:has(.sky-shell) .mc-safety-ready { color: #ffdf9e !important; }
+
+/* The moving floor lesson */
+:root[data-theme="dark"] body:has(.sky-shell) :is(.mf, .mf-chain) { --mf-line: #8a82ad; --mf-panel: #9b7bff; --mf-metal: #a7b0c6; --mf-wire: #6fb0ff; --mf-store: #3ecf8e; --mf-box: #2b2646; --mf-ink: #f3f1fb; --mf-soft: #c6c0dc; --mf-ok: #15342a; --mf-ok-ink: #b9f0d5; --mf-warn: #3b2d12; --mf-warn-ink: #ffdf9e; }
+:root[data-theme="dark"] body:has(.sky-shell) .mf .mf-path button:not([aria-current], [data-done]) { border-bottom-color: #46406a; }
+:root[data-theme="dark"] body:has(.sky-shell) .mf :is(.mf-tabs, .mf-question, .mf-cards) [aria-pressed='true'] { background: #3d3270; }
+:root[data-theme="dark"] body:has(.sky-shell) .mf :is(.mf-table td svg, .mf-done svg) { color: #5fc08d; } :root[data-theme="dark"] body:has(.sky-shell) .mf .mf-hub { fill: #1f1b34; } :root[data-theme="dark"] body:has(.sky-shell) .mf .mf-needle path { stroke: #ff9c94; }
+:root[data-theme="dark"] body:has(.sky-shell) .mf .mf-big { background: #6b45dc; }

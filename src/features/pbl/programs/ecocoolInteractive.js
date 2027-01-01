@@ -1946,7 +1946,8 @@ function buildDefaultInteractiveStagePack(program, phase) {
  */
 /** A stage's videos: the one its guide recommends, then any its coach added. */
 export function stageVideos(program, phase) {
-  const own = resolveInteractiveStagePack(program, phase)?.guided?.video;
+  const pack = resolveInteractiveStagePack(program, phase);
+  const own = pack?.guided?.video || pack?.introVideo;
   const added = Array.isArray(phase.videos) ? phase.videos : [];
   return own ? [own, ...added.filter((v) => v.id !== own.id && v.embedUrl !== own.embedUrl)] : added;
 }

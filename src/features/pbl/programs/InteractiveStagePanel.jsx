@@ -1546,6 +1546,7 @@ export function InteractiveStagePanel({
           isCoach={isCoach}
           displayName={displayName}
           stageCount={phases.length || 7}
+          videos={stageVideoList}
           notices={[deliveryError && ['alert', deliveryError], (submittedNotice || localNotice) && ['status', submittedNotice || localNotice]].filter(Boolean)}
           supports={supportBar}
           send={<>{savedTrials}{sendPanel}</>}
@@ -1553,7 +1554,6 @@ export function InteractiveStagePanel({
           more={<>{launchGrid}{academicCard}{universeCard}</>}
           speaking={speaking}
           onReadAloud={toggleReadAloud}
-          nextStage={nextPhase?.title?.replace(/^Phase \d+[^:]*:\s*/i, '') || ''}
           onNextStage={nextPhase && onSelectPhase ? () => onSelectPhase(nextPhase.id || nextPhase.phaseId) : null}
         />
       </Suspense>

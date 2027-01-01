@@ -89,6 +89,15 @@ describe('working through the screens', () => {
     expect(button(/My results are ready/).disabled).toBe(true);
   });
 
+  it('opens the introduction video first, and folds it away on later screens', () => {
+    const videos = [{ id: 'v', title: 'Footsteps', url: 'https://youtu.be/vnAwsEUOUxw' }];
+    render(<Page videos={videos} />);
+    expect(box.querySelector('#mc-stage-videos').open).toBe(true);
+    expect(box.querySelector('iframe').src).toMatch(/youtube-nocookie\.com\/embed\/vnAwsEUOUxw/);
+    click(button(/Explain$/));
+    expect(box.querySelector('#mc-stage-videos').open).toBe(false);
+  });
+
   it('survives broken saved data', () => {
     render(<Page start={{ screen: 'moon', tests: 'x', table: 4, lab: null, explain: { claim: 7 } }} />);
     expect(shows(/Which method will work best\?/)).toBe(true);

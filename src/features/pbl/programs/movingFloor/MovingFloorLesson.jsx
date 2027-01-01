@@ -4,6 +4,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, CircleHelp, Play, Undo2, Volume2, VolumeX } from 'lucide-react';
+import { MediaEmbed } from '../../MediaEmbed.jsx';
 import { Vocab } from '../tools/ToolBits.jsx';
 import { EnergyChain, FloorScene } from './EnergyChain.jsx';
 import { MethodDemos } from './MethodDemos.jsx';
@@ -190,8 +191,8 @@ function Help({ work, displayName }) {
 }
 
 export function MovingFloorLesson({
-  tools, easyRead = false, isCoach = false, displayName = '', stageCount = 7, notices = [], supports = null, send = null, more = null,
-  fillNotes = null, speaking = false, onReadAloud = null, nextStage = null, onNextStage = null
+  tools, easyRead = false, isCoach = false, displayName = '', stageCount = 7, videos = [], notices = [], supports = null, send = null, more = null,
+  fillNotes = null, speaking = false, onReadAloud = null, onNextStage = null
 }) {
   const work = cleanWork(tools?.data?.(WORK_ID));
   const now = useRef(work); now.current = work;
@@ -233,6 +234,9 @@ export function MovingFloorLesson({
   return (
     <section ref={top} className={`mc-cockpit gs mf${easyRead ? ' mc-easy-read' : ''}`} aria-label="Stage 1: the moving floor">
       {notices.map(([role, text]) => <p key={text} role={role} className="gs-notice">{text}</p>)}
+      {videos.length > 0 && <details key={at === 0 ? 'watch' : 'watch-again'} id="mc-stage-videos" className="mf-intro" open={at === 0}><summary>Watch first: {videos[0].title}</summary>
+        {videos.map((v) => <section key={v.id || v.url} aria-label={`Video: ${v.title}`}>{v.description && <p>{v.description}</p>}<MediaEmbed url={v.url || v.embedUrl} title={v.title} /></section>)}
+      </details>}
       <p className="mf-stage">Stage 1 of {stageCount} · about 30 minutes, then the build</p>
       <p className="mf-question-big">{BIG_QUESTION}</p>
       <nav aria-label="Steps in this stage"><ol className="mf-path">
@@ -262,7 +266,7 @@ export function MovingFloorLesson({
       <div className="gs-nav">
         {at > 0 ? <button type="button" className="gs-back" onClick={() => go(SCREENS[at - 1].id)}><ArrowLeft size={18} aria-hidden="true" /> Back</button> : <span />}
         {next ? <button type="button" className="gs-next" onClick={forward}>{nudge && !done[screen.id] ? 'Go on anyway' : 'Next'} <ArrowRight size={18} aria-hidden="true" /></button>
-          : onNextStage && <button type="button" className="gs-next" onClick={onNextStage}>Go to stage 2: {nextStage} <ArrowRight size={18} aria-hidden="true" /></button>}
+          : onNextStage && <button type="button" className="gs-next" onClick={onNextStage}>Go to stage 2 <ArrowRight size={18} aria-hidden="true" /></button>}
       </div>
       {supports && <details className="gs-more"><summary>Reading and focus tools</summary>{supports}</details>}
       {more && <details className="gs-more"><summary>More for this stage</summary><div className="mc-stage-stack">{more}</div></details>}

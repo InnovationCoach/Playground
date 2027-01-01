@@ -2000,6 +2000,13 @@ const VITAL_FLOW_PHASES = {
 const KINETIC_PHASES = {
   explore: {
     movingFloor: true,
+    introVideo: {
+      id: 'kinetic-intro-street',
+      title: 'This Street Turns Footsteps Into Electricity!',
+      description: 'A 7-minute video by Sam Bentley. While you watch, ask: which numbers were measured, and who measured them? Then you will test the idea yourself.',
+      url: 'https://youtu.be/vnAwsEUOUxw',
+      embedUrl: 'https://www.youtube-nocookie.com/embed/vnAwsEUOUxw'
+    },
     challenge: {
       title: 'Can our floor power a small light?',
       goal: 'Find the best way to turn footsteps into electricity, and prove it with your own tests.',
