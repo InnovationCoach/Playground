@@ -98,6 +98,18 @@ describe('working through the screens', () => {
     expect(box.querySelector('#mc-stage-videos').open).toBe(false);
   });
 
+  it('marks stage 1 as finished only when every part is done', () => {
+    const table = { induction: { in: '24.5', out: '2.45' }, piezo: { in: '24.5', out: '0.245' }, thermal: { in: '24.5', out: '0' } };
+    const start = { screen: 'explain', predict: { method: 'induction', reason: 'moves' }, seen: ['induction', 'piezo', 'thermal'], tests, table, explain: answer };
+    render(<Page start={start} />);
+    click(button(/Save$/));
+    expect(saved.now.stagesDone).toEqual([]);
+    cleanup();
+    render(<Page start={{ ...start, lab: { simRuns: [10, 20, 50] } }} />);
+    click(button(/Save$/));
+    expect(saved.now.stagesDone).toEqual(['explore']);
+  });
+
   it('survives broken saved data', () => {
     render(<Page start={{ screen: 'moon', tests: 'x', table: 4, lab: null, explain: { claim: 7 } }} />);
     expect(shows(/Which method will work best\?/)).toBe(true);

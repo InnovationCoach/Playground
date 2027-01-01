@@ -17,6 +17,7 @@ export function programView(p, isCoach = false) {
   return {
     ...p, materialsAndKit: KIT,
     drivingQuestion: 'How can a floor that moves when we step on it make electricity for our new campus?',
+    subtitle: 'Your school is building a new campus. Learn how footsteps make electricity, study where people walk, plan a floor, build one that works, test it and show it to the building team.',
     description: 'Your school is building a new campus. Learn how footsteps make electricity, study where people walk, plan a floor, build one that works, test it and show it to the building team.',
     teacherGuidance: { ...p.teacherGuidance, safetyProtocol: [...SAFETY, 'The panel moves 5 mm or less, and the voltage stays below 12 V.', 'Something hot, smoking or sparking? Stop. Do not touch it. Call your coach.'] },
     phases: p.phases.map((ph) => {
