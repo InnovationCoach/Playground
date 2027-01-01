@@ -43,6 +43,8 @@ const EMBEDDED_STEAM_LABS = {
 };
 const MovingFloorLesson = lazy(() => import('./movingFloor/MovingFloorLesson.jsx').then((m) => ({ default: m.MovingFloorLesson })));
 
+const CampusStage = lazy(() => import('./movingFloor/CampusStage.jsx').then((m) => ({ default: m.CampusStage })));
+
 const MODE_STORAGE_KEY = 'spark.pbl.learningMode.v1';
 const EVIDENCE_STORAGE_KEY = 'spark.pbl.evidenceMode.v1';
 const EASY_READ_STORAGE_KEY = 'spark.pbl.easyRead.v1';
@@ -1537,10 +1539,13 @@ export function InteractiveStagePanel({
           );
 
   if (stagePack.movingFloor) {
+    const Lesson = phaseId === 'explore' ? MovingFloorLesson : CampusStage;
     if (loading) return <p role="status">Loading your work…</p>;
     return (
       <Suspense fallback={<p role="status">Loading the lesson…</p>}>
-        <MovingFloorLesson
+        <Lesson
+          stageId={phaseId}
+          onStage={onSelectPhase ? (n) => onSelectPhase(phases[n - 1]?.id || phases[n - 1]?.phaseId) : null}
           tools={tools}
           easyRead={easyRead}
           isCoach={isCoach}
@@ -1551,7 +1556,7 @@ export function InteractiveStagePanel({
           supports={supportBar}
           send={<>{savedTrials}{sendPanel}</>}
           fillNotes={fillNotes}
-          more={<>{launchGrid}{academicCard}{universeCard}</>}
+          more={phaseId === 'explore' || stageArtifacts.length ? <>{launchGrid}{academicCard}{universeCard}</> : null}
           speaking={speaking}
           onReadAloud={toggleReadAloud}
           onNextStage={nextPhase && onSelectPhase ? () => onSelectPhase(nextPhase.id || nextPhase.phaseId) : null}

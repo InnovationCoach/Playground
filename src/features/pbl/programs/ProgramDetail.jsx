@@ -414,7 +414,7 @@ function DetailView({ program: p, section, cover, isCoach = false, progress = nu
             <h1 id="pg-hero-title">{p.title}</h1>
             <p className="pg-chal-sub">
               Build. Test. Improve. Explain.
-              {summary && !loading && progress?.startedAt ? ` · ${summary.done} of ${summary.total} complete` : ''}
+              {summary && !loading && progress?.startedAt ? ` · ${p.phases.every((ph) => resolveInteractiveStagePack(p, ph)?.movingFloor) ? `${Object.values(summary.byPhase).filter((x) => x.complete).length} of ${p.phases.length} stages` : `${summary.done} of ${summary.total}`} complete` : ''}
             </p>
           </div>
           <nav className="pg-chal-links" aria-label="Program links">
@@ -1153,6 +1153,8 @@ function TermPlan({ displayName = '', loading = false, program: p, isCoach, prog
   const activeStageIdx = Math.max(0, phases.findIndex((ph) => (ph.id || ph.phaseId) === (phase.id || phase.phaseId)));
   const activeStagePack = resolveInteractiveStagePack(p, phase);
   const activeStageVideos = stageVideos(p, phase);
+  // The moving-floor lessons replace the old mission lists. Learners who already wrote in them still see those notes.
+  const shownSessions = (phase.sessions || []).filter((s) => !activeStagePack?.movingFloor || progress?.sessions?.[s.sessionNumber]);
   const rawDeliverables = Array.isArray(phase.evidence) && phase.evidence.length > 0
     ? phase.evidence
     : Array.isArray(phase.deliverables) ? phase.deliverables : [];
@@ -1184,7 +1186,7 @@ function TermPlan({ displayName = '', loading = false, program: p, isCoach, prog
               onClick={() => setOpen(phId)}
             >
               <span className="pg-stepper-num" aria-hidden="true">{i + 1}</span>
-              <strong className="pg-stepper-name">{shortStageName(ph.title, `Stage ${i + 1}`)}</strong>
+              <strong className="pg-stepper-name">{resolveInteractiveStagePack(p, ph)?.challenge?.name || shortStageName(ph.title, `Stage ${i + 1}`)}</strong>
               <span className="pg-stepper-status" data-status={statusKey}>
                 {isDone && <CircleCheck size={12} aria-hidden="true" />}
                 {statusLabel}
@@ -1393,13 +1395,13 @@ function TermPlan({ displayName = '', loading = false, program: p, isCoach, prog
         )}
 
         {guided ? null : !isCoach && hasInteractivePack ? (
-          (phase.sessions || []).length > 0 && (
+          shownSessions.length > 0 && (
             <details className="gh-card" style={{ marginTop: '0.75rem', padding: '0.85rem 1rem' }}>
               <summary style={{ cursor: 'pointer', fontWeight: 700, fontSize: '0.88rem', color: 'var(--gh-text-1)' }}>
-                Mission Checklists &amp; Individual Sessions ({(phase.sessions || []).length})
+                {activeStagePack?.movingFloor ? 'My earlier notes' : <>Mission Checklists &amp; Individual Sessions</>} ({shownSessions.length})
               </summary>
               <div style={{ marginTop: '0.85rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                {(phase.sessions || []).map((s) => (
+                {shownSessions.map((s) => (
                   <SessionCard deliveryClass={deliveryClass} key={JSON.stringify([uid,p.id,open,s.sessionNumber || s.title])} program={p} session={s} isCoach={isCoach} progress={progress} apply={apply}
                                kit={kit} tools={tools} say={say} uid={uid}
                                verifiedGates={verifiedGates} onPersistCoachGate={onPersistCoachGate}

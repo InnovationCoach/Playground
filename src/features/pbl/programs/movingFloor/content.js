@@ -1,6 +1,6 @@
 /** Words for stage 1 of the moving floor: short sentences for 14-year-olds who are learning English. */
 export const BIG_QUESTION = 'How can a floor that moves when we step on it make electricity?';
-export const SCENARIO = 'The canteen doorway gets thousands of steps. The principal asks your team: can our floor power a small light? Test before you promise.';
+export const SCENARIO = 'Your school is building a new campus. The building team asks you: can the floor make electricity from footsteps? First, learn how it works. Then you will plan, build and test your own floor.';
 
 export const METHOD_INFO = {
   induction: { name: 'Magnet and coil', science: 'Induction', line: 'The floor moves down and spins a small motor.' },
@@ -125,4 +125,4 @@ export const DONE_WHEN = [
   { id: 'explain', text: 'I wrote a claim, evidence and a reason' },
   { id: 'build', text: 'I recorded 10, 20 and 50 steps' }
 ];
-export const NEXT_STAGE = 'Take your method and your numbers to stage 2. There you will find the best place for the floor.';
+export const NEXT_STAGE = 'Take your method and your numbers to stage 2. There you will find the best place on the new campus.';

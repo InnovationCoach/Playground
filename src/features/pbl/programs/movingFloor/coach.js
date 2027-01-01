@@ -85,13 +85,13 @@ export async function checkExplanation({ answer, readings, starters, displayName
 }
 
 /** Level 0 is a question, 1 a clue, 2 a worked example. The example is always ours, because its sums are checked. */
-export async function getHint({ screen, level, answer = '', readings = '', displayName, request = apiRequest }) {
-  const ready = { text: (HINTS[screen] || HINTS.test)[Math.min(2, level)], source: 'spark' };
+export async function getHint({ stage = 1, question = 'how can a moving floor make electricity?', screen, hints = HINTS[screen] || HINTS.test, level, answer = '', readings = '', displayName, request = apiRequest }) {
+  const ready = { text: hints[Math.min(2, level)], source: 'spark' };
   if (level >= 2) return ready;
   try {
     const res = await ask(
       answer ? `My work so far: ${withoutPersonalData(answer, displayName)} Please give me a hint.` : 'Please give me a hint.',
-      `Stage 1, screen ${screen}: how can a moving floor make electricity? ${RULES} Give exactly one ${level === 0 ? 'question that helps them look again' : 'clue'}, under 25 words. No answer. Idea to build on: ${ready.text} Simulated test results: ${readings || 'none yet'}`.slice(0, NOTES_MAX),
+      `Stage ${stage}, screen ${screen}: ${question} ${RULES} Give exactly one ${level === 0 ? 'question that helps them look again' : 'clue'}, under 25 words. No answer. Idea to build on: ${ready.text} Test results: ${readings || 'none yet'}`.slice(0, NOTES_MAX),
       request
     );
     if (res.blocked) return { text: res.text, source: 'safety' };

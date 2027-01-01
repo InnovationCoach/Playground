@@ -224,6 +224,54 @@ function HotCold({ hot, cold }) {
   </group>);
 }
 
+/** A small model of the campus. The taller the column, the more footsteps. */
+const PLOTS = [[-3.6, 1.25], [-0.9, 1.25], [1.8, 1.25], [4.5, 1.25]];
+function Campus({ levels = [], chosen = -1 }) {
+  const bars = useRef([]);
+  useGlide(PLOTS.map((_, i) => levels[i] || 0), (v) => bars.current.forEach((b, i) => { if (b) { b.scale.y = Math.max(0.02, v[i]); b.position.y = 0.2 + v[i] * 1.2; } }), 7);
+  return (<group position={[-0.4, -1.1, 0]}>
+    <Block size={[11.6, 0.3, 6]} r={0.14} position={[0.45, 0, 0]}><Mat color="#8fcf9f" rough={0.9} /></Block>
+    <Block size={[11, 0.08, 1.9]} r={0.04} position={[0.45, 0.18, 1.3]}><Mat color="#efe9dc" rough={0.9} /></Block>
+    {[[-3.6, 2.2, '#f0b35a'], [-0.9, 3, '#7c9cf0'], [1.8, 2.5, '#e98a76']].map(([x, h, c]) => <group key={x} position={[x, 0.15, -1.35]}>
+      <Block size={[2.2, h, 1.9]} r={0.08} position={[0, h / 2, 0]}><Mat color={c} rough={0.7} /></Block><Block size={[2.4, 0.16, 2.1]} r={0.06} position={[0, h + 0.05, 0]}><Mat color={C.white} /></Block>
+      {Array.from({ length: Math.floor(h / 0.8) * 3 }, (_, i) => <Block key={i} size={[0.4, 0.42, 0.08]} r={0.03} position={[-0.65 + (i % 3) * 0.65, 0.75 + Math.floor(i / 3) * 0.75, 0.95]}><Mat color="#dff0ff" rough={0.15} /></Block>)}</group>)}
+    {[3.75, 5.25].map((x) => <Block key={x} size={[0.3, 1.7, 0.4]} r={0.06} position={[x, 0.95, -0.2]}><Mat color={C.rim} /></Block>)}<Block size={[2, 0.3, 0.4]} r={0.06} position={[4.5, 1.9, -0.2]}><Mat color={C.panel} /></Block>
+    {[[3.6, -1.9], [5.5, -1.7], [-5, 0.4]].map(([x, z]) => <group key={x} position={[x, 0.15, z]}><Rod r={0.1} h={0.7} position={[0, 0.35, 0]}><Mat color="#8a5a34" /></Rod><mesh position={[0, 1, 0]} castShadow><sphereGeometry args={[0.52, 20, 16]} /><Mat color="#3f9d5c" rough={0.85} /></mesh></group>)}
+    {PLOTS.map(([x, z], i) => <group key={x} position={[x, 0, z]}>
+      <Block size={[1.3, 0.1, 1.3]} r={0.04} position={[0, 0.26, 0]}><Mat color={i === chosen ? C.gold : C.panel} /></Block>
+      <mesh ref={(m) => { bars.current[i] = m; }} castShadow><cylinderGeometry args={[0.36, 0.36, 2.4, 32]} /><Mat color={i === chosen ? C.gold : C.panel} clear={0.82} /></mesh>
+      <Badge text={String(i + 1)} color={i === chosen ? C.gold : C.dark} position={[0, 0.75, 1]} size={0.62} /></group>)}
+  </group>);
+}
+
+/** Three ways to turn a small push into a bigger or faster movement. */
+const IDEA_COIL = helix(6, 0.72, 1.5), IDEA_SPRING = helix(6, 0.24, 1);
+function Idea({ idea, down }) {
+  const panel = useRef(), moving = useRef(), stretch = useRef(), { invalidate } = useThree();
+  const bounce = useRef(0), was = useRef(down);
+  useEffect(() => { if (was.current && !down) bounce.current = 1; was.current = down; invalidate(); }, [down, invalidate]);
+  useFrame((_, dt) => { if (idea !== 'spring' || !bounce.current) return; bounce.current = calm() ? 0 : Math.max(0, bounce.current - Math.min(dt, 0.05) * 0.55); const y = Math.sin(bounce.current * 42) * bounce.current * 0.5; moving.current.position.y = y; stretch.current.scale.y = 1.15 - y; invalidate(); });
+  useGlide([down ? 1 : 0], ([d]) => {
+    panel.current.position.y = -d * 0.32;
+    if (idea === 'gear') moving.current.rotation.z = -d * 0.45 * 2.6;
+    if (idea === 'lever') moving.current.rotation.z = d * 0.24;
+    if (idea === 'spring' && !bounce.current) { moving.current.position.y = -d * 0.5; stretch.current.scale.y = 1.15 + d * 0.5; }
+  }, 10);
+  const shoe = <group position={[-0.1, 0.14, 0]} scale={0.72}><Shoe /></group>;
+  return (<group position={[0, -1.5, 0]}>
+    <Block size={[9.4, 0.28, 3.4]} r={0.12}><Mat color={C.base} rough={0.75} /></Block>
+    {[-3.9, -1.5].map((x) => <group key={x} position={[x, 0.14, -0.9]}><Rod r={0.1} h={1.1} position={[0, 0.55, 0]}><Mat color={C.dark} /></Rod></group>)}
+    <group ref={panel} position={[0, 0, 0]}><group position={[-2.7, 1.75, 0]}><Block size={[3.1, 0.26, 2.5]} r={0.1}><Mat color={C.panel} rough={0.55} /></Block>{shoe}</group>
+      {idea === 'gear' && <group><Block size={[0.24, 1.5, 0.3]} r={0.05} position={[-1.05, 1.15, 0.5]}><Mat color={C.steel} metal={0.7} rough={0.3} /></Block>{Array.from({ length: 6 }, (_, i) => <Block key={i} size={[0.2, 0.12, 0.3]} r={0.02} position={[-0.88, 0.55 + i * 0.25, 0.5]}><Mat color={C.steel} metal={0.7} rough={0.3} /></Block>)}</group>}
+      {idea === 'lever' && <Rod r={0.11} h={0.75} position={[-1.5, 1.3, 0]}><Mat color={C.steel} metal={0.7} rough={0.3} /></Rod>}
+      {idea === 'spring' && <Block size={[3.7, 0.2, 0.5]} r={0.06} position={[0.35, 1.75, 0]}><Mat color={C.rim} /></Block>}
+    </group>
+    {idea === 'gear' && <><group ref={moving} position={[0, 1.15, 0.5]}><Gear /></group><group position={[0, 1.15, -0.6]} rotation={[Math.PI / 2, 0, 0]}><Rod r={0.62} h={1.3}><Mat color={C.motor} /></Rod><Rod r={0.09} h={1} position={[0, 0.9, 0]}><Mat color={C.steel} metal={0.8} /></Rod></group><Block size={[1.3, 0.4, 1.2]} position={[0, 0.34, -0.6]}><Mat color={C.dark} /></Block></>}
+    {idea === 'lever' && <><group position={[-0.6, 0.92, 0]}><group ref={moving}><Block size={[5.6, 0.2, 0.5]} r={0.07} position={[1.8, 0, 0]}><Mat color={C.brass} metal={0.3} rough={0.4} /></Block><Rod r={0.38} h={0.5} position={[4.2, 0.35, 0]}><Mat color={C.red} /></Rod></group><Rod r={0.14} h={0.8} rotation={[Math.PI / 2, 0, 0]}><Mat color={C.steel} metal={0.8} /></Rod></group><Block size={[0.5, 0.75, 0.7]} position={[-0.6, 0.45, 0]}><Mat color={C.dark} /></Block><group position={[3.6, 1.15, 0]}><Tube points={IDEA_COIL} r={0.08} color={C.copper} metal={0.55} rough={0.3} /></group></>}
+    {idea === 'spring' && <><group position={[2, 0.2, 0]}><Tube points={IDEA_COIL} r={0.08} color={C.copper} metal={0.55} rough={0.3} /></group><group ref={moving}><group position={[2, 1, 0]}><Rod r={0.36} h={0.42} position={[0, 0.2, 0]}><Mat color={C.red} /></Rod><Rod r={0.36} h={0.42} position={[0, -0.2, 0]}><Mat color={C.blue} /></Rod></group></group><group position={[2, 2.65, 0]} rotation={[Math.PI, 0, 0]}><group ref={stretch}><Tube points={IDEA_SPRING} r={0.05} color={C.steel} metal={0.75} rough={0.25} /></group></group><Block size={[1.6, 0.18, 0.5]} position={[2.6, 2.74, 0]}><Mat color={C.dark} /></Block><Rod r={0.12} h={2.6} position={[3.3, 1.4, 0]}><Mat color={C.dark} /></Rod></>}
+  </group>);
+}
+
 /** Soft room light, made once for each model. */
 function Studio() {
   const { gl, scene, invalidate } = useThree();
@@ -235,7 +283,7 @@ function Studio() {
   return null;
 }
 
-const VIEW = { floor: { w: 15.2, h: 7, from: [0.2, 0.34, 1], y: 0.55 }, magnet: { w: 10, h: 4.2, from: [0.2, 0.4, 1], y: -0.3 }, motor: { w: 5, h: 5, from: [0.34, 0.3, 1], y: -0.15 }, piezo: { w: 6.4, h: 4.2, from: [0.2, 0.5, 1], y: 0 }, thermal: { w: 6.6, h: 4.6, from: [0.28, 0.42, 1], y: -0.3 } };
+const VIEW = { floor: { w: 15.2, h: 7, from: [0.2, 0.34, 1], y: 0.55 }, magnet: { w: 10, h: 4.2, from: [0.2, 0.4, 1], y: -0.3 }, motor: { w: 5, h: 5, from: [0.34, 0.3, 1], y: -0.15 }, piezo: { w: 6.4, h: 4.2, from: [0.2, 0.5, 1], y: 0 }, thermal: { w: 6.6, h: 4.6, from: [0.28, 0.42, 1], y: -0.3 }, campus: { w: 13, h: 7.4, from: [0.25, 0.62, 1], y: -0.1 }, idea: { w: 10, h: 5.4, from: [0.2, 0.26, 1], y: 0.5 } };
 function Aim({ kind }) {
   const { camera, size, invalidate } = useThree();
   useLayoutEffect(() => {
@@ -252,7 +300,7 @@ function Turn({ to, children }) {
   return <group ref={g}>{children}</group>;
 }
 
-const KINDS = { floor: Floor, magnet: MagnetCoil, motor: MotorInside, piezo: CrystalDisc, thermal: HotCold };
+const KINDS = { floor: Floor, magnet: MagnetCoil, motor: MotorInside, piezo: CrystalDisc, thermal: HotCold, campus: Campus, idea: Idea };
 export default function Scene3D({ kind, turn = 0, onLost, ...state }) {
   const Kind = KINDS[kind];
   return (

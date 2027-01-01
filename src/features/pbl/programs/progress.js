@@ -238,10 +238,15 @@ export function isSessionDone(entry, session) {
   return true;
 }
 
+/** Stages a guided lesson has marked as finished in its own saved work. */
+const lessonStages = (progress) => new Set(Object.values(progress.tools || {}).flatMap((t) => (Array.isArray(t?.stagesDone) ? t.stagesDone : [])));
+
 /** Summary for meters and the "next up" pointer. */
 export function programProgress(progress, program) {
   const total = program.sessions.length;
-  const isDone = (s) => isSessionDone(progress.sessions[s.sessionNumber], s);
+  const finished = lessonStages(progress);
+  const inFinished = new Set(finished.size ? program.phases.filter((ph) => finished.has(ph.id || ph.phaseId)).flatMap((ph) => ph.sessions.map((s) => s.sessionNumber)) : []);
+  const isDone = (s) => inFinished.has(s.sessionNumber) || isSessionDone(progress.sessions[s.sessionNumber], s);
   const done = program.sessions.filter(isDone).length;
   const next = program.sessions.find((s) => !isDone(s)) || null;
   const byPhase = Object.fromEntries(program.phases.map((ph) => {
