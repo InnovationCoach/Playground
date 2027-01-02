@@ -4,7 +4,7 @@
  * no secondary activities or projects, no goal setting and no AI helper.
  */
 import { lazy, Suspense, useState } from 'react';
-import { ArrowRight, Compass, FolderHeart, MessageCircle, Orbit, Printer, Waves } from 'lucide-react';
+import { Compass, FolderHeart, MessageCircle, Orbit, Printer, Waves } from 'lucide-react';
 import { hrefFor } from '../../app/routes.js';
 import { useLocale } from '../../app/i18n/LocaleProvider.jsx';
 import { useDashboardPrefs } from '../dashboard/dashboardStore.js';
@@ -17,20 +17,11 @@ import { WORLDS } from '../lowerSecondary/lowerSecondaryModel.js';
 import { PILOT_RELEASES } from '../universe/pilot/pilotRegistry.js';
 import { SchoolLearningPanel } from '../school/SchoolLearningPanel.jsx';
 import { Academic } from './ProjectsPage.jsx';
+import { BigCard } from './BigCard.jsx';
 import { useSkylineText } from './skylineText.js';
 
 const OCEAN = WORLDS.find((w) => w.id === 'science') || WORLDS[0];
 const MyUniverseExplorer = lazy(() => import('../universe/explore/MyUniverseExplorer.jsx').then((m) => ({ default: m.MyUniverseExplorer })));
-
-function BigCard({ art, phoneArt = art, calm, title, line, go, onGo }) {
-  return <section className="sky-mission" aria-labelledby="sky-next">
-    {!calm && <picture><source media="(max-width: 640px)" srcSet={phoneArt} /><img className="sky-campus" src={art} alt="" /></picture>}
-    <div className="sky-mission-copy">
-      <div className="sky-mission-words"><h2 id="sky-next" tabIndex={-1}>{title}</h2><p>{line}</p></div>
-      <div className="sky-mission-go"><button type="button" className="ls-primary" onClick={onGo}>{go}<ArrowRight size={20} aria-hidden="true" /></button></div>
-    </div>
-  </section>;
-}
 
 function JuniorMission({ calm, onOpenActivity }) {
   const x = useSkylineText();

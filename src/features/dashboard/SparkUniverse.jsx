@@ -8,11 +8,14 @@ import { MissionBuilder } from '../universe/builder/MissionBuilder.jsx';
 import { reviewedRoutes, allRoutes, routeTime, isReviewedRelease } from '../universe/builder/missionBuilder.js';
 const MyUniverseExplorer = lazy(() => import('../universe/explore/MyUniverseExplorer.jsx').then(m => ({ default: m.MyUniverseExplorer })));
 
-const PREVIEWS = [
+export const MISSIONS = [
   { id: 'wind', planetId: 'thalassa', missionId: 'thalassa-wind-survey', routeId: 'guided', frame: 3, title: 'Is the wind worth it?', where: 'Thalassa', description: 'Help the station choose a power plan using a week of wind records.', grades: '6–8', challenge: 2 },
   { id: 'journey-guided', planetId: 'thalassa', missionId: 'spacecraft-journey', routeId: 'guided', frame: 20, title: 'Plan a journey to Ignis', where: 'Thalassa departure station', description: 'Compare travel time and supplies, then recommend a plan.', grades: '6–8', challenge: 2 },
   { id: 'journey-advanced', planetId: 'ignis', missionId: 'spacecraft-journey', routeId: 'advanced', frame: 3, title: 'Plan a journey to Ignis: harder version', where: 'Ignis', description: 'Weigh up the mass, time and power of a spacecraft design.', grades: '9–12', challenge: 4 }
 ];
+
+/** How long a mission takes, from its own route. */
+export const missionTime = (routes, x) => routeTime(routes.find((r) => r.mission.id === x.missionId && r.route.id === x.routeId)?.route);
 
 // Fixed, decorative star positions: still, never animated, never meaningful.
 const STARS = (() => {
@@ -38,7 +41,7 @@ export function SparkUniverse({ prefs, plan, uid, orgId, onPersonalise, active =
   const achieved = splitGoals(plan).completed.slice(0, 6);
   const open = (next, nextPlan = null) => { setArrival(next); setMissionPlan(nextPlan); setExplorerOpen(true); };
   const close = () => { setExplorerOpen(false); setArrival(null); setMissionPlan(null); };
-  const timeFor = (x) => routeTime(everyRoute.find((r) => r.mission.id === x.missionId && r.route.id === x.routeId)?.route);
+  const timeFor = (x) => missionTime(everyRoute, x);
   return <>
     {explorerOpen && <Suspense fallback={<p role="status">Opening My Universe…</p>}>
       <MyUniverseExplorer
@@ -70,7 +73,7 @@ export function SparkUniverse({ prefs, plan, uid, orgId, onPersonalise, active =
     </section>
     {pending && <p className="sd-notice" role="note">Teachers are still checking these missions. You can try them, but they may change.</p>}
     <ul className="uv-missions" aria-label="Missions">
-      {PREVIEWS.map((x) => {
+      {MISSIONS.map((x) => {
         const video = ARRIVAL_VIDEOS[`${x.missionId}|${x.routeId}`];
         return <li key={x.id} className="uv-mission">
           {video?.src && <div className="uv-mission-figure"><img className="uv-mission-img" src={cloudinarySceneFrame(video.src, x.frame)} alt="" loading="lazy" onError={(event) => { event.currentTarget.parentElement.hidden = true; }} /></div>}

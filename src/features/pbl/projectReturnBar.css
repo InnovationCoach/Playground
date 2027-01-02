@@ -1,0 +1,6 @@
+.pr-bar { position: sticky; top: 0; z-index: 40; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; margin-bottom: .65rem; padding: .6rem 1rem; border-radius: 10px; background: linear-gradient(90deg, #003c69, #8250a0); color: #fff; font-size: .9rem; }
+.pr-bar > div { display: flex; flex-wrap: wrap; gap: .45rem; }
+.pr-bar button { min-height: 44px; padding: 0 14px; border-radius: 8px; font: inherit; font-weight: 700; cursor: pointer; }
+.pr-bar .pr-save { border: 0; background: #96d700; color: #102000; }
+.pr-bar .pr-back { border: 1px solid rgba(255, 255, 255, .5); background: transparent; color: #fff; }
+.pr-bar button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }

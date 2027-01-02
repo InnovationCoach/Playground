@@ -49,7 +49,7 @@ import { MessagesScreen } from '../features/messages/MessagesScreen.jsx';
 import { AdminAuditView } from '../features/messages/AdminAuditView.jsx';
 import { usingEmulators } from '../firebase.js';
 import { LAYOUTS, pilotContract, selectLayout, shellSection } from '../features/lowerSecondary/layoutSelector.js';
-import { learnsInSkyline, showsCreative, showsSkyline, showsYoungUniverse } from '../features/skyline/skylineSwitch.js';
+import { learnsInSkyline, showsCreative, showsSkyline, showsUniverse, showsYoungUniverse } from '../features/skyline/skylineSwitch.js';
 import { DESIGNS } from '../features/shell/learnerNav.js';
 import { useLayoutContract } from '../features/lowerSecondary/useLayoutContract.js';
 import { isPrimaryProfile } from '../auth.js';
@@ -64,6 +64,7 @@ const SkylineShell = lazy(() => import('../features/skyline/SkylineShell.jsx').t
 const PortfolioStudio = lazy(() => import('../features/skyline/PortfolioStudio.jsx').then((m) => ({ default: m.PortfolioStudio })));
 const FuturePage = lazy(() => import('../features/skyline/FuturePage.jsx').then((m) => ({ default: m.FuturePage })));
 const CreativePage = lazy(() => import('../features/skyline/CreativePage.jsx').then((m) => ({ default: m.CreativePage })));
+const UniversePage = lazy(() => import('../features/skyline/UniversePage.jsx').then((m) => ({ default: m.UniversePage })));
 const YoungUniverse = lazy(() => import('../features/skyline/YoungPages.jsx').then((m) => ({ default: m.YoungUniverse })));
 const LearnerFrame = lazy(() => import('../features/shell/LearnerFrame.jsx').then((m) => ({ default: m.LearnerFrame })));
 const TinkerStudio = lazy(() => import('../features/tinker/TinkerStudio.jsx'));
@@ -594,6 +595,10 @@ export function App() {
 
   if (showsYoungUniverse({ contract: layoutAnswer.contract, role, route, isPrimary })) {
     return <>{header}<Suspense fallback={<div className="gh-app" role="status" aria-label="Loading" />}><YoungUniverse key={user.uid} uid={user.uid} orgId={effectiveOrgId} onOpenActivity={navigate} /></Suspense></>;
+  }
+
+  if (showsUniverse({ contract: layoutAnswer.contract, role, route, isPrimary })) {
+    return <>{header}<Suspense fallback={<div className="gh-app" role="status" aria-label="Loading" />}><UniversePage key={user.uid} uid={user.uid} orgId={effectiveOrgId} onOpenActivity={navigate} /></Suspense></>;
   }
 
   if (showsCreative({ contract: layoutAnswer.contract, role, route, isPrimary })) {

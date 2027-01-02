@@ -34,7 +34,7 @@ import { buildAchievements } from './achievements.js';
 import { useUniverseProgress } from './Wins.jsx';
 import { apiRequest } from '../../services/api/apiClient.js';
 import { CheckinWidget, PickedWidget, BadgesWidget, ReadinessWidget, SkillWidget } from './DashboardWidgets.jsx';
-import { getActiveCreativeLaunch, clearCreativeLaunch, saveCreativeArtifact } from '../pbl/creativeBridge.js';
+import { ProjectReturnBar } from '../pbl/ProjectReturnBar.jsx';
 import '../admin/admin.css';
 import '../pbl/pbl.css';
 import '../enrolment/joinPanel.css';
@@ -223,74 +223,10 @@ function StudentDashboard({ uid, orgId = null, profile, classIds = [], onJoined,
     if (id === 'creative') return <PersonalSpace prefs={prefs} update={update} renderWidget={renderWidget} />;
     return <SparkUniverse prefs={prefs} plan={plan} uid={uid} orgId={orgId} active={activeSlide === 'universe'} onPersonalise={() => setPanelOpen(true)} onOpenActivity={onOpenActivity} />;
   }
-  const pblLaunch = activeSlide === 'universe' ? getActiveCreativeLaunch() : null;
   return <div className={`gh-app md-root sd-root${prefs.calm ? ' md-calm' : ''}`}
     data-theme={prefs.theme === 'inherit' ? undefined : prefs.theme} data-dial={prefs.dialFinish}
     style={{ '--md-accent': accent, '--sd-cover': cover.css, '--gh-font': FONTS[prefs.font], '--gh-font-display': DISPLAY_FONTS[prefs.font], fontFamily: FONTS[prefs.font], background: BACKGROUNDS[prefs.background] }}>
-    {pblLaunch && (
-      <div
-        role="region"
-        aria-label="Active PBL project bridge"
-        style={{
-          position: 'sticky',
-          top: 0,
-          zIndex: 40,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '0.6rem',
-          padding: '0.6rem 1rem',
-          marginBottom: '0.65rem',
-          borderRadius: '10px',
-          background: 'linear-gradient(90deg, #003c69, #8250a0)',
-          color: '#ffffff',
-          fontSize: '0.86rem'
-        }}
-      >
-        <span>
-          <strong>PBL Project Quest:</strong> {pblLaunch.programTitle}
-          {pblLaunch.phaseId ? ` · Stage: ${pblLaunch.phaseId}` : ''}
-        </span>
-        <div style={{ display: 'flex', gap: '0.45rem', alignItems: 'center', flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            className="gh-btn gh-btn-sm"
-            style={{ background: '#96d700', color: '#102000', fontWeight: 700, border: 'none' }}
-            onClick={() => {
-              if (getActiveCreativeLaunch()?.ownerUid !== pblLaunch.ownerUid || !saveCreativeArtifact({
-                programId: pblLaunch.programId,
-                phaseId: pblLaunch.phaseId,
-                toolKind: 'universe',
-                title: `My Universe & Maths Lab Mission (${pblLaunch.sessionTitle || pblLaunch.phaseId})`,
-                summary: `Universe workspace opened for ${pblLaunch.programTitle}.`,
-                link: '#/dashboard/universe'
-              })) {
-                window.alert('Could not save this work. Keep this tab open and check your account and browser storage.');
-                return;
-              }
-              const dest = pblLaunch.returnHash || hrefFor.program(pblLaunch.programId, 'plan');
-              clearCreativeLaunch();
-              window.location.hash = dest;
-            }}
-          >
-            Bookmark &amp; return to project
-          </button>
-          <button
-            type="button"
-            className="gh-btn gh-btn-sm"
-            style={{ background: 'transparent', color: '#ffffff', border: '1px solid rgba(255,255,255,0.5)' }}
-            onClick={() => {
-              const dest = pblLaunch.returnHash || hrefFor.program(pblLaunch.programId, 'plan');
-              clearCreativeLaunch();
-              window.location.hash = dest;
-            }}
-          >
-            Back to Project
-          </button>
-        </div>
-      </div>
-    )}
+    {activeSlide === 'universe' && <ProjectReturnBar />}
     <DashboardDeck prefs={prefs} update={update} syncState={syncState} name={profile?.displayName?.split(' ')[0]} stats={stats}
       onPersonalise={() => setPanelOpen(true)} renderSlide={renderSlide} active={activeSlide} onActive={setActiveSlide} />
     {panelOpen && <CustomisePanel prefs={prefs} update={update} syncState={syncState} onClose={() => setPanelOpen(false)} />}

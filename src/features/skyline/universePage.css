@@ -1,0 +1,23 @@
+/* My Universe in the learner design. Mission Builder brings its own layout; here it gets this page's colours and buttons. */
+.sky-uni { --sp-purple-text: var(--ls-purple); --sp-purple-fill: var(--ls-purple); --sp-purple-soft: var(--ls-lilac); --gh-surface: var(--sky-card); --gh-subtle: var(--sky-soft); --gh-border: var(--ls-line); --gh-border-strong: var(--sky-edge); --gh-text: var(--ls-ink); --gh-heading: var(--ls-ink); --gh-text-2: var(--ls-ink-2); }
+.sky-uni .pr-bar { margin: 0; }
+.sky-uni .sky-mission { min-height: 380px; }
+.sky-shell.sky-uni .sky-mission h2 { font-size: clamp(30px, 3.2vw, 42px); line-height: 1.08; letter-spacing: -.025em; text-wrap: balance; }
+.sky-uni-missions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.sky-uni-missions > li { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid var(--ls-line); border-radius: 18px; background: var(--sky-card); }
+.sky-uni-art { aspect-ratio: 16 / 9; overflow: hidden; background: #0f0c20; } .sky-uni-art[hidden] { display: none; }
+.sky-uni-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.sky-uni-copy { display: flex; flex: 1; flex-direction: column; align-items: flex-start; gap: 8px; padding: 18px 22px 22px; }
+.sky-uni-copy p { margin: 0; color: var(--ls-ink-2); font-size: 15px; } .sky-uni-copy .sky-uni-facts { flex: 1; font-size: 14px; }
+.sky-uni-copy .sky-uni-where { display: flex; align-items: center; gap: 6px; color: var(--ls-purple); font-weight: 700; }
+.sky-uni .sky-desk-card > p { margin: 0 0 14px; } .sky-uni .sky-desk-card .sky-chips { margin: 0 0 12px; } .sky-uni .sky-chips button:disabled { opacity: .55; cursor: not-allowed; }
+.sky-uni-goals { display: flex; flex-direction: column; gap: 10px; margin: 0 0 12px; padding: 0; list-style: none; } .sky-uni-goals li { display: flex; align-items: center; gap: 9px; font-weight: 700; overflow-wrap: anywhere; } .sky-uni-goals svg { flex: none; color: var(--ls-purple); }
+.sky-uni .sky-plain { text-decoration: none; }
+.sky-uni .mc-card { margin: 0; border-color: var(--ls-line); background: var(--sky-card); color: var(--ls-ink); padding: 22px 24px; border-radius: 18px; }
+.sky-uni .mc-card .sd-eyebrow { font-size: 14px; font-weight: 700; letter-spacing: 0; text-transform: none; }
+.sky-shell.sky-uni .mc-card h3 { margin: 6px 0 10px; } .sky-uni .mc-card h3:focus { outline: none; } .sky-uni .mc-card h4 { margin: 16px 0 6px; font-size: 16px; }
+.sky-uni .mc-card .mc-source { margin-top: 6px; font-size: 14px; } .sky-uni .mc-card :is(.mc-option strong, .mc-sittings strong) { font-size: 15px; } .sky-uni .mc-card :is(.mc-option span, .mc-sittings span) { font-size: 14px; }
+.sky-uni .mc-card :is(.sd-primary, .sd-button, .sd-text-button) { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 48px; padding: 0 20px; border: 1px solid var(--sky-fill); border-radius: 14px; background: var(--sky-fill); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.sky-uni .mc-card :is(.sd-button, .sd-text-button) { border-color: var(--sky-edge); background: var(--sky-card); color: var(--ls-ink); }
+.sky-uni .mc-card .sd-primary:disabled { border-color: var(--sky-off-line); background: var(--sky-off); color: var(--sky-off-ink); cursor: not-allowed; }
+@media (max-width: 640px) { .sky-uni .sky-mission { min-height: 440px; } }

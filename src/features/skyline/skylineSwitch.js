@@ -29,5 +29,8 @@ export const showsSkyline = ({ route, isPrimary = false, ...who }) => learnsInSk
 /** Creative Space. The old address for it was the dashboard's portfolio section. A primary account does not have it. */
 export const showsCreative = ({ route, isPrimary = false, ...who }) => learnsInSkyline(who) && !isPrimary && route?.screen === 'dashboard' && ['creative', 'portfolio'].includes(route.section);
 
-/** A primary account has its own My Universe page. The current one sits in the secondary dashboard. */
+/** My Universe for everyone else in Skyline. */
+export const showsUniverse = ({ route, isPrimary = false, ...who }) => learnsInSkyline(who) && !isPrimary && route?.screen === 'dashboard' && route.section === 'universe';
+
+/** A primary account has its own, simpler My Universe page. */
 export const showsYoungUniverse = ({ route, isPrimary = false, ...who }) => learnsInSkyline(who) && isPrimary && route?.screen === 'dashboard' && route.section === 'universe';
