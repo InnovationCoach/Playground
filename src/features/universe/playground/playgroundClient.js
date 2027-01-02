@@ -52,19 +52,69 @@ export async function loadRemotePlaygroundState({ auth, baseUrl = '', onLivingPl
   }
 }
 
-export async function saveRemotePlaygroundState({ auth, baseUrl = '', state } = {}) {
+/**
+ * Saves go out one at a time, in the order they were made. The server refuses a save (409) when the
+ * record changes while it is being written, so two saves at once could lose the newest work.
+ * Every save is sent, because the server pays some credits from a single save.
+ */
+const SAVE_LIMIT_MS = 15000;
+const RETRY_AFTER_MS = 250;
+const saveQueues = new Map(); // one per learner: { waiting: [{ job, done: [resolve] }] }
+
+async function putState({ auth, baseUrl, state, uid }) {
+  const headers = await authHeaders(auth);
+  // Another learner may have signed in on this device while the save was waiting.
+  if (!headers || auth.currentUser?.uid !== uid) return 'refused';
+  const res = await fetch(`${baseUrl}/api/universe/playground/state`, {
+    method: 'PUT',
+    headers,
+    signal: globalThis.AbortSignal?.timeout?.(SAVE_LIMIT_MS),
+    body: JSON.stringify({ contractVersion: API_CONTRACT_VERSION, state })
+  });
+  return res.ok ? 'saved' : res.status === 409 ? 'changed' : 'refused';
+}
+
+async function sendSave(job) {
   try {
-    const headers = await authHeaders(auth);
-    if (!headers || !state) return false;
-    const res = await fetch(`${baseUrl}/api/universe/playground/state`, {
-      method: 'PUT',
-      headers,
-      body: JSON.stringify({ contractVersion: API_CONTRACT_VERSION, state })
-    });
-    return res.ok;
+    let result = await putState(job);
+    if (result === 'changed') {
+      await new Promise((resolve) => setTimeout(resolve, RETRY_AFTER_MS));
+      result = await putState(job);
+    }
+    return result;
   } catch {
-    return false;
+    return 'offline';
   }
+}
+
+async function drain(key, queue) {
+  while (queue.waiting.length) {
+    const { job, done } = queue.waiting.shift();
+    const result = await sendSave(job);
+    done.forEach((resolve) => resolve(result === 'saved'));
+    // With no connection, do not wait for each old save in turn: go straight to the newest.
+    if (result === 'offline' && queue.waiting.length > 1) {
+      const newest = queue.waiting.pop();
+      newest.done.push(...queue.waiting.flatMap((item) => item.done));
+      queue.waiting = [newest];
+    }
+  }
+  saveQueues.delete(key);
+}
+
+/** Resolves to true when the server has stored this state, or a newer one that replaced it. */
+export function saveRemotePlaygroundState({ auth, baseUrl = '', state } = {}) {
+  if (!state || !auth?.currentUser) return Promise.resolve(false);
+  const uid = auth.currentUser.uid;
+  const key = `${baseUrl}|${uid}`;
+  return new Promise((resolve) => {
+    const item = { job: { auth, baseUrl, state, uid }, done: [resolve] };
+    const queue = saveQueues.get(key);
+    if (queue) { queue.waiting.push(item); return; }
+    const started = { waiting: [item] };
+    saveQueues.set(key, started);
+    drain(key, started);
+  });
 }
 
 export async function loadClassmatePlanets({ auth, baseUrl = '' } = {}) {
