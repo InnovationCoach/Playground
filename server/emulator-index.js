@@ -35,6 +35,7 @@ process.env.GOOGLE_CLOUD_PROJECT = projectId;
 process.env.ALLOW_DRAFT_MISSIONS = process.env.ALLOW_DRAFT_MISSIONS || 'true';
 
 const PORT = process.env.PORT || 3001;
+process.env.LIVING_THALASSA ??= '1';
 initAdmin();
 const app = createApp({ universeRegistry: FIXTURE_RELEASES });
 const geminiConfig = app.locals.geminiConfig || { model: 'gemini-3.5-flash-lite', configured: false };

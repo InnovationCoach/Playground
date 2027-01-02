@@ -306,6 +306,12 @@ export function createApp(options = {}) {
   app.use('/api/canva', canvaRouter);
   app.use('/api/universe', createUniverseRouter({
     getRegistry: () => universeRegistry,
+    generateLivingMission: app.locals.geminiConfig.configured
+      ? (prompt, schema) => callGemini(prompt, 1024, {
+          endpoint: 'universe-living-mission', responseSchema: schema,
+          systemExtra: 'Write safe, short STEM investigation questions for students. Output JSON only. No real-world instructions or personal information.'
+        })
+      : null,
     generateText: options.universeEvaluator || ((prompt, meta = {}) => (
       app.locals.geminiConfig.configured
         ? callGemini(prompt, 520, { endpoint: meta.endpoint || 'universe-ai-eval', uid: meta.uid })
@@ -378,6 +384,10 @@ export function createApp(options = {}) {
       userParts.push({ inlineData: { mimeType: image.mimeType, data: image.base64 } });
     }
     const contents = [...historyTurns, { role: 'user', parts: userParts }];
+    const configFor = model => ({
+      ...generationConfigFor(model, maxOutputTokens),
+      ...(opts.responseSchema ? { responseMimeType: 'application/json', responseSchema: opts.responseSchema } : {})
+    });
 
     let result;
     try {
@@ -385,7 +395,7 @@ export function createApp(options = {}) {
         () => activeModel.generateContent({
           contents,
           systemInstruction,
-          generationConfig: generationConfigFor(geminiConfig.modelName, maxOutputTokens)
+          generationConfig: configFor(geminiConfig.modelName)
         }),
         1,
         retryBackoffMs
@@ -403,7 +413,7 @@ export function createApp(options = {}) {
           result = await fallbackModel.generateContent({
             contents,
             systemInstruction,
-            generationConfig: generationConfigFor(fallbackModelName, maxOutputTokens)
+            generationConfig: configFor(fallbackModelName)
           });
           lastErr = null;
           break;
@@ -418,6 +428,10 @@ export function createApp(options = {}) {
     await logConversation({ uid, prompt, reply: text, blocked, blockReason: reason, endpoint, ageBand: band });
     if (blocked) {
       await flagForReview({ uid, reason, prompt, endpoint });
+    }
+    if (opts.responseSchema) {
+      if (blocked) return null;
+      return { text, model: result.response.modelVersion || geminiConfig.modelName };
     }
     return text;
   }

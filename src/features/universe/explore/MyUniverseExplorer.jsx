@@ -1,3 +1,4 @@
+import { useLivingBase } from '../playground/LivingBase.jsx';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Canvas } from '@react-three/fiber';
@@ -281,11 +282,16 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
   const [remoteHydrated, setRemoteHydrated] = useState(!viewer?.uid);
   const playgroundBtnRef = useRef(null);
 
-  const updatePlayground = useCallback((next) => {
+  const cachePlayground = useCallback((next) => {
     setPlaygroundState(next);
     savePlaygroundState(storageUid, next);
-    if (viewer?.uid) saveRemotePlaygroundState({ auth: firebase.auth, baseUrl: API_BASE, state: next });
-  }, [storageUid, viewer?.uid]);
+  }, [storageUid]);
+
+  const updatePlayground = useCallback((next) => {
+    cachePlayground(next);
+    if (viewer?.uid) saveRemotePlaygroundState({ auth: firebase.auth, baseUrl: API_BASE, state: next })
+      .then(saved => { if (!saved) notify('Saved on this device only. Check your connection before leaving.'); });
+  }, [cachePlayground, viewer?.uid, notify]);
 
   // Comfort & Focus (2e) settings and reflections live in journey, so they follow the learner.
   const comfortAcc = useMemo(() => accommodationsOf(playgroundState), [playgroundState]);
@@ -351,6 +357,14 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
     return remote;
   }, [enablePlayground, viewer?.uid, storageUid]);
 
+  const [livingOwner, setLivingOwner] = useState(null);
+  const assigned = Boolean(viewerKey && livingOwner === viewerKey && enablePlayground && remoteHydrated &&
+    playgroundState.claimedPlanetId === 'thalassa');
+  const living = useLivingBase(
+    assigned ? viewer.uid : null,
+    firebase.auth, API_BASE, refreshRemotePlayground
+  );
+
   useEffect(() => {
     if (!enablePlayground || !viewer?.uid) {
       setRemoteHydrated(true);
@@ -358,7 +372,10 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
     }
     let live = true;
     setRemoteHydrated(false);
-    loadRemotePlaygroundState({ auth: firebase.auth, baseUrl: API_BASE }).then((remote) => {
+    setLivingOwner(null);
+    loadRemotePlaygroundState({ auth: firebase.auth, baseUrl: API_BASE, onLivingPlanet: planet => {
+      if (live && planet === 'thalassa') setLivingOwner(viewerKey);
+    } }).then((remote) => {
       if (!live) return;
       if (remote) {
         setPlaygroundState((prev) => {
@@ -370,7 +387,7 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
       setRemoteHydrated(true);
     });
     return () => { live = false; };
-  }, [enablePlayground, viewer?.uid, storageUid]);
+  }, [enablePlayground, viewer?.uid, storageUid, viewerKey]);
 
   useEffect(() => {
     if (!enablePlayground || !viewer?.uid) {
@@ -833,7 +850,8 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
     : [];
 
   // The learner's own Build Bay base stands on their planet (classmates' bases are not shared yet).
-  const surfaceLayout = enablePlayground && !isVisitingSurface && environment ? getLayout(playgroundState, environment.planetId) : [];
+  const liveSurface = !isVisitingSurface && environment?.planetId === 'thalassa' ? living?.world : null;
+  const surfaceLayout = liveSurface?.items ?? (enablePlayground && !isVisitingSurface && environment ? getLayout(playgroundState, environment.planetId) : []);
   const ownPlanet = cosmos.planetById(playgroundState.claimedPlanetId) || cosmos.planets[0];
   const buildPlanet = buildBay?.planetId ? cosmos.planetById(buildBay.planetId) : null;
   const pendingParts = enablePlayground && ownPlanet ? newlyUnlockedParts(playgroundState, ownPlanet.id) : [];
@@ -849,7 +867,18 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
   useEffect(() => { setStormOpen(false); }, [environment?.id]);
   const stormActive = canStormTest && stormOpen;
   const closeStormTest = () => { setStormOpen(false); setStormTravelKey(shotKey); };
-  const stormRun = useSurfaceStormSession({ active: stormActive, state: playgroundState, planetId: environment?.planetId, base: stormBase || SURFACE_BASES['ocean-station'], onChange: updatePlayground,
+  // Surface edits and the Build Bay share the same versioned command.
+  const stormState = useMemo(() => liveSurface?.items ? {
+    ...playgroundState, buildLayouts: { ...playgroundState.buildLayouts, thalassa: { items: liveSurface.items } }
+  } : playgroundState, [liveSurface, playgroundState]);
+  const saveSurface = async next => {
+    if (!assigned || environment?.planetId !== 'thalassa') return updatePlayground(next);
+    if (!living || living.busy) return notify('Wait for the grid to sync before placing another part.');
+    const saved = await living.commit('/build', { items: getLayout(next, 'thalassa') }, living.world.version);
+    if (saved) cachePlayground(next);
+    else notify('Surface change not saved. Check the grid in the Build Bay.');
+  };
+  const stormRun = useSurfaceStormSession({ active: stormActive, state: stormState, planetId: environment?.planetId, base: stormBase || SURFACE_BASES['ocean-station'], onChange: saveSurface,
     untimed: comfortAcc.untimed, calm: comfortAcc.calmVisuals || reduced });
   const stormCam = useMemo(() => (stormBase ? stormShot(stormBase) : null), [stormBase]);
   const openStormTest = () => {
@@ -964,7 +993,7 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
       onCreated={({ gl }) => registerCanvas(gl)}>
       <color attach="background" args={['#05101f']} />
       {here.level !== 'environment' && <><Starfield key={`stars-${quality}`} low={low} ultra={ultra} />{!low && <MilkyWay key={`milky-${quality}`} ultra={ultra} />}<Nebulae low={low} /><SpaceLevel cosmos={cosmos} entry={here} selected={nav.selected} onSelect={select} low={low} ultra={ultra} motion={motion} playgroundPlanets={activePlanetsMap} /></>}
-      {environment && env.status === 'ready' && env.kind === environment.sceneKind && <env.Comp environment={environment} selected={nav.selected} onSelect={select} motion={motion} low={low} ultra={ultra} equipment={isVisitingSurface ? null : equipment} playgroundFeatures={surfaceRecord?.features || []} unlockedFacilities={surfaceFacilities} activeHazard={surfaceRecord?.activeHazard || null} baseLayout={surfaceLayout}
+      {environment && env.status === 'ready' && env.kind === environment.sceneKind && <env.Comp environment={environment} selected={nav.selected} onSelect={select} motion={motion} low={low} ultra={ultra} equipment={isVisitingSurface ? null : equipment} playgroundFeatures={surfaceRecord?.features || []} unlockedFacilities={surfaceFacilities} activeHazard={surfaceRecord?.activeHazard || null} baseLayout={surfaceLayout} basePowered={!liveSurface?.grid || liveSurface.grid.balance >= 0}
         surfaceBuild={stormRun.sceneBuild} surfaceStorm={stormRun.sceneStorm} onBaseHeights={stormRun.setHeights} />}
       <CameraRig shot={stormActive && stormCam ? stormCam : shot} travel={stormTravelKey === shotKey ? STORM_TRAVEL : travel} motion={motion} onTravel={setTraveling} onDragChange={onDragChange} panelOpen={panelOpen} rightRailWidth={playgroundOpen ? 440 : panelOpen ? 392 : 0} api={api} />
       {showMetrics && <SpikeMetrics onSample={(m) => setMetrics((prev) => (prev && Object.keys(m).every((k) => prev[k] === m[k]) ? prev : m))} />}
@@ -1205,11 +1234,12 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
       {!in3d && !environment && <h2 className="mx-sr" ref={heading} tabIndex={-1}>My Universe text view</h2>}
       {mission && <MissionSheet mission={mission} onClose={() => setMissionId(null)} />}
       {enablePlayground && buildBay && (buildPlanet || ownPlanet) && <Suspense fallback={<div className="mx-build-loading" role="status">Opening the Build Bay…</div>}>
-        <BuildBayModal roleId={journeyGalaxy ? roleForGalaxy(playgroundState, journeyGalaxy) : null} state={playgroundState} planet={buildPlanet || ownPlanet} newPartIds={buildBay.partIds} motion={motion}
+        <BuildBayModal living={(buildPlanet || ownPlanet).id === 'thalassa' ? living : null} roleId={journeyGalaxy ? roleForGalaxy(playgroundState, journeyGalaxy) : null} state={playgroundState} planet={buildPlanet || ownPlanet} newPartIds={buildBay.partIds} motion={motion}
           challengeId={buildBay.challengeId}
           onChallengeDone={finishBuild}
           solarFactor={starModifiersForClass(cosmos.systemById((buildPlanet || ownPlanet).systemId)?.starClass).solarBonus}
-          onSave={updatePlayground} onClose={() => setBuildBay(null)} controlRef={buildBayControl}
+          syncPending={!remoteHydrated || (assigned && (buildPlanet || ownPlanet).id === 'thalassa' && !living)}
+          onSave={living && (buildPlanet || ownPlanet).id === 'thalassa' ? cachePlayground : updatePlayground} onClose={() => setBuildBay(null)} controlRef={buildBayControl}
           spaceWeather={spaceWeather}
           onViewOnPlanet={() => { setBuildBay(null); flyToPlanet(buildPlanet || ownPlanet); }} />
       </Suspense>}
@@ -1237,7 +1267,7 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
         <div className="mx-confirm" role="alertdialog" aria-labelledby="mx-confirm-h">
           <p id="mx-confirm-h"><strong>Your base has changes that are not saved.</strong> Save them before you join {pendingInvite.captainName}’s crew?</p>
           <div className="mx-confirm-actions">
-            <button type="button" className="bb-btn bb-btn-primary" onClick={() => { buildBayControl.current?.save?.(); acceptInvite(pendingInvite); }}>Save and join</button>
+            <button type="button" className="bb-btn bb-btn-primary" onClick={async () => { if (await buildBayControl.current?.save?.() !== false) acceptInvite(pendingInvite); else setPendingInvite(null); }}>Save and join</button>
             <button type="button" className="bb-btn" onClick={() => acceptInvite(pendingInvite)}>Join without saving</button>
             <button type="button" className="bb-btn" onClick={() => setPendingInvite(null)}>Not yet</button>
           </div>

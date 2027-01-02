@@ -1,3 +1,5 @@
+import { livingEnabled } from '../lib/universe/living/enabled.js';
+import { saveAssignedState } from '../lib/universe/living/legacySave.js';
 import { Router } from 'express';
 import { getFirestore } from 'firebase-admin/firestore';
 import { sendUniverseError } from '../lib/universe/http.js';
@@ -916,17 +918,23 @@ export function createUniversePlaygroundRouter({
       const db = getDb();
       const ref = playgroundDocRef(db, caller.orgId, caller.uid);
       const snap = await ref.get();
+      let capabilities = {};
+      if (livingEnabled() && ['student', 'learner'].includes(caller.role)) {
+        const assignment = await db.collection('orgs').doc(caller.orgId).collection('universeWorlds').doc('thalassa').get();
+        const owners = assignment.data()?.stewardUids;
+        if (Array.isArray(owners) && owners.includes(caller.uid)) capabilities = { livingPlanet: 'thalassa' };
+      }
       if (!snap.exists) {
         const starter = preserveServerFields({}, initialPlaygroundState('thalassa'), caller.displayName, {
           creditLedger: emptyCreditLedger()
         });
         await ref.set({ ...starter, updatedAt: new Date().toISOString() });
-        return res.status(200).json({ state: starter, source: 'initialized' });
+        return res.status(200).json({ state: starter, source: 'initialized', ...capabilities });
       }
       const data = snap.data() || {};
       const baseClean = sanitizePlaygroundState(data) || initialPlaygroundState('thalassa');
       const clean = preserveServerFields(data, baseClean, caller.displayName);
-      return res.status(200).json({ state: clean, source: 'firestore' });
+      return res.status(200).json({ state: clean, source: 'firestore', ...capabilities });
     } catch (err) {
       console.error('[Universe Playground GET Error]:', err);
       return sendUniverseError(req, res, 503, 'SERVICE_UNAVAILABLE', 'Could not load playground state.');
@@ -1083,7 +1091,12 @@ export function createUniversePlaygroundRouter({
         ),
         updatedAt: new Date().toISOString()
       };
-      await ref.set(merged);
+      if (livingEnabled() && existing.claimedPlanetId === 'thalassa' && ['student', 'learner'].includes(caller.role)) {
+        const saved = await saveAssignedState(db, ref, existingSnap, merged, maxAllowedCredits, caller.uid, req.body.state.completedMissionIds);
+        if (!saved) return sendUniverseError(req, res, 409, 'VALIDATION_ERROR', 'Refresh the base before saving.');
+      } else {
+        await ref.set(merged);
+      }
       return res.status(200).json({ ok: true, state: merged });
     } catch (err) {
       console.error('[Universe Playground PUT Error]:', err);
@@ -1325,6 +1338,9 @@ export function createUniversePlaygroundRouter({
         return sendUniverseError(req, res, 404, 'NOT_FOUND', 'Mission not found.');
       }
       const mission = missionSnap.data();
+      if (mission.living) {
+        return sendUniverseError(req, res, 409, 'VALIDATION_ERROR', 'Use the Build Bay investigation to submit evidence.');
+      }
       if (mission.uid && mission.uid !== caller.uid) {
         return sendUniverseError(req, res, 403, 'FORBIDDEN', 'Cannot complete another learner’s mission.');
       }

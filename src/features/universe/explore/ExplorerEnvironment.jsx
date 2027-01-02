@@ -235,7 +235,7 @@ function Vent({ x, z, theme }) {
   </group>;
 }
 
-export default function ExplorerEnvironment({ environment, selected, onSelect, motion, low, ultra = false, equipment = null, playgroundFeatures = [], unlockedFacilities = [], activeHazard = null, baseLayout = [], surfaceBuild = null, surfaceStorm = null, onBaseHeights }) {
+export default function ExplorerEnvironment({ environment, selected, onSelect, motion, low, ultra = false, equipment = null, playgroundFeatures = [], unlockedFacilities = [], activeHazard = null, baseLayout = [], basePowered = true, surfaceBuild = null, surfaceStorm = null, onBaseHeights }) {
   const theme = useMemo(() => getPlanetTheme(environment.planetId, 'ocean'), [environment.planetId]);
   const byId = Object.fromEntries(environment.locations.map((l) => [l.id, l]));
   const groundAt = (x, z) => heightAt(x, z, theme.seedOffset);
@@ -270,7 +270,7 @@ export default function ExplorerEnvironment({ environment, selected, onSelect, m
     {environment.locations.map((l) => <Beacon key={l.id} location={l} selected={selected === l.id} onSelect={onSelect} groundAt={groundAt} />)}
     <Equipment equipment={equipment} standAt={standAt} water={water} motion={motion} />
     {(baseLayout.length > 0 || surfaceBuild || surfaceStorm) && <mesh position={[BASE_ANCHOR[0], 0.45, BASE_ANCHOR[2]]}><cylinderGeometry args={[GRID_SIZE * CELL * BASE_SCALE * 0.74, GRID_SIZE * CELL * BASE_SCALE * 0.74, 0.7, 8]} /><meshStandardMaterial color="#9aa7b4" metalness={0.3} roughness={0.6} /></mesh>}
-    <SurfaceBase items={baseLayout} base={BASE} groundAt={groundAt} motion={motion} build={surfaceBuild} storm={surfaceStorm} onHeights={onBaseHeights} />
+    <SurfaceBase powered={basePowered} items={baseLayout} base={BASE} groundAt={groundAt} motion={motion} build={surfaceBuild} storm={surfaceStorm} onHeights={onBaseHeights} />
     <PlaygroundStructures features={baseLayout.length ? [] : playgroundFeatures} unlockedFacilities={baseLayout.length ? [] : unlockedFacilities} anchor={[deck[0], 0.8, deck[2]]} activeHazard={activeHazard} />
   </group>;
 }

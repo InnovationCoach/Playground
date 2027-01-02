@@ -229,3 +229,11 @@
 /* Step B: the lab goal that matches the learner's crew role */
 .bb-checklist li.is-mine { border-left: 3px solid #96d700; padding-left: 6px; background: rgba(150, 215, 0, 0.08); }
 .bb-goal-mine { display: inline-block; font-size: 0.7rem; font-weight: 700; color: #d9f99d; border: 1px solid #96d700; border-radius: 999px; padding: 0 6px; margin-right: 4px; }
+
+.bb-living { border-color: #397779; background: #0c2736; font-size: .84rem; line-height: 1.45; }
+.bb-living small, .bb-living strong { color: #99f6e4; }
+.bb-living [role=status] { color: #bad4e5; margin-bottom: 6px; }
+.bb-living [role=alert] { color: #fed7aa; }
+.bb-living article { margin-top: 12px; padding-top: 12px; border-top: 1px solid #397779; }
+.bb-living summary { cursor: pointer; color: #b7ee70; }
+.bb-living input, .bb-living textarea { display: block; box-sizing: border-box; width: 100%; margin: 4px 0 10px; background: #071322; color: white; border: 1px solid #689399; border-radius: 6px; padding: 6px; font: inherit; }

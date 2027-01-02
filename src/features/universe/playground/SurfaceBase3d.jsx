@@ -26,7 +26,7 @@ function GroundPlot({ x, z, y, filled, hover, onPick, onHover }) {
  * In storm mode it plays the storm replay where the base actually stands.
  * `groundAt(x, z)` is the scene's world ground height.
  */
-export function SurfaceBase({ items = [], base, groundAt, motion = false, build = null, storm = null, onHeights }) {
+export function SurfaceBase({ powered = true, items = [], base, groundAt, motion = false, build = null, storm = null, onHeights }) {
   const [hover, setHover] = useState(null);
   const [ax, ay, az] = base.anchor;
   const layout = useMemo(() => layoutStatus(items), [items]);
@@ -41,7 +41,7 @@ export function SurfaceBase({ items = [], base, groundAt, motion = false, build 
 
   if (!build && !storm) {
     if (!items.length) return null;
-    return <BaseLayout3D items={items} anchor={base.anchor} groundAt={(x, z) => (base.floor == null ? groundAt(x, z) : Math.max(groundAt(x, z), base.floor))} scale={base.scale} motion={motion} />;
+    return <BaseLayout3D powered={powered} items={items} anchor={base.anchor} groundAt={(x, z) => (base.floor == null ? groundAt(x, z) : Math.max(groundAt(x, z), base.floor))} scale={base.scale} motion={motion} />;
   }
 
   const occupied = new Set(items.map((it) => `${it.x},${it.z}`));

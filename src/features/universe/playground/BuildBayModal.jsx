@@ -1,3 +1,4 @@
+import { LivingBase } from './LivingBase.jsx';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas, useThree } from '@react-three/fiber';
@@ -194,7 +195,7 @@ function PartCard({ part, armed, left, isNew, onArm }) {
  * `controlRef` (optional) is kept up to date with { dirty, save } so the host can ask
  * before it closes the Build Bay with unsaved changes.
  */
-export function BuildBayModal({ roleId = null, state, planet, solarFactor = 1, newPartIds: newIds = [], motion = true, onSave, onClose, onViewOnPlanet, challengeId = null, onChallengeDone = null, controlRef = null, spaceWeather = null }) {
+export function BuildBayModal({ syncPending = false, living = null, roleId = null, state, planet, solarFactor = 1, newPartIds: newIds = [], motion = true, onSave, onClose, onViewOnPlanet, challengeId = null, onChallengeDone = null, controlRef = null, spaceWeather = null }) {
   const calm = useCalmVisuals();
   const planetId = planet?.id;
   const challenge = challengeId ? buildForMission(challengeId) : null;
@@ -203,7 +204,7 @@ export function BuildBayModal({ roleId = null, state, planet, solarFactor = 1, n
   const allowance = useMemo(() => partAllowance(state, planetId, labKit), [state, planetId, labKit]);
   const myRole = roleId || state?.crewRole || null;
   const myGoals = useMemo(() => new Set(roleGoalIds(challengeId, myRole)), [challengeId, myRole]);
-  const [items, setItems] = useState(() => getLayout(state, planetId));
+  const [items, setItems] = useState(() => living?.world.items ?? getLayout(state, planetId));
   const [history, setHistory] = useState(emptyHistory);
   const [armed, setArmed] = useState(() => newPartIds[0] || null);
   const [armedRot, setArmedRot] = useState(0);
@@ -346,7 +347,23 @@ export function BuildBayModal({ roleId = null, state, planet, solarFactor = 1, n
 
   // All mission goals met and not finished yet: Save finishes the build even with nothing new to save.
   const canFinish = Boolean(goalState?.done && !alreadyBuilt && !celebrate && onChallengeDone);
-  const save = () => {
+  const revision = useRef(living?.world.version ?? 0);
+  const serverItems = living?.world.items ?? state.buildLayouts?.[planetId]?.items;
+  useEffect(() => {
+    if (dirty || !living?.world) return;
+    revision.current = living.world.version;
+    if (serverItems && serverItems !== items) {
+      setItems(serverItems);
+      setHistory(emptyHistory());
+    }
+  }, [dirty, living?.world, serverItems, items]);
+
+  const save = async () => {
+    if (syncPending) {
+      setMessage('Waiting for the server. Keep the Build Bay open and retry.');
+      return false;
+    }
+    if (living && !await living.commit('/build', { items }, revision.current)) return false;
     const next = saveLayout(state, planetId, items);
     if (canFinish) {
       setCelebrate(true);
@@ -399,15 +416,15 @@ export function BuildBayModal({ roleId = null, state, planet, solarFactor = 1, n
   const groupsShown = BADGE_GROUPS.filter((g) => items.some((it) => partBadge(it.partId).group === g.id));
 
   return (
-    <div className="bb-overlay" role="dialog" aria-modal="true" aria-labelledby="bb-title" ref={dialogRef} tabIndex={-1} onKeyDown={onKeyDown}>
+    <div className="bb-overlay" inert={living?.busy || undefined} role="dialog" aria-modal="true" aria-labelledby="bb-title" ref={dialogRef} tabIndex={-1} onKeyDown={onKeyDown}>
       <header className="bb-head">
         <div>
           <span className="bb-eyebrow"><Hammer size={14} aria-hidden="true" /> Build Bay · {planet?.name}</span>
           <h2 id="bb-title">{challenge ? challenge.title : 'Build your base with what you unlocked'}</h2>
         </div>
         <div className="bb-head-actions">
-          <button type="button" className="bb-btn bb-btn-primary" onClick={save} disabled={!dirty && !canFinish}><Save size={15} aria-hidden="true" /> {canFinish ? 'Save and finish' : dirty ? 'Save base' : 'Saved'}</button>
-          {onViewOnPlanet && <button type="button" className="bb-btn" onClick={() => { if (dirty) save(); onViewOnPlanet(); }}>See it on {planet?.name}</button>}
+          <button type="button" className="bb-btn bb-btn-primary" onClick={save} disabled={syncPending || living?.busy || (!dirty && !canFinish && !(living && !living.world.grid && items.length))}><Save size={15} aria-hidden="true" /> {syncPending ? 'Syncing…' : canFinish ? 'Save and finish' : dirty || (living && !living.world.grid && items.length) ? 'Save base' : 'Saved'}</button>
+          {onViewOnPlanet && <button type="button" className="bb-btn" onClick={async () => { if (!dirty || await save() !== false) onViewOnPlanet(); }}>See it on {planet?.name}</button>}
           <ComfortButton />
           <button type="button" className="bb-btn bb-icon" ref={closeRef} onClick={requestClose} aria-label="Close Build Bay"><X size={16} aria-hidden="true" /></button>
         </div>
@@ -417,7 +434,7 @@ export function BuildBayModal({ roleId = null, state, planet, solarFactor = 1, n
         <div className="bb-confirm" role="alertdialog" aria-labelledby="bb-confirm-h">
           <p id="bb-confirm-h"><strong>Your base has changes that are not saved.</strong></p>
           <div className="bb-tools">
-            <button type="button" className="bb-btn bb-btn-primary" onClick={() => { setConfirmClose(false); save(); if (!canFinish) onClose(); }}>Save and leave</button>
+            <button type="button" className="bb-btn bb-btn-primary" onClick={async () => { setConfirmClose(false); if (await save() !== false && !canFinish) onClose(); }}>Save and leave</button>
             <button type="button" className="bb-btn bb-danger" onClick={() => { setConfirmClose(false); onClose(); }}>Leave without saving</button>
             <button type="button" className="bb-btn" onClick={() => setConfirmClose(false)}>Keep building</button>
           </div>
@@ -545,6 +562,7 @@ export function BuildBayModal({ roleId = null, state, planet, solarFactor = 1, n
         </div>
 
         <aside className="bb-side bb-right" aria-label="Base numbers and plot map">
+          {living && <LivingBase living={living} dirty={dirty} />}
           {stormOpen && <StormPanel storm={storm} site={stormSite} wind={stormWind} onSite={setStormSite} onWind={setStormWind} replay={replay} onPlay={playStorm} onStop={() => setReplay(null)} />}
           <section className="bb-card">
             <h3>Base numbers</h3>

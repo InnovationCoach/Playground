@@ -1,3 +1,4 @@
+import { livingEnabled } from '../lib/universe/living/enabled.js';
 /**
  * Learner & Explorer Universe API Routes
  * Conforms to MY-UNIVERSE-PILOT-CONTRACT-2026-11-02.md (0.1.1) and J02 requirements.
@@ -45,6 +46,7 @@ import { evaluateUniverseSubmissionWithAi } from '../lib/universe/aiEvaluator.js
 import { computeDevelopmentStage } from '../lib/universe/livingProgression.js';
 import { initialPlaygroundState } from '../../src/features/universe/playground/playgroundModel.js';
 import { createUniversePlaygroundRouter } from './universePlayground.js';
+import { livingRouter } from '../lib/universe/living/router.js';
 import { createUniverseCrewRouter } from './universeCrew.js';
 import { createUniverseStormGalleryRouter } from './universeStormGallery.js';
 
@@ -169,11 +171,14 @@ function verifyPreviousSubmissionLink(prevSubSnap, caller, identity) {
   return prevData;
 }
 
-export function createUniverseRouter({ getRegistry = () => PUBLISHED_RELEASES, generateText = null } = {}) {
+export function createUniverseRouter({ getRegistry = () => PUBLISHED_RELEASES, generateText = null, generateLivingMission = null } = {}) {
   const router = Router();
 
   router.use(universeTransportGuard);
   router.use(requireUniverseAuth);
+  if (livingEnabled()) {
+    router.use('/playground/living', livingRouter({ generateText: generateLivingMission }));
+  }
   router.use('/playground', createUniversePlaygroundRouter({ generateText }));
   router.use('/crew', createUniverseCrewRouter());
   router.use('/storm-gallery', createUniverseStormGalleryRouter());
