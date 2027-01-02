@@ -9,6 +9,17 @@ export const STAGE_WORDS = {
   test: { name: 'Test', title: 'Test it, improve it, test again', goal: 'Measure your floor three times, change one thing, and measure again.' },
   share: { name: 'Pitch', title: 'Show it to the building team', goal: 'Give a 3-minute talk with your working floor, real numbers and an honest answer.' }
 };
+/** The first small step of each stage and the first thing it makes, for the "next step" cards. The same words as in the lessons (tested). */
+export const STAGE_START = {
+  explore: { task: 'Choose one method. Then say why. A wrong guess is fine.', makes: 'A results table' },
+  empathise: { task: 'Talk to three different people. Listen more than you talk.', makes: 'Notes from 3 people' },
+  define: { task: 'Choose a job. See how many steps it needs.', makes: 'A job your floor can really do' },
+  ideate: { task: 'Step on each one. Watch what moves.', makes: 'Two labelled sketches' },
+  prototype: { task: 'Do one step, then check it. Work with your coach.', makes: 'A working floor tile' },
+  test: { task: 'Start at 0 V. Take 20 steps. Write the voltage. Do this three times.', makes: 'Three readings before and after' },
+  share: { task: 'Your facts are here already. Add one sentence of your own to each part.', makes: 'A 3-minute talk' }
+};
+const MISSION_MIN = 45; // every mission is 45 minutes or less
 const LINE = 'Your school is building a new campus. Learn how footsteps make electricity, study where people walk, plan a floor, build one that works, test it and show it to the building team.';
 const PAGE = { subtitle: LINE, drivingQuestion: 'How can a floor that moves when we step on it make electricity for our new campus?' };
 
@@ -36,10 +47,16 @@ export function stageWords(ph, source, words) {
 }
 export function frontWords(p, source) {
   if (p?.id !== KINETIC_ID) return p;
-  const old = new Map(source.phases.flatMap((ph) => ph.sessions.map((x) => [x.sessionNumber, { title: x.title, stage: STAGE_WORDS[ph.id] }])));
+  const old = new Map(source.phases.flatMap((ph) => ph.sessions.map((x) => [x.sessionNumber, { raw: x, id: ph.id }])));
   // "Next: …" on the dashboards names the stage, because the lessons replaced the old sessions.
   // A session read from the database does not always say which stage it is in, so its number decides.
-  const named = (x) => { const was = old.get(x.sessionNumber); return was?.stage && was.title === x.title ? { ...x, nextTitle: `${was.stage.name}: ${was.stage.title}` } : x; };
+  const named = (x) => { 
+    const { raw, id } = old.get(x.sessionNumber) || {}, w = STAGE_WORDS[id];
+    if (!w || raw.title !== x.title) return x;
+    const words = { title: `${w.name}: ${w.title}`, learningGoal: w.goal, activities: [STAGE_START[id].task], durationMin: MISSION_MIN, evidenceToCollect: { ...x.evidenceToCollect, prompt: STAGE_START[id].makes } };
+    const shown = unlessEdited(x, raw, words); // a goal, step or time the coach changed is kept
+    return { ...x, nextWords: Object.fromEntries(Object.keys(words).map((k) => [k, shown[k]])) };
+  };
   return {
     ...unlessEdited(p, source, PAGE),
     sessions: (p.sessions || []).map(named),

@@ -3,10 +3,15 @@ import { describe, expect, it, vi } from 'vitest';
 import { KINETIC_ENERGY_PROGRAM as SOURCE } from '../prototypes/DonPBL/kineticEnergyProgram.ts';
 import { normaliseContractProgram } from '../src/services/pblService.js';
 import { programView } from '../src/features/pbl/programs/movingFloor/programView.js';
-import { STAGE_WORDS } from '../src/features/pbl/programs/movingFloor/frontWords.js';
+import { STAGE_START, STAGE_WORDS } from '../src/features/pbl/programs/movingFloor/frontWords.js';
 
 import { loadDashboardCourses } from '../src/features/dashboard/dashboardCourses.js';
 import { withStageNames } from '../src/features/pbl/programs/catalog.js';
+import { programJourney, startHere } from '../src/features/dashboard/learningGuidance.js';
+import { CAMPUS_STAGES } from '../src/features/pbl/programs/movingFloor/campusContent.js';
+import { SCREENS } from '../src/features/pbl/programs/movingFloor/content.js';
+import { programById } from '../src/features/pbl/programs/catalog.js';
+import { programProgress } from '../src/features/pbl/programs/progress.js';
 import { projectCard } from '../src/features/skyline/skylineModel.js';
 import { newProgress } from '../src/features/pbl/programs/progress.js';
 
@@ -54,5 +59,25 @@ describe('the moving-floor project read from the database', () => {
     expect(view.phases[1].shortName).toBeUndefined();
     const other = { id: 'coach-made', phases: [] };
     expect(withStageNames(other)).toBe(other);
+  });
+  it('gives the next step cards the lesson\'s own words in every stage, from the database or the app', () => {
+    const ids = Object.keys(STAGE_WORDS);
+    for (const program of [withStageNames(saved()), programById('kinetic-smart-energy-2026')]) for (let i = 0; i < ids.length; i += 1) {
+      const progress = { ...newProgress(program.id), startedAt: 1, tools: { 'campus-floor': { stagesDone: ids.slice(0, i) } } };
+      const course = { program, summary: programProgress(progress, program) };
+      const next = startHere({ data: { state: 'ready', courses: [course], warnings: [] }, today: [], checked: new Set(), goalsLoaded: true });
+      expect(next).toMatchObject({ why: expect.any(String), minutes: 45 });
+      expect(STAGE_WORDS[ids[i]].goal.startsWith(next.why)).toBe(true);
+      expect(STAGE_START[ids[i]].task.startsWith(next.firstStep)).toBe(true);
+      const { task, evidence } = programJourney(course);
+      expect([task, evidence]).toEqual([STAGE_START[ids[i]].task, STAGE_START[ids[i]].makes]);
+      expect(course.summary.next.sessionNumber).toBe(program.phases[i].sessions[0].sessionNumber);
+    }
+    for (const id of ids.slice(1)) expect(STAGE_START[id]).toEqual({ task: CAMPUS_STAGES[id].screens[0].task, makes: CAMPUS_STAGES[id].makes[0] });
+    expect(STAGE_START.explore.task).toBe(SCREENS[0].task);
+  });
+  it('keeps a coach\'s own goal, step or time on the next step card', () => {
+    const view = withStageNames(saved((p) => { p.phases[0].sessions[0].learningGoal = 'My own goal'; p.sessions = undefined; return p; }));
+    expect(view.sessions[0].nextWords).toMatchObject({ learningGoal: 'My own goal', activities: [STAGE_START.explore.task] });
   });
 });

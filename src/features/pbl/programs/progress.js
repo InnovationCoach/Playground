@@ -249,7 +249,7 @@ export function programProgress(progress, program) {
   const isDone = (s) => inFinished.has(s.sessionNumber) || isSessionDone(progress.sessions[s.sessionNumber], s);
   const done = program.sessions.filter(isDone).length;
   const upNext = program.sessions.find((s) => !isDone(s)) || null;
-  const next = upNext?.nextTitle ? { ...upNext, title: upNext.nextTitle } : upNext;
+  const next = upNext?.nextWords ? { ...upNext, ...upNext.nextWords } : upNext; // words only: the saved session stays as it is
   const byPhase = Object.fromEntries(program.phases.map((ph) => {
     const n = ph.sessions.length;
     const d = ph.sessions.filter(isDone).length;
