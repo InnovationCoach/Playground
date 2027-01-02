@@ -166,14 +166,14 @@ function Banner({ preview, missions = false, playground = false }) {
     : `Fictional worlds for exploring · ${saved} · no XP, rewards or unlocks`}</p>;
 }
 
-function Chrome({ onClose, preview, children }) {
+function Chrome({ onClose, preview, missions, playground, children }) {
   const ui = <div className="mx-root" role="region" aria-label="My Universe explorer" onKeyDown={(e) => e.stopPropagation()}>
     <header className="mx-top">
       <div className="mx-brand"><Sparkles size={16} aria-hidden="true" /><span>WeLearn <b>SPARK</b></span></div>
       <div className="mx-crumbs"><span className="mx-crumb-solo">My Universe</span></div>
       <div className="mx-actions"><button type="button" className="mx-leave" onClick={onClose}><LogOut size={16} aria-hidden="true" />Leave universe</button></div>
     </header>
-    <Banner preview={preview} />
+    <Banner preview={preview} missions={missions} playground={playground} />
     <div className="mx-stage"><div className="mx-status">{children}</div></div>
   </div>;
   return typeof document === 'undefined' ? ui : createPortal(ui, document.body);
@@ -198,8 +198,10 @@ export function MyUniverseExplorer({ catalogUrl = CATALOG_URL, loadCatalog = loa
     try { const next = await loadCatalog(catalogUrl, { fresh: true }); return next.version !== version ? next : null; } catch { return null; }
   }, [catalogUrl, loadCatalog]);
   if (state.status === 'ready') return <ExplorerShell key={state.cosmos.version} cosmos={state.cosmos} checkNewer={checkNewer} onAdopt={(cosmos) => setState({ status: 'ready', cosmos })} {...props} />;
-  if (state.status === 'loading') return <Chrome onClose={props.onClose} preview={props.preview ?? true}><p role="status">Charting your universe…</p></Chrome>;
-  return <Chrome onClose={props.onClose} preview={props.preview ?? true}>
+  // The same saving message as the open explorer, so it never says "nothing is saved" first.
+  const frame = { onClose: props.onClose, preview: props.preview ?? true, missions: props.missionRegistry?.length > 0, playground: props.enablePlayground };
+  if (state.status === 'loading') return <Chrome {...frame}><p role="status">Charting your universe…</p></Chrome>;
+  return <Chrome {...frame}>
     <div className="mx-fail" role="alert"><p>The universe map didn’t load, so nothing is shown rather than an incomplete universe.</p>
       <button type="button" className="mx-primary" onClick={() => setAttempt((n) => n + 1)}><RefreshCw size={16} aria-hidden="true" />Try again</button>
       {(props.preview ?? true) && state.error?.problems && <details><summary>Catalog problems ({state.error.problems.length})</summary><ul>{state.error.problems.slice(0, 20).map((p) => <li key={p}>{p}</li>)}</ul></details>}

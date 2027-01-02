@@ -63,6 +63,17 @@ describe('My Universe explorer without WebGL', () => {
     expect(text()).not.toMatch(/Preview|Sample requirement/);
   });
 
+  it('gives the learner\'s saving message while loading and if loading fails, never "nothing is saved"', async () => {
+    const banner = () => document.body.querySelector('.mx-banner').textContent;
+    let fail; const slow = () => new Promise((_, no) => { fail = no; });
+    await act(async () => root.render(<MyUniverseExplorer preview={false} enablePlayground loadCatalog={slow} onClose={() => {}} />));
+    expect(text()).toMatch(/Charting your universe/);
+    expect(banner()).toMatch(/progress save to your account/);
+    await act(async () => fail(new Error('offline')));
+    expect(text()).toMatch(/didn’t load/);
+    expect(banner()).not.toMatch(/nothing is saved/);
+  });
+
   it('keeps key presses away from the dashboard deck underneath', async () => {
     const deckKey = vi.fn();
     await act(async () => root.render(<div onKeyDown={deckKey}><MyUniverseExplorer loadCatalog={loadCatalog} onClose={() => {}} /></div>));

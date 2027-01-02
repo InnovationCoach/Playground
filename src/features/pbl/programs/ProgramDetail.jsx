@@ -85,6 +85,19 @@ function stageDurationLabel(phase) {
   return min === max ? `${min} minutes` : `${min}–${max} minutes`;
 }
 
+/** A stage's own state. Opening a stage to look at it never changes this; the open stage has the border instead. */
+function stageStatus({ phases, index, summary, progress }) {
+  const ph = phases[index], id = ph.id || ph.phaseId, by = summary?.byPhase || {};
+  if (by[id]?.complete) return ['done', 'Complete'];
+  const entries = progress?.sessions || {};
+  const at = summary?.next ? phases.findIndex((x) => (x.sessions || []).some((s) => s.sessionNumber === summary.next.sessionNumber)) : 0;
+  const started = Boolean(progress?.startedAt) || Object.keys(entries).length > 0;
+  const worked = by[id]?.done > 0 || (ph.sessions || []).some((s) => { const e = entries[s.sessionNumber]; return e?.steps?.length > 0 || Boolean(e?.reflection); });
+  if (worked || (started && index === at)) return ['current', 'In progress'];
+  if (!started && index === at) return ['next', 'Start here'];
+  return started && index === at + 1 ? ['next', 'Ready next'] : ['preview', 'Preview'];
+}
+
 /** "Phase 1A: Problem Discovery" -> "1A", so 1-week phases stay legible; other titles unchanged. */
 const stripLabel = (t) => (!t ? '' : /^Phase\s+[\w.&\s]{1,8}?:/i.test(t) ? t.split(':')[0].replace(/^Phase\s+/i, '') : t);
 
@@ -1202,9 +1215,7 @@ function TermPlan({ displayName = '', loading = false, program: p, isCoach, prog
         const pp = summary?.byPhase?.[phId];
         const isCurrent = phId === open;
         const isDone = Boolean(pp?.complete);
-        const isNext = !isDone && !isCurrent && i === activeStageIdx + 1;
-        const statusKey = isDone ? 'done' : isCurrent ? 'current' : isNext ? 'next' : 'preview';
-        const statusLabel = isDone ? 'Complete' : isCurrent ? 'In progress' : isNext ? 'Ready next' : 'Preview';
+        const [statusKey, statusLabel] = stageStatus({ phases, index: i, summary, progress });
         return (
           <li key={phId} className="pg-stepper-item" data-status={statusKey}>
             <button

@@ -80,7 +80,7 @@
 :root[data-theme="dark"] body:has(.sky-shell) .pb-form { background: #262140; border-color: #3d3270; } :root[data-theme="dark"] body:has(.sky-shell) .pb-issues { background: #3b2d12; border-color: #6b5320; }
 /* The mission challenge view: stages in a row, the goal card and the safety check. */
 :root[data-theme="dark"] body:has(.sky-shell) .pg-stepper-item:not(:last-child)::after { background: #5a4d92; }
-:root[data-theme="dark"] body:has(.sky-shell) .pg-stepper-item[data-status="current"] .pg-stepper-btn { border-color: #bda6ff; box-shadow: none; }
+:root[data-theme="dark"] body:has(.sky-shell) .pg-stepper-btn[aria-current="step"] { border-color: #bda6ff; box-shadow: none; }
 :root[data-theme="dark"] body:has(.sky-shell) .pg-stepper-status { background: #3a3558; color: #ddd8ec; }
 :root[data-theme="dark"] body:has(.sky-shell) .pg-stepper-status[data-status="done"] { background: #15342a; color: #9ce3c2; }
 :root[data-theme="dark"] body:has(.sky-shell) .pg-stepper-status[data-status="current"] { background: #30275a; color: #ddd0ff; }
