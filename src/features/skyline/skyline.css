@@ -20,6 +20,9 @@
 .sky-title + .sky-section { gap: 12px; padding-top: 20px; }
 .sky-mission { position: relative; display: flex; align-items: flex-end; min-height: 500px; overflow: hidden; border-radius: 22px; background: #0f0c20; }
 .sky-mission img { position: absolute; inset: 0 0 0 auto; width: 76%; height: 100%; object-fit: cover; object-position: 50% 66%; } .sky-mission .sky-campus { object-position: 74% 80%; }
+/* A subject that would sit under the words moves right; its left edge fades out. */
+@media (min-width: 641px) { .sky-mission img[data-aside] { object-position: 10% 66%; } }
+@media (min-width: 1000px) { .sky-mission img[data-aside] { transform: translateX(17%); -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%); mask-image: linear-gradient(90deg, transparent, #000 22%); } }
 .sky-mission:has(img)::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #0f0c20 24.5%, rgba(15, 12, 32, .86) 36%, rgba(15, 12, 32, .5) 50%, rgba(15, 12, 32, .16) 62%, rgba(15, 12, 32, 0) 74%); }
 .sky-mission-copy { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 20px; width: 100%; min-width: 0; padding: 36px; color: #fff; overflow-wrap: break-word; }
 .sky-mission-words { display: flex; flex-direction: column; gap: 8px; }
