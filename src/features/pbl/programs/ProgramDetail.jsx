@@ -428,7 +428,7 @@ function DetailView({ program: source, section, cover, isCoach = false, progress
           </div>
           <nav className="pg-chal-links" aria-label="Program links">
             {navSections.filter((s) => s.id !== 'plan').map(({ id, label }) => (
-              <a key={id} className="pg-chal-link" href={hrefFor.program(p.id, id === 'overview' ? null : id)}>
+              <a key={id} className="pg-chal-link" href={hrefFor.program(p.id, id)}>
                 {label}
               </a>
             ))}
@@ -587,7 +587,7 @@ function DetailView({ program: source, section, cover, isCoach = false, progress
         <nav className="gh-tabs pb-tabs" aria-label="Program sections">
           {navSections.map(({ id, label, icon: Icon }) => (
             <a key={id} className="gh-tab" aria-current={active === id ? 'page' : undefined}
-               href={hrefFor.program(p.id, id === 'overview' ? null : id)}>
+               href={hrefFor.program(p.id, id)}>
               <Icon size={16} aria-hidden="true" />{label}
               {id === 'checks' && (p.issues?.length || 0) > 0 && <span className="pg-count">{p.issues.length}</span>}
             </a>
@@ -627,6 +627,7 @@ function DetailView({ program: source, section, cover, isCoach = false, progress
           cover={cover}
           hasInteractivePack={hasInteractivePack}
           selectedPhase={selectedPhase}
+          onSelectPhase={setSelectedPhase}
           selectedSessionNum={selectedSessionNum}
           uid={uid}
           verifiedGates={verifiedGates}
@@ -804,6 +805,12 @@ function useBadgeCheer(kit, progress, say) {
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
+/** "Goes with stage 3 (Define)." for projects that count stages, not sessions. */
+function stagesUsing(p, sessions) {
+  const names = (p.phases || []).flatMap((ph, i) => ((ph.sessions || []).some((s) => sessions.includes(s.sessionNumber)) ? [`${i + 1} (${shortStageName(ph.title)})`] : []));
+  return names.length ? `Goes with stage${names.length > 1 ? 's' : ''} ${names.join(' and ')}.` : '';
+}
+
 function Toolkit({ program: p, kit, tools, isCoach = false, uid = null, apply = null, say = null, verifiedGates = null, onPersistCoachGate = null }) {
   const attachFromToolkit = (t) => async (item) => {
     const firstSession = t.sessions?.[0];
@@ -826,7 +833,7 @@ function Toolkit({ program: p, kit, tools, isCoach = false, uid = null, apply = 
   return (
     <div className="pt-kit">
       <p className="pb-lead">
-        Hands-on tools for this program. Each one also opens inside its session in the term plan.
+        {p.countStages ? 'Extra practice tools for this project. You can use them at any time.' : 'Hands-on tools for this program. Each one also opens inside its session in the term plan.'}
         {tools.readOnly && ' You are viewing as a coach: try anything, nothing you change here is saved.'}
       </p>
       {kit.tools.map((t) => (
@@ -835,7 +842,7 @@ function Toolkit({ program: p, kit, tools, isCoach = false, uid = null, apply = 
             <span className="pt-card-emoji" aria-hidden="true">{t.emoji}</span>
             <div className="pb-grow">
               <h3 id={`pt-${t.id}`} className="pb-h3">{t.title}</h3>
-              <p className="pb-sub">{t.blurb} Used in session{t.sessions.length > 1 ? 's' : ''} {t.sessions.length > 2 ? t.sessions.join(', ') : t.sessions.join(' and ')}.</p>
+              <p className="pb-sub">{t.blurb} {p.countStages ? stagesUsing(p, t.sessions) : `Used in session${t.sessions.length > 1 ? 's' : ''} ${t.sessions.length > 2 ? t.sessions.join(', ') : t.sessions.join(' and ')}.`}</p>
             </div>
           </div>
           <KitTool
@@ -1088,13 +1095,15 @@ function Overview({ program: p }) {
 
 /* ----------------------------------------------------------------- Term plan */
 
-function TermPlan({ displayName = '', loading = false, program: p, isCoach, progress, apply, kit, tools, say, classes = [], cover = null, hasInteractivePack = false, selectedPhase, selectedSessionNum, uid, onEditStage, verifiedGates = null, onPersistCoachGate = null }) {
+function TermPlan({ displayName = '', loading = false, program: p, isCoach, progress, apply, kit, tools, say, classes = [], cover = null, hasInteractivePack = false, selectedPhase, onSelectPhase = null, selectedSessionNum, uid, onEditStage, verifiedGates = null, onPersistCoachGate = null }) {
   const summary = progress ? programProgress(progress, p) : null;
   const phases = Array.isArray(p.phases) && p.phases.length > 0
     ? p.phases
     : [{ id: 'phase-1', phaseId: 'phase-1', title: 'Phase 1', weeks: [1, 1], sessions: [], tasks: [], evidence: [], competencies: [], stretchCompetencies: [] }];
   const startPhase = summary?.next?.phaseId || phases[0]?.id || phases[0]?.phaseId || 'phase-1';
   const [open, setOpen] = useState(selectedPhase || startPhase);
+  // The cards at the top of the page follow the stage chosen here.
+  const openStage = (id) => { setOpen(id); onSelectPhase?.(id); };
   const [chosenClass, chooseClass] = useState('');
   const deliveryClass = classes.length === 1 ? classes[0].id : classes.find(c => c.id === chosenClass)?.id;
 
@@ -1169,7 +1178,8 @@ function TermPlan({ displayName = '', loading = false, program: p, isCoach, prog
     : Array.isArray(phase.deliverables) ? phase.deliverables : [];
   const deliverables = activeStagePack?.challenge?.makes || cleanDeliverableLabels(rawDeliverables).slice(0, 3);
   const posterSrc = cover?.url || p.defaultCoverUrl || null;
-  const isBuildStage = /prototype|build|make/i.test(`${phase.id || ''} ${phase.title || ''}`);
+  // "Show it to the building team" is not a build stage.
+  const isBuildStage = /prototype|build(?!ing team)|make/i.test(`${phase.id || ''} ${phase.title || ''}`);
   const ctaLabel = isBuildStage ? 'Start building' : progress?.startedAt ? 'Continue challenge' : 'Start challenge';
   const scrollToWorkspace = (targetId = 'pg-stage-workspace') => {
     const el = document.getElementById(targetId);
@@ -1192,7 +1202,7 @@ function TermPlan({ displayName = '', loading = false, program: p, isCoach, prog
               type="button"
               className="pg-stepper-btn"
               aria-current={isCurrent ? 'step' : undefined}
-              onClick={() => setOpen(phId)}
+              onClick={() => openStage(phId)}
             >
               <span className="pg-stepper-num" aria-hidden="true">{i + 1}</span>
               <strong className="pg-stepper-name">{resolveInteractiveStagePack(p, ph)?.challenge?.name || shortStageName(ph.title, `Stage ${i + 1}`)}</strong>
@@ -1268,7 +1278,7 @@ function TermPlan({ displayName = '', loading = false, program: p, isCoach, prog
           const sessionCount = Array.isArray(ph.sessions) ? ph.sessions.length : 0;
           return (
             <li key={phId}>
-              <button type="button" className="pb-step" aria-current={phId === open ? 'step' : undefined} onClick={() => setOpen(phId)}>
+              <button type="button" className="pb-step" aria-current={phId === open ? 'step' : undefined} onClick={() => openStage(phId)}>
                 <span className="pb-step-num" data-done={pp?.complete || undefined}>
                   {pp?.complete ? <CircleCheck size={18} aria-label="complete" /> : i + 1}
                 </span>

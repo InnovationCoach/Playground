@@ -2,7 +2,7 @@
 import { KINETIC_ENERGY_PROGRAM as SOURCE } from '../../../../../prototypes/DonPBL/kineticEnergyProgram.ts';
 import { CAMPUS_STAGES } from './campusContent.js';
 import { PARTS, SAFETY } from './content.js';
-import { KINETIC_ID, STAGE_WORDS, frontWords, unlessEdited } from './frontWords.js';
+import { KINETIC_ID, STAGE_WORDS, frontWords, stageWords, unlessEdited } from './frontWords.js';
 import { AI_STARTERS, COACH_GUIDANCE, PROJECT_FACTS, sessionEvidence, sessionWords } from './coachGuide.js';
 
 const FIRST_MAKES = ['A results table', 'A claim, evidence and reason', 'A small moving floor'];
@@ -31,7 +31,7 @@ export function programView(program, isCoach = false) {
     const words = STAGE_WORDS[ph.id];
     if (!words) return ph;
     const makes = CAMPUS_STAGES[ph.id]?.makes || FIRST_MAKES;
-    const next = unlessEdited(ph, SOURCE.phases.find((x) => x.id === ph.id), { strap: '', tasks: makes, evidence: makes, aiPromptStarters: AI_STARTERS[ph.id] });
+    const next = stageWords(ph, SOURCE.phases.find((x) => x.id === ph.id), { strap: '', tasks: makes, evidence: makes, aiPromptStarters: AI_STARTERS[ph.id] });
     return isCoach ? { ...next, sessions: ph.sessions.map(session) } : next;
   });
   return {

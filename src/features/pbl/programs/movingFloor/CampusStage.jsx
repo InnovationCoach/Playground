@@ -298,6 +298,16 @@ function Practise({ work, set }) {
 }
 const Questions = ({ questions, picked, onPick }) => Object.entries(questions).map(([k, q]) => <Question key={k} q={q} picked={picked[k]} onPick={(i) => onPick(k, i)} />);
 
+/** One picture at the start of a stage whose first step has none of its own. */
+function Opening({ stageId, work }) {
+  if (stageId === 'define') return <FloorScene charge={0.6} lit />;
+  if (stageId === 'test') return <FloorScene down charge={0.5} />;
+  if (stageId === 'empathise') return <Model kind="campus" label="A small model of a campus, with buildings, a gate and the paths where people walk" fallback={null} />;
+  if (stageId !== 'share') return null;
+  const at = placeTotals(work).findIndex((p) => p.id === work.place);
+  return <Model kind="campus" chosen={at} label={at < 0 ? 'A small model of the new campus' : 'A small model of the new campus. Your place for the floor is gold.'} fallback={null} />;
+}
+
 export function CampusStage({ stageId, tools, onStage = null, fillNotes = null, send = null, isCoach = false, ...page }) {
   const meta = CAMPUS_STAGES[stageId];
   const [safe, setSafe] = useState(false); // asked again on every visit
@@ -314,7 +324,7 @@ export function CampusStage({ stageId, tools, onStage = null, fillNotes = null, 
         const p = { work, set, safe, setSafe };
         const pick = (field) => (k, i) => set((w) => ({ [field]: { ...w[field], [k]: i } }));
         return <>
-          {work.screen === meta.screens[0].id && <><p className="mf-scenario">{meta.scenario}</p><FromBefore facts={carriedIn(work, stageId, learned)} onStage={onStage} /></>}
+          {work.screen === meta.screens[0].id && <><p className="mf-scenario">{meta.scenario}</p><Opening stageId={stageId} work={work} /><FromBefore facts={carriedIn(work, stageId, learned)} onStage={onStage} /></>}
           {stageId === 'empathise' && { people: <People {...p} />, count: <Count {...p} />, place: <Place {...p} /> }[work.screen]}
           {stageId === 'define' && { power: <Power {...p} />, parts: <><FloorScene numbers active="rectifier" /><Questions questions={PART_QUESTIONS} picked={work.parts} onPick={pick('parts')} /></>, spec: <Spec {...p} /> }[work.screen]}
           {stageId === 'ideate' && { ideas: <Ideas {...p} />, sketch: <Sketch {...p} />, pick: <Pick {...p} />, plan: <Plan {...p} /> }[work.screen]}
