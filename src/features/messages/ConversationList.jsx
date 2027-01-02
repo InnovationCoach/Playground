@@ -3,6 +3,7 @@ import { Plus, Search, Users, MessageCircle } from 'lucide-react';
 import { useLocale } from '../../app/i18n/LocaleProvider.jsx';
 import { useAuth } from '../../app/AuthProvider.jsx';
 import { onConversationsChanged } from './messagesAPI.js';
+import { useStudentNames } from './useStudentNames.js';
 import { conversationTitle, initials, listTime, toMillis } from './messageModel.js';
 
 export function ConversationList({ selectedId, onSelectConversation, onStartNew, userRole }) {
@@ -28,11 +29,12 @@ export function ConversationList({ selectedId, onSelectConversation, onStartNew,
     });
   }, [user]);
 
+  const names = useStudentNames(conversations, user?.uid);
   const shown = useMemo(() => {
     const needle = q.trim().toLowerCase();
     if (!needle) return conversations;
-    return conversations.filter((c) => `${conversationTitle(c, user?.uid)} ${c.lastMessagePreview || ''}`.toLowerCase().includes(needle));
-  }, [conversations, q, user?.uid]);
+    return conversations.filter((c) => `${conversationTitle(c, user?.uid, names)} ${c.lastMessagePreview || ''}`.toLowerCase().includes(needle));
+  }, [conversations, q, user?.uid, names]);
 
   return (
     <nav className="ms-list" aria-label="Conversations">
@@ -62,7 +64,7 @@ export function ConversationList({ selectedId, onSelectConversation, onStartNew,
       ) : (
         <ul className="ms-items">
           {shown.map((c) => {
-            const title = conversationTitle(c, user?.uid);
+            const title = conversationTitle(c, user?.uid, names);
             const unread = c.unread?.[user?.uid] || 0;
             const group = c.type === 'class';
             const who = !c.lastMessagePreview ? '' : c.lastSenderId === user?.uid ? 'You: ' : group && c.lastSenderName ? `${c.lastSenderName.split(' ')[0]}: ` : '';

@@ -51,7 +51,9 @@ const TABS = [
  *   - Working Styles & Learning Toolkit + Notification Preferences
  */
 export function GoalsPage({ uid, displayName, profile = null }) {
-  const { plan, update, syncState, loaded } = useGoalPlan(uid);
+  const { plan, update, syncState, loaded, loadFailed, reload } = useGoalPlan(uid);
+  // Counts are shown only when they are known: after loading, or from goals saved on this device.
+  const status = plan.goals.length > 0 ? 'ready' : !loaded ? 'loading' : loadFailed ? 'failed' : 'ready';
   const academicContext = useAdventumAcademicContext(uid, profile);
   const [activeTab, setActiveTab] = useState('quests');
   const [coachRequest, setCoachRequest] = useState(null);
@@ -90,6 +92,7 @@ export function GoalsPage({ uid, displayName, profile = null }) {
         level={level}
         weekDays={weekDays}
         syncState={syncState}
+        status={status}
         onSelectTab={setActiveTab}
         onOpenCoach={() => openCoach({})}
       />
@@ -108,6 +111,7 @@ export function GoalsPage({ uid, displayName, profile = null }) {
         todayTotal={todayList.length}
         academicContext={academicContext}
         plan={plan}
+        status={status}
         onSelectTab={setActiveTab}
       />
 
@@ -141,6 +145,12 @@ export function GoalsPage({ uid, displayName, profile = null }) {
       </nav>
 
       <main className="gl-tab-content">
+        {status === 'failed' ? (
+          <div className="gh-alert gh-alert-error" role="alert">
+            Your goals could not be loaded, so they are not shown here. Goals you saved before are still in your account.{' '}
+            <button type="button" className="gh-btn gh-btn-sm" onClick={reload}>Try again</button>
+          </div>
+        ) : !loaded ? <p role="status">Loading your goals…</p> : <>
         {(activeTab === 'quests' || activeTab === 'academic' || activeTab === 'pbl') && (
           <div
             id={`panel-${activeTab}`}
@@ -148,7 +158,7 @@ export function GoalsPage({ uid, displayName, profile = null }) {
             aria-labelledby={`tab-${activeTab}`}
             className="gl-pane gl-pane-quests"
           >
-            {activeTab === 'academic' && loaded && (
+            {activeTab === 'academic' && (
               <AcademicPlanner
                 plan={plan}
                 academicContext={academicContext}
@@ -156,8 +166,7 @@ export function GoalsPage({ uid, displayName, profile = null }) {
                 onPlanSubject={(subject) => openCoach({ category: 'academic', subject })}
               />
             )}
-            {loaded ? (
-              <BigGoalsSection
+            <BigGoalsSection
                 plan={plan}
                 update={update}
                 set={set}
@@ -168,9 +177,6 @@ export function GoalsPage({ uid, displayName, profile = null }) {
                 coachRequest={coachRequest}
                 firstName={firstName}
               />
-            ) : (
-              <p role="status">Loading your goals…</p>
-            )}
           </div>
         )}
 
@@ -208,6 +214,7 @@ export function GoalsPage({ uid, displayName, profile = null }) {
             <ToolkitSection plan={plan} set={set} toggleIn={toggleIn} />
           </div>
         )}
+        </>}
       </main>
     </div>
   );
@@ -217,7 +224,12 @@ export function GoalsPage({ uid, displayName, profile = null }) {
    HERO
    ========================================================================= */
 
-function heroMessage({ metrics, todayDone, todayTotal }) {
+/** “0/0 milestones” reads like lost work, so say what it means. */
+const milestones = ({ completedSteps, totalSteps }, done = '') => (totalSteps > 0 ? `${completedSteps}/${totalSteps} milestones${done}` : 'No milestones yet');
+
+function heroMessage({ metrics, todayDone, todayTotal, status }) {
+  if (status === 'loading') return 'Loading your goals…';
+  if (status === 'failed') return 'Your goals could not be loaded. Goals you saved before are still in your account.';
   if (metrics.overdueGoals.length > 0) {
     const n = metrics.overdueGoals.length;
     return `${n} goal${n === 1 ? ' has' : 's have'} passed the date you planned. Keep going, or choose a new date.`;
@@ -229,7 +241,8 @@ function heroMessage({ metrics, todayDone, todayTotal }) {
   return 'Break big targets into small daily actions and keep your momentum.';
 }
 
-function GoalsHero({ firstName, metrics, todayDone, todayTotal, level, weekDays, syncState, onSelectTab, onOpenCoach }) {
+function GoalsHero({ firstName, metrics, todayDone, todayTotal, level, weekDays, syncState, status, onSelectTab, onOpenCoach }) {
+  const ready = status === 'ready';
   const pct = Math.max(0, Math.min(100, metrics.overallProgressPct || 0));
   const r = 52;
   const circ = 2 * Math.PI * r;
@@ -253,9 +266,9 @@ function GoalsHero({ firstName, metrics, todayDone, todayTotal, level, weekDays,
         </div>
 
         <h1>{firstName ? `${firstName}’s goals` : 'My goals'}</h1>
-        <p className="gl-hero-lead">{heroMessage({ metrics, todayDone, todayTotal })}</p>
+        <p className="gl-hero-lead">{heroMessage({ metrics, todayDone, todayTotal, status })}</p>
 
-        <ul className="gl-hero-chips" aria-label="Your momentum">
+        {ready && <ul className="gl-hero-chips" aria-label="Your momentum">
           <li>
             <Star size={14} aria-hidden="true" />
             <span>Level {level.level} · {level.title}</span>
@@ -266,11 +279,11 @@ function GoalsHero({ firstName, metrics, todayDone, todayTotal, level, weekDays,
           </li>
           <li>
             <CheckCircle2 size={14} aria-hidden="true" />
-            <span>{metrics.completedSteps}/{metrics.totalSteps} milestones</span>
+            <span>{milestones(metrics)}</span>
           </li>
-        </ul>
+        </ul>}
 
-        <div className="gl-hero-actions">
+        {ready && <div className="gl-hero-actions">
           <button type="button" className="gl-hero-btn gl-hero-btn-primary" onClick={() => onSelectTab('today')}>
             <Zap size={16} aria-hidden="true" />
             {todayTotal === 0 ? 'Plan today' : todayLeft > 0 ? `Today’s actions (${todayLeft} left)` : 'Review today'}
@@ -278,14 +291,14 @@ function GoalsHero({ firstName, metrics, todayDone, todayTotal, level, weekDays,
           <button type="button" className="gl-hero-btn gl-hero-btn-coach" onClick={onOpenCoach}>
             <Sparkles size={16} aria-hidden="true" /> Set a goal with AI coach
           </button>
-        </div>
+        </div>}
 
         <p className="gl-hero-privacy">
           <Eye size={14} aria-hidden="true" /> Your coach can see this so they know what helps you. We never ask about a diagnosis.
         </p>
       </div>
 
-      <div className="gl-hero-ring" role="img" aria-label={`${pct}% of all your goals done`}>
+      {ready && <div className="gl-hero-ring" role="img" aria-label={`${pct}% of all your goals done`}>
         <svg viewBox="0 0 128 128" aria-hidden="true">
           <defs>
             <linearGradient id="glHeroRing" x1="0" y1="0" x2="1" y2="1">
@@ -311,7 +324,7 @@ function GoalsHero({ firstName, metrics, todayDone, todayTotal, level, weekDays,
         <p className="gl-hero-ring-sub">
           {metrics.activeCount} active · {metrics.completedCount} done
         </p>
-      </div>
+      </div>}
     </header>
   );
 }
@@ -348,7 +361,8 @@ function SyncBadge({ state }) {
   return null;
 }
 
-function GoalOverviewStrip({ metrics, todayDone, todayTotal, academicContext, plan, onSelectTab }) {
+function GoalOverviewStrip({ metrics, todayDone, todayTotal, academicContext, plan, status, onSelectTab }) {
+  if (status !== 'ready') return null;
   const gradeDisplay =
     plan.academicProfile?.gradeLevel ||
     academicContext?.gradeLevel ||
@@ -376,7 +390,7 @@ function GoalOverviewStrip({ metrics, todayDone, todayTotal, academicContext, pl
         <div className="gl-stat-icon gl-bubble-cyan"><Rocket size={18} aria-hidden="true" /></div>
         <div className="gl-stat-body">
           <span className="gl-stat-value">{metrics.pblCount} PBL Goals</span>
-          <span className="gl-stat-label">{metrics.completedSteps}/{metrics.totalSteps} milestones done</span>
+          <span className="gl-stat-label">{milestones(metrics, ' done')}</span>
         </div>
       </button>
 

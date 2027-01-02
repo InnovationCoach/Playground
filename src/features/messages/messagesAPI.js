@@ -67,6 +67,18 @@ export async function loadClassStudents(classId) {
   return list.sort((a, b) => a.name.localeCompare(b.name));
 }
 
+const nameLists = new Map();
+/** Every student the coach may see, as { id: name }. Read once per visit; a failed read is tried again next time. */
+export function loadStudentNames(coachId) {
+  if (!nameLists.has(coachId)) {
+    nameLists.set(coachId, fetchCoachRoster().then((items) => Object.fromEntries(items
+      .map((x) => [x.uid || x.id, x.displayName || x.email?.split('@')[0] || ''])
+      .filter(([id, name]) => id && name)))
+      .catch((err) => { nameLists.delete(coachId); throw err; }));
+  }
+  return nameLists.get(coachId);
+}
+
 export const classChatId = (classId) => `class_${classId}`;
 
 /**

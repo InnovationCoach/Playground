@@ -28,12 +28,15 @@ export function useGoalPlan(uid) {
   const [plan, setPlan] = useState(() => readLocalPlan(uid) || newPlan());
   const [syncState, setSyncState] = useState('idle'); // idle | saving | saved | local-only
   const [loaded, setLoaded] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const cloudTimer = useRef(null);
   const mirrored = useRef(new Set());
 
   useEffect(() => {
     setPlan(readLocalPlan(uid) || newPlan());
     setLoaded(false);
+    setLoadFailed(false);
     if (!uid) { setLoaded(true); return undefined; }
     let cancelled = false;
     (async () => {
@@ -50,13 +53,13 @@ export function useGoalPlan(uid) {
         for (const g of (remote || local || newPlan()).goals) mirrored.current.add(`plan_${g.id}`);
       } catch (err) {
         console.warn('[Goals] Could not load the goal plan:', err?.message);
-        if (!cancelled) setSyncState('local-only');
+        if (!cancelled) { setSyncState('local-only'); setLoadFailed(true); }
       } finally {
         if (!cancelled) setLoaded(true);
       }
     })();
     return () => { cancelled = true; };
-  }, [uid]);
+  }, [uid, attempt]);
 
   useEffect(() => {
     if (!plan.updatedAt) return undefined;
@@ -64,7 +67,8 @@ export function useGoalPlan(uid) {
       localStorage.setItem(planStorageKey(uid), JSON.stringify(plan));
       if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('goalPlanUpdated', { detail: { uid } }));
     } catch { /* quota or private mode */ }
-    if (!uid) return undefined;
+    // Wait for the account's copy first: an older copy on this device must not replace newer goals.
+    if (!uid || !loaded) return undefined;
     clearTimeout(cloudTimer.current);
     cloudTimer.current = setTimeout(async () => {
       setSyncState('saving');
@@ -85,8 +89,9 @@ export function useGoalPlan(uid) {
       }
     }, CLOUD_DEBOUNCE_MS);
     return () => clearTimeout(cloudTimer.current);
-  }, [plan, uid]);
+  }, [plan, uid, loaded]);
 
   const update = useCallback((fn) => setPlan((prev) => fn(prev)), []);
-  return { plan, update, syncState, loaded };
+  const reload = useCallback(() => { setSyncState('idle'); setAttempt((n) => n + 1); }, []);
+  return { plan, update, syncState, loaded, loadFailed, reload };
 }

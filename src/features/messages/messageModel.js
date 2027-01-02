@@ -157,10 +157,20 @@ export function pickRecorderMime(isTypeSupported) {
   return options.find((t) => { try { return isTypeSupported(t); } catch { return false; } }) || '';
 }
 
-/** Display name of the other side of a direct chat, or the class chat's title. */
-export function conversationTitle(conv, myUid) {
+/** The other person's name as this chat knows it: saved on the chat, or on their last message. */
+function savedName(conv, myUid) {
+  const mine = conv.coachId === myUid, name = (mine ? conv.studentName : conv.coachName)?.trim();
+  if (name && name !== (mine ? 'Student' : 'Coach')) return name; // older chats saved the placeholder itself
+  return conv.lastSenderId && conv.lastSenderId === (mine ? conv.studentId : conv.coachId) ? (conv.lastSenderName || '').trim() : '';
+}
+
+/** A coach's direct chat that was saved without the student's name. */
+export const needsStudentName = (conv, myUid) => Boolean(conv) && conv.type !== 'class' && conv.coachId === myUid && !savedName(conv, myUid);
+
+/** Display name of the other side of a direct chat, or the class chat's title. `names` fills in students the chat does not name. */
+export function conversationTitle(conv, myUid, names = {}) {
   if (!conv) return 'Conversation';
   if (conv.type === 'class') return conv.title || 'Class chat';
-  const name = conv.coachId === myUid ? conv.studentName : conv.coachName;
+  const name = savedName(conv, myUid) || (conv.coachId === myUid ? names[conv.studentId] : '');
   return name || (conv.coachId === myUid ? 'Student' : 'Coach');
 }
