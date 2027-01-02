@@ -414,7 +414,7 @@ button.pg-choice:hover { border-color: var(--gh-purple); }
   gap: 0.35rem;
   font-size: 0.78rem;
   font-weight: 700;
-  color: var(--gh-purple-text);
+  color: #fff;
   margin-right: auto;
 }
 
