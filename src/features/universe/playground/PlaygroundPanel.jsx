@@ -203,7 +203,7 @@ export function PlaygroundPanel({
   const handleClaim = (planetId) => {
     onChange(claimPlanet(state, planetId));
     const p = cosmos.planetById(planetId);
-    notify(`Stewardship switched to ${p?.name || planetId}.`);
+    notify(`Selected ${p?.name || planetId}.`);
   };
 
   const handleGoal = (goal) => {

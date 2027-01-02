@@ -2,7 +2,7 @@
 import { Router } from 'express';
 import { getFirestore } from 'firebase-admin/firestore';
 import { completeMissionWithEvidence } from '../livingProgression.js';
-import { PLANET_GALAXY_MAP } from '../planetAllocation.js';
+import { DEFAULT_ALLOCATION_CONFIG, PLANET_GALAXY_MAP } from '../planetAllocation.js';
 import { roleForGalaxy, isGalaxyUnlocked } from '../../../../src/features/universe/playground/journey.js';
 import { CREW_ROLES } from '../../../../src/features/universe/playground/crewMissions.js';
 import { saveLayout } from '../../../../src/features/universe/playground/buildBay.js';
@@ -39,8 +39,23 @@ export function livingRouter({ getDb = getFirestore, generateText, timeout } = {
           const [a, p, w] = await tx.getAll(assignment, pg, world);
           const state = p.data();
           const stewards = a.data()?.stewardUids;
-          if (!Array.isArray(stewards) || !stewards.includes(caller.uid) || state?.claimedPlanetId !== planetId || !isGalaxyUnlocked(state, galaxy))
-            reject(403, 'An unlocked, assigned planet is required.');
+          if (state?.claimedPlanetId !== planetId || !isGalaxyUnlocked(state, galaxy))
+            reject(403, 'Select an unlocked planet and save your selection first.');
+          if (!Array.isArray(stewards) || !stewards.includes(caller.uid)) {
+            if (path !== '/stewardship') reject(403, 'An unlocked, assigned planet is required.');
+            if (!Object.hasOwn(state.planets || {}, planetId) || (stewards !== undefined && !Array.isArray(stewards)))
+              reject(409, 'Check your saved planet before claiming stewardship.');
+            // Both the selection and the seat count are transaction reads. A
+            // retry after another learner claims the last seat must not evict them.
+            const settings = (await tx.get(org.collection('universeConfig').doc('settings'))).data() || {};
+            const limit = Math.min(100, Math.max(1, Number(settings.maxPlanets) || DEFAULT_ALLOCATION_CONFIG.maxPlanets));
+            const seats = Math.max(1, Number(settings.maxStewardsPerPlanet) || DEFAULT_ALLOCATION_CONFIG.maxStewardsPerPlanet);
+            if (!Object.keys(PLANET_GALAXY_MAP).slice(0, limit).includes(planetId) ||
+                settings.disabledPlanetIds?.includes(planetId) || (stewards || []).length >= seats)
+              reject(409, 'No stewardship slot is available here. Your saved base is unchanged.');
+            tx.set(assignment, { planetId, galaxyId: galaxy, stewardUids: [...(stewards || []), caller.uid],
+              updatedAt: new Date().toISOString() }, { merge: true });
+          }
           const current = { version: 0, history: [], mission: null, ...w.data(), planetId };
           const role = roleForGalaxy(state, galaxy);
           return fn({ tx, state, current, role });
@@ -87,6 +102,10 @@ export function livingRouter({ getDb = getFirestore, generateText, timeout } = {
       return next;
     });
   }
+
+  // No layout, award or investigation is created by registration. Only
+  // /build may commission a saved base, following an explicit student save.
+  route('post', '/stewardship', ({ transact }) => transact(({ current }) => current));
 
   route('get', '/', ({ transact }) => transact(({ current, role }) =>
     canPersonalise(current, role) ? { ...current, canPersonalise: true } : current));

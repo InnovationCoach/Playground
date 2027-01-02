@@ -8,6 +8,8 @@ export async function saveAssignedState(db, ref, previous, merged, maxCredits, u
     const worlds = await tx.get(ref.collection('living'));
     const assignments = await tx.get(ref.parent.parent.collection('universeWorlds').where('stewardUids', 'array-contains', uid));
     if (previous.exists !== latest.exists || (latest.exists && !latest.updateTime.isEqual(previous.updateTime))) return false;
+    // A partial client save must not drop older, not-yet-commissioned bases.
+    merged.buildLayouts = { ...latest.data()?.buildLayouts, ...merged.buildLayouts };
     let cost = 0;
     for (const { id } of assignments.docs) {
       if (!Object.hasOwn(PLANET_PROFILES, id)) continue;
