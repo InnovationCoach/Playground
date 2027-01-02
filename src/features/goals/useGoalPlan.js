@@ -67,8 +67,9 @@ export function useGoalPlan(uid) {
       localStorage.setItem(planStorageKey(uid), JSON.stringify(plan));
       if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('goalPlanUpdated', { detail: { uid } }));
     } catch { /* quota or private mode */ }
-    // Wait for the account's copy first: an older copy on this device must not replace newer goals.
-    if (!uid || !loaded) return undefined;
+    // Read the account's copy first: an older copy on this device must not replace newer goals.
+    // If it could not be read, changes stay on this device and are sent after the next successful load.
+    if (!uid || !loaded || loadFailed) return undefined;
     clearTimeout(cloudTimer.current);
     cloudTimer.current = setTimeout(async () => {
       setSyncState('saving');
@@ -89,7 +90,7 @@ export function useGoalPlan(uid) {
       }
     }, CLOUD_DEBOUNCE_MS);
     return () => clearTimeout(cloudTimer.current);
-  }, [plan, uid, loaded]);
+  }, [plan, uid, loaded, loadFailed]);
 
   const update = useCallback((fn) => setPlan((prev) => fn(prev)), []);
   const reload = useCallback(() => { setSyncState('idle'); setAttempt((n) => n + 1); }, []);

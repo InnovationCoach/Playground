@@ -113,6 +113,22 @@ describe('goals', () => {
     expect(saves.length).toBeGreaterThan(0);
     for (const [, data] of saves) expect(data.goalPlan.goals[0].explore).toBe('New goal');
   });
+  it('does not save this device\'s copy over the account when the account could not be read, and saves again once it can', async () => {
+    vi.useFakeTimers();
+    localStorage.setItem(planStorageKey('u1'), JSON.stringify(plan('Old goal', 1)));
+    io.getDoc.mockRejectedValue(new Error('offline'));
+    await render(<GoalsPage uid="u1" />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(6000); });
+    expect(text()).toContain('1 Active');
+    expect(io.setDoc).not.toHaveBeenCalled();
+    io.getDoc.mockResolvedValue(account(plan('New goal', 9)));
+    await render(null);
+    await render(<GoalsPage uid="u1" />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(6000); });
+    const saves = io.setDoc.mock.calls.filter(([ref]) => ref === 'users/u1');
+    expect(saves.length).toBeGreaterThan(0);
+    for (const [, data] of saves) expect(data.goalPlan.goals[0].explore).toBe('New goal');
+  });
 });
 
 describe('stage status', () => {
