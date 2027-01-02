@@ -34,6 +34,8 @@ import { ProgramMediaProvider, MediaGallery, MediaManager, SessionMedia } from '
 import { RichContentRenderer } from './RichContentRenderer.jsx';
 import { InteractiveStagePanel } from './InteractiveStagePanel.jsx';
 import { programView } from './movingFloor/programView.js';
+import { CoachAwards, useAwardNews, useBadgeAwards } from './CoachAwards.jsx';
+import { hasCoachBadges, withAwards } from './badgeAwards.js';
 import { hasInteractiveExperience, resolveInteractiveStagePack, stageVideos } from './ecocoolInteractive.js';
 import { buildPortfolioEntry, cleanDeliverableLabels } from './portfolioBridge.js';
 import { createSubmission } from '../../coach/evaluation/evaluationsStore.js';
@@ -339,6 +341,11 @@ function DetailView({ program: source, section, cover, isCoach = false, progress
     readOnly: !apply
   };
   useBadgeCheer(kit, progress, say);
+  const awards = useBadgeAwards(isCoach ? null : uid, p.id);
+  useAwardNews(uid, p.id, awards, kit?.badges || [], (fresh) => {
+    confettiFrom(null, { big: true });
+    say(`${fresh[0].icon} Your coach gave you ${fresh.length === 1 ? `a badge: ${fresh[0].name}` : `${fresh.length} new badges`}`);
+  });
 
   const handleSelectSession = (session) => {
     setSelectedPhase(session.phaseId);
@@ -558,13 +565,14 @@ function DetailView({ program: source, section, cover, isCoach = false, progress
         </div>
 
         {summary && <LearnerBar loading={loading} program={p} progress={progress} summary={summary} apply={apply} uid={uid} onSelectSession={handleSelectSession} />}
-        {kit && progress?.startedAt && <KitPanel kit={kit} program={p} progress={progress} />}
+        {kit && progress?.startedAt && <KitPanel kit={kit} program={p} progress={withAwards(progress, awards)} />}
         </div>
         <div className="pg-hero-aside"><ProgramPoster program={p} cover={cover} size="hero" /></div>
       </section>
       )}
 
       {syncState && <SyncNote state={syncState} />}
+      {kit && <CoachAwards awards={awards} badges={kit.badges} />}
       {unknownSection && (
         <div className="pb-sync pb-sync-warn" role="alert" style={{ marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
           <TriangleAlert size={16} aria-hidden="true" />
@@ -2134,7 +2142,7 @@ function Checks({ program: p, kit }) {
             <li data-level="warn"><TriangleAlert size={16} aria-hidden="true" /><span>
               Only badges a tool can check unlock on their own
               ({kit.badges.filter((b) => kit.autoBadge(b.id)).map((b) => b.name).join(', ') || 'none in this program'}).
-              The other {kit.badges.filter((b) => !kit.autoBadge(b.id)).length} need a coach to award them, and there is no coach award button yet.
+              The other {kit.badges.filter((b) => !kit.autoBadge(b.id)).length} need a coach to award them{hasCoachBadges(p.id) ? '. On the coach dashboard, choose Review beside a learner.' : ', and there is no coach award button for this program yet.'}
             </span></li>
           </ul>
         </section>

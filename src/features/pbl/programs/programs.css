@@ -1373,3 +1373,12 @@ body:has(.pg-detail) .sk-badge { display: none; }
     height: 76px;
   }
 }
+
+/* Badges a coach has awarded, shown to the learner. Kept small so the lesson stays near the top. */
+.pg-awards { margin: 0 0 1rem; padding: 0.8rem 1rem; }
+.pg-awards h2 { display: flex; align-items: center; gap: 0.45rem; margin: 0 0 0.6rem; font-size: 1rem; }
+.pg-awards ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 0.6rem; }
+.pg-awards li { display: flex; gap: 0.5rem; align-items: center; min-width: 0; font-size: 0.86rem; line-height: 1.25; }
+.pg-awards li strong, .pg-awards li small { display: block; }
+.pg-awards li small { color: var(--gh-text-2); font-size: 0.76rem; }
+.pg-award-icon { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; font-size: 1.1rem; background: #ffe28a; }

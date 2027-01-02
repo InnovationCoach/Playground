@@ -4,7 +4,7 @@ import { LearnerFeedback } from './LearnerFeedback.jsx';
 import { StudentSetupLink } from './StudentInviteDialog.jsx';
 import { MediaImage } from '../media/MediaViewer.jsx';
 import { useActivityText } from '../activities/builder/activityMessages.js';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { BookOpen, FlaskConical, GraduationCap, LayoutDashboard, Search, RefreshCw, ArrowUpRight, FileText, Users, ChevronRight, X, Sparkles, Clock, MessageSquare } from 'lucide-react';
 import { auth, db, getDoc, doc, usingEmulators } from '../../firebase.js';
 import { readAllLearnerProgramProgress } from '../pbl/programs/programProgressReader.js';
@@ -24,6 +24,9 @@ import { useSparkSummaries } from '../sparkTutor/useSparkSummaries.js';
 import { sparkTutorUiEnabled } from '../sparkTutor/sparkTutorModel.js';
 import { LearnerSupervisionView } from './supervision/LearnerSupervisionView.jsx';
 import { CoachEdmentumCards } from '../edmentum/EdmentumDashboardCards.jsx';
+import { COACH_BADGES } from '../pbl/programs/badgeAwards.js';
+
+const ProgramBadgesPanel = lazy(() => import('./ProgramBadgesPanel.jsx').then((m) => ({ default: m.ProgramBadgesPanel })));
 
 const SECTIONS = [['overview', 'Today', LayoutDashboard], ['supervision', 'Studio Supervision', Users], ['pbl', 'PBL programs', BookOpen], ['steam', 'STEAM Activities', FlaskConical], ['academic', 'Academic Progress', GraduationCap], ['goals', 'Learning Goals', FileText], ['calendar', 'School Calendar', LayoutDashboard], ['community', 'Posts for students', FileText]];
 // The Spark Review Desk appears only where the companion is switched on.
@@ -334,6 +337,11 @@ function LearnerReview({ learner, section, onClose }) {
       {[...pbl.project.evidence].sort((a, b) => b.createdAt - a.createdAt).map(e => <details className="cw-evidence" key={e.id}><summary><strong>{e.title}</strong><small>{PHASES.find(p => p.id === e.phase)?.title} · {e.kind}</small></summary><small>{dateLabel(e.createdAt)}</small><p className="cw-evidence-body">{e.body || 'No written description.'}</p>{safeLink(e.link) && <a href={safeLink(e.link)} target="_blank" rel="noopener noreferrer">Open linked evidence <ArrowUpRight size={14} /></a>}{e.ai && <div><strong>AI reflection</strong><p>Asked: {e.ai.asked}</p><p>Received: {e.ai.gave}</p><p>Kept: {e.ai.kept}</p></div>}</details>)}
       <details className="cw-evidence"><summary>Readiness checklist</summary>{pbl.readiness.checks.map(c => <p key={c.id}>{c.ok ? 'Met' : 'Remaining'} · {c.label}</p>)}</details><p className="cw-footnote">Coach approval is not available in this view yet.</p>
     </>}
+    {!learner.recordError && section !== 'steam' && Object.keys(COACH_BADGES).filter((id) => learner.records[`pbl-program-${id}`]).map((id) => (
+      <Suspense key={id} fallback={<p className="cw-muted" role="status">Loading badges…</p>}>
+        <ProgramBadgesPanel learnerUid={learner.uid} learnerName={learner.displayName || 'this learner'} programId={id} record={learner.records[`pbl-program-${id}`]} />
+      </Suspense>
+    ))}
     {!learner.recordError && <LearnerFeedback learnerUid={learner.uid} workId={section === 'steam' ? 'steam-review' : `pbl-${TERM.id}`} />}
     {learner.status === 'pending' && <StudentSetupLink learnerUid={learner.uid} />}
   </div>;
