@@ -195,7 +195,7 @@ function PartCard({ part, armed, left, isNew, onArm }) {
  * `controlRef` (optional) is kept up to date with { dirty, save } so the host can ask
  * before it closes the Build Bay with unsaved changes.
  */
-export function BuildBayModal({ syncPending = false, living = null, roleId = null, state, planet, solarFactor = 1, newPartIds: newIds = [], motion = true, onSave, onClose, onViewOnPlanet, challengeId = null, onChallengeDone = null, controlRef = null, spaceWeather = null }) {
+export function BuildBayModal({ stewardshipNotice = null, syncPending = false, living = null, roleId = null, state, planet, solarFactor = 1, newPartIds: newIds = [], motion = true, onSave, onClose, onViewOnPlanet, challengeId = null, onChallengeDone = null, controlRef = null, spaceWeather = null }) {
   const calm = useCalmVisuals();
   const planetId = planet?.id;
   const challenge = challengeId ? buildForMission(challengeId) : null;
@@ -562,6 +562,7 @@ export function BuildBayModal({ syncPending = false, living = null, roleId = nul
         </div>
 
         <aside className="bb-side bb-right" aria-label="Base numbers and plot map">
+          {stewardshipNotice && <p role="status">{stewardshipNotice}</p>}
           {living && <LivingBase living={living} dirty={dirty} />}
           {stormOpen && <StormPanel storm={storm} site={stormSite} wind={stormWind} onSite={setStormSite} onWind={setStormWind} replay={replay} onPlay={playStorm} onStop={() => setReplay(null)} />}
           <section className="bb-card">

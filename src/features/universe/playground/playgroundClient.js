@@ -44,7 +44,7 @@ export async function loadRemotePlaygroundState({ auth, baseUrl = '', onLivingPl
     const res = await fetch(`${baseUrl}/api/universe/playground`, { headers });
     if (!res.ok) { onUnavailable(); return null; }
     const data = await res.json();
-    onLivingPlanet?.(data?.livingPlanets || [data?.livingPlanet].filter(Boolean));
+    onLivingPlanet?.(data?.livingPlanets || [data?.livingPlanet].filter(Boolean), data?.canRegisterStewardship === true);
     return data?.state || null;
   } catch {
     onUnavailable();

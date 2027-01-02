@@ -53,6 +53,7 @@ import { CrewInviteToast } from '../playground/CrewInviteToast.jsx';
 import {
   loadClassmatePlanets,
   loadRemotePlaygroundState,
+  livingRequest,
   loadAstronomyBulletin,
   runWeeklyEventRemote,
   saveRemotePlaygroundState,
@@ -289,11 +290,15 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
     savePlaygroundState(storageUid, next);
   }, [storageUid]);
 
+  const lastPlaygroundSave = useRef(null);
   const updatePlayground = useCallback((next) => {
     cachePlayground(next);
-    if (viewer?.uid) saveRemotePlaygroundState({ auth: firebase.auth, baseUrl: API_BASE, state: next })
-      .then(saved => { if (!saved) notify('Saved on this device only. Check your connection before leaving.'); });
-  }, [cachePlayground, viewer?.uid, notify]);
+    if (viewer?.uid) {
+      const save = saveRemotePlaygroundState({ auth: firebase.auth, baseUrl: API_BASE, state: next });
+      lastPlaygroundSave.current = { key: viewerKey, planetId: next.claimedPlanetId, save };
+      save.then(saved => { if (!saved) notify('Saved on this device only. Check your connection before leaving.'); });
+    }
+  }, [cachePlayground, viewer?.uid, viewerKey, notify]);
 
   // Comfort & Focus (2e) settings and reflections live in journey, so they follow the learner.
   const comfortAcc = useMemo(() => accommodationsOf(playgroundState), [playgroundState]);
@@ -362,8 +367,32 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
   const [livingOwner, setLivingOwner] = useState(null);
   const livingPlanetId = playgroundState.claimedPlanetId;
   const livingGalaxy = cosmos.systemById(cosmos.planetById(livingPlanetId)?.systemId)?.galaxyId;
-  const assigned = Boolean(viewerKey && livingOwner?.key === viewerKey && enablePlayground && remoteHydrated &&
-    livingOwner.ids.includes(livingPlanetId) && isGalaxyUnlocked(playgroundState, livingGalaxy));
+  const eligible = Boolean(viewerKey && livingOwner?.key === viewerKey && enablePlayground && remoteHydrated &&
+    isGalaxyUnlocked(playgroundState, livingGalaxy));
+  const assigned = eligible && livingOwner.ids.includes(livingPlanetId);
+  const registering = eligible && livingOwner.canRegister && !assigned && livingOwner.blocked !== livingPlanetId;
+  useEffect(() => {
+    if (!registering) return;
+    let live = true;
+    const pending = lastPlaygroundSave.current;
+    async function register() {
+      // A planet switch is queued behind earlier saves. Wait until the server
+      // has stored this selection before asking it to verify stewardship.
+      if (pending?.key === viewerKey && pending.planetId === livingPlanetId && !await pending.save)
+        throw new Error('Save your planet selection before opening Living Base.');
+      if (!live) return;
+      await livingRequest({ uid: viewer.uid, auth: firebase.auth, baseUrl: API_BASE, planetId: livingPlanetId }, '/stewardship', {});
+      if (live) setLivingOwner(old => old?.key === viewerKey
+        ? { ...old, ids: [...new Set([...old.ids, livingPlanetId])], blocked: null } : old);
+    }
+    register().catch(error => {
+      if (!live) return;
+      const message = error.status ? error.message : 'Unable to confirm stewardship. Reopen My Universe to retry.';
+      setLivingOwner(old => old?.key === viewerKey ? { ...old, blocked: livingPlanetId, message } : old);
+      notify(message);
+    });
+    return () => { live = false; };
+  }, [registering, viewerKey, viewer?.uid, livingPlanetId, notify]);
   const living = useLivingBase(
     assigned ? viewer.uid : null,
     firebase.auth, API_BASE, refreshRemotePlayground, livingPlanetId, viewerKey
@@ -377,8 +406,8 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
     let live = true;
     setRemoteHydrated(false);
     setLivingOwner(null);
-    loadRemotePlaygroundState({ auth: firebase.auth, baseUrl: API_BASE, onLivingPlanet: planet => {
-      if (live) setLivingOwner({ key: viewerKey, ids: planet });
+    loadRemotePlaygroundState({ auth: firebase.auth, baseUrl: API_BASE, onLivingPlanet: (planet, canRegister) => {
+      if (live) setLivingOwner({ key: viewerKey, ids: planet, canRegister });
     } }).then((remote) => {
       if (!live) return;
       if (remote) {
@@ -876,6 +905,7 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
     ...playgroundState, buildLayouts: { ...playgroundState.buildLayouts, [livingPlanetId]: { items: liveSurface.items } }
   } : playgroundState, [liveSurface, playgroundState]);
   const saveSurface = async next => {
+    if (registering && environment?.planetId === livingPlanetId) return notify('Wait for stewardship to sync.');
     if (!assigned || environment?.planetId !== livingPlanetId) return updatePlayground(next);
     if (!living || living.busy) return notify('Wait for the grid to sync before placing another part.');
     const saved = await living.commit('/build', { items: getLayout(next, livingPlanetId) }, living.world.version);
@@ -1237,12 +1267,14 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
       </div>}
       {!in3d && !environment && <h2 className="mx-sr" ref={heading} tabIndex={-1}>My Universe text view</h2>}
       {mission && <MissionSheet mission={mission} onClose={() => setMissionId(null)} />}
-      {enablePlayground && buildBay && (buildPlanet || ownPlanet) && <Suspense fallback={<div className="mx-build-loading" role="status">Opening the Build Bay…</div>}>
+      {enablePlayground && buildBay && !remoteHydrated && <div className="mx-build-loading" role="status">Loading your saved base…</div>}
+      {enablePlayground && remoteHydrated && buildBay && (buildPlanet || ownPlanet) && <Suspense fallback={<div className="mx-build-loading" role="status">Opening the Build Bay…</div>}>
         <BuildBayModal key={(buildPlanet || ownPlanet).id} living={(buildPlanet || ownPlanet).id === livingPlanetId ? living : null} roleId={roleForGalaxy(playgroundState, cosmos.systemById((buildPlanet || ownPlanet).systemId)?.galaxyId)} state={playgroundState} planet={buildPlanet || ownPlanet} newPartIds={buildBay.partIds} motion={motion}
           challengeId={buildBay.challengeId}
           onChallengeDone={finishBuild}
           solarFactor={starModifiersForClass(cosmos.systemById((buildPlanet || ownPlanet).systemId)?.starClass).solarBonus}
-          syncPending={!remoteHydrated || (assigned && (buildPlanet || ownPlanet).id === livingPlanetId && !living)}
+          stewardshipNotice={eligible && livingOwner.blocked === (buildPlanet || ownPlanet).id ? livingOwner.message : null}
+          syncPending={!remoteHydrated || ((assigned || registering) && (buildPlanet || ownPlanet).id === livingPlanetId && !living)}
           onSave={living && (buildPlanet || ownPlanet).id === livingPlanetId ? cachePlayground : updatePlayground} onClose={() => setBuildBay(null)} controlRef={buildBayControl}
           spaceWeather={spaceWeather}
           onViewOnPlanet={() => { setBuildBay(null); flyToPlanet(buildPlanet || ownPlanet); }} />
