@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { CAMPUS_HINTS, CAMPUS_IDS, CAMPUS_STAGES, CODE_LINES, IDEAS, PANEL_QUESTIONS, PARTS_LIST, PART_QUESTIONS, ROLES, DEMO, STORY, tileSteps } from '../src/features/pbl/programs/movingFloor/campusContent.js';
-import { campusDone, campusSummary, carriedIn, cleanCampus, improvement, jobSteps, placeTotals, ruleResults, simReadings, specCheck, stagesDone, workingPrototype } from '../src/features/pbl/programs/movingFloor/campusWork.js';
+import { campusDone, campusSummary, carriedIn, cleanCampus, improvement, storyFacts, jobSteps, placeTotals, ruleResults, simReadings, specCheck, stagesDone, workingPrototype } from '../src/features/pbl/programs/movingFloor/campusWork.js';
 import { programProgress, hydrateProgress, setTool, newProgress } from '../src/features/pbl/programs/progress.js';
 import { getAllPrograms } from '../src/features/pbl/programs/catalog.js';
 import { COACH_SESSIONS } from '../src/features/pbl/programs/movingFloor/coachGuide.js';
@@ -35,7 +35,7 @@ const full = (patch = {}) => cleanCampus({
   tried: Object.keys(IDEAS), sketches: [{ idea: 'gear', how: 'the bar turns the gear', drawn: true, score: { move: 3, safe: 3, easy: 2, cheap: 2 } }, { idea: 'lever', how: 'the long side moves', drawn: true, score: { move: 3, safe: 2, easy: 1, cheap: 3 } }], pick: 0,
   have: Object.fromEntries(PARTS_LIST.map((p) => [p.id, 'have'])), roles: ROLES.map((r) => r.id),
   tile: { realDone: tileSteps('gear', 5).map((s) => s.id) }, code: CODE_LINES.map((c) => c.id), count: { real: '19' },
-  first: { real: ['2', '2.1', '2.2'] }, change: 'rail', guess: 'up', again: { real: ['2.3', '2.4', '2.5'] }, check: { travel: '4.5', led: '25' },
+  first: { real: ['2', '2.1', '2.2'] }, change: 'rail', guess: 'up', again: { real: ['2.3', '2.4', '2.5'] }, check: { travel: '4.5', led: '25', kg: '100', around: true },
   story: Object.fromEntries(STORY.map((s) => [s.id, `${s.start}our own words`])), demo: DEMO.map((d) => d.id), panel: rightOf(PANEL_QUESTIONS), talkSecs: 170, ...patch
 });
 
@@ -146,6 +146,38 @@ describe('the sums', () => {
     expect(ruleResults(unsafe).find((r) => r.id === 'volts').ok).toBe(false);
     for (const change of ['gear', 'rail', 'spring', 'wires']) for (const v of simReadings(full({ change }), true)) expect(v).toBeLessThanOrEqual(5.1);
   });
+  it('shows a difference that matches the two voltages on the screen', () => {
+    const b = improvement(full({ first: { real: ['3.13', '3.13', '3.131'] }, again: { real: ['3.57', '3.57', '3.569'] } }));
+    expect(b.gap).toBe('0.44');
+    for (const change of ['gear', 'rail', 'spring', 'wires']) {
+      const x = improvement(full({ change, first: { sim: true }, again: { sim: true } }));
+      expect(Number(x.gap)).toBeCloseTo(Number(x.after.toPrecision(3)) - Number(x.before.toPrecision(3)), 6);
+    }
+  });
+  it('lists every rule from stage 3 when saving, carrying on and checking', () => {
+    const w = full();
+    expect(ruleResults(w).map((r) => r.id)).toEqual(['travel', 'kg', 'volts', 'led', 'count', 'around']);
+    for (const text of [campusSummary(w, 'define'), campusSummary(w, 'test'), carriedIn(w, 'test', null).find((f) => f.id === 'rules').value]) for (const rule of [/5 mm or less/, /holds 100 kg/, /below 12 V/, /LED lights within 30 steps/, /people can go around/i]) expect(text).toMatch(rule);
+    expect(storyFacts(w).honest).toBe('We met 6 of 6 rules');
+  });
+  it('asks for the coach\'s two checks, and for the weight again when the rule gets heavier', () => {
+    const unchecked = full({ check: { travel: '4.5', led: '25', kg: '', around: false } });
+    expect(campusDone(unchecked).test.rules).toBe(false);
+    expect(storyFacts(unchecked).honest).toBe('We met 4 of 6 rules. Not checked yet: 2');
+    expect(ruleResults(full({ spec: { ...full().spec, kg: '150' } })).find((r) => r.id === 'kg')).toMatchObject({ got: null, ok: false });
+  });
+  it('keeps stage 6 finished for a learner who finished it before those checks existed', () => {
+    const { older: _o, kg: _k, around: _a, ...before } = full().check;
+    const old = cleanCampus({ ...full(), check: before, stagesDone: ['test'] });
+    expect(stagesDone(old)).toContain('test');
+    expect(stagesDone(cleanCampus(JSON.parse(JSON.stringify({ ...old, stagesDone: stagesDone(old) }))))).toContain('test');
+    expect(stagesDone(cleanCampus({ ...full(), check: before }))).not.toContain('test');
+    expect(storyFacts(old).honest).toMatch(/Not checked yet: 2/);
+  });
+  it('never says the prototype proves something before it does', () => {
+    expect(JSON.stringify(PANEL_QUESTIONS)).not.toMatch(/prototype proves/);
+    expect(carriedIn(full({ first: { sim: true }, again: { sim: true } }), 'share', null).find((f) => f.id === 'result')).toMatchObject({ label: 'Our test results', value: expect.stringMatching(/simulated/) });
+  });
   it('survives broken saved data', () => { for (const bad of [null, 'x', { people: 3, places: [null], sketches: 'a', code: ['add', 'add'], talkSecs: -4, pick: 9 }]) expect(stagesDone(cleanCampus(bad))).toEqual([]); });
 });
 
@@ -176,6 +208,15 @@ describe('the screens', () => {
     click(box.querySelector('.mf-check input'));
     type(box1(/Test 1, after/), '14');
     expect(box.querySelector('[role=alert]').textContent).toMatch(/Stop\./);
+  });
+  it('lets the coach\'s checks be ticked, and never asks the learner to test the weight', () => {
+    render(<Page stageId="test" start={full({ check: { travel: '4.5', led: '25' }, screens: { test: 'rules' } })} />);
+    click(box.querySelector('.mf-check input'));
+    expect(box.textContent).toMatch(/Do not test the weight yourselves/);
+    expect([...box.querySelectorAll('.mf-rules li')].filter((li) => /To check/.test(li.textContent))).toHaveLength(2);
+    click(box1(/holds 100 kg/)); click(box1(/people can go around/));
+    expect(saved.check).toMatchObject({ kg: '100', around: true });
+    expect(saved.stagesDone).toContain('test');
   });
   it('puts the code in order', () => {
     render(<Page stageId="prototype" start={{ screens: { prototype: 'code' } }} />);

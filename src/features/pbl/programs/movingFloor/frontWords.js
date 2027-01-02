@@ -36,15 +36,18 @@ export function stageWords(ph, source, words) {
 }
 export function frontWords(p, source) {
   if (p?.id !== KINETIC_ID) return p;
-  const old = new Map(source.phases.flatMap((ph) => ph.sessions).map((x) => [x.sessionNumber, x.title]));
+  const old = new Map(source.phases.flatMap((ph) => ph.sessions.map((x) => [x.sessionNumber, { title: x.title, stage: STAGE_WORDS[ph.id] }])));
   // "Next: …" on the dashboards names the stage, because the lessons replaced the old sessions.
-  const named = (x) => (STAGE_WORDS[x.phaseId] && old.get(x.sessionNumber) === x.title ? { ...x, nextTitle: `${STAGE_WORDS[x.phaseId].name}: ${STAGE_WORDS[x.phaseId].title}` } : x);
+  // A session read from the database does not always say which stage it is in, so its number decides.
+  const named = (x) => { const was = old.get(x.sessionNumber); return was?.stage && was.title === x.title ? { ...x, nextTitle: `${was.stage.name}: ${was.stage.title}` } : x; };
   return {
     ...unlessEdited(p, source, PAGE),
     sessions: (p.sessions || []).map(named),
     phases: (Array.isArray(p.phases) ? p.phases : []).map((ph) => {
       const w = STAGE_WORDS[ph.id];
-      return w ? stageWords(ph, source.phases.find((x) => x.id === ph.id), { title: `${w.name}: ${w.title}`, goal: w.goal }) : ph;
+      if (!w) return ph;
+      const title = `${w.name}: ${w.title}`, next = stageWords(ph, source.phases.find((x) => x.id === ph.id), { title, goal: w.goal });
+      return next.title === title ? { ...next, shortName: w.name } : next; // beside "Stage 1 of 7"; a coach's own title is shown whole
     })
   };
 }

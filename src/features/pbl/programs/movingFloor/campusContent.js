@@ -213,7 +213,7 @@ export const PANEL_QUESTIONS = {
     { text: 'We think they are right', why: 'A feeling is not evidence. Point to your table.' },
     { text: 'We say which we measured and which we calculated', right: true, why: 'Yes. Then people can check your work.' }] },
   worth: { prompt: '“So why should we put it in the new campus?”', options: [
-    { text: 'It counts steps and teaches people about energy', right: true, why: 'Yes. That is useful, and your prototype proves it.' },
+    { text: 'It counts steps and teaches people about energy', right: true, why: 'Yes. That is useful. Show your real test results to prove it.' },
     { text: 'It will make our electricity bill zero', why: 'Your own numbers show that it cannot.' },
     { text: 'Because we already built it', why: 'That is not a reason for the people who will use it.' }] }
 };

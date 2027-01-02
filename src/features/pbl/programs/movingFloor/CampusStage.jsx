@@ -263,14 +263,17 @@ function Again(props) {
   return (<>{work.change && <p>Your one change: <b>{CHANGES.find((c) => c.id === work.change).text}</b></p>}
     <Readings {...props} side="again" />
     {b && <><figure className="mf-bars"><figcaption>Before and after <span className={`mf-tag${b.from === 'measured' ? ' is-measured' : ''}`}>{b.from}</span></figcaption>{[['Before', b.before], ['After', b.after]].map(([t, v]) => <div key={t}><span>{t}</span><span className="mf-bar"><i style={{ width: `${best ? (v / best) * 100 : 0}%` }} /></span><b>{show(v)} V</b></div>)}</figure>
-      <Note>The voltage is {b.word}{b.word !== 'about the same' && ` by ${show(Math.abs(b.change))} V`}. {{ up: b.change >= 0.05, same: Math.abs(b.change) < 0.05, down: b.change <= -0.05 }[work.guess] ? 'You predicted this.' : work.guess ? 'This is not what you predicted. What did you learn?' : ''}</Note>
+      <Note>The voltage is {b.word}{b.word !== 'about the same' && ` by ${b.gap} V`}. {{ up: b.change >= 0.05, same: Math.abs(b.change) < 0.05, down: b.change <= -0.05 }[work.guess] ? 'You predicted this.' : work.guess ? 'This is not what you predicted. What did you learn?' : ''}</Note>
       {b.from === 'simulated' && <p className="mf-small">The screen made up this improvement so you can practise. Only your real floor can show what really happens.</p>}</>}
     {mixed && <Note warn>One test is measured and the other is simulated. You cannot compare them. Do both in the same way.</Note>}</>);
 }
 function Rules({ work, set, safe, setSafe }) {
   const put = (k) => (v) => set((w) => ({ check: { ...w.check, [k]: v.trim() } }), k), rules = ruleResults(work);
   return (<><SafetyGate safe={safe} setSafe={setSafe} />
-    {safe && <section className="mf-fields" aria-label="Measure your real floor"><h4>Measure your real floor</h4><NumberBox label="The panel moves" unit="mm" value={work.check.travel} onChange={put('travel')} /><NumberBox label="From 0 V, the LED lights after" unit="steps" value={work.check.led} onChange={put('led')} /></section>}
+    {safe && <section className="mf-fields" aria-label="Measure your real floor"><h4>Measure your real floor</h4><NumberBox label="The panel moves" unit="mm" value={work.check.travel} onChange={put('travel')} /><NumberBox label="From 0 V, the LED lights after" unit="steps" value={work.check.led} onChange={put('led')} />
+      <h4>Check with your coach</h4><p className="mf-small">Do not test the weight yourselves. Your coach does this check.</p>
+      {specCheck(work).kg ? <label className="mf-check"><input type="checkbox" checked={rules.find((r) => r.id === 'kg').ok} onChange={(e) => set((w) => ({ check: { ...w.check, kg: e.target.checked ? w.spec.kg.trim() : '' } }))} /> Our coach checked that it holds {Number(work.spec.kg)} kg.</label> : <p className="mf-small">Write how many kg it must hold in stage 3 first.</p>}
+      <label className="mf-check"><input type="checkbox" checked={work.check.around} onChange={(e) => set((w) => ({ check: { ...w.check, around: e.target.checked } }))} /> Our coach checked that people can go around the floor.</label></section>}
     <ul className="mf-rules">{rules.map((r) => <li key={r.id} data-ok={r.got ? r.ok : undefined}><b>{r.got ? (r.ok ? 'Met' : 'Not yet') : 'To check'}</b><span>{r.rule || 'Write this rule in stage 3 first'}{r.got && ` · ${r.got}`}</span></li>)}</ul>
     {workingPrototype(work) && <Note>You have a working prototype. It moves, makes electricity, lights the LED and counts steps.</Note>}
     {rules.every((r) => r.got) && !rules.every((r) => r.ok) && <Note warn>Some rules are not met yet. That is a real result. You can fix the floor and test again, or explain it in your talk.</Note>}</>);

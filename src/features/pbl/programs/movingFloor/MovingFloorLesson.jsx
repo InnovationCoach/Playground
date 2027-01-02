@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, CircleHelp, Play } from 'lucide-react';
 import { FROM, Question, SaveWork, StageShell } from './StageShell.jsx';
 import { EnergyChain, FloorScene } from './EnergyChain.jsx';
-import { MethodDemos } from './MethodDemos.jsx';
+import { MethodDemos, PiezoModel, ThermalModel } from './MethodDemos.jsx';
 import { FloorLab } from './FloorLab.jsx';
 import { BIG_QUESTION, DONE_WHEN, HINTS, METHOD_INFO, NEXT_STAGE, QUESTIONS, REASONS, SCENARIO, SCREENS, STARTERS, WORDS } from './content.js';
 import { LIMITS } from './assumptions.js';
@@ -61,7 +61,7 @@ function Test({ work, set }) {
     <div className="mf-work">
       <div>{slider('massKg', 'Body mass', 'kg')}{slider('travelMm', 'Panel moves down', 'mm', 0.5)}{slider('steps', 'Steps', 'steps')}
         <button type="button" className="mf-big" onClick={run} disabled={running}><Play size={20} aria-hidden="true" /> {running ? 'Testing…' : 'Run test'}</button></div>
-      <div><FloorScene down={running} charge={same && !running ? simulate(setup).volts / 5.1 : 0} />
+      <div>{setup.method === 'piezo' ? <PiezoModel bend={running ? 90 : 0} /> : setup.method === 'thermal' ? <ThermalModel hot={30} cold={30} /> : <FloorScene down={running} charge={same && !running ? simulate(setup).volts / 5.1 : 0} />}
         <div aria-live="polite">{running ? <p>Walking on the floor…</p> : same ? <ResultCard test={last} /> : <p className="mf-empty">{last ? 'You changed the floor. Run the test again.' : 'Your results show here after you run a test.'}</p>}</div></div>
     </div>
     <p className="mf-sum">One step gives at most: {setup.massKg} × 9.81 × {setup.travelMm / 1000} m = <b>{show(stepEnergyJ(setup.massKg, setup.travelMm))} J</b> <span className="mf-tag">calculated</span></p>

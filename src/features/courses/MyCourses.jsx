@@ -10,7 +10,7 @@ import { ACTIVITY_NAV } from '../activities/activityHost.js';
 import { ActivityIcon, parseActivityLabel } from '../shell/activityIcons.jsx';
 import { TERM } from '../pbl/content/pblModel.js';
 import { hrefFor } from '../../app/routes.js';
-import { PROGRAMS, PUBLISHED_EXTRA_PROGRAMS } from '../pbl/programs/catalog.js';
+import { PROGRAMS, PUBLISHED_EXTRA_PROGRAMS, withStageNames } from '../pbl/programs/catalog.js';
 import { LIBRARY_PROGRAMS } from '../pbl/programs/libraryProgramsData.js';
 import { ProgramIcon } from '../pbl/programs/ProgramIcon.jsx';
 import { useClassPrograms } from '../pbl/programs/useClassPrograms.js';
@@ -187,7 +187,7 @@ export function MyCourses({ onOpenActivity, isPrimary, displayName, uid, classId
     for (const p of customPrograms) map.set(p.id, p);
     for (const p of remotePrograms) map.set(p.id, p);
     for (const [id, p] of map) if (isProgramTrashed(p)) map.delete(id);
-    return Array.from(map.values());
+    return Array.from(map.values(), withStageNames);
   }, [customPrograms, remotePrograms]);
 
   // Secondary only: the combined catalogue, program progress and My Path.

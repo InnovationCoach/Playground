@@ -27,7 +27,8 @@ function FlatFloor({ active = null, built = null, down = false, charge = 0, lit 
   return (
     <svg className="mf-scene" viewBox="0 0 700 236" role="img" aria-label={label}>
       <rect x="0" y="206" width="700" height="8" rx="4" className="mf-ground" />
-      <g {...part('led')}><path d="M310 172H356M434 172H486M530 172H624M650 172H680V192H300" className="mf-wire" /></g>
+      <g {...part('rectifier')}><path d="M310 172H356" className="mf-wire" /></g><g {...part('capacitor')}><path d="M434 172H486" className="mf-wire" /></g>
+      <g {...part('led')}><path d="M530 172H624M650 172H680V192H300" className="mf-wire" /></g>
       <g {...part('spring')}>
         {[46, 116].map((x) => <path key={x} className="mf-spring" d={`M${x} 206 ${[0, 1, 2, 3, 4, 5].map((i) => `L${x + (i % 2 ? 10 : -10)} ${200 - i * ((78 - dip) / 6)}`).join(' ')} L${x} ${122 + dip}`} />)}
       </g>

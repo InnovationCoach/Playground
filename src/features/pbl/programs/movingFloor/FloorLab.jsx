@@ -9,6 +9,9 @@ import { labReading, realReading } from './work.js';
 
 /** Which parts are on the bench after each step. */
 const ADDS = { frame: ['step', 'panel'], spring: ['spring'], motor: ['gear', 'motor'], rectifier: ['rectifier'], capacitor: ['capacitor'], led: ['led'] };
+/** The LED is unplugged for the runs, so it cannot use the energy we are measuring. */
+const NO_LED = Object.values(ADDS).flat().filter((id) => id !== 'led');
+const NO_LED_LABEL = 'A foot presses the floor panel. The gear and motor fill the capacitor. The LED is unplugged.';
 
 function StepRuns({ work, onRun }) {
   const [run, setRun] = useState(null); // { steps, at }
@@ -28,7 +31,7 @@ function StepRuns({ work, onRun }) {
   const volts = run ? labReading(work, Math.max(1, run.at)).volts * (run.at ? 1 : 0) : 0;
   return (
     <div className="mf-runs">
-      <FloorScene down={Boolean(walking) && Math.round((run.at / run.steps) * 10) % 2 === 1} charge={volts / CLAMP_V} />
+      <FloorScene down={Boolean(walking) && Math.round((run.at / run.steps) * 10) % 2 === 1} charge={volts / CLAMP_V} built={NO_LED} label={NO_LED_LABEL} />
       <div className="mf-row">{LAB_RUNS.map((n) => <button key={n} type="button" className="mf-plain" disabled={Boolean(walking)} onClick={() => start(n)}><Footprints size={18} aria-hidden="true" /> {n} steps{work.lab.simRuns.includes(n) && <Check size={18} aria-label="done" />}</button>)}</div>
       <p role="status">{walking ? `${Math.round(run.at)} of ${run.steps} steps` : run ? <>After {run.steps} steps: <b>{show(volts)} V</b> <span className="mf-tag">simulated</span></> : 'Choose a run. The capacitor starts at 0 V each time.'}</p>
     </div>
@@ -69,7 +72,7 @@ export function FloorLab({ work, set }) {
     change({ [key]: [...new Set([...lab[key], step.id])] });
     if (at < LAB_STEPS.length - 1) go(at + 1);
   };
-  const built = LAB_STEPS.slice(0, at + 1).flatMap((s) => ADDS[s.id] || []);
+  const built = step.id === 'steps' ? NO_LED : LAB_STEPS.slice(0, at + 1).flatMap((s) => ADDS[s.id] || []);
 
   return (<>
     <div className="mf-tabs" role="group" aria-label="Practice or real build">

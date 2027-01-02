@@ -57,6 +57,17 @@ function Induction({ onSeen }) {
   </>);
 }
 
+/** Also shown on the Test screen, so each method is tested on its own picture. */
+export const PiezoModel = ({ bend }) => <Model kind="piezo" bend={bend} label="A thin crystal disc bending between two supports" fallback={<svg viewBox="0 0 360 130" role="img" aria-label="A thin crystal disc bending between two supports">
+        <path d="M60 78h20v36H60zM280 78h20v36h-20z" className="mf-rack" />
+        <path d={`M62 70Q180 ${70 + bend * 0.7} 298 70`} className="mf-disc" /><path d={`M120 ${62 + bend * 0.27}Q180 ${62 + bend * 0.43} 240 ${62 + bend * 0.27}`} className="mf-crystal" />
+      </svg>} />;
+export const ThermalModel = ({ hot, cold }) => <Model kind="thermal" hot={hot} cold={cold} label={`A tile with one side at ${hot} degrees and the other at ${cold} degrees`} fallback={<svg viewBox="0 0 360 130" role="img" aria-label={`A tile with one side at ${hot} degrees and the other at ${cold} degrees`}>
+        <rect x="70" y="24" width="220" height="26" rx="6" style={{ fill: `color-mix(in srgb, #d9480f ${(hot - 20) * 2}%, #8fb4e8)` }} />
+        {[0, 1, 2, 3, 4, 5].map((i) => <rect key={i} x={84 + i * 34} y="50" width="20" height="30" className={i % 2 ? 'mf-motor' : 'mf-rack'} />)}
+        <rect x="70" y="80" width="220" height="26" rx="6" style={{ fill: `color-mix(in srgb, #d9480f ${(cold - 20) * 2}%, #8fb4e8)` }} />
+      </svg>} />;
+
 function Piezo({ onSeen }) {
   const [bend, setBend] = useState(0);
   const [stored, setStored] = useState(0);
@@ -68,10 +79,7 @@ function Piezo({ onSeen }) {
   };
   return (<>
     <div className="mf-demo">
-      <Model kind="piezo" bend={bend} label="A thin crystal disc bending between two supports" fallback={<svg viewBox="0 0 360 130" role="img" aria-label="A thin crystal disc bending between two supports">
-        <path d="M60 78h20v36H60zM280 78h20v36h-20z" className="mf-rack" />
-        <path d={`M62 70Q180 ${70 + bend * 0.7} 298 70`} className="mf-disc" /><path d={`M120 ${62 + bend * 0.27}Q180 ${62 + bend * 0.43} 240 ${62 + bend * 0.27}`} className="mf-crystal" />
-      </svg>} />
+      <PiezoModel bend={bend} />
       <Meter value={reading} label="Voltage meter" />
     </div>
     <label className="mf-range">Bend the disc<input type="range" min="0" max="100" value={bend} onChange={move} /></label>
@@ -87,11 +95,7 @@ function Thermal({ onSeen }) {
   const gap = Math.abs(hot - cold);
   return (<>
     <div className="mf-demo">
-      <Model kind="thermal" hot={hot} cold={cold} label={`A tile with one side at ${hot} degrees and the other at ${cold} degrees`} fallback={<svg viewBox="0 0 360 130" role="img" aria-label={`A tile with one side at ${hot} degrees and the other at ${cold} degrees`}>
-        <rect x="70" y="24" width="220" height="26" rx="6" style={{ fill: `color-mix(in srgb, #d9480f ${(hot - 20) * 2}%, #8fb4e8)` }} />
-        {[0, 1, 2, 3, 4, 5].map((i) => <rect key={i} x={84 + i * 34} y="50" width="20" height="30" className={i % 2 ? 'mf-motor' : 'mf-rack'} />)}
-        <rect x="70" y="80" width="220" height="26" rx="6" style={{ fill: `color-mix(in srgb, #d9480f ${(cold - 20) * 2}%, #8fb4e8)` }} />
-      </svg>} />
+      <ThermalModel hot={hot} cold={cold} />
       <Meter value={gap / 45} label="Voltage meter" />
     </div>
     <label className="mf-range">Top side: {hot} °C<input type="range" min="20" max="70" value={hot} onChange={change(setHot)} /></label>

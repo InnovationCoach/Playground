@@ -77,6 +77,27 @@ describe('working through the screens', () => {
     expect(doneMap(cleanWork(saved.now)).compare).toBe(false);
   });
 
+  it('tests each method on its own picture', () => {
+    render(<Page start={{ screen: 'test' }} />);
+    const picture = () => box.querySelector('.mf-work [role=img]').getAttribute('aria-label');
+    expect(picture()).toMatch(/gear and a small motor/);
+    click(button(/^Crystal disc/)); expect(picture()).toMatch(/crystal disc/);
+    click(button(/^Hot and cold sides/)); expect(picture()).toMatch(/one side at 30 degrees and the other at 30/);
+  });
+
+  it('draws the LED unplugged while the steps are counted, and keeps the other wires', () => {
+    for (const mode of ['sim', 'real']) {
+      const done = LAB_STEPS.slice(0, 6).map((s) => s.id);
+      render(<Page start={{ screen: 'build', lab: { mode, simRuns: mode === 'real' ? [10, 20, 50] : [], simDone: done, realDone: done } }} />);
+      if (mode === 'real') click(field(/My coach is with me/));
+      expect(shows(/Unplug the LED/)).toBe(true);
+      const ghosts = [...box.querySelectorAll('.mf-scene .is-ghost')];
+      expect(ghosts.some((g) => g.querySelector('.mf-led'))).toBe(true);
+      expect(box.querySelectorAll('.mf-scene .mf-part:not(.is-ghost) .mf-wire')).toHaveLength(2);
+      cleanup();
+    }
+  });
+
   it('opens the real build only after the practice, and refuses an unsafe voltage', () => {
     render(<Page start={{ screen: 'build' }} />);
     expect(button(/^2\. Build it for real/).disabled).toBe(true);

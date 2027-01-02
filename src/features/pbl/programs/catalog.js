@@ -105,6 +105,9 @@ function cleanIds(ids, unknown) {
   return out;
 }
 
+/** A program read from the database, with the stage names its lessons use. For showing only: editors keep the saved words. */
+export const withStageNames = (program) => frontWords(program, PROGRAM_REGISTRY[program?.id]);
+
 /** Normalise and check one raw program. Exported for tests. */
 export function normaliseProgram(saved) {
   if (!saved || typeof saved !== 'object') return null;

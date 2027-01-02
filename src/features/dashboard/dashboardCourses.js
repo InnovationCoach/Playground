@@ -1,5 +1,6 @@
 import { db, collection, query, where, getDocs, doc, getDoc } from '../../firebase.js';
 import { getProgram } from '../../services/pblService.js';
+import { withStageNames } from '../pbl/programs/catalog.js';
 import { loadClasses } from '../coach/classCodes.js';
 import { readLocalProgress } from '../pbl/programs/useProgramProgress.js';
 import { programProgress } from '../pbl/programs/progress.js';
@@ -75,7 +76,7 @@ export async function loadDashboardCourses(uid, classIds, activeProgramId, servi
       warnings.push('An assigned project is unavailable. Open My Courses or ask your coach.');
       return null;
     }
-    const program = result.program;
+    const program = withStageNames(result.program);
     const localProgress = api.readLocalProgress(uid, program);
     const readResult = await readSingleProgramProgress(uid, program, {
       getDocFn: api.getDoc,

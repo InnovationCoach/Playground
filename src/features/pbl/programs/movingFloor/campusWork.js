@@ -41,7 +41,9 @@ export function cleanCampus(d) {
     count: { sim: d?.count?.sim === true, real: str(d?.count?.real, 4) },
     first: side(d?.first), again: side(d?.again),
     change: one(d?.change, idsOf(CHANGES)), guess: one(d?.guess, idsOf(GUESSES)),
-    check: { travel: str(d?.check?.travel, 5), led: str(d?.check?.led, 5) },
+    // `older`: stage 6 was finished before the weight and the way around were on the list, so it stays finished.
+    check: { travel: str(d?.check?.travel, 5), led: str(d?.check?.led, 5), kg: str(d?.check?.kg, 5), around: d?.check?.around === true,
+      older: d?.check?.older === true || (Boolean(d?.check) && !('kg' in d.check) && Array.isArray(d?.stagesDone) && d.stagesDone.includes('test')) },
     story: map(idsOf(STORY), (s) => str(d?.story?.[s], 300)),
     demo: ids(d?.demo, idsOf(DEMO)),
     panel: answers(d?.panel, PANEL_QUESTIONS),
@@ -110,16 +112,22 @@ export function improvement(w) {
   const a = average(w, 'first'), b = average(w, 'again');
   if (!a || !b || a.from !== b.from) return null;
   const change = b.volts - a.volts;
-  return { before: a.volts, after: b.volts, change, from: a.from, word: Math.abs(change) < 0.05 ? 'about the same' : change > 0 ? 'higher' : 'lower' };
+  // The learner sees rounded voltages, so the difference is the one between those.
+  const gap = show(Math.abs(Number(show(b.volts)) - Number(show(a.volts))));
+  return { before: a.volts, after: b.volts, change, gap, from: a.from, word: Math.abs(change) < 0.05 ? 'about the same' : change > 0 ? 'higher' : 'lower' };
 }
+/** Every rule from stage 3. The coach checks `coach` rules by hand, so there is no number for them. */
 export function ruleResults(w) {
   const spec = specCheck(w), travel = num(w.check.travel), led = whole(w.check.led, 1, 999);
   const volts = [...w.first.real, ...w.again.real].map(readingFor).filter((r) => r.state !== 'empty');
+  const held = num(w.check.kg), kg = num(w.spec.kg);
   return [
     { id: 'travel', rule: spec.travel ? `The panel moves ${travelOf(w)} mm or less` : null, got: travel !== null && travel >= 0 ? `${travel} mm` : null, ok: travel !== null && travel >= 0 && spec.travel && travel <= travelOf(w) },
+    { id: 'kg', coach: true, rule: spec.kg ? `It holds ${kg} kg` : null, got: spec.kg && held !== null && held >= kg ? 'checked with our coach' : null, ok: spec.kg && held !== null && held >= kg },
     { id: 'volts', rule: 'The voltage stays below 12 V', got: volts.length ? `${show(Math.max(...[...w.first.real, ...w.again.real].map((v) => num(v) ?? 0)))} V highest` : null, ok: volts.length > 0 && volts.every((r) => r.ok) },
     { id: 'led', rule: spec.steps ? `The LED lights within ${w.spec.steps} steps` : null, got: led !== null ? `${led} steps` : null, ok: led !== null && spec.steps && led <= Number(w.spec.steps) },
-    { id: 'count', rule: 'The counter is right, within 2 of 20', got: realCount(w) !== null ? `${realCount(w)} of ${TEST_STEPS}` : null, ok: countOk(w) }
+    { id: 'count', rule: 'The counter is right, within 2 of 20', got: realCount(w) !== null ? `${realCount(w)} of ${TEST_STEPS}` : null, ok: countOk(w) },
+    { id: 'around', coach: true, rule: 'People can go around the floor', got: w.check.around ? 'checked with our coach' : null, ok: w.check.around }
   ];
 }
 
@@ -142,7 +150,7 @@ export function campusDone(w) {
     prototype: { build: TILE_IDS.every((s) => w.tile.realDone.includes(s)), code: codeRight(w), count: countOk(w) },
     test: {
       first: average(w, 'first')?.from === 'measured', improve: Boolean(w.change && w.guess), again: average(w, 'again')?.from === 'measured',
-      rules: ruleResults(w).every((r) => r.rule && r.got)
+      rules: ruleResults(w).every((r) => (r.rule && r.got) || (r.coach && w.check.older))
     },
     share: { story: STORY.every((s) => filled(w.story[s.id], s.start)), demo: w.demo.length === DEMO.length, answers: right(w.panel, PANEL_QUESTIONS), practise: w.talkSecs >= 110 && w.talkSecs <= 200 }
   };
@@ -169,12 +177,12 @@ export function carriedIn(w, stage, lesson1) {
     steps: { from: 2, label: 'Steps each day', value: place?.perDay ? `about ${many(place.perDay)} (estimate)` : null },
     need: { from: 2, label: 'What people need', value: w.people.find((p) => filled(p.need))?.need || null },
     job: { from: 3, label: 'The job', value: w.job && jobSteps(w.job).possible ? jobName(w) : null },
-    rules: { from: 3, label: 'Our rules', value: spec.travel && spec.steps ? `moves ${travelOf(w)} mm or less; LED lights within ${w.spec.steps} steps` : null },
+    rules: { from: 3, label: 'Our rules', value: spec.travel && spec.kg && spec.steps ? `moves ${travelOf(w)} mm or less; holds ${num(w.spec.kg)} kg; stays below 12 V; LED lights within ${w.spec.steps} steps; people can go around it` : null },
     idea: { from: 4, label: 'Our design', value: idea ? IDEAS[idea].name : null },
     missing: { from: 4, label: 'Parts we still need', value: Object.values(w.have).every(Boolean) ? (PARTS_LIST.filter((p) => w.have[p.id] === 'need').map((p) => p.name).join('; ') || 'None. We have them all') : null },
     counter: { from: 5, label: 'Step counter', value: realCount(w) !== null ? `${realCount(w)} of ${TEST_STEPS} steps (measured)` : w.count.sim ? 'practised on screen only' : null },
     tile: { from: 5, label: 'Our floor', value: campusDone(w).prototype.build ? 'built and checked' : practised(w).prototype.build ? 'practised on screen only' : null },
-    result: { from: 6, label: 'Our proof', value: better ? `${show(better.before)} V before, ${show(better.after)} V after (${better.from})` : null }
+    result: { from: 6, label: 'Our test results', value: better ? `${show(better.before)} V before, ${show(better.after)} V after (${better.from})` : null }
   };
   const use = { empathise: ['method'], define: ['place', 'steps', 'need'], ideate: ['place', 'job', 'rules'], prototype: ['idea', 'rules', 'missing'], test: ['tile', 'rules', 'counter'], share: ['place', 'idea', 'tile', 'result'] };
   return use[stage].map((k) => ({ id: k, ...f[k] }));
@@ -182,10 +190,10 @@ export function carriedIn(w, stage, lesson1) {
 /** The learner's own facts beside each part of the talk. */
 export function storyFacts(w) {
   const f = (stage) => Object.fromEntries(carriedIn(w, stage, null).map((x) => [x.id, x.value]));
-  const a = f('define'), b = f('ideate'), c = f('share'), met = ruleResults(w).filter((r) => r.got);
+  const a = f('define'), b = f('ideate'), c = f('share'), rules = ruleResults(w), met = rules.filter((r) => r.got), left = rules.length - met.length;
   return {
     need: a.need, place: a.place && `${a.place}${a.steps ? `. Steps each day: ${a.steps}` : ''}`, how: c.idea && `${c.idea}, then diodes, a capacitor and an LED`,
-    demo: b.job, proof: c.result, honest: met.length ? `We met ${met.filter((r) => r.ok).length} of ${ruleResults(w).length} rules` : null
+    demo: b.job, proof: c.result, honest: met.length ? `We met ${met.filter((r) => r.ok).length} of ${rules.length} rules${left ? `. Not checked yet: ${left}` : ''}` : null
   };
 }
 
@@ -198,7 +206,7 @@ const LINES = {
   define: (w) => [
     w.spec.problem.trim() && `The problem: ${w.spec.problem.trim()}`,
     w.job && `The job: ${jobName(w)}. It needs about ${many(jobSteps(w.job, travelOf(w) ?? undefined).steps)} steps (simulated).`,
-    specCheck(w).travel && `Rule: the panel moves ${travelOf(w)} mm or less.`, specCheck(w).kg && `Rule: it holds ${num(w.spec.kg)} kg.`, 'Rule: the voltage stays below 12 V.', specCheck(w).steps && `Rule: the LED lights within ${w.spec.steps} steps.`
+    specCheck(w).travel && `Rule: the panel moves ${travelOf(w)} mm or less.`, specCheck(w).kg && `Rule: it holds ${num(w.spec.kg)} kg.`, 'Rule: the voltage stays below 12 V.', specCheck(w).steps && `Rule: the LED lights within ${w.spec.steps} steps.`, 'Rule: people can go around the floor.'
   ],
   ideate: (w) => [
     ...w.sketches.filter((s) => s.idea).map((s, i) => `Design ${i + 1}, ${IDEAS[s.idea].name}: ${s.how.trim()}${scoreOf(s) ? ` Score ${scoreOf(s)} of 12.` : ''}`),
@@ -211,7 +219,7 @@ const LINES = {
   test: (w) => {
     const b = improvement(w), first = average(w, 'first');
     return [first && `Before: ${show(first.volts)} V average after ${TEST_STEPS} steps (${first.from}).`, w.change && `One change: ${CHANGES.find((c) => c.id === w.change).text}.`,
-      b && `After: ${show(b.after)} V average (${b.from}). That is ${b.word}.`, ...ruleResults(w).filter((r) => r.rule && r.got).map((r) => `${r.rule}: ${r.ok ? 'met' : 'not yet'} (${r.got}, measured).`)];
+      b && `After: ${show(b.after)} V average (${b.from}). That is ${b.word}.`, ...ruleResults(w).filter((r) => r.rule && r.got).map((r) => `${r.rule}: ${r.ok ? 'met' : 'not yet'} (${r.coach ? r.got : `${r.got}, measured`}).`)];
   },
   share: (w) => [...STORY.filter((s) => filled(w.story[s.id], s.start)).map((s) => `${s.title}: ${w.story[s.id].trim()}`), w.talkSecs && `Practice talk: ${Math.floor(w.talkSecs / 60)} min ${w.talkSecs % 60} s.`, `Working prototype: ${workingPrototype(w) ? 'yes, measured on the real floor' : 'not yet'}.`]
 };

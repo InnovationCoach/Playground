@@ -51,7 +51,7 @@ export function projectCard(course) {
   const at = stages.findIndex((stage) => stage.state === 'current');
   const words = missionWords(program);
   return { id: program.id, ...words, href: hrefFor.program(program.id, 'plan'),
-    finished: status.kind === 'counted' && status.pct === 100, status, stages, stage: at < 0 ? null : { n: at + 1, total: stages.length, title: stageName(stages[at].title) } };
+    finished: status.kind === 'counted' && status.pct === 100, status, stages, stage: at < 0 ? null : { n: at + 1, total: stages.length, title: program.phases[at].shortName || stageName(stages[at].title) } };
 }
 
 /** The newest feedback a coach has written on this learner's work. */
