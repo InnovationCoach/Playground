@@ -924,12 +924,49 @@ export function createUniversePlaygroundRouter({
           .where('stewardUids', 'array-contains', caller.uid).get();
         const livingPlanets = assignments.docs.map(d => d.id).filter(id => Object.hasOwn(PLANET_GALAXY_MAP, id));
         const claimed = snap.data()?.claimedPlanetId || 'thalassa';
-        if (livingPlanets.length) capabilities = { livingPlanets, livingPlanet: livingPlanets.includes(claimed) ? claimed : null };
+        capabilities = { canRegisterStewardship: true, livingPlanets };
+        if (livingPlanets.includes(claimed)) capabilities.livingPlanet = claimed;
       }
       if (!snap.exists) {
-        const starter = preserveServerFields({}, initialPlaygroundState('thalassa'), caller.displayName, {
+        const starterFor = id => preserveServerFields({}, initialPlaygroundState(id), caller.displayName, {
           creditLedger: emptyCreditLedger()
         });
+        if (capabilities.canRegisterStewardship) {
+          // Create the starter and reserve its slot together. A concurrent
+          // tab must never reinitialise a student who has just started work.
+          const first = await db.runTransaction(async tx => {
+            const latest = await tx.get(ref);
+            if (latest.exists) {
+              const existing = latest.data();
+              const clean = sanitizePlaygroundState(existing) || starterFor('thalassa');
+              return { state: preserveServerFields(existing, clean, caller.displayName), source: 'firestore' };
+            }
+            const org = ref.parent.parent;
+            const worlds = org.collection('universeWorlds');
+            const config = (await tx.get(org.collection('universeConfig').doc('settings'))).data();
+            const planetIds = Object.keys(PLANET_GALAXY_MAP).filter(id => PLANET_GALAXY_MAP[id] === 'lyra-spiral');
+            const slots = await tx.getAll(...planetIds.map(id => worlds.doc(id)));
+            const existingAssignments = Object.fromEntries(slots.map(slot => [slot.id, slot.data()?.stewardUids || []]));
+            const options = { uid: caller.uid, planetIds, existingAssignments, config };
+            const available = selectBalancedPlanet(options);
+            // Keep Thalassa as the introduction unless full, disabled or
+            // the learner already has a different starting assignment.
+            const intro = selectBalancedPlanet({ ...options, planetIds: ['thalassa'] });
+            const chosen = available.reused || !intro.ok ? available : intro;
+            const id = chosen.ok ? chosen.planetId : 'thalassa';
+            const state = starterFor(id);
+            const updatedAt = new Date().toISOString();
+            if (chosen.ok && !chosen.reused) {
+              tx.set(worlds.doc(id), { planetId: id, galaxyId: chosen.galaxyId, updatedAt,
+                stewardUids: [...existingAssignments[id], caller.uid] }, { merge: true });
+            }
+            tx.create(ref, { ...state, updatedAt });
+            return { state, source: 'initialized', ...(chosen.ok ? { livingPlanet: id,
+              livingPlanets: [...new Set([...capabilities.livingPlanets, id])] } : {}) };
+          });
+          return res.json({ ...capabilities, ...first });
+        }
+        const starter = starterFor('thalassa');
         await ref.set({ ...starter, updatedAt: new Date().toISOString() });
         return res.status(200).json({ state: starter, source: 'initialized', ...capabilities });
       }

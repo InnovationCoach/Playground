@@ -278,3 +278,89 @@ test('Boreas keeps power and storage units in the measured rule',()=>{
     hint:'What specific part changes the current demand in kWh for this layout?'
   },field),false);
 });
+
+test('stewardship follows new and saved planets without replacing student work', async t => {
+  assert.equal(process.env.FIRESTORE_EMULATOR_HOST, '127.0.0.1:8276');
+  const firebase = initializeApp({ projectId: 'demo-living' }, 'stewardship');
+  const db = getFirestore(firebase);
+  const org = db.collection('orgs').doc();
+  const pg = uid => org.collection('universePlayground').doc(uid);
+  const world = id => org.collection('universeWorlds').doc(id);
+  const settings = org.collection('universeConfig').doc('settings');
+  const { createUniversePlaygroundRouter } = await import('../server/routes/universePlayground.js');
+  const oldFlag = process.env.LIVING_THALASSA;
+  process.env.LIVING_THALASSA = '1';
+  const app = express();
+  app.use(express.json(), universeTransportGuard, (req, res, next) => {
+    req.universeCaller = { uid: req.headers.student, role: req.headers.role || 'student', orgId: org.id };
+    next();
+  });
+  app.use('/living', livingRouter({ getDb: () => db }));
+  app.use('/', createUniversePlaygroundRouter({ getDb: () => db }));
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise(resolve => server.once('listening',resolve));
+  t.after(async () => {
+    if (oldFlag == null) delete process.env.LIVING_THALASSA;
+    else process.env.LIVING_THALASSA = oldFlag;
+    server.close();
+    await deleteApp(firebase);
+  });
+  async function request(student, path = '/', role = 'student', state) {
+    const method = state ? 'PUT' : path === '/' ? 'GET' : 'POST';
+    const res = await fetch('http://127.0.0.1:' + server.address().port + path, {
+      method, headers: { student, role, 'content-type': 'application/json' },
+      body: method === 'GET' ? undefined : JSON.stringify({ contractVersion: API_CONTRACT_VERSION, state })
+    });
+    return { status: res.status, data: await res.json() };
+  }
+  const register = (student, id = 'thalassa', role) => request(student, '/living/stewardship?planetId=' + id, role);
+  await settings.set({ maxStewardsPerPlanet: 2 });
+  const starts = await Promise.all([request('new'), request('new')]);
+  assert.ok(starts.every(r => r.status === 200 && r.data.state.credits === 100));
+  assert.deepEqual((await world('thalassa').get()).data().stewardUids, ['new']);
+  const layout = { items: [lab], savedAt: new Date().toISOString() };
+  const legacy = { ...initialPlaygroundState('thalassa'), credits: 250, crewRole: 'scientist',
+    completedMissionIds: ['prior'], buildLayouts: { thalassa: layout, ignis: layout } };
+  const living = { version: 7, history: [], items: [lab], at: layout.savedAt,
+    mission: { id: 'prior', status: 'completed', source: 'gemini' } };
+  await pg('returning').set(legacy);
+  await pg('returning').collection('living').doc('ignis').set(living);
+  await world('thalassa').set({ label: 'keep' }, { merge: true });
+  assert.equal((await register('returning','thalassa','coach')).status, 403);
+  assert.equal((await register('returning','ignis')).status, 403);
+  assert.equal((await register('returning','constructor')).status, 400);
+  assert.equal((await request('returning')).data.livingPlanet, undefined);
+  const repairs = await Promise.all([register('returning'), register('returning')]);
+  assert.ok(repairs.every(r => r.status === 200 && r.data.version === 0));
+  assert.equal((await request('returning')).data.livingPlanet, 'thalassa');
+  assert.deepEqual((await pg('returning').get()).data(), legacy);
+  assert.equal((await pg('returning').collection('living').doc('thalassa').get()).exists, false);
+  const assigned = (await world('thalassa').get()).data();
+  assert.deepEqual(assigned.stewardUids, ['new','returning']);
+  assert.equal(assigned.label, 'keep');
+  const switched = { ...legacy, claimedPlanetId: 'ignis', buildLayouts: {},
+    planets: { ...legacy.planets, ...initialPlaygroundState('ignis').planets } };
+  assert.equal((await request('returning','/state','student',switched)).status, 200);
+  assert.deepEqual((await register('returning','ignis')).data.mission, living.mission);
+  assert.deepEqual((await pg('returning').collection('living').doc('ignis').get()).data(), living);
+  const stored = (await pg('returning').get()).data();
+  assert.deepEqual(stored.buildLayouts, legacy.buildLayouts);
+  assert.deepEqual(stored.completedMissionIds, ['prior']);
+  assert.equal(stored.credits, 250);
+  const alternate = await request('fresh');
+  assert.equal(alternate.status,200);
+  assert.notEqual(alternate.data.livingPlanet,'thalassa');
+  assert.equal(alternate.data.state.claimedPlanetId,alternate.data.livingPlanet);
+  await pg('full').set(legacy);
+  assert.equal((await register('full')).status,409);
+  assert.deepEqual((await pg('full').get()).data(),legacy);
+  await settings.set({ maxStewardsPerPlanet: 3, disabledPlanetIds: ['thalassa'] });
+  assert.equal((await register('full')).status,409);
+  await pg('locked').set(initialPlaygroundState('tempestra'));
+  assert.equal((await register('locked','tempestra')).status,403);
+  await settings.set({ maxStewardsPerPlanet: 3 });
+  await pg('other').set(legacy);
+  const race = await Promise.all([register('full'), register('other')]);
+  assert.deepEqual(race.map(r=>r.status).sort(),[200,409]);
+  assert.equal((await world('thalassa').get()).data().stewardUids.length,3);
+});
