@@ -54,7 +54,9 @@ const TRANSDUCER_IDS = TRANSDUCERS.map((t) => t.id);
 /** Deflection limits written into each site's accessibility notes; the general limit is under 5.0 mm. */
 const SITE_LIMIT_MM = { 'site-main-staircase': 3.5, 'site-cafeteria-queue': 4.5, 'site-park-plaza': 5.0 };
 export const TRIP_LIMIT_MM = 5.0;
-export const SITES = KINETIC_SITE_BOTTLENECKS.map((s) => ({ ...s, short: s.locationType, limitMm: SITE_LIMIT_MM[s.id] ?? TRIP_LIMIT_MM }));
+/** The project is about the new campus. Only the name on screen changes; saved choices keep their id. */
+const SITE_NAMES = { 'site-park-plaza': 'Campus Garden Path' };
+export const SITES = KINETIC_SITE_BOTTLENECKS.map((s) => ({ ...s, short: SITE_NAMES[s.id] || s.locationType, limitMm: SITE_LIMIT_MM[s.id] ?? TRIP_LIMIT_MM }));
 const SITE_IDS = SITES.map((s) => s.id);
 
 /* --------------------------------------------------------- Rectifier bench */

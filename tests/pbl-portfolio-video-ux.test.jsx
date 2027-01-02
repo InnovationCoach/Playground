@@ -174,6 +174,20 @@ describe('Mockup-aligned ProgramDetail & Video Library navigation', () => {
     expect(host.querySelector('.gh-tab[aria-current=page]').textContent).toBe('Overview');
   });
 
+  it('calls only the build stage a build, and keeps the top cards on the stage chosen below', async () => {
+    const id = 'kinetic-smart-energy-2026';
+    const show = (isCoach) => act(async () => { root.render(<ProgramDetail key={String(isCoach)} programId={id} section="plan" uid="synthetic-ux-learner" isCoach={isCoach} />); });
+    await show(false);
+    const button = (name) => [...host.querySelectorAll('.pg-stepper-btn')].find((b) => b.textContent.includes(name));
+    await act(async () => { button('Pitch').click(); });
+    expect(host.querySelector('.pg-chal-cta').textContent).not.toContain('Start building');
+    await act(async () => { button('Prototype').click(); });
+    expect(host.querySelector('.pg-chal-cta').textContent).toContain('Start building');
+    await show(true);
+    await act(async () => { host.querySelectorAll('.pb-step')[3].click(); });
+    expect(host.querySelector('.pg-stage-card-open[aria-current=true]').textContent).toContain('Ideate');
+  });
+
   it('provides a Back to My Mission link when the videos route is opened directly, and keeps Video library visible to coaches', async () => {
     await act(async () => {
       root.render(<ProgramDetail programId="biomechanics-robotics-2026" section="videos" uid="synthetic-ux-learner" isCoach={false} />);
