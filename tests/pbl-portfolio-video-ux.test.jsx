@@ -135,6 +135,21 @@ describe('2e calm InteractiveStagePanel, inline stage videos & Portfolio Maker l
 });
 
 describe('Mockup-aligned ProgramDetail & Video Library navigation', () => {
+  it('gives coaches a named button for each stage and for Edit, never one inside the other', async () => {
+    await act(async () => {
+      root.render(<ProgramDetail programId="biomechanics-robotics-2026" section="overview" uid="synthetic-coach" isCoach />);
+    });
+    const cards = [...host.querySelectorAll('.pg-stage-timeline-card')];
+    expect(cards.length).toBeGreaterThan(1);
+    for (const card of cards) {
+      expect(card.getAttribute('role')).toBeNull();
+      expect(card.querySelector('button button, [role="button"] button')).toBeNull();
+      expect(card.querySelector('[aria-label^="Edit stage "]')).toBeTruthy();
+    }
+    await act(async () => { cards[1].querySelector('.pg-stage-card-open').click(); });
+    expect(host.querySelectorAll('.pg-stage-timeline-card')[1].className).toContain('is-active');
+  });
+
   it('shows the calm challenge stepper and What you will make card to learners, hiding the Video library tab', async () => {
     await act(async () => {
       root.render(<ProgramDetail programId="project-voyager-rc-solar-2026" section="plan" uid="synthetic-ux-learner" isCoach={false} />);

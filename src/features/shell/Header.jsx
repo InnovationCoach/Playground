@@ -50,7 +50,7 @@ export function Header({ email, displayName, avatar = null, onProfileSaved, role
           {assistant}
           {role === 'student' && <QuickTourButton />}
           {uid && <NotificationBell uid={uid} />}
-          <button type="button" className="gh-user-btn" aria-haspopup="menu" aria-expanded={open}
+          <button type="button" className="gh-user-btn" aria-label={name || email} aria-haspopup="menu" aria-expanded={open}
                   onClick={() => setOpen((o) => !o)}>
             <Avatar name={name} seed={uid || email} size={30} avatar={avatar} />
             <span className="gh-user-name">{name}</span>

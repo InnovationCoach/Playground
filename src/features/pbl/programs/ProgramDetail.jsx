@@ -528,15 +528,13 @@ function DetailView({ program: source, section, cover, isCoach = false, progress
                 key={phId}
                 className={`pg-stage-timeline-card ${isSelected ? 'is-active' : ''}`}
                 onClick={() => handleSelectPhase(phId)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => e.key === 'Enter' && handleSelectPhase(phId)}
               >
                 <div className="pg-stage-card-top">
                   <span>Stage {idx + 1}</span>
                   <span className="pg-stage-card-week">{weekLabel(ph.weeks)}</span>
                 </div>
-                <h4 className="pg-stage-card-title">{ph.title}</h4>
+                {/* The title is the real button (its click reaches the card), so Edit is never a button inside a button. */}
+                <h4 className="pg-stage-card-title"><button type="button" className="pg-stage-card-open" aria-current={isSelected ? 'true' : undefined}>{ph.title}</button></h4>
                 <p className="pg-stage-card-goal">{ph.learningGoal || ph.goal || ''}</p>
                 <div className="pg-stage-card-badges">
                   {vCount > 0 && <span className="pg-stage-badge-item"><Video size={11} aria-hidden="true" /> {vCount} vids</span>}
@@ -554,6 +552,7 @@ function DetailView({ program: source, section, cover, isCoach = false, progress
                         setIsEditingStage(true);
                       }}
                       title="Edit this stage"
+                      aria-label={`Edit stage ${idx + 1}: ${ph.title}`}
                     >
                       <Edit3 size={11} aria-hidden="true" /> Edit
                     </button>
