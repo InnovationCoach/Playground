@@ -119,7 +119,7 @@ export function livingRouter({ getDb = getFirestore, generateText, timeout } = {
       const event = { ...(grid.condition ? { reading: grid.condition.reading } : {}), type, version, before, after: grid.balance, at, rules: grid.rules,
         supply: grid.produced, demand: grid.used, trigger: 'build', parts: items.map(i => i.partId) };
       const next = { ...current, version, at, items, grid, role, history: [event, ...current.history].slice(0, 20) };
-      // One investigation and at most one inference per learner on this planet.
+      // One investigation and one bounded generation request sequence per learner on this planet.
       let context = null;
       if (!current.mission && (grid.condition ? grid.used > 0 : type === 'shortfall')) {
         next.generationAttempted = Boolean(generateText);

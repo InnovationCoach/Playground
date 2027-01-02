@@ -30,7 +30,7 @@ export function measure(planetId, connected, grid) {
         'Place two Seismic Beacon Anchors beside the Field Lab to monitor magma shifts.');
     case 'boreas':
       return metric('Brine freeze reserve', 'hours', 8, grid.used ? Math.floor(grid.storage / grid.used) : 0,
-        'Each full hour of backup costs the current demand in kWh. Add Battery Banks or reduce demand.');
+        'Divide stored energy (kWh) by power demand (kW) and round down to whole hours. Battery Banks increase storage without changing demand.');
     case 'pelagos':
       return metric('Lagoon sampling', 'steps', 3, max(gauges.map(radius)),
         'Extend a Rain Gauge out to the reef. Count horizontal and vertical steps from the pad.');

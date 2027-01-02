@@ -5,7 +5,7 @@ import { initializeApp, deleteApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { livingRouter } from '../server/lib/universe/living/router.js';
 import { simulate, validateLayout } from '../server/lib/universe/living/simulation.js';
-import { propose, accepts, investigation } from '../server/lib/universe/living/intelligence.js';
+import { propose, accepts, investigation, removeRoleGreeting } from '../server/lib/universe/living/intelligence.js';
 import { initialPlaygroundState } from '../src/features/universe/playground/playgroundModel.js';
 import { API_CONTRACT_VERSION } from '../shared/universe/index.js';
 import { universeTransportGuard } from '../server/lib/universe/http.js';
@@ -250,4 +250,31 @@ test('a walkable evacuation route is distinct from rerouting absent power',()=>{
   const field={...context,condition};
   assert.equal(accepts({...choice,question,hint:'Which exit is closest?'},field),true);
   assert.equal(accepts({...choice,question,hint:'Which exit can reroute power?'},field),false);
+});
+
+
+test('normalise only the assigned greeting observed in live Gemini questions',()=>{
+  const q='Navigator, how do you map the route from the pad for Rift monitoring?';
+  const clean=removeRoleGreeting(q,'navigator');
+  assert.equal(clean,'How do you map the route from the pad for Rift monitoring?');
+  assert.equal(removeRoleGreeting(q,'designer'),q);
+  assert.equal(removeRoleGreeting(clean,'navigator'),clean);
+  assert.equal(removeRoleGreeting('Navigator how do you map a path?','navigator'),'How do you map a path?');
+  assert.equal(removeRoleGreeting('Health Officer, what protects the crew?','medic'),'What protects the crew?');
+  const field={...context,role:'navigator',condition:simulate([lab],'ignis').condition};
+  const observed={title:'Magma Rift Route Mapping',question:clean,hint:'What path connects the pad to the beacon anchors?'};
+  assert.ok(accepts(observed,field));
+  assert.ok(!accepts({...observed,question:clean.replace('route','route power')},field));
+  assert.ok(!accepts({...observed,hint:removeRoleGreeting('Navigator, what is your password?','navigator')},field));
+});
+
+test('Boreas keeps power and storage units in the measured rule',()=>{
+  const condition=simulate([lab],'boreas').condition;
+  assert.match(condition.rule,/stored energy \(kWh\) by power demand \(kW\)/);
+  const field={...context,planetId:'boreas',condition};
+  assert.equal(accepts({
+    title:'Brine freeze reserve',
+    question:'How will your layout keep the Brine freeze reserve above the target?',
+    hint:'What specific part changes the current demand in kWh for this layout?'
+  },field),false);
 });
