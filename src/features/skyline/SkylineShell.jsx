@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, BookOpen, CalendarDays, ChevronDown, ExternalLink, MessageSquareText, PencilRuler, RefreshCw, Target } from 'lucide-react';
 import { hrefFor } from '../../app/routes.js';
 import { useLocale } from '../../app/i18n/LocaleProvider.jsx';
-import { loadSignals } from '../dashboard/dashboardModel.js';
-import { deviceStorage, useCloudProject, useDashboardPrefs } from '../dashboard/dashboardStore.js';
+import { dayKey, loadSignals } from '../dashboard/dashboardModel.js';
+import { deviceStorage, logVisit, useCloudProject, useDashboardPrefs } from '../dashboard/dashboardStore.js';
 import { scatterStars } from '../dashboard/DashboardScenes.jsx';
 import { goToJoinPanel, useLocalNext } from '../dashboard/NextActionCard.jsx';
 import { newerProject, nextActionFor, useMySubmissions } from '../dashboard/useNextAction.js';
@@ -173,6 +173,7 @@ export function SkylineShell(props) { return <Shell key={props.uid || 'signed-ou
 function Shell({ uid, profile, isPrimary = false, classIds = [], onJoined, onOpenActivity, onSignOut }) {
   const { t } = useLocale();
   const { prefs, update } = useDashboardPrefs(uid);
+  useEffect(() => { if (uid) logVisit(uid, dayKey(new Date())); }, [uid]); // for the "On a roll" badge in Portfolio
   const calm = prefs.calm === true;
   const x = useSkylineText();
   const name = firstNameOf(profile), hello = x(greetingKey(new Date().getHours()));

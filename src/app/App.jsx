@@ -443,7 +443,7 @@ export function App() {
   if (route?.screen === 'portfolio') {
     const owner = !route.uid || route.uid === user?.uid;
     if (owner && role === 'student' && design === DESIGNS.SKYLINE) {
-      return <>{header}<Suspense fallback={<div className="gh-app" role="status" aria-label="Loading" />}><PortfolioStudio key={user.uid} uid={user.uid} name={profile?.displayName?.trim().split(/\s+/)[0] || ''} isPrimary={isPrimary} /></Suspense></>;
+      return <>{header}<Suspense fallback={<div className="gh-app" role="status" aria-label="Loading" />}><PortfolioStudio key={user.uid} uid={user.uid} name={profile?.displayName?.trim().split(/\s+/)[0] || ''} isPrimary={isPrimary} classIds={profile?.classIds || []} activeProgramId={profile?.activeProgramId || null} /></Suspense></>;
     }
     return (
       <>

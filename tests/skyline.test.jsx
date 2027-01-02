@@ -8,7 +8,7 @@ const data = vi.hoisted(() => ({}));
 vi.mock('../src/firebase.js', () => ({ db: {}, auth: {}, usingEmulators: false, doc: (...a) => a, collection: (...a) => a, query: (...a) => a, orderBy: () => {}, limit: () => {}, where: () => {}, getDocs: async () => ({ docs: [], forEach() {} }), getDoc: async () => ({ exists: false }), setDoc: async () => {}, deleteDoc: async () => {}, onSnapshot: () => () => {} }));
 vi.mock('../src/auth.js', () => ({ saveUserProfile: vi.fn(), createNote: vi.fn(), fetchNotes: async () => [], deleteNote: vi.fn() }));
 vi.mock('../src/app/i18n/LocaleProvider.jsx', () => ({ useLocale: () => ({ locale: data.locale, t: (key) => key }) }));
-vi.mock('../src/features/dashboard/dashboardStore.js', () => ({ deviceStorage: () => ({ getItem: () => null }), useCloudProject: () => data.project, useDashboardPrefs: () => ({ prefs: { calm: data.calm }, update: data.update }) }));
+vi.mock('../src/features/dashboard/dashboardStore.js', () => ({ logVisit: () => [], deviceStorage: () => ({ getItem: () => null }), useCloudProject: () => data.project, useDashboardPrefs: () => ({ prefs: { calm: data.calm }, update: data.update }) }));
 vi.mock('../src/features/dashboard/useLearningCourses.js', () => ({ useLearningCourses: () => data.courses }));
 vi.mock('../src/features/dashboard/useNextAction.js', async (original) => ({ ...(await original()), useMySubmissions: () => data.submissions }));
 vi.mock('../src/features/goals/useGoalPlan.js', () => ({ useGoalPlan: () => data.goals }));

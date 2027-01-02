@@ -93,6 +93,13 @@
 .sky-piece-body { white-space: pre-line; max-height: 9em; overflow: auto; }
 .sky-piece-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 12px; margin-top: auto; } .sky-piece-foot > span { display: flex; align-items: center; gap: 7px; } .sky-piece-foot svg { flex: none; } .sky-piece-foot .sky-link { align-self: center; }
 .sky-ready { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 32px; padding: 20px 24px; border: 1px solid var(--ls-line); border-radius: 20px; background: var(--sky-card); } .sky-ready > div:first-child { flex: 1 1 320px; display: flex; flex-direction: column; gap: 10px; } .sky-shell.sky-page .sky-ready h2 { font-size: 19px; } .sky-ready .sky-parts i { background: var(--sky-track-soft); } .sky-ready .sky-parts .is-on { background: var(--sky-fill); } .sky-ready-links { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.sky-ready-parts { flex: 1 1 100%; } .sky-ready-parts summary { display: flex; align-items: center; min-height: 44px; color: var(--ls-purple); font-weight: 700; cursor: pointer; } .sky-ready-parts ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 10px 28px; padding: 8px 0 4px; }
+.sky-ready-parts li { display: flex; align-items: flex-start; gap: 10px; color: var(--ls-ink-2); } .sky-ready-parts li[data-done] { color: var(--ls-ink); } .sky-ready-parts svg { flex: none; margin-top: 2px; } .sky-ready-parts [data-done] svg { color: var(--sky-teal-ink); }
+.sky-wins .sky-head, .sky-badges .sky-head { flex-wrap: wrap; } .sky-only-you { display: flex; align-items: center; gap: 7px; }
+.sky-wins ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 14px; }
+.sky-badges ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 12px; }
+.sky-badges li { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1px dashed var(--sky-off-line); border-radius: 16px; color: var(--ls-ink-2); } .sky-badges li > svg { flex: none; } .sky-badges li > span { display: flex; flex-direction: column; min-width: 0; font-size: 15px; } .sky-badges strong { color: var(--ls-ink); font-size: 16px; }
+.sky-badges li[data-earned] { border: 1px solid var(--ls-purple); background: var(--ls-lilac); } .sky-badges [data-earned] > svg { color: var(--ls-purple); }
 
 /* The editing panel */
 .sky-drawer { position: fixed; inset: 0; z-index: 60; display: flex; justify-content: flex-end; }

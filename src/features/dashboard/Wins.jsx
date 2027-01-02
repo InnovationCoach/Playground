@@ -4,7 +4,7 @@ import { auth } from '../../firebase.js';
 import { topWins } from './achievements.js';
 import './wins.css';
 
-const ICONS = { universe: Orbit, coach: BadgeCheck, project: Rocket, goal: Target, portfolio: FolderOpen };
+export const WIN_ICONS = { universe: Orbit, coach: BadgeCheck, project: Rocket, goal: Target, portfolio: FolderOpen };
 
 /**
  * My Universe progress: this device's copy first, then the account's. Loaded on
@@ -34,7 +34,7 @@ export function WinsCard({ wins, max = 3, title = 'Look what you did', empty = n
   return <section className="wn-card" aria-label={title}>
     <h3>{title}</h3>
     {shown.length ? <ul>{shown.map((win) => {
-      const Icon = ICONS[win.kind];
+      const Icon = WIN_ICONS[win.kind];
       return <li key={win.id}><a href={win.href} data-kind={win.kind}>
         <span className="wn-icon" aria-hidden="true"><Icon size={18} /></span>
         <span className="wn-text"><strong>{win.title}</strong><small>{win.detail}</small></span>

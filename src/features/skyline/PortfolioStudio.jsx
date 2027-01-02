@@ -7,20 +7,15 @@
  * version is what those people would open.
  */
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Box, Code2, Eye, FileText, Link as LinkIcon, Lock, Mic, Pencil, Plus, Users, X } from 'lucide-react';
-import { hrefFor } from '../../app/routes.js';
-import { loadSignals } from '../dashboard/dashboardModel.js';
-import { deviceStorage, useCloudProject, useDashboardPrefs } from '../dashboard/dashboardStore.js';
-import { newerProject } from '../dashboard/useNextAction.js';
+import { Box, Code2, Eye, FileText, Link as LinkIcon, Lock, Mic, Pencil, Plus, Users, X } from 'lucide-react';
+import { useDashboardPrefs } from '../dashboard/dashboardStore.js';
 import '../lowerSecondary/lowerSecondary.css';
 import { MediaImage, MediaVideo, mediaKind } from '../media/MediaViewer.jsx';
-import { readiness } from '../pbl/engine/pblProject.js';
-import { PHASES } from '../pbl/content/pblModel.js';
-import { CompetencyChips } from '../pbl/ProjectJourney.jsx';
 import { Feedback, SettingsEditor, WorkEditor } from '../personalization/Personalization.jsx';
 import { AUDIENCES, BACKGROUNDS, KINDS, PALETTES, previewItems, safeProjectLink } from '../personalization/personalizationModel.js';
 import { usePersonalization } from '../personalization/usePersonalization.js';
 import campus from './art/campus.webp?url&no-inline';
+import { MyProgress } from './MyProgress.jsx';
 import { useSkylineText } from './skylineText.js';
 import './skyline.css';
 import './skylinePages.css';
@@ -114,49 +109,7 @@ function EditPanel({ space, uid, start, changed, onClose }) {
   </div>;
 }
 
-function Ready({ uid }) {
-  const x = useSkylineText();
-  const cloud = useCloudProject(uid);
-  const [local] = useState(() => loadSignals(uid, deviceStorage()).project);
-  const project = newerProject(local, cloud), ready = project?.updatedAt ? readiness(project) : null;
-  const entries = Array.isArray(project?.evidence) ? project.evidence : [];
-  const entryCount = entries.length;
-  const stageTitle = (id) => PHASES.find((p) => p.id === id)?.title || id;
-  return <>
-    {entryCount > 0 && (
-      <section className="sky-block sky-pbl-work" aria-labelledby="sky-project-work">
-        <div className="sky-head">
-          <h2 id="sky-project-work">From your projects</h2>
-          <a className="sky-link" href={hrefFor.journey()}>Open Portfolio Maker<ArrowRight size={18} aria-hidden="true" /></a>
-        </div>
-        <ul className="sky-pbl-entries">
-          {entries.slice(0, 6).map((entry) => (
-            <li key={entry.id} className="sky-pbl-entry">
-              <div className="sky-pbl-meta">
-                <span>{entry.programTitle || 'Project'}</span>
-                <span className="sky-pbl-stage">{stageTitle(entry.phase)}</span>
-              </div>
-              <h4>{entry.title}</h4>
-              {entry.body && <p>{entry.body.length > 160 ? `${entry.body.slice(0, 157)}…` : entry.body}</p>}
-              {entry.competencies?.length > 0 && <CompetencyChips ids={entry.competencies} />}
-            </li>
-          ))}
-        </ul>
-      </section>
-    )}
-    <section className="sky-ready" aria-labelledby="sky-ready">
-      <div><h2 id="sky-ready">{x('showcase')}</h2>
-        {ready ? <><div className="sky-parts" aria-hidden="true">{ready.checks.map((c) => <i key={c.id} className={c.ok ? 'is-on' : undefined} />)}</div><p>{x('ready', ready)}</p></> : <p>{x('readyNone')}</p>}
-        {entryCount > 0 && <p className="sky-soft">{entryCount} project {entryCount === 1 ? 'entry' : 'entries'} with competencies saved in Portfolio Maker</p>}</div>
-      <div className="sky-ready-links">
-        <a className="sky-link" href={ready ? hrefFor.pbl('portfolio') : hrefFor.pbl()}>{x(!ready ? 'start' : ready.done < ready.total ? 'missing' : 'allReady')}<ArrowRight size={18} aria-hidden="true" /></a>
-        <a className="sky-link" href={hrefFor.journey()}>{x('maker')}<ArrowRight size={18} aria-hidden="true" /></a>
-      </div>
-    </section>
-  </>;
-}
-
-export function PortfolioStudio({ uid, name, isPrimary = false }) {
+export function PortfolioStudio({ uid, name, isPrimary = false, classIds = [], activeProgramId = null }) {
   const x = useSkylineText();
   const space = usePersonalization(uid);
   const calm = useDashboardPrefs(uid).prefs.calm;
@@ -202,7 +155,7 @@ export function PortfolioStudio({ uid, name, isPrimary = false }) {
         {items.length ? <ul className={`sky-pieces is-${look.layout}`}>{items.map((item) => <Work key={item.id} item={item} owner={owner} onEdit={(it, from) => open({ tab: 'work', item: it }, from)} />)}</ul>
           : <p className="sky-quiet">{x(owner ? 'workNone' : 'workNoneAudience')}</p>}
       </section>
-      {owner && !isPrimary && <Ready uid={uid} />}
+      {owner && !isPrimary && <MyProgress uid={uid} classIds={classIds} activeProgramId={activeProgramId} />}
     </div>
     {editing && <EditPanel space={space} uid={uid} start={editing} changed={changed} onClose={close} />}
   </>);

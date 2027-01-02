@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const data = vi.hoisted(() => ({}));
 vi.mock('../src/firebase.js', () => ({ db: {}, auth: {}, storage: {}, usingEmulators: false }));
 vi.mock('../src/app/i18n/LocaleProvider.jsx', () => ({ useLocale: () => ({ locale: 'en', t: (key) => key }) }));
-vi.mock('../src/features/dashboard/dashboardStore.js', () => ({ deviceStorage: () => ({ getItem: () => null }), useCloudProject: () => data.cloud, readCloudProject: () => data.read(), useDashboardPrefs: () => ({ prefs: { calm: data.calm } }) }));
+vi.mock('../src/features/dashboard/dashboardStore.js', () => ({ logVisit: () => [], deviceStorage: () => ({ getItem: () => null }), useCloudProject: () => data.cloud, readCloudProject: () => data.read(), useDashboardPrefs: () => ({ prefs: { calm: data.calm } }) }));
 vi.mock('../src/features/dashboard/NotesWidget.jsx', () => ({ NotesWidget: () => <div className="notes" /> }));
 vi.mock('../src/features/focus/FocusWidget.jsx', () => ({ FocusWidget: () => <div className="focus" /> }));
 vi.mock('../src/features/school/SchoolLearningPanel.jsx', () => ({ SchoolLearningPanel: () => <div className="school-calendar" /> }));
