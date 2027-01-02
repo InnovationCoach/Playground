@@ -38,16 +38,20 @@ function Save({ item, title = item.title, path, onToggle }) {
   return <button type="button" className="sky-save" aria-pressed={on} aria-label={`${t(on ? 'courses.unsave' : 'courses.save')}: ${title}`} onClick={() => onToggle(item.key)}><Icon size={20} aria-hidden="true" /></button>;
 }
 
-/** A mission's cover. The words beside it carry the meaning; the part names and colour key only explain the picture. */
-function Cover({ words, labels = false, lazy }) {
-  return <div className="sky-art" data-view={words.view || undefined}>
+/** A mission's cover. The words beside it carry the meaning; the part names and colour key only explain the picture.
+ * A phone has no room for names on the picture, so an active mission numbers the parts and lists them under it. */
+function Cover({ words, labels = false, points = false, lazy }) {
+  const numbered = points && words.parts;
+  return <><div className="sky-art" data-view={words.view || undefined}>
     <img src={words.picture} alt="" loading={lazy ? 'lazy' : undefined} width="1600" height="1000" />
     {labels && words.parts && <div className="sky-art-parts" aria-hidden="true">
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false">{words.parts.map(([name, px, py, lx, ly]) => <path key={name} d={`M${px} ${py}L${lx > 50 ? `${lx - 1} ${ly}` : `${lx + 6} ${ly + (py > ly ? 3 : -3)}`}`} />)}</svg>
       {words.parts.map(([name, px, py, lx, ly]) => <span key={name}><i style={{ left: `${px}%`, top: `${py}%` }} /><b style={{ left: `${lx}%`, top: `${ly}%` }}>{name}</b></span>)}
     </div>}
+    {numbered && <div className="sky-art-points" aria-hidden="true">{words.parts.map(([name, px, py], i) => <i key={name} style={{ left: `${px}%`, top: `${py}%` }}>{i + 1}</i>)}</div>}
     {words.caption && <p className="sky-art-key">{words.scale && <span><span>{words.scale[0]}</span><i aria-hidden="true" /><span>{words.scale[1]}</span></span>}{words.caption}</p>}
-  </div>;
+  </div>
+  {numbered && <ul className="sky-art-list" aria-hidden="true">{words.parts.map(([name], i) => <li key={name}><i>{i + 1}</i>{name}</li>)}</ul>}</>;
 }
 
 /** The first mission is the largest; a mission alone in its row fills it. */
@@ -60,7 +64,7 @@ function Active({ program, summary, classes, calm, slot }) {
   const sessions = summary && !summary.unavailable && !summary.needsRecheck && summary.total ? x('sessions', { done: summary.done || 0, total: summary.total }) : null;
   const large = slot === 'lead' || slot === 'wide';
   return <article className="sky-active" data-slot={slot} data-over={(!calm && large && card.view === 'place') || undefined}>
-    {!calm && <Cover words={card} labels={large} />}
+    {!calm && <Cover words={card} labels={large} points />}
     <div className="sky-active-copy">
       {card.theme && <p className="sky-kicker">{card.theme}</p>}
       <h3>{card.title}</h3>

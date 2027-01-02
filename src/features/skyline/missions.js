@@ -5,7 +5,8 @@
  *
  * A mission with new artwork has a `view`: how its Projects cover shows it. `place` is
  * the real setting, `studio` the product taken apart with its parts labelled, `science`
- * a close-up or data picture. `place` also names the picture of the setting, for Today.
+ * a close-up or data picture. `place` also names the picture of the setting, for Today;
+ * `aside` moves that picture right when its subject would sit under the words.
  */
 import campus from './art/campus.webp?url&no-inline';
 import geckoCover from './art/covers/biomechanics.webp?url&no-inline';
@@ -35,7 +36,7 @@ import voyagerPlace from './art/places/voyager.webp?url&no-inline';
 import robot from './art/robot.webp?url&no-inline';
 
 /** Part name, the point on the picture and where its label sits, in percent of a 16:10 picture. */
-const CAR_PARTS = [['Clear cover', 68, 13.5, 79, 9], ['Solar cells', 66, 22, 79, 20], ['Batteries', 61, 47.8, 79, 38], ['Motor', 42.1, 59.8, 8, 80], ['Wheel', 74, 70.5, 82, 86]];
+const CAR_PARTS = [['Clear cover', 68, 13.5, 79, 9], ['Solar cells', 62, 22, 79, 20], ['Batteries', 61, 47.8, 79, 38], ['Motor', 42.1, 59.8, 8, 80], ['Wheel', 74, 70.5, 82, 86]];
 const ROBOT_PARTS = [['Head', 63, 18, 79, 10], ['Micro:bit', 59, 37, 79, 30], ['Distance sensor', 60, 52, 79, 48], ['Batteries', 26, 57, 6, 40], ['Motors', 60, 72, 79, 70], ['Foot', 63, 85, 79, 90]];
 const TRUCK_PARTS = [['Printed body', 62, 16, 80, 8], ['Solar panel', 30, 42, 6, 28], ['Battery', 57, 64, 88, 56], ['Wheel', 72, 82, 84, 91]];
 const LIGHT_PARTS = [['Cardboard model', 18, 63, 4, 53], ['Printed model', 42, 58, 24, 47], ['Case', 55, 24, 48, 9], ['Battery', 65, 28, 60, 9], ['Lights', 74, 28, 76, 9], ['Lens', 92, 28, 90, 9]];
@@ -43,7 +44,7 @@ const LIGHT_PARTS = [['Cardboard model', 18, 63, 4, 53], ['Printed model', 42, 5
 const MISSIONS = {
   'kinetic-smart-energy-2026': { picture: kinetic, view: 'place', theme: 'Smart cities', title: 'Turn movement into electricity', line: 'Find out if footsteps can power a small light.', learn: 'site research, energy testing and costs.' },
   'ecocool-smart-garden-2026': { picture: ecocoolCover, view: 'science', place: ecocoolPlace, scale: ['Cool', 'Hot'], caption: 'Heat in a garden. Illustration.', theme: 'Climate engineering', title: 'EcoCool: design a cooler city', line: 'Protect a community garden from extreme heat.', learn: 'sensors, heat data and saving water.' },
-  'solar-motion-solar-car-2026': { picture: solarCover, view: 'studio', place: solarPlace, parts: CAR_PARTS, theme: 'Physics and engineering', title: 'Solar Motion: build a solar-powered car', line: 'Test how sunlight, angle and shade change the power you get.', learn: 'solar power, forces and fair testing.' },
+  'solar-motion-solar-car-2026': { picture: solarCover, view: 'studio', place: solarPlace, aside: true, parts: CAR_PARTS, theme: 'Physics and engineering', title: 'Solar Motion: build a solar-powered car', line: 'Test how sunlight, angle and shade change the power you get.', learn: 'solar power, forces and fair testing.' },
   'interstellar-ark-horizon-2026': { picture: exodus, view: 'place', theme: 'Space exploration', title: 'Project Exodus: a new home in space', line: 'Keep a crew healthy on a long trip to a distant planet.', learn: 'closed-loop farming and habitat design.' },
   'hex-city-thailand-2026': { picture: hexCity, view: 'place', theme: 'Climate adaptation', title: 'Hex-City: design a floating city', line: 'Build a community that makes its own food, water and energy.', learn: 'modular design and storm resilience.' },
   'neo-bangkok-2040-2026': { picture: neoBangkok, view: 'place', theme: 'Future cities', title: 'Neo-Bangkok 2040: redesign a city block', line: 'Keep a real Bangkok block cool, safe from floods and fun for everyone.', learn: 'city design and clean energy.' },
@@ -74,7 +75,7 @@ export function missionWords(program) {
   const own = missionOf(program.id);
   return {
     picture: own.picture || campus,
-    place: own.place || own.picture || campus,
+    place: own.place || own.picture || campus, aside: own.aside || false,
     view: own.view || null, parts: own.parts || null, scale: own.scale || null, caption: own.caption || '',
     theme: own.theme || '',
     title: own.title || firstText(program.title),
