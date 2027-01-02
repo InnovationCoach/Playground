@@ -1,20 +1,22 @@
-import { FEATURE_CATALOG } from '../../../../src/features/universe/playground/playgroundModel.js';
+import { FEATURE_CATALOG, PLANET_PROFILES } from '../../../../src/features/universe/playground/playgroundModel.js';
 
 // Protect the projection used by older playground readers. A PUT may buy
 // blueprints, but it can't replace a commissioned layout or erase an award.
 export async function saveAssignedState(db, ref, previous, merged, maxCredits, uid, clientCompletions) {
   return db.runTransaction(async tx => {
-    const [latest, assignment, world] = await tx.getAll(ref,
-      ref.parent.parent.collection('universeWorlds').doc('thalassa'), ref.collection('living').doc('thalassa'));
+    const latest = await tx.get(ref);
+    const worlds = await tx.get(ref.collection('living'));
+    const assignments = await tx.get(ref.parent.parent.collection('universeWorlds').where('stewardUids', 'array-contains', uid));
     if (previous.exists !== latest.exists || (latest.exists && !latest.updateTime.isEqual(previous.updateTime))) return false;
-    const stewards = assignment.data()?.stewardUids;
-    if (Array.isArray(stewards) && stewards.includes(uid) && latest.data()?.claimedPlanetId === 'thalassa') {
-      const stored = latest.data();
-      const old = stored.planets?.thalassa;
-      const planet = merged.planets.thalassa;
+    let cost = 0;
+    for (const { id } of assignments.docs) {
+      if (!Object.hasOwn(PLANET_PROFILES, id)) continue;
+      const old = latest.data()?.planets?.[id];
+      const planet = merged.planets[id];
+      if (!planet && !old) continue;
       if (!planet) return false;
       const owned = new Set(old?.features || []);
-      let cost = 0;
+
       for (const id of planet.features) {
         if (owned.has(id)) continue;
         const feature = FEATURE_CATALOG.find(f => f.id === id);
@@ -24,10 +26,12 @@ export async function saveAssignedState(db, ref, previous, merged, maxCredits, u
       }
       if (cost > maxCredits) return false;
       planet.features = [...owned];
-      merged.credits = Math.min(merged.credits, maxCredits - cost);
+    }
+    merged.credits = Math.min(merged.credits, maxCredits - cost);
+    for (const world of worlds.docs) {
       const snapshot = world.data();
       if (snapshot) {
-        merged.buildLayouts.thalassa = { items: snapshot.items, savedAt: snapshot.at };
+        merged.buildLayouts[world.id] = { items: snapshot.items, savedAt: snapshot.at };
         if (snapshot.mission?.status === 'completed' &&
             (!Array.isArray(clientCompletions) || !clientCompletions.includes(snapshot.mission.id))) return false;
       }

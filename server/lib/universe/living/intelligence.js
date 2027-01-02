@@ -11,6 +11,18 @@ const tasks = {
   envoy: 'Explain how to prioritise crew needs fairly.'
 };
 
+const fieldTasks = {
+  engineer: 'Sketch a layout that meets the target.',
+  scientist: 'Compare readings after changing one variable.',
+  medic: 'Explain how the target protects the crew.',
+  technologist: 'Design an alert for a missed target.',
+  designer: 'Draw a clear target indicator.',
+  navigator: 'Map the route from the pad to the survey site.',
+  envoy: 'Brief the crew on a design tradeoff.'
+};
+
+const nameOf = id => (id || 'thalassa').split('-').map(w => w[0].toUpperCase() + w.slice(1)).join(' ');
+
 const schema = {
   type: 'OBJECT',
   properties: {
@@ -34,7 +46,11 @@ export function accepts(p, context) {
   if (!p || Object.keys(p).sort().join() !== 'hint,question,title') return false;
   if (!safePhrase(p.title, 52, false) || !safePhrase(p.question, 145, true) || !safePhrase(p.hint, 140, true)) return false;
   // This simulation has one grid. With zero supply there is nothing to redistribute.
-  if (context.produced === 0 && /circuit|rout(e|ing)|redistribut|divert|redirect|transfer/i.test(p.question + ' ' + p.hint)) return false;
+  const prose = p.question + ' ' + p.hint;
+  const gridTopic = !context.condition || /energy|power|electric|grid/i.test(prose);
+  if (context.produced === 0 && gridTopic && /circuit|rout(e|ing)|redistribut|divert|redirect|transfer/i.test(prose)) return false;
+  if (context.condition) return p.question !== p.hint &&
+    p.question.toLowerCase().includes(context.condition.label.toLowerCase());
   return context.modules.some(name => p.question.toLowerCase().includes(name.toLowerCase())) &&
     /power|energy|supply|demand|load|electric|grid/i.test(p.question) && p.question !== p.hint;
 }
@@ -43,23 +59,35 @@ export async function propose(context, generateText, timeout = 17000) {
   if (!generateText) return null;
   const start = Date.now();
   const { role, produced, used, modules, completed, recent } = context;
+  const c = context.condition;
+  const responseSchema = c ? { ...schema, properties: { ...schema.properties,
+    question: { type: 'STRING', description: 'Short question including the exact words ' + c.label + ', at most 110 characters' }
+  } } : schema;
   const prompt = [
+    ...(c ? [
+      'Create a fictional SPARK Build Bay investigation on ' + nameOf(context.planetId) + ' in ' + c.trait + '.',
+      'Ask the learner to apply their role task to this design rule: ' + c.rule,
+      'Include the exact phrase "' + c.label + '" in the question. Ask a different guiding question as the hint.',
+      'Use only the supplied rule and connected modules. Meeting the target also requires a powered base.',
+      'If the target is already met, ask how to preserve it. Reading and target in ' + c.unit + ': ' + c.reading + ', ' + c.target
+    ] : [
     'Create an original energy systems investigation in the fictional SPARK Thalassa Build Bay simulation.',
     'Adapt to the crew role and its task. The power grid is short of energy. Ask how to restore power while keeping a consumer connected.',
     'The question must mention power and one exact connected module name. The hint must be a different guiding question about the grid.',
     'There is only one grid. Never suggest switching circuits or rerouting power.',
     produced === 0 ? 'No energy is being generated. Ask which part could generate power for the base.' : 'Ask the learner to compare demand and supply.',
+    ]),
     'Use plain English letters and spaces only. Both questions must start with How, What or Which and end in a question mark.',
-    'No numbers, calculations, answers, links, invented equipment, factual claims, real-world activities or rewards.',
+    'Keep each question under twenty words. No units, numbers, calculations, answers, links, invented equipment, factual claims, real-world activities or rewards.',
     'Return title, question and hint only. The application displays measurements and completion criteria.',
-    JSON.stringify({ role, task: tasks[role], supplyKW: produced, demandKW: used, modules, completed, recent })
+    JSON.stringify({ role, task: c ? fieldTasks[role] : tasks[role], supplyKW: produced, demandKW: used, modules, completed, recent })
   ].join('\n');
   let timer;
   let outcome = 'unavailable';
   let outputChars = 0;
   let model = context.model;
   try {
-    const result = await Promise.race([generateText(prompt, schema), new Promise(resolve => {
+    const result = await Promise.race([generateText(prompt, responseSchema), new Promise(resolve => {
       timer = setTimeout(() => { outcome = 'timeout'; resolve(null); }, timeout);
     })]);
     if (!result) return null;
@@ -77,7 +105,7 @@ export async function propose(context, generateText, timeout = 17000) {
   } finally {
     clearTimeout(timer);
     console.info('living-proposal', { correlation: context.eventId, model,
-      promptVersion: 3, outcome, latencyMs: Date.now() - start, inputChars: prompt.length, outputChars });
+      promptVersion: 4, outcome, latencyMs: Date.now() - start, inputChars: prompt.length, outputChars });
   }
   return null;
 }
@@ -85,21 +113,26 @@ export async function propose(context, generateText, timeout = 17000) {
 export function investigation(context, choice = null) {
   const role = CREW_ROLES.find(r => r.id === context.role);
   const { produced, used } = context;
-  const title = choice?.title || 'Compare two layouts';
+  const c = context.condition;
+  const planet = nameOf(context.planetId);
+  const title = choice?.title || c?.label || 'Compare two layouts';
   const result = validateGeneratedMission({
-    missionType: 'environmental_engineering', planetCondition: 'shortfall',
-    title: /\bThalassa\b/i.test(title) ? title : 'Thalassa • ' + title,
-    challenge: role.name + ' — ' + (choice?.question || tasks[role.id]) + ' Your connected base supplied ' + produced +
-      ' kW and needed ' + used + ' kW. Calculate the original gap. Save a connected working base with at least one powered consumer, then explain what changed.',
+    missionType: 'environmental_engineering', planetCondition: c?.label || 'shortfall',
+    title: title.toLowerCase().includes(planet.toLowerCase()) ? title : planet + ' • ' + title,
+    challenge: c ? role.name + ' — ' + fieldTasks[role.id] + ' ' + (choice?.question || c.rule) +
+      ' Original ' + c.label + ': ' + c.reading + ' of ' + c.target + ' ' + c.unit +
+      '. Find the missing amount (zero if met). Power the base and meet the target.' :
+      role.name + ' — ' + tasks[role.id] + ' ' + (choice?.question || '') + ' Your connected base supplied ' + produced +
+      ' kW and needed ' + used + ' kW. Calculate the original gap. Power a connected consumer and explain your change.',
     difficulty: context.completed ? 'intermediate' : 'beginner',
-    learningObjectives: ['energy_systems'], requiredMaterials: ['build_bay'],
-    completionRequirements: ['measure_gap', 'restore_power', 'explain', 'reflect'], potentialRewards: ['credits_60']
+    learningObjectives: c ? ['measurement', 'engineering_design'] : ['energy_systems'], requiredMaterials: ['build_bay'],
+    completionRequirements: [...(c ? ['meet_target'] : []), 'measure_gap', 'restore_power', 'explain', 'reflect'], potentialRewards: ['credits_60']
   });
   if (!result.ok) {
     if (choice) return investigation(context);
     throw new Error('Invalid investigation template');
   }
-  return { ...result.value, role: role.id, hint: choice?.hint || 'List each connected consumer. Which one could you move during a test?',
-    planetId: 'thalassa', living: true, trigger: context.eventId, gap: used - produced,
-    ...(choice ? { source: 'gemini', model: choice.model, promptVersion: 3 } : { source: 'reviewed' }) };
+  return { ...result.value, role: role.id, hint: choice?.hint || c?.rule || 'List each connected consumer. Which one could you move during a test?',
+    planetId: context.planetId || 'thalassa', living: true, trigger: context.eventId, gap: c ? Math.max(0, c.target - c.reading) : used - produced,
+    ...(choice ? { source: 'gemini', model: choice.model, promptVersion: 4 } : { source: 'reviewed' }) };
 }

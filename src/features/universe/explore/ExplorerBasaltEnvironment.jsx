@@ -233,7 +233,7 @@ function Station({ x, z, seedOffset }) {
   </group>;
 }
 
-export default function ExplorerBasaltEnvironment({ environment, selected, onSelect, motion, low, ultra = false, equipment = null, playgroundFeatures = [], unlockedFacilities = [], activeHazard = null, baseLayout = [], surfaceBuild = null, surfaceStorm = null, onBaseHeights }) {
+export default function ExplorerBasaltEnvironment({ environment, selected, onSelect, motion, low, ultra = false, equipment = null, playgroundFeatures = [], unlockedFacilities = [], activeHazard = null, baseLayout = [], basePowered = true, surfaceBuild = null, surfaceStorm = null, onBaseHeights }) {
   const theme = useMemo(() => getPlanetTheme(environment.planetId, 'basalt'), [environment.planetId]);
   const byId = Object.fromEntries(environment.locations.map((l) => [l.id, l]));
   const groundAt = (x, z) => heightAt(x, z, theme.seedOffset);
@@ -261,7 +261,7 @@ export default function ExplorerBasaltEnvironment({ environment, selected, onSel
     <Station x={st[0]} z={st[2]} seedOffset={theme.seedOffset} />
     {environment.locations.map((l) => <Beacon key={l.id} location={l} selected={selected === l.id} onSelect={onSelect} groundAt={groundAt} />)}
     <Equipment equipment={equipment} standAt={groundAt} motion={motion} />
-    <SurfaceBase items={baseLayout} base={BASE} groundAt={groundAt} motion={motion} build={surfaceBuild} storm={surfaceStorm} onHeights={onBaseHeights} />
+    <SurfaceBase powered={basePowered} items={baseLayout} base={BASE} groundAt={groundAt} motion={motion} build={surfaceBuild} storm={surfaceStorm} onHeights={onBaseHeights} />
     <PlaygroundStructures features={baseLayout.length ? [] : playgroundFeatures} unlockedFacilities={baseLayout.length ? [] : unlockedFacilities} anchor={[st[0], groundAt(st[0], st[2]), st[2]]} activeHazard={activeHazard} />
   </group>;
 }

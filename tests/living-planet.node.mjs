@@ -73,6 +73,8 @@ test('assigned owner, concurrent builds, cross-session load, mission, evidence a
   },livingRouter({ getDb:()=>{ if(offline)throw Error();return db; },generateText:prompt=>{
     calls++;
     assert(!prompt.includes('synthetic'));
+    const label=prompt.match(/Include the exact phrase "([^"]+)"/)?.[1];
+    if(label) return {...response,text:JSON.stringify({...choice,question:'How could you improve '+label+'?'})};
     return response;
   }}));
   process.env.LIVING_THALASSA='1';
@@ -145,7 +147,107 @@ test('assigned owner, concurrent builds, cross-session load, mission, evidence a
   assert.equal(upgraded.grid.balance,-5);
   await send('personalise',body,409);
   assert.equal(calls,2);
+  await send('?planetId=constructor',null,400);
+  await send('?planetId=ignis',null,403);
+  for(const [planetId,galaxy] of Object.entries(PLANET_GALAXY_MAP)){
+    if(planetId==='thalassa') continue;
+    const query='?planetId='+planetId;
+    const local=initialPlaygroundState(planetId);
+    local.crewRole='engineer';
+    local.planets[planetId].features=['solar-float-array'];
+    local.journey={crews:{[galaxy]:{roleId:'medic'}}};
+    await pg.set(local);
+    await send(query,null,403);
+    await org.collection('universeWorlds').doc(planetId).set({stewardUids:['synthetic']});
+    if(galaxy!=='lyra-spiral') await send(query,null,403);
+    await pg.update({['journey.compacted.'+galaxy]:Date.now()});
+    const firstLocal=await send('build'+query,{items:[lab,item('solar-float-array',5)],version:0});
+    assert.equal(firstLocal.mission.role,'medic');
+    assert.equal(firstLocal.mission.source,'gemini');
+    const proof={...evidence,gap:firstLocal.mission.gap,version:firstLocal.version};
+    await send('evidence'+query,proof,404);
+    proof.missionId=firstLocal.mission.id;
+    await send('evidence'+query,proof,400);
+    const fixed=await send('build'+query,{items:solved(planetId),version:firstLocal.version});
+    await send('evidence'+query,{...proof,version:fixed.version});
+    assert.equal((await send(query)).mission.status,'completed');
+    assert.equal((await pg.get()).data().credits,local.credits+60);
+  }
+  assert.equal((await pg.collection('living').get()).size,17);
+  assert.equal((await pg.collection('living').doc('thalassa').get()).data().mission.id,legacyId.id);
   await assignment.set({stewardUids:[]});
   await send('',null,403);
 });
 function evidenceWithoutId({gap,explanation,reflection}){return {gap,explanation,reflection};}
+
+import { PLANET_GALAXY_MAP } from '../server/lib/universe/planetAllocation.js';
+import { CREW_ROLES } from '../src/features/universe/playground/crewMissions.js';
+
+// Each two-digit coordinate is x,z on the nine-square grid. All designs
+// include a Field Lab at 34 and Solar Array at 54 unless explicitly moved.
+const designs = {
+  thalassa: {},
+  ignis: { 'seismic-anchor':[33,35] },
+  boreas: { 'battery-bank':[43] },
+  pelagos: { corridor:[24], 'rain-gauge':[14] },
+  cinder: { 'wind-sensor':[24,64] },
+  aurelia: { 'crew-pod':[53,55] },
+  glaciera: { 'rain-gauge':[24], 'seismic-anchor':[64] },
+  pyros: { 'seismic-anchor':[43,45] },
+  umbrion: { 'battery-bank':[33,35] },
+  veridia: { 'wind-sensor':[33], 'rain-gauge':[35] },
+  nyxara: { 'seismic-anchor':[43,24] },
+  koralis: { 'field-lab':[24], corridor:[34,43,45] },
+  frostholm: { 'crew-pod':[33,53], 'seismic-anchor':[43] },
+  zephyria: { corridor:[43,45], 'wind-sensor':[42,46] },
+  'obsidian-reach': { 'battery-bank':[14,64], corridor:[24] },
+  tempestra: { 'wind-sensor':[33,53], 'battery-bank':[43] },
+  vulcara: { 'crew-pod':[43], corridor:[33,53,42] }
+};
+function solved(id) {
+  return Object.entries({'field-lab':[34],'solar-float-array':[54],...designs[id]})
+    .flatMap(([part, cells])=>cells.map(n=>item(part,Math.floor(n/10),n%10)));
+}
+
+test('all seventeen worlds have distinct, reachable targets and seven role-specific missions',()=>{
+  assert.deepEqual(Object.keys(designs).sort(),Object.keys(PLANET_GALAXY_MAP).sort());
+  assert.equal(new Set(Object.values(PLANET_GALAXY_MAP)).size,4);
+  const labels=new Set();
+  for(const planetId of Object.keys(designs)){
+    const start=initialPlaygroundState(planetId);
+    start.planets[planetId].features=['solar-float-array'];
+    const layout=validateLayout(start,solved(planetId),planetId);
+    assert.ok(layout,planetId);
+    const grid=simulate(layout,planetId);
+    assert.ok(grid.modules.every(m=>m.status==='online'),planetId);
+    const {condition}=simulate([lab],planetId);
+    labels.add(condition?.label || 'power');
+    if(condition){
+      assert.equal(condition.reading,0,planetId);
+      assert.ok(grid.condition.reading>=condition.target,planetId);
+      assert.equal(simulate([lab,...solved(planetId).slice(2).map((part,i)=>({...part,x:i,z:0}))],planetId).condition.reading,0);
+    }
+    const challenges=new Set();
+    for(const role of CREW_ROLES){
+      const input={...context,planetId,role:role.id,condition};
+      const prose=condition?{...choice,question:'How could you improve '+condition.label+'?'}:choice;
+      assert.ok(accepts(prose,input));
+      const mission=investigation(input,{...prose,model:'fixture'});
+      assert.equal(mission.source,'gemini');
+      assert.equal(mission.planetId,planetId);
+      assert.ok(mission.challenge.includes(role.name));
+      assert.equal(investigation(input).source,'reviewed');
+      challenges.add(mission.challenge);
+    }
+    assert.equal(challenges.size,7);
+  }
+  assert.equal(labels.size,17);
+});
+
+test('a walkable evacuation route is distinct from rerouting absent power',()=>{
+  const condition=simulate([lab],'vulcara').condition;
+  const question='How does a new route affect Lava evacuation?';
+  const field={...context,condition};
+  assert.equal(accepts({...choice,question,hint:'Which exit is closest?'},field),true);
+  assert.equal(accepts({...choice,question,hint:'Which exit can reroute power?'},field),false);
+});

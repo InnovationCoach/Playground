@@ -358,11 +358,13 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
   }, [enablePlayground, viewer?.uid, storageUid]);
 
   const [livingOwner, setLivingOwner] = useState(null);
-  const assigned = Boolean(viewerKey && livingOwner === viewerKey && enablePlayground && remoteHydrated &&
-    playgroundState.claimedPlanetId === 'thalassa');
+  const livingPlanetId = playgroundState.claimedPlanetId;
+  const livingGalaxy = cosmos.systemById(cosmos.planetById(livingPlanetId)?.systemId)?.galaxyId;
+  const assigned = Boolean(viewerKey && livingOwner?.key === viewerKey && enablePlayground && remoteHydrated &&
+    livingOwner.ids.includes(livingPlanetId) && isGalaxyUnlocked(playgroundState, livingGalaxy));
   const living = useLivingBase(
     assigned ? viewer.uid : null,
-    firebase.auth, API_BASE, refreshRemotePlayground
+    firebase.auth, API_BASE, refreshRemotePlayground, livingPlanetId, viewerKey
   );
 
   useEffect(() => {
@@ -374,7 +376,7 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
     setRemoteHydrated(false);
     setLivingOwner(null);
     loadRemotePlaygroundState({ auth: firebase.auth, baseUrl: API_BASE, onLivingPlanet: planet => {
-      if (live && planet === 'thalassa') setLivingOwner(viewerKey);
+      if (live) setLivingOwner({ key: viewerKey, ids: planet });
     } }).then((remote) => {
       if (!live) return;
       if (remote) {
@@ -850,7 +852,7 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
     : [];
 
   // The learner's own Build Bay base stands on their planet (classmates' bases are not shared yet).
-  const liveSurface = !isVisitingSurface && environment?.planetId === 'thalassa' ? living?.world : null;
+  const liveSurface = !isVisitingSurface && environment?.planetId === livingPlanetId ? living?.world : null;
   const surfaceLayout = liveSurface?.items ?? (enablePlayground && !isVisitingSurface && environment ? getLayout(playgroundState, environment.planetId) : []);
   const ownPlanet = cosmos.planetById(playgroundState.claimedPlanetId) || cosmos.planets[0];
   const buildPlanet = buildBay?.planetId ? cosmos.planetById(buildBay.planetId) : null;
@@ -869,12 +871,12 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
   const closeStormTest = () => { setStormOpen(false); setStormTravelKey(shotKey); };
   // Surface edits and the Build Bay share the same versioned command.
   const stormState = useMemo(() => liveSurface?.items ? {
-    ...playgroundState, buildLayouts: { ...playgroundState.buildLayouts, thalassa: { items: liveSurface.items } }
+    ...playgroundState, buildLayouts: { ...playgroundState.buildLayouts, [livingPlanetId]: { items: liveSurface.items } }
   } : playgroundState, [liveSurface, playgroundState]);
   const saveSurface = async next => {
-    if (!assigned || environment?.planetId !== 'thalassa') return updatePlayground(next);
+    if (!assigned || environment?.planetId !== livingPlanetId) return updatePlayground(next);
     if (!living || living.busy) return notify('Wait for the grid to sync before placing another part.');
-    const saved = await living.commit('/build', { items: getLayout(next, 'thalassa') }, living.world.version);
+    const saved = await living.commit('/build', { items: getLayout(next, livingPlanetId) }, living.world.version);
     if (saved) cachePlayground(next);
     else notify('Surface change not saved. Check the grid in the Build Bay.');
   };
@@ -1234,12 +1236,12 @@ function ExplorerShell({ cosmos, checkNewer, onAdopt, onOpenActivity, preview = 
       {!in3d && !environment && <h2 className="mx-sr" ref={heading} tabIndex={-1}>My Universe text view</h2>}
       {mission && <MissionSheet mission={mission} onClose={() => setMissionId(null)} />}
       {enablePlayground && buildBay && (buildPlanet || ownPlanet) && <Suspense fallback={<div className="mx-build-loading" role="status">Opening the Build Bay…</div>}>
-        <BuildBayModal living={(buildPlanet || ownPlanet).id === 'thalassa' ? living : null} roleId={journeyGalaxy ? roleForGalaxy(playgroundState, journeyGalaxy) : null} state={playgroundState} planet={buildPlanet || ownPlanet} newPartIds={buildBay.partIds} motion={motion}
+        <BuildBayModal key={(buildPlanet || ownPlanet).id} living={(buildPlanet || ownPlanet).id === livingPlanetId ? living : null} roleId={roleForGalaxy(playgroundState, cosmos.systemById((buildPlanet || ownPlanet).systemId)?.galaxyId)} state={playgroundState} planet={buildPlanet || ownPlanet} newPartIds={buildBay.partIds} motion={motion}
           challengeId={buildBay.challengeId}
           onChallengeDone={finishBuild}
           solarFactor={starModifiersForClass(cosmos.systemById((buildPlanet || ownPlanet).systemId)?.starClass).solarBonus}
-          syncPending={!remoteHydrated || (assigned && (buildPlanet || ownPlanet).id === 'thalassa' && !living)}
-          onSave={living && (buildPlanet || ownPlanet).id === 'thalassa' ? cachePlayground : updatePlayground} onClose={() => setBuildBay(null)} controlRef={buildBayControl}
+          syncPending={!remoteHydrated || (assigned && (buildPlanet || ownPlanet).id === livingPlanetId && !living)}
+          onSave={living && (buildPlanet || ownPlanet).id === livingPlanetId ? cachePlayground : updatePlayground} onClose={() => setBuildBay(null)} controlRef={buildBayControl}
           spaceWeather={spaceWeather}
           onViewOnPlanet={() => { setBuildBay(null); flyToPlanet(buildPlanet || ownPlanet); }} />
       </Suspense>}

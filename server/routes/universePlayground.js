@@ -920,9 +920,11 @@ export function createUniversePlaygroundRouter({
       const snap = await ref.get();
       let capabilities = {};
       if (livingEnabled() && ['student', 'learner'].includes(caller.role)) {
-        const assignment = await db.collection('orgs').doc(caller.orgId).collection('universeWorlds').doc('thalassa').get();
-        const owners = assignment.data()?.stewardUids;
-        if (Array.isArray(owners) && owners.includes(caller.uid)) capabilities = { livingPlanet: 'thalassa' };
+        const assignments = await db.collection('orgs').doc(caller.orgId).collection('universeWorlds')
+          .where('stewardUids', 'array-contains', caller.uid).get();
+        const livingPlanets = assignments.docs.map(d => d.id).filter(id => Object.hasOwn(PLANET_GALAXY_MAP, id));
+        const claimed = snap.data()?.claimedPlanetId || 'thalassa';
+        if (livingPlanets.length) capabilities = { livingPlanets, livingPlanet: livingPlanets.includes(claimed) ? claimed : null };
       }
       if (!snap.exists) {
         const starter = preserveServerFields({}, initialPlaygroundState('thalassa'), caller.displayName, {
@@ -1091,7 +1093,7 @@ export function createUniversePlaygroundRouter({
         ),
         updatedAt: new Date().toISOString()
       };
-      if (livingEnabled() && existing.claimedPlanetId === 'thalassa' && ['student', 'learner'].includes(caller.role)) {
+      if (livingEnabled() && ['student', 'learner'].includes(caller.role)) {
         const saved = await saveAssignedState(db, ref, existingSnap, merged, maxAllowedCredits, caller.uid, req.body.state.completedMissionIds);
         if (!saved) return sendUniverseError(req, res, 409, 'VALIDATION_ERROR', 'Refresh the base before saving.');
       } else {

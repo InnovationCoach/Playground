@@ -9,10 +9,14 @@ import puppeteer from 'puppeteer-core';
 const id = process.argv[2];
 assert.match(id, /^\d{1,6}$/);
 const email = 'living-student-' + id + '@universe.example';
-const live = process.argv[3] === '--verify-live';
+const live = process.argv.includes('--verify-live');
+const boreas = process.argv.includes('--boreas');
 const host = '127.0.0.1';
 let backend, vite, browser, modelCalls = 0;
-const sample = {
+const sample = boreas ? {
+  title:'Brine freeze reserve', question:'How can you increase the Brine freeze reserve?',
+  hint:'What happens when you add another Battery Bank?'
+} : {
   title: 'Keep the lab running', question: 'How could you restore power to the Field Lab?',
   hint: 'Which modules draw power from the grid?'
 };
@@ -78,7 +82,7 @@ try {
   browser = await puppeteer.launch({ executablePath:process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
     headless:true,args:['--enable-unsafe-swiftshader'] });
   const {page, click, context} = await signIn();
-  const response = (p,path) => p.waitForResponse(r=>r.url().endsWith('/playground/living'+path) && r.status()===200,{timeout:30000}).then(r=>r.json());
+  const response = (p,path) => p.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/playground/living'+path) && r.status()===200,{timeout:30000}).then(r=>r.json());
   const first = response(page,'/build');
   await click('Save base');
   const {mission,grid} = await first;
@@ -90,7 +94,16 @@ try {
   await page.waitForFunction(t=>document.querySelector('.bb-living')?.innerText.includes(t),{},mission.title);
   await page.click('.bb-living article summary');
   assert.ok(await page.evaluate(h=>document.querySelector('.bb-living').innerText.includes(h),mission.hint));
-  if (live) await page.screenshot({path:'docs/living-universe/gemini-mission.png'});
+  if (live) await page.screenshot({path:'docs/living-universe/' + (boreas ? 'boreas-' : '') + 'gemini-mission.png'});
+  if (boreas) {
+    assert.equal(mission.planetId,'boreas');
+    assert.equal(mission.role,'scientist');
+    assert.equal(grid.condition.reading,4);
+    await click('Battery Bank');
+    const backup='[aria-label^="Row 6, column 5:"]';
+    await page.click(backup);
+    await page.click(backup);
+  }
   await click('Solar Array');
   const cell='[aria-label^="Row 5, column 7:"]';
   await page.click(cell);
@@ -99,8 +112,8 @@ try {
   await click('Save base');
   assert.equal((await repaired).grid.balance,1);
   await page.waitForSelector('[name=gap]');
-  await page.type('[name=gap]','5');
-  await page.type('[name=explanation]','The array supplies six kW for a five kW load.');
+  await page.type('[name=gap]',boreas ? '4' : '5');
+  await page.type('[name=explanation]',boreas ? 'Two banks provide eight hours of backup at this load.' : 'The array supplies six kW for a five kW load.');
   await page.type('[name=reflection]','Next I would test battery capacity after dark.');
   const evidence = response(page,'/evidence');
   await click('Submit evidence');
@@ -112,7 +125,7 @@ try {
   const summary = await again.page.$eval('.bb-living',el=>el.innerText);
   assert.ok(summary.includes(mission.title) && summary.includes('Evidence recorded') && summary.includes('6 kW in − 5 kW used = 1 kW'));
   if (!live) assert.equal(modelCalls,1);
-  if (live) await again.page.screenshot({path:'docs/living-universe/gemini-return.png'});
+  if (live) await again.page.screenshot({path:'docs/living-universe/' + (boreas ? 'boreas-' : '') + 'gemini-return.png'});
   console.log('PASS',live?'live Gemini':'controlled adapter','sign-in, mission, hint, repair, evidence and new session');
 } finally {
   await browser?.close();

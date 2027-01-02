@@ -2,7 +2,8 @@
 import { Router } from 'express';
 import { getFirestore } from 'firebase-admin/firestore';
 import { completeMissionWithEvidence } from '../livingProgression.js';
-import { roleForGalaxy } from '../../../../src/features/universe/playground/journey.js';
+import { PLANET_GALAXY_MAP } from '../planetAllocation.js';
+import { roleForGalaxy, isGalaxyUnlocked } from '../../../../src/features/universe/playground/journey.js';
 import { CREW_ROLES } from '../../../../src/features/universe/playground/crewMissions.js';
 import { saveLayout } from '../../../../src/features/universe/playground/buildBay.js';
 import { simulate, validateLayout } from './simulation.js';
@@ -24,24 +25,28 @@ export function livingRouter({ getDb = getFirestore, generateText, timeout } = {
       try {
         const caller = req.universeCaller;
         checkAccess(caller);
+        const planetId = req.query.planetId ?? 'thalassa';
+        if (typeof planetId !== 'string' || !Object.hasOwn(PLANET_GALAXY_MAP, planetId) ||
+            (req.body?.planetId !== undefined && req.body.planetId !== planetId)) reject(400, 'Unknown planet.');
+        const galaxy = PLANET_GALAXY_MAP[planetId];
         const db = getDb();
         const org = db.collection('orgs').doc(caller.orgId);
         const pg = org.collection('universePlayground').doc(caller.uid);
-        const world = pg.collection('living').doc('thalassa');
-        const assignment = org.collection('universeWorlds').doc('thalassa');
+        const world = pg.collection('living').doc(planetId);
+        const assignment = org.collection('universeWorlds').doc(planetId);
         const missions = org.collection('universeMissions');
         const transact = fn => db.runTransaction(async tx => {
           const [a, p, w] = await tx.getAll(assignment, pg, world);
           const state = p.data();
           const stewards = a.data()?.stewardUids;
-          if (!Array.isArray(stewards) || !stewards.includes(caller.uid) || state?.claimedPlanetId !== 'thalassa')
-            reject(403, 'Thalassa assignment required.');
-          const current = w.data() || { version: 0, history: [], mission: null };
-          const role = roleForGalaxy(state, 'lyra-spiral');
+          if (!Array.isArray(stewards) || !stewards.includes(caller.uid) || state?.claimedPlanetId !== planetId || !isGalaxyUnlocked(state, galaxy))
+            reject(403, 'An unlocked, assigned planet is required.');
+          const current = { version: 0, history: [], mission: null, ...w.data(), planetId };
+          const role = roleForGalaxy(state, galaxy);
           return fn({ tx, state, current, role });
         });
         const body = req.body || {};
-        const result = await action({ transact, body, pg, world, missions, caller,
+        const result = await action({ planetId, transact, body, pg, world, missions, caller,
           model: req.app.locals.geminiConfig?.model || 'configured-gemini' });
         res.json(result);
       } catch (err) {
@@ -56,13 +61,13 @@ export function livingRouter({ getDb = getFirestore, generateText, timeout } = {
     return Boolean(generateText && current.mission?.source === 'reviewed' &&
       current.mission.status !== 'completed' && !current.generationAttempted &&
       current.discovery?.version === current.version && current.mission.role === role &&
-      CREW_ROLES.some(r => r.id === role) && current.grid?.balance < 0);
+      CREW_ROLES.some(r => r.id === role) && (current.grid?.condition || current.grid?.balance < 0));
   }
 
   function missionContext(state, snapshot, model) {
     const { grid, role, version, mission } = snapshot;
     return {
-      role, model, version, eventId: mission.id, produced: grid.produced, used: grid.used,
+      planetId: snapshot.planetId, condition: grid.condition, role, model, version, eventId: mission.id, produced: grid.produced, used: grid.used,
       modules: grid.modules.filter(m => m.status !== 'detached').map(m => m.name),
       completed: state.completedMissionIds?.length || 0,
       recent: snapshot.history.slice(0, 3).map(e => e.type)
@@ -97,34 +102,34 @@ export function livingRouter({ getDb = getFirestore, generateText, timeout } = {
     return personalise({ snapshot, context, transact, world, ref: missions.doc(snapshot.mission.id) });
   });
 
-  route('post', '/build', async ({ transact, body, world, pg, caller, missions, model }) => {
+  route('post', '/build', async ({ planetId, transact, body, world, pg, caller, missions, model }) => {
     const ref = missions.doc();
     const { snapshot, context } = await transact(({ tx, state, current, role }) => {
-      const items = validateLayout(state, body.items);
+      const items = validateLayout(state, body.items, planetId);
       if (!items) reject(400, 'Check plot positions and unlocked parts.');
       if (JSON.stringify(items) === JSON.stringify(current.items) && current.role === role) return { snapshot: current };
       if (body.version !== current.version) reject(409, 'Base changed on another device. Reopen Build Bay.');
       if (!CREW_ROLES.some(r => r.id === role)) reject(400, 'Choose your crew role first.');
-      const grid = simulate(items);
+      const grid = simulate(items, planetId);
       const version = current.version + 1;
       const at = new Date().toISOString();
       const before = current.grid?.balance ?? 0;
       const type = grid.balance < 0 && before >= 0 ? 'shortfall' :
         before < 0 && grid.balance >= 0 ? 'balanced' : 'layout';
-      const event = { type, version, before, after: grid.balance, at, rules: grid.rules,
+      const event = { ...(grid.condition ? { reading: grid.condition.reading } : {}), type, version, before, after: grid.balance, at, rules: grid.rules,
         supply: grid.produced, demand: grid.used, trigger: 'build', parts: items.map(i => i.partId) };
       const next = { ...current, version, at, items, grid, role, history: [event, ...current.history].slice(0, 20) };
       // One investigation and at most one inference per learner on this planet.
       let context = null;
-      if (!current.mission && type === 'shortfall') {
+      if (!current.mission && (grid.condition ? grid.used > 0 : type === 'shortfall')) {
         next.generationAttempted = Boolean(generateText);
         context = missionContext(state, { ...next, mission: { id: ref.id } }, model);
         next.mission = { id: ref.id, ...investigation(context) };
-        next.discovery = { id: 'grid_limit', classification: 'simulation', at, eventId: ref.id, version };
+        next.discovery = { id: grid.condition ? planetId + '_survey' : 'grid_limit', classification: 'simulation', at, eventId: ref.id, version };
         tx.create(ref, { ...next.mission, uid: caller.uid, orgId: caller.orgId, createdAt: at });
       }
-      const saved = saveLayout(state, 'thalassa', items);
-      tx.update(pg, { 'buildLayouts.thalassa': saved.buildLayouts.thalassa, buildSeenParts: saved.buildSeenParts, updatedAt: at });
+      const saved = saveLayout(state, planetId, items);
+      tx.update(pg, { ['buildLayouts.' + planetId]: saved.buildLayouts[planetId], buildSeenParts: saved.buildSeenParts, updatedAt: at });
       tx.set(world, next);
       return { snapshot: next, context };
     });
@@ -139,6 +144,8 @@ export function livingRouter({ getDb = getFirestore, generateText, timeout } = {
     if (current.version !== body.version) reject(409, 'Check the latest readings.');
     if (grid.balance < 0 || !grid.used || grid.modules.some(m => m.status !== 'online'))
       reject(400, 'Connect the base and power at least one consumer.');
+    if (grid.condition && grid.condition.reading < grid.condition.target)
+      reject(400, 'Meet the local target before submitting evidence.');
     const { explanation, reflection, gap } = body;
     if (gap !== mission.gap || ![explanation, reflection].every(t => typeof t === 'string' && t.length <= 600))
       reject(400, 'Check the original gap and both notes.');

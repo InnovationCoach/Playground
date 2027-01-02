@@ -18,7 +18,9 @@ const uid = 'living-student-' + id;
 const orgId = 'living-school-' + id;
 const classId = 'living-class-' + id;
 const email = uid + '@universe.example';
-const displayName = 'Thalassa Explorer';
+const boreas = process.argv.includes('--boreas');
+const planetId = boreas ? 'boreas' : 'thalassa';
+const displayName = boreas ? 'Boreas Explorer' : 'Thalassa Explorer';
 const claims = { role:'student', orgId, classIds:[classId], cohortId:'cohort-wls', cohortIds:['cohort-wls'], schoolIds:['sch-bkk'] };
 try {
   await auth.createUser({uid,email,displayName,emailVerified:true,password:'Synthetic-Pilot-Only-2026!'});
@@ -26,14 +28,15 @@ try {
   const batch = db.batch();
   const org = db.collection('orgs').doc(orgId);
   batch.create(org,{name:'Synthetic Universe School',synthetic:true});
-  batch.create(db.collection('classes').doc(classId),{orgId, coachIds:[], learnerIds:[uid], status:'active', cohortId:'cohort-wls', name:'Thalassa classroom'});
+  batch.create(db.collection('classes').doc(classId),{orgId, coachIds:[], learnerIds:[uid], status:'active', cohortId:'cohort-wls', name:displayName + ' classroom'});
   batch.create(db.collection('universeMemberships').doc(uid),{...claims,status:'active',synthetic:true});
   batch.create(db.collection('users').doc(uid),{...claims,uid,email,displayName,status:'active',synthetic:true,
     cohort:'lower-secondary',yearLevel:'Grade 7',ageBand:'13-15',gradeLevel:7});
-  batch.create(org.collection('universeWorlds').doc('thalassa'),{planetId:'thalassa',galaxyId:'lyra-spiral',stewardUids:[uid]});
-  const state = saveOriginComicProgress(initialPlaygroundState('thalassa'),'engineer');
-  state.planets.thalassa.features = ['hydroponics-bay','solar-float-array'];
-  batch.create(org.collection('universePlayground').doc(uid),saveLayout(state,'thalassa',[
+  batch.create(org.collection('universeWorlds').doc(planetId),{planetId,galaxyId:'lyra-spiral',stewardUids:[uid]});
+  const state = saveOriginComicProgress(initialPlaygroundState(planetId),boreas ? 'scientist' : 'engineer');
+  state.planets[planetId].features = ['hydroponics-bay','solar-float-array'];
+  batch.create(org.collection('universePlayground').doc(uid),saveLayout(state,planetId,[
+    ...(boreas ? [{partId:'battery-bank',x:4,z:3,rot:0}] : []),
     {partId:'field-lab',x:3,z:4,rot:0},{partId:'hydroponics-bay',x:5,z:4,rot:0}
   ]));
   await batch.commit();

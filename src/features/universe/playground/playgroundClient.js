@@ -44,7 +44,7 @@ export async function loadRemotePlaygroundState({ auth, baseUrl = '', onLivingPl
     const res = await fetch(`${baseUrl}/api/universe/playground`, { headers });
     if (!res.ok) { onUnavailable(); return null; }
     const data = await res.json();
-    onLivingPlanet?.(data?.livingPlanet || null);
+    onLivingPlanet?.(data?.livingPlanets || [data?.livingPlanet].filter(Boolean));
     return data?.state || null;
   } catch {
     onUnavailable();
@@ -222,11 +222,12 @@ export async function sendHazardAidRemote({ auth, baseUrl = '', targetPlanetId }
   }
 }
 
-export async function livingRequest({ auth, baseUrl, uid }, action = '', body) {
+export async function livingRequest({ auth, baseUrl, uid, planetId = 'thalassa' }, action = '', body) {
   if (auth?.currentUser?.uid !== uid) throw new Error('Sign in again to sync the base.');
   const headers = await authHeaders(auth);
   if (!headers || auth.currentUser?.uid !== uid) throw new Error('Sign in again to sync the base.');
-  const res = await fetch(baseUrl + '/api/universe/playground/living' + action, {
+  const query = planetId === 'thalassa' ? '' : '?planetId=' + encodeURIComponent(planetId);
+  const res = await fetch(baseUrl + '/api/universe/playground/living' + action + query, {
     headers, method: body ? 'POST' : 'GET', signal: AbortSignal.timeout(action === '/build' || action === '/personalise' ? 25000 : 12000),
     body: body ? JSON.stringify({ contractVersion: API_CONTRACT_VERSION, ...body }) : undefined
   });

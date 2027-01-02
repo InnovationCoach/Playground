@@ -272,7 +272,7 @@ export default function ExplorerIceEnvironment({
   playgroundFeatures = [],
   unlockedFacilities = [],
   activeHazard = null,
-  baseLayout = [],
+  baseLayout = [], basePowered = true,
   surfaceBuild = null,
   surfaceStorm = null,
   onBaseHeights
@@ -316,7 +316,7 @@ export default function ExplorerIceEnvironment({
           <meshStandardMaterial color="#9aa7b4" metalness={0.3} roughness={0.6} />
         </mesh>
       )}
-      <SurfaceBase items={baseLayout} base={BASE} groundAt={groundAt} motion={motion} build={surfaceBuild} storm={surfaceStorm} onHeights={onBaseHeights} />
+      <SurfaceBase powered={basePowered} items={baseLayout} base={BASE} groundAt={groundAt} motion={motion} build={surfaceBuild} storm={surfaceStorm} onHeights={onBaseHeights} />
       <PlaygroundStructures
         features={baseLayout.length ? [] : playgroundFeatures}
         unlockedFacilities={baseLayout.length ? [] : unlockedFacilities}
