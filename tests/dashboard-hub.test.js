@@ -41,6 +41,23 @@ describe('dashboard course loading', () => {
     expect(api.getProgram).toHaveBeenCalledTimes(2);
     expect(result.warnings).toEqual([]);
   });
+  it('puts the project worked on last first, ahead of an older assigned program', async () => {
+    const saved = { garden: 300, city: 900, robot: 600 };
+    const api = services({
+      getDocs: vi.fn().mockResolvedValue(snap(['garden', 'city', 'robot'].map((programId) => ({ programId, startedAt: 100 })))),
+      readLocalProgress: vi.fn((_uid, p) => ({ programId: p.id, startedAt: 100, updatedAt: saved[p.id], sessions: {}, tools: {}, badges: [], version: 1 }))
+    });
+    const order = async () => (await loadDashboardCourses('student-a', [], 'garden', api)).courses.map((c) => c.program.id);
+    expect(await order()).toEqual(['city', 'robot', 'garden']);
+    saved.garden = 1000; expect(await order()).toEqual(['garden', 'city', 'robot']);
+  });
+  it('counts a new assignment as recent, whichever way its date was saved', async () => {
+    const api = services({
+      getDocs: vi.fn().mockResolvedValue(snap([{ programId: 'garden', startedAt: 100 }, { programId: 'city', startedAt: { toMillis: () => 800 } }, { programId: 'undated' }])),
+      readLocalProgress: vi.fn((_uid, p) => (p.id === 'garden' ? { programId: 'garden', startedAt: 100, updatedAt: 500, sessions: {}, tools: {}, badges: [], version: 1 } : null))
+    });
+    expect((await loadDashboardCourses('student-a', [], null, api)).courses.map((c) => c.program.id)).toEqual(['city', 'garden', 'undated']);
+  });
   it('reports permission/network failure while retaining readable assignments', async () => {
     const api = services({ getDocs: vi.fn().mockRejectedValue(new Error('denied')), loadClasses: vi.fn().mockResolvedValue([{ programId: 'garden' }, { error: true }]), getDoc: vi.fn().mockRejectedValue(new Error('offline')) });
     const result = await loadDashboardCourses('student-a', ['class-a'], null, api);
