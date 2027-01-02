@@ -1,0 +1,83 @@
+/* Robo-Buddy walking robot tools (rb-*). Uses the gh-* tokens so it follows dark mode. */
+.rb-h4 { margin: 0.6rem 0 0; font-size: 1rem; color: var(--gh-heading); }
+.rb-note { display: block; font-weight: 400; color: var(--gh-text-2); }
+.rb-row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: end; }
+.rb-grow { flex: 1 1 12rem; }
+.rb-number { max-width: 22rem; }
+.rb-panel { display: flex; flex-direction: column; gap: 0.8rem; padding: 0.9rem; border: 1px solid var(--gh-border-strong); border-radius: 14px; min-width: 0; }
+.rb-status { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: 0.88rem; color: var(--gh-heading); }
+.rb-status .rb-dot:nth-of-type(2) { margin-left: 0.8rem; }
+.rb-status button { margin-left: auto; }
+.rb-dot { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--gh-border-strong); }
+.rb-dot[data-on="true"] { background: var(--gh-green-600); border-color: var(--gh-green-600); }
+.rb-steps { margin: 0; padding-left: 1.3rem; display: grid; gap: 0.9rem; }
+.rb-steps strong { color: var(--gh-heading); }
+.rb-steps p { margin: 0.15rem 0 0.45rem; font-size: 0.88rem; }
+
+.rb-stop-bar { position: sticky; bottom: 0.5rem; z-index: 5; display: grid; gap: 0.35rem; padding: 0.6rem; border-radius: 14px; background: var(--gh-surface); border: 1px solid var(--gh-border-strong); box-shadow: var(--gh-shadow); }
+.rb-stop { display: flex; align-items: center; justify-content: center; gap: 0.6rem; width: 100%; min-height: 72px; border: 0; border-radius: 12px; cursor: pointer; background: #c81e1e; color: #fff; font: 800 1.6rem var(--gh-font); letter-spacing: 0.06em; }
+.rb-stop:hover { background: #a81818; }
+.rb-stop:focus-visible { outline: 3px solid var(--gh-heading); outline-offset: 2px; }
+
+.rb-log { max-height: 9rem; overflow: auto; padding: 0.6rem 0.75rem; border-radius: 10px; background: #0b1020; color: #e2e8f0; font: 0.8rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
+.rb-log b { color: #a5b4fc; font-weight: 600; }
+
+.rb-missions { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 0.4rem; }
+.rb-missions button { padding: 0.5rem 0.65rem; min-height: 44px; text-align: left; border-radius: 10px; border: 1px solid var(--gh-border); background: var(--gh-surface); color: var(--gh-text); font: 600 0.86rem var(--gh-font); cursor: pointer; }
+.rb-missions small { display: block; font-weight: 500; font-size: 0.74rem; color: var(--gh-text-2); }
+.rb-missions button[aria-current] { border-color: var(--gh-purple); background: var(--gh-purple-50); }
+.rb-brief h4, .rb-brief p { margin: 0 0 0.4rem; color: var(--gh-text); }
+.rb-brief h4 { color: var(--gh-heading); font-size: 1.1rem; }
+.rb-words { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.rb-words code, .rb-commands code { padding: 0.15rem 0.4rem; border-radius: 6px; background: var(--gh-subtle); color: var(--gh-heading); font-size: 0.8rem; }
+.rb-commands { margin: 0.5rem 0 0; display: grid; gap: 0.35rem; font-size: 0.84rem; }
+.rb-commands div { display: flex; flex-wrap: wrap; gap: 0.2rem 0.6rem; } .rb-commands dd { margin: 0; color: var(--gh-text-2); }
+.rb-hints { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.3rem; font-size: 0.88rem; color: var(--gh-text); }
+
+.rb-editor { display: flex; height: 21rem; overflow: hidden; border-radius: 12px; border: 1px solid var(--gh-border-strong); background: #0b1020; font: 0.85rem/1.6em ui-monospace, SFMono-Regular, Menlo, monospace; }
+.rb-gutter { flex: none; min-width: 2.4rem; padding: 0.7rem 0.45rem; overflow: hidden; text-align: right; color: #7c8aa5; background: #111831; user-select: none; }
+.rb-gutter div { height: 1.6em; } .rb-gutter .is-error { background: #c81e1e; color: #fff; }
+.pt-tool .rb-editor textarea { flex: 1; min-width: 0; padding: 0.7rem; border: 0; border-radius: 0; resize: none; background: transparent; color: #e2e8f0; font: inherit; line-height: 1.6em; white-space: pre; overflow: auto; box-shadow: none; }
+.rb-editor:focus-within { outline: 2px solid var(--gh-purple); outline-offset: 1px; }
+
+.rb-views { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.rb-views svg { width: 100%; height: auto; aspect-ratio: 200 / 175; border-radius: 12px; background: var(--gh-subtle); }
+.rb-views .pt-robo-body { fill: #2b2140; stroke: #a78bfa; }
+.rb-svg-text { font: 600 10px var(--gh-font); fill: var(--gh-text-2); }
+.rb-path { fill: none; stroke: #0284c7; stroke-width: 0.35; } .rb-start { fill: var(--gh-text-3); }
+.rb-top { fill: #7c3aed; } .rb-nose { fill: #f59e0b; }
+.rb-joints { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.35rem; }
+.rb-joints li { display: grid; padding: 0.4rem; border-radius: 10px; background: var(--gh-subtle); font-size: 0.76rem; color: var(--gh-text-2); text-align: center; }
+.rb-joints b { font-size: 1.05rem; color: var(--gh-heading); font-variant-numeric: tabular-nums; }
+.rb-checks { list-style: none; margin: 0 0 0.4rem; padding: 0; display: grid; gap: 0.25rem; font-size: 0.86rem; }
+.rb-checks li { color: var(--gh-amber-text); font-weight: 600; } .rb-checks li[data-ok="true"] { color: var(--gh-green-text); }
+
+.rb-servo { display: grid; gap: 0.5rem; padding: 0.7rem 0; border-top: 1px solid var(--gh-border); }
+fieldset[disabled] .rb-servo, fieldset[disabled] .pt-slider { opacity: 0.55; }
+.rb-moves, .rb-remote { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 0.5rem; }
+.rb-moves button, .rb-remote button { min-height: 52px; justify-content: center; }
+
+.rb-connect > summary { cursor: pointer; font-weight: 700; color: var(--gh-heading); padding: 0.4rem 0; }
+.rb-check-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.35rem 0; border-top: 1px solid var(--gh-border); font-size: 0.9rem; }
+.rb-check-row > span { flex: 1 1 14rem; } .rb-check-row small { display: block; color: var(--gh-text-2); }
+.pt-trial[data-coach] { position: relative; }
+.pt-trial[data-coach]::after { content: ''; position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--gh-purple); }
+
+.rb-wiring { width: 100%; max-width: 640px; height: auto; color: var(--gh-heading); }
+.rb-box { fill: var(--gh-surface); stroke: var(--gh-border-strong); stroke-width: 1.5; }
+.rb-t { font: 600 12px var(--gh-font); fill: var(--gh-heading); text-anchor: middle; } .rb-t-s { font-size: 9.5px; font-weight: 500; fill: var(--gh-text-2); }
+.rb-b { font: 600 8px var(--gh-font); fill: #e2e8f0; text-anchor: middle; } .rb-b-lg { font-size: 10px; }
+.rb-table { border-collapse: collapse; width: 100%; max-width: 640px; font-size: 0.86rem; }
+.rb-table th, .rb-table td { padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--gh-border); text-align: left; color: var(--gh-text); }
+.rb-build { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.8rem; }
+.rb-build li { display: grid; grid-template-columns: minmax(180px, 250px) minmax(0, 1fr); gap: 1rem; padding: 0.8rem; border: 1px solid var(--gh-border); border-radius: 14px; }
+.rb-build li[data-done="true"] { border-color: var(--gh-green-600); }
+.rb-build svg { width: 100%; height: auto; border-radius: 10px; background: var(--gh-subtle); }
+.rb-build h5 { margin: 0 0 0.3rem; font-size: 0.98rem; color: var(--gh-heading); } .rb-build p { margin: 0 0 0.5rem; font-size: 0.9rem; }
+@media (max-width: 620px) {
+  .rb-build li, .rb-views { grid-template-columns: 1fr; }
+  .rb-joints { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rb-panel { padding: 0.65rem; }
+}
+/* The stage card (.mc-card) stays white in dark mode because --gh-surface-2 is not defined. Fixed here for these tools only. */
+[data-theme="dark"] .mc-card:has(.rb-panel, .rb-missions, .rb-build, .rb-remote) { background: var(--gh-surface); }

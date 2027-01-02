@@ -1,4 +1,5 @@
 /** The robotics programs are built on the BBC micro:bit and practised in the Micro:bit & Coding Lab. */
+import { toolkitFor } from '../src/features/pbl/programs/tools/index.js';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('../src/firebase.js', () => ({ db: {}, auth: {}, app: {}, storage: {} }));
@@ -26,11 +27,19 @@ describe('robotics programs use the micro:bit', () => {
     expect(mentions.filter((s) => !/extension|optional/i.test(s))).toEqual([]);
     expect(programById(BUDDY).targetAgeRange).toContain('micro:bit');
   });
-  it.each([[BIO, ['define', 'prototype', 'test']], [BUDDY, ['explore', 'prototype']]])('opens the simulator inside the coding stages of %s', (id, stages) => {
+  it.each([[BIO, ['define', 'prototype', 'test']]])('opens the simulator inside the coding stages of %s', (id, stages) => {
     const all = packs(id);
     for (const stage of stages) {
       expect(all[stage].embeddedSteamLab?.id, stage).toBe('coding');
       expect(all[stage].creativeTools.some((t) => t.toolKind === 'microbit' && t.phaseTarget === 'coding'), stage).toBe(true);
+    }
+  });
+  it('gives the walking robot its own lab instead of the wheeled rover', () => {
+    const all = packs(BUDDY);
+    for (const stage of ['explore', 'prototype']) {
+      expect(all[stage].embeddedSteamLab, stage).toBeUndefined();
+      expect(all[stage].creativeTools.some((t) => t.toolKind === 'microbit'), stage).toBe(false);
+      expect(toolkitFor(BUDDY).phaseTools[stage][0], stage).toBe('walking-lab');
     }
   });
   it('teaches running_time() code that really runs in the simulator', () => {

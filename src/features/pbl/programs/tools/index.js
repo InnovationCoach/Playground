@@ -25,7 +25,8 @@ const kit = (m) => ({
   badges: m.BADGES,
   earnedBadges: m.earnedBadges,
   autoBadge: m.autoBadge,
-  levels: m.LEVELS || null
+  levels: m.LEVELS || null,
+  stageSaves: m.STAGE_SAVES === true
 });
 
 const TOOLKITS = Object.fromEntries(

@@ -19,7 +19,22 @@ export const BADGES = normalizeBadges(ROBO_BUDDY_GAMIFICATION_BADGES, {
   'badge-rb-90deg-whisperer': '🎚️', 'badge-rb-bipedal-walker': '👣', 'badge-rb-tamagotchi-architect': '💗',
   'badge-rb-cad-shellsmith': '📦', 'badge-rb-alarm-guardian': '🔔', 'badge-rb-40test-survivor': '✅', 'badge-rb-adoption-champion': '🏆'
 });
-export const PINOUTS = ROBO_BUDDY_PINOUT_GUIDE;
+
+/**
+ * Two corrections to the micro:bit wiring, from INEX's PROJECT:BIT sheet. The
+ * servo ports are printed 8, 12, 13 and 14, not S1-S4, and P8 is already the
+ * left hip servo, so the distance sensor's Echo moves to P16, which is free.
+ */
+const SERVO_PORT = { 'Port S1': 'port 8', 'Port S2': 'port 12', 'Port S3': 'port 13', 'Port S4': 'port 14' };
+const fixPin = (pin) => {
+  if (/Echo -> P8/.test(pin.pinAssignment)) {
+    return { ...pin, pinAssignment: 'Trig -> P2, Echo -> P16', wireColorOrNote: `${pin.wireColorOrNote}. Use a 3.3 V sensor: a 5 V Echo can damage the micro:bit.` };
+  }
+  return { ...pin, pinAssignment: pin.pinAssignment.replace(/Port S[1-4]/, (m) => SERVO_PORT[m]) };
+};
+export const PINOUTS = ROBO_BUDDY_PINOUT_GUIDE.map((v) => (v.versionId === 'microbit'
+  ? { ...v, powerRuleWarning: `${v.powerRuleWarning} Use one power source at a time: unplug USB from the robot before you switch the battery on.`, pins: v.pins.map(fixPin) }
+  : v));
 
 /* ------------------------------------------------------------- Gait lab */
 
@@ -228,22 +243,62 @@ export const BENCH_PARTS = [
 export const BENCH_TOTAL = BENCH_PARTS.reduce((s, p) => s + p.trials, 0);
 export const BENCH_TARGET = 32;
 
-/** Each part is a string of one character per trial: '-' not run, 'p' pass, 'f' fail. */
+/** Bench Tests 1 and 2, from Don's week 7 and week 8 milestones. */
+export const BENCH_CHECKS = [
+  { id: 'bt1', short: 'Bench Test 1', label: 'Bench Test 1 · Stand and walk', hint: 'Week 7. Use “Walk 5 steps” and “Turn” above.', items: [
+    'All four servos were centred at 90° before the horns went on', 'It stands level, with every trim inside ±5°', 'It walks 5 steps forward without tipping', 'It turns without tipping'
+  ] },
+  { id: 'bt2', short: 'Bench Test 2', label: 'Bench Test 2 · Pet moods', hint: 'Week 8. Run your own Pet moods program on the robot for this test.', items: [
+    'A touch makes it happy', 'A bright light feeds it', 'It shows a hungry face when hunger reaches 65', 'It shows a sleepy face when energy drops to 35'
+  ] }
+];
+
+/**
+ * Each part is a string of one character per trial: '-' not run, 'p' pass, 'f' fail.
+ * `<part>By` says who checked each one: 's' student, 'c' coach. Older saved results have
+ * no checker, so they count as the student's. It is a note made on the student's screen, not a signed record.
+ */
+const BENCH_ROWS = [...BENCH_PARTS.map((p) => [p.id, p.trials]), ...BENCH_CHECKS.map((t) => [t.id, t.items.length])];
 export function cleanBench(d) {
   const out = { grips: bool(d?.grips) };
-  for (const part of BENCH_PARTS) {
-    const raw = typeof d?.[part.id] === 'string' ? d[part.id] : '';
-    out[part.id] = Array.from({ length: part.trials }, (_, i) => (raw[i] === 'p' || raw[i] === 'f' ? raw[i] : '-')).join('');
+  for (const [id, n] of BENCH_ROWS) {
+    const raw = typeof d?.[id] === 'string' ? d[id] : '';
+    const by = typeof d?.[`${id}By`] === 'string' ? d[`${id}By`] : '';
+    const row = Array.from({ length: n }, (_, i) => (raw[i] === 'p' || raw[i] === 'f' ? raw[i] : '-'));
+    out[id] = row.join('');
+    out[`${id}By`] = row.map((c, i) => (c === '-' ? '-' : by[i] === 'c' ? 'c' : 's')).join('');
   }
   return out;
 }
 
-export function setTrial(d, partId, index, result) {
-  const part = BENCH_PARTS.find((p) => p.id === partId);
-  if (!part || !Number.isInteger(index) || index < 0 || index >= part.trials || !['-', 'p', 'f'].includes(result)) return d;
-  const chars = d[partId].split('');
-  chars[index] = result;
-  return { ...d, [partId]: chars.join('') };
+function setMark(d, id, index, result, by) {
+  const n = BENCH_ROWS.find((r) => r[0] === id)?.[1];
+  if (!n || !Number.isInteger(index) || index < 0 || index >= n || !['-', 'p', 'f'].includes(result)) return d;
+  const put = (row, c) => row.slice(0, index) + c + row.slice(index + 1);
+  return { ...d, [id]: put(d[id], result), [`${id}By`]: put(d[`${id}By`], result === '-' ? '-' : by === 'c' ? 'c' : 's') };
+}
+export const setTrial = (d, partId, index, result, by = 's') => (BENCH_PARTS.some((p) => p.id === partId) ? setMark(d, partId, index, result, by) : d);
+export const setCheck = (d, testId, index, result, by = 's') => (BENCH_CHECKS.some((t) => t.id === testId) ? setMark(d, testId, index, result, by) : d);
+export const benchTestPassed = (d, testId) => /^p+$/.test(d[testId] || '');
+
+/** What goes into the portfolio for one bench test, or for the 40 trials. */
+export function benchPortfolioItem(d, id, { trims = null, setup = null } = {}) {
+  const word = { '-': 'not run', p: 'pass', f: 'not yet' };
+  const by = (row, i) => (row[i] === 'c' ? ', checked by coach' : row[i] === 's' ? ', checked by student' : '');
+  const test = BENCH_CHECKS.find((t) => t.id === id);
+  let title; let lines;
+  if (test) {
+    title = `Robo-Buddy ${test.short}: ${benchTestPassed(d, id) ? 'passed' : 'in progress'}`;
+    lines = test.items.map((it, i) => `${it}: ${word[d[id][i]]}${by(d[`${id}By`], i)}.`);
+  } else {
+    const r = benchScore(d);
+    title = `Robo-Buddy 40 trials: ${r.pass} of ${r.total} passed`;
+    const coach = BENCH_PARTS.reduce((n, p) => n + d[`${p.id}By`].split('c').length - 1, 0);
+    lines = [...r.parts.map((p) => `${p.label}: ${p.pass} pass, ${p.fail} fail, ${p.trials - p.pass - p.fail} not run.`), `Target: ${BENCH_TARGET}. Checked by coach: ${coach} of ${r.run} results.`, `Rubber foot grips added: ${d.grips ? 'yes' : 'not yet'}.`];
+  }
+  if (trims && id !== 'bt2') lines.push(`Trims: ${SERVOS.map((s) => `${s.label.toLowerCase()} ${trims[s.id]}°`).join(', ')}.`);
+  if (setup?.coach?.at) lines.push(`Power-on check by ${setup.coach.name}.`);
+  return { title, kind: 'data', body: lines.join('\n'), sourceKey: `${PROGRAM_ID}:bench:${id}` };
 }
 
 export function benchScore(d) {
@@ -273,21 +328,26 @@ export const autoBadge = (id) => id in AUTO;
 export const earnedBadges = makeEarnedBadges(BADGES, AUTO);
 
 export const TOOLS = [
-  { id: 'pinout-inspector', emoji: '🔌', title: 'Hardware & Pinout Inspector', blurb: 'Pick your board, check every wire, and prove the 4xAA battery rail is on.', sessions: weekSessions(1, 2) },
-  { id: 'gait-lab', emoji: '🦿', title: 'Servo Centering & Gait Lab', blurb: 'Centre 4 servos at 90°, tune the trims and watch where the weight goes as it walks.', sessions: weekSessions(7) },
-  { id: 'pet-brain', emoji: '💗', title: 'Virtual Pet Brain', blurb: 'Hunger, Happiness and Energy drive 5 moods. Then test the alarm dismiss rule.', sessions: weekSessions(8, 9) },
-  { id: 'benchmark', emoji: '✅', title: '40-Point Benchmark Scorecard', blurb: '20 walking, 10 alarm and 10 sensor-care trials. 32 passes is the target.', sessions: weekSessions(10) }
+  { id: 'pinout-inspector', emoji: '🔌', title: 'Hardware & Pinout Inspector', blurb: 'Pick your board, check every wire, and prove the 4xAA battery rail is on.', sessions: [1, 3, 4] },
+  { id: 'walking-lab', emoji: '🤖', title: 'Walking Robot Lab', blurb: '8 coding missions for your 4-servo robot. Run them in the simulator, then send your code to the real one.', sessions: [2, ...weekSessions(8)] },
+  { id: 'build-guide', emoji: '🧰', title: 'Build Guide', blurb: 'Parts list, wiring diagram and assembly steps, with a check at each step.', sessions: weekSessions(6) },
+  { id: 'gait-lab', emoji: '🦿', title: 'Servo Centering & Gait Lab', blurb: 'Centre 4 servos at 90°, tune the trims and watch where the weight goes as it walks.', sessions: [13] },
+  { id: 'movement-test', emoji: '🎚️', title: 'Movement Test', blurb: 'Control the real robot: safe range for each servo, trim, then Forward, Backward, Turn and Wave.', sessions: [14] },
+  { id: 'pet-brain', emoji: '💗', title: 'Virtual Pet Brain', blurb: 'Hunger, Happiness and Energy drive 5 moods. Then test the alarm dismiss rule.', sessions: weekSessions(9) },
+  { id: 'benchmark', emoji: '✅', title: 'Bench Tests & 40 Trials', blurb: 'Record Bench Test 1, Bench Test 2 and the 40 trials beside your robot. 32 passes is the target.', sessions: weekSessions(10) }
 ];
 export const PHASE_TOOLS = {
-  explore: ['pinout-inspector'],
+  explore: ['walking-lab', 'pinout-inspector'],
   empathise: ['pinout-inspector'],
   define: ['pet-brain', 'pinout-inspector'],
-  ideate: ['pinout-inspector', 'gait-lab'],
-  prototype: ['gait-lab', 'pet-brain'],
-  test: ['benchmark', 'gait-lab'],
+  ideate: ['build-guide', 'pinout-inspector', 'gait-lab'],
+  prototype: ['walking-lab', 'build-guide', 'movement-test', 'gait-lab', 'pet-brain', 'benchmark'],
+  test: ['benchmark', 'movement-test', 'walking-lab', 'gait-lab'],
   share: ['benchmark', 'pet-brain'],
   showcase: ['benchmark', 'pet-brain']
 };
+/** These tools also save each other's data and portfolio items when opened inside a stage. */
+export const STAGE_SAVES = true;
 export const SESSION_TOOLS = sessionToolMap(TOOLS);
 
 export const VOCAB = [

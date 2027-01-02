@@ -3,19 +3,35 @@ import { Play, Pause, SkipForward, Hand, Flashlight, Moon, BellRing, TriangleAle
 import {
   BADGES, PINOUTS, SERVOS, TRIM_RANGE, TRIM_TARGET, MOVES, cleanGait, gaitReport, whispererDone,
   MOODS, PET_RULES, ALARM_RULES, cleanPet, petMood, petTick, petAct, petDismiss, alarmDismissedBy,
-  cleanPinout, pinoutReport, BENCH_PARTS, BENCH_TARGET, cleanBench, setTrial, benchScore, survivorDone, VOCAB
+  cleanPinout, pinoutReport, BENCH_TARGET, BENCH_TOTAL, VOCAB
 } from './roboBuddy.js';
-import { Slider, Seg, Tile, Gauge, Check, Vocab, BadgeLine, ModelNote, useDing, useTicker, reducedMotion } from './ToolBits.jsx';
+import { Slider, Seg, Gauge, Check, Vocab, BadgeLine, ModelNote, useDing, useTicker, reducedMotion } from './ToolBits.jsx';
 import { playToolSound } from './sound.js';
+import { WalkingLab } from '../roboBuddy/WalkingLab.jsx';
+import { MovementTest } from '../roboBuddy/MovementTest.jsx';
+import { BuildGuide } from '../roboBuddy/BuildGuide.jsx';
+import { BenchTests } from '../roboBuddy/BenchTests.jsx';
 
 const TONE = 'purple';
 const badge = (id) => BADGES.find((b) => b.id === id);
 
-export function ToolFor({ id, data, save }) {
+export function ToolFor({ id, data, save, peek = null, saveOther = null, isCoach = false, onAttachPortfolio = null }) {
+  const shared = { data, save, peek, saveOther };
+  if (id === 'walking-lab') return <WalkingLab {...shared} />;
+  if (id === 'movement-test') return <MovementTest {...shared} />;
+  if (id === 'build-guide') return <BuildGuide {...shared} />;
   if (id === 'gait-lab') return <GaitLab data={data} save={save} />;
   if (id === 'pet-brain') return <PetBrain data={data} save={save} />;
   if (id === 'pinout-inspector') return <PinoutInspector data={data} save={save} />;
-  if (id === 'benchmark') return <Benchmark data={data} save={save} />;
+  if (id === 'benchmark') {
+    return (
+      <BenchTests {...shared} onAttachPortfolio={isCoach ? null : onAttachPortfolio} badgeLine={(done) => (
+        <BadgeLine badge={badge('badge-rb-40test-survivor')} earned={done} auto>
+          Run all {BENCH_TOTAL} trials, pass at least {BENCH_TARGET} and add rubber foot grips
+        </BadgeLine>
+      )} />
+    );
+  }
   return null;
 }
 
@@ -267,51 +283,6 @@ function PinoutInspector({ data, save }) {
         {r.ready ? '✓ Every wire checked and the battery rail is on. Safe to run the 90° centring code.'
           : `${r.wiredCount} of ${r.total} wires checked${d.battery ? '' : ' · battery rail not confirmed'}.`}
       </p>
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------- Scorecard */
-
-const NEXT = { '-': 'p', p: 'f', f: '-' };
-const WORD = { '-': 'not run', p: 'pass', f: 'fail' };
-
-function Benchmark({ data, save }) {
-  const d = cleanBench(data);
-  const r = benchScore(d);
-  const done = survivorDone(d);
-  useDing(done);
-  const tap = (partId, i) => { playToolSound('pop'); save(setTrial(d, partId, i, NEXT[d[partId][i]])); };
-
-  return (
-    <div className="pt-tool" data-tone={TONE}>
-      <Vocab terms={VOCAB} />
-      <p className="pt-hint">Tap a trial once for pass, twice for fail, three times to clear it.</p>
-      {r.parts.map((part) => (
-        <fieldset key={part.id} className="pt-fieldset">
-          <legend>{part.label} · {part.pass}/{part.trials} passed</legend>
-          <small className="pt-hint">{part.hint}</small>
-          <div className="pt-trials">
-            {d[part.id].split('').map((c, i) => (
-              <button key={i} type="button" className="pt-trial" data-result={c} onClick={() => tap(part.id, i)}
-                      aria-label={`${part.label} trial ${i + 1}: ${WORD[c]}`}>
-                {c === 'p' ? '✓' : c === 'f' ? '✗' : i + 1}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-      ))}
-      <div className="pt-tiles pt-tiles-4" aria-live="polite">
-        <Tile label="Passed" value={`${r.pass} / ${r.total}`} strong />
-        <Tile label="Trials run" value={`${r.run} / ${r.total}`} />
-        <Tile label="Pass rate so far" value={r.run ? `${r.ratePct}%` : '–'} />
-        <Tile label="Target" value={`${BENCH_TARGET} / ${r.total}`} tone={r.onTarget ? 'ok' : undefined} />
-      </div>
-      <Gauge label="Passes toward the target" value={(r.pass / r.total) * 100} text={`${r.pass} of ${r.total}`} target={(BENCH_TARGET / r.total) * 100} state={r.onTarget ? 'ok' : 'warn'} />
-      <Check checked={d.grips} onChange={(on) => save({ ...d, grips: on })}>We added rubber foot grips for Prototype V2.0</Check>
-      <BadgeLine badge={badge('badge-rb-40test-survivor')} earned={done} auto>
-        Run all {r.total} trials, pass at least {BENCH_TARGET} and add rubber foot grips
-      </BadgeLine>
     </div>
   );
 }

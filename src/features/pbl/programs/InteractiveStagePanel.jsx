@@ -681,6 +681,17 @@ export function InteractiveStagePanel({
     }
   };
 
+  /** A program tool saving its own result, such as a bench test, to the portfolio. */
+  const attachToolItem = async (item) => {
+    try {
+      await onQuickSaveToPortfolio(buildPortfolioEntry({ program, phase, ...item, competencies: stageCompetencies }));
+      setDeliveryError('');
+      say?.(`Saved "${item.title}" to your portfolio.`);
+    } catch {
+      setDeliveryError('Could not save to your portfolio. Your results are still here. Check your connection and try again.');
+    }
+  };
+
   const handleAttachArtifact = async (artifact) => {
     if (artifact.ownerUid !== uid || !canSubmit(artifact)) return;
     const rawEv = artifactToPortfolioEvidence(artifact);
@@ -1186,6 +1197,7 @@ export function InteractiveStagePanel({
                   data={tools.data(selectedToolId)}
                   save={(d) => tools.save(selectedToolId, d)}
                   peek={tools.data}
+                  {...(kit.stageSaves ? { saveOther: tools.save, isCoach, onAttachPortfolio: onQuickSaveToPortfolio ? attachToolItem : null } : {})}
                 />
               ) : null}
             </div>

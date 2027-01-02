@@ -101,7 +101,6 @@ const LAB_PLANTS = {
 /* ========================================================================== */
 const ROBO_BUDDY_PHASES = {
   explore: {
-    embeddedSteamLab: LAB_CODING,
     introHook: 'Before a 4-servo robot can take a single step, you must keep its center of gravity over the standing foot — and power the servos from an external 4×AA battery pack so the microcontroller never browns out.',
     videoSpotlight: {
       title: 'Bipedal Balance, 90° Servo Centering & Safe Power',
@@ -115,12 +114,12 @@ const ROBO_BUDDY_PHASES = {
     selfPacedSteps: {
       guided: [
         'Open the Hardware & Pinout Inspector in Step 2 and check the external 4×AA battery rail rule.',
-        'Open the Micro:bit & Coding Lab and pass “Wake the robot” and “Power up the servos”. The stop pulse you find there is the same one that holds a walking servo at 90°.',
+        'Open the Walking Robot Lab and pass the first mission, “Centre at 90°”, in the simulator. Every walking move starts and ends at 90°.',
         'Answer the Concept Check below and log one safety rule in Step 4.'
       ],
       standard: [
         'Check the micro:bit pinout and verify common ground between logic and servo rails.',
-        'Test a startup calibration sequence inside the Micro:bit & Coding Lab.',
+        'Pass “Centre at 90°” and “Trim” in the Walking Robot Lab simulator.',
         'Complete the Concept Check and submit your baseline pinout verification.'
       ],
       stretch: [
@@ -144,8 +143,8 @@ const ROBO_BUDDY_PHASES = {
       }
     ],
     creativeTools: [
-      TOOL.microbit('Open Micro:bit & Coding Lab', 'Test logic loops, LED faces, and safe servo-centering timing.'),
-      TOOL.tinker('Inspect Desk Pet Envelope in 3D TinkerStudio', 'Explore 3D clearances for legs, feet, and servo mounts.')
+      TOOL.tinker('Inspect Desk Pet Envelope in 3D TinkerStudio', 'Explore 3D clearances for legs, feet, and servo mounts.'),
+      TOOL.canva('Draw Your Power and Wiring Plan in Canva', 'Show the 4×AA pack, the four servo ports and the shared ground.')
     ],
     conceptCheck: [
       {
@@ -377,7 +376,6 @@ const ROBO_BUDDY_PHASES = {
     ]
   },
   prototype: {
-    embeddedSteamLab: LAB_CODING,
     introHook: 'Bring your companion to life! Pre-center all 4 servos to 90°, keep software trims within ±5°, pass the 5-step walk bench test, and code your Virtual Pet Brain.',
     videoSpotlight: {
       title: '4-Phase Walking Gait & Tamagotchi Code Integration',
@@ -390,14 +388,14 @@ const ROBO_BUDDY_PHASES = {
     },
     selfPacedSteps: {
       guided: [
-        'Open the Servo Centering & Gait Lab in Step 2 and center all 4 servos (LH, RH, LF, RF).',
-        'Keep every trim within ±5° and verify all 4 phases stay balanced in Forward walk.',
-        'Open the Micro:bit & Coding Lab to draft your mood display + alarm dismiss loop.'
+        'Follow the Build Guide. Finish the coach check before the first power-on, then centre all 4 servos.',
+        'In Movement Test, find each servo’s safe range, trim within ±5°, then try Forward, Backward, Turn and Wave.',
+        'Code “Pet moods” and “Smart alarm” in the Walking Robot Lab, then record Bench Tests 1 and 2.'
       ],
       standard: [
         'Verify balanced gait phases for Forward, Backward, and Turn Left in the Gait Lab.',
         'Test your Virtual Pet Brain timers and smart alarm dismiss rule (3 touches or wave <15 cm).',
-        'Record Bench Test 1 pass evidence in Step 4.'
+        'Record Bench Test 1 in Bench Tests & 40 Trials and save it to your portfolio.'
       ],
       stretch: [
         'Design a custom Moonwalk or Wave routine while keeping single-foot balance margin positive.',
@@ -420,8 +418,8 @@ const ROBO_BUDDY_PHASES = {
       }
     ],
     creativeTools: [
-      TOOL.microbit('Code Pet Moods & Alarm in Micro:bit Lab', 'Build LED expressions, button reactions & non-blocking timers.'),
-      TOOL.tinker('Refine Servo Mounts in 3D TinkerStudio', 'Adjust any joint bracket tolerances found during assembly.')
+      TOOL.tinker('Refine Servo Mounts in 3D TinkerStudio', 'Adjust any joint bracket tolerances found during assembly.'),
+      TOOL.canva('Make a Build Log in Canva', 'Add a photo and one sentence for each assembly step you finish.')
     ],
     conceptCheck: [
       {
@@ -472,7 +470,7 @@ const ROBO_BUDDY_PHASES = {
     },
     selfPacedSteps: {
       guided: [
-        'Open the 40-Point Benchmark Scorecard in Step 2 and log your walk, alarm, and sensor trials.',
+        'Open Bench Tests & 40 Trials, connect your robot, and log your walk, alarm and sensor trials.',
         'Spot the lowest-scoring category and pick ONE upgrade (grips, cable tie, or sensor threshold).',
         'Submit your pass rate and V2.0 fix note in Step 4.'
       ],

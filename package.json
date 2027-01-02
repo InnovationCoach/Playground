@@ -38,6 +38,8 @@
   "dependencies": {
     "@google-cloud/firestore": "^9.3.1",
     "@google/generative-ai": "^0.24.1",
+    "@microbit/microbit-connection": "^1.0.3",
+    "@microbit/microbit-fs": "^0.11.0",
     "@react-three/drei": "9.114.0",
     "@react-three/fiber": "8.17.10",
     "cors": "^2.8.6",
