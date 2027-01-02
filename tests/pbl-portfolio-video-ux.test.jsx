@@ -162,6 +162,18 @@ describe('Mockup-aligned ProgramDetail & Video Library navigation', () => {
     expect(host.textContent).not.toContain('Video library');
   });
 
+  it('opens Overview for learners from the mission page and from the tabs', async () => {
+    const id = 'kinetic-smart-energy-2026', show = (section) => act(async () => { root.render(<ProgramDetail programId={id} section={section} uid="synthetic-ux-learner" isCoach={false} />); });
+    const link = (css) => [...host.querySelectorAll(css)].find((a) => a.textContent.trim() === 'Overview').getAttribute('href');
+    await show('plan');
+    expect(link('.pg-chal-link')).toBe(`#/pbl/programs/${id}/overview`);
+    await show('tools');
+    expect(link('.gh-tab')).toBe(`#/pbl/programs/${id}/overview`);
+    await show('overview');
+    expect(host.querySelector('.pg-chal-head')).toBeNull();
+    expect(host.querySelector('.gh-tab[aria-current=page]').textContent).toBe('Overview');
+  });
+
   it('provides a Back to My Mission link when the videos route is opened directly, and keeps Video library visible to coaches', async () => {
     await act(async () => {
       root.render(<ProgramDetail programId="biomechanics-robotics-2026" section="videos" uid="synthetic-ux-learner" isCoach={false} />);

@@ -428,7 +428,7 @@ function DetailView({ program: source, section, cover, isCoach = false, progress
           </div>
           <nav className="pg-chal-links" aria-label="Program links">
             {navSections.filter((s) => s.id !== 'plan').map(({ id, label }) => (
-              <a key={id} className="pg-chal-link" href={hrefFor.program(p.id, id === 'overview' ? null : id)}>
+              <a key={id} className="pg-chal-link" href={hrefFor.program(p.id, id)}>
                 {label}
               </a>
             ))}
@@ -587,7 +587,7 @@ function DetailView({ program: source, section, cover, isCoach = false, progress
         <nav className="gh-tabs pb-tabs" aria-label="Program sections">
           {navSections.map(({ id, label, icon: Icon }) => (
             <a key={id} className="gh-tab" aria-current={active === id ? 'page' : undefined}
-               href={hrefFor.program(p.id, id === 'overview' ? null : id)}>
+               href={hrefFor.program(p.id, id)}>
               <Icon size={16} aria-hidden="true" />{label}
               {id === 'checks' && (p.issues?.length || 0) > 0 && <span className="pg-count">{p.issues.length}</span>}
             </a>
