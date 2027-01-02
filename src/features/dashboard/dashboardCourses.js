@@ -36,6 +36,10 @@ export function readLocalAddedPrograms(uid) {
   return ids;
 }
 
+const millis = (at) => (typeof at?.toMillis === 'function' ? at.toMillis() : Number(at) || 0);
+/** When the learner last changed this project, or when it was started or assigned if that is later. */
+const lastWorked = (progress, enrolment) => Math.max(millis(progress?.updatedAt), millis(progress?.startedAt), millis(enrolment?.startedAt));
+
 /** Read only the signed-in learner's enrolments and assigned classes. Never enrol or seed. */
 export async function loadDashboardCourses(uid, classIds, activeProgramId, services = {}) {
   const api = { getDocs, getDoc, getProgram, loadClasses, readLocalProgress, ...services };
@@ -83,8 +87,9 @@ export async function loadDashboardCourses(uid, classIds, activeProgramId, servi
     const progressUnavailable = readResult.unavailable;
     // Progress saved under the old per-stage numbers can't be counted honestly until the learner re-checks it.
     const recheck = !progressUnavailable && readResult.needsRecheck;
-    return { program, enrolment: enrolments.get(id), summary: !progressUnavailable && progress && !recheck ? programProgress(progress, program) : null, progressUnavailable, needsRecheck: recheck };
+    return { program, lastWorkedAt: lastWorked(progress, enrolments.get(id)), enrolment: enrolments.get(id), summary: !progressUnavailable && progress && !recheck ? programProgress(progress, program) : null, progressUnavailable, needsRecheck: recheck };
   }))).filter(Boolean);
-  courses.sort((a, b) => Number(b.program.id === activeProgramId) - Number(a.program.id === activeProgramId));
+  // The project worked on last comes first. The assigned program only settles a tie, so it can't hide newer work.
+  courses.sort((a, b) => b.lastWorkedAt - a.lastWorkedAt || Number(b.program.id === activeProgramId) - Number(a.program.id === activeProgramId));
   return { courses, warnings: [...new Set(warnings)] };
 }

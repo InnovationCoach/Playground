@@ -3,7 +3,8 @@
  *
  * Same two-layer save as usePblProject: localStorage at once, Firestore a few
  * seconds later, and a failed cloud save degrades to "saved on this device".
- * The newer copy (by updatedAt) wins on load.
+ * The newer copy (by updatedAt) wins on load. Leaving the page sends a waiting
+ * save at once, so work is not left behind on one device.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { db, doc, getDoc, setDoc } from '../../../firebase.js';
@@ -31,6 +32,8 @@ export function useProgramProgress(uid, program) {
   const settled = !uid || settledFor === `${uid}/${programId}`;
   const cloudTimer = useRef(null);
   const fadeTimer = useRef(null);
+  const waiting = useRef(null); // the save the timer will send: { path, programId, progress }
+  const inCloud = useRef(null); // updatedAt of the copy the cloud already has
   const primaryDocPath = `${uid}/programProgress/${programId}`;
   const legacyDocPath = `${uid}/activityProgress/${progressDocId(programId)}`;
 
@@ -54,6 +57,7 @@ export function useProgramProgress(uid, program) {
         }
         if (cancelled || !exists) return;
         const remote = hydrateProgress(snap.data(), program);
+        inCloud.current = remote.updatedAt;
         const local = readLocalProgress(uid, program);
         const remoteHasSessions = Object.keys(remote?.sessions || {}).length > 0;
         const localHasSessions = Object.keys(local?.sessions || {}).length > 0;
@@ -73,6 +77,28 @@ export function useProgramProgress(uid, program) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [uid, primaryDocPath, legacyDocPath]);
 
+  const shownPath = useRef(primaryDocPath);
+  shownPath.current = primaryDocPath;
+  const send = useCallback(async () => {
+    const job = waiting.current;
+    if (!job) return;
+    waiting.current = null;
+    clearTimeout(cloudTimer.current);
+    // A save sent on the way out must not change the status of the next program.
+    const show = (state) => { if (shownPath.current === job.path) setSyncState(state); };
+    show('saving');
+    try {
+      await setDoc(doc(db, 'users', job.path), { ...job.progress, activityId: progressDocId(job.programId) });
+      if (shownPath.current === job.path) inCloud.current = job.progress.updatedAt;
+      show('saved');
+      clearTimeout(fadeTimer.current);
+      fadeTimer.current = setTimeout(() => show('idle'), 2200);
+    } catch (err) {
+      console.warn('[PBL] Cloud save failed, keeping local copy:', err?.message);
+      show('local-only');
+    }
+  }, []);
+
   useEffect(() => {
     if (!progress.updatedAt || progress.programId !== programId) return undefined;
 
@@ -86,26 +112,33 @@ export function useProgramProgress(uid, program) {
     if (!uid || !settled) return undefined;
 
     clearTimeout(cloudTimer.current);
-    cloudTimer.current = setTimeout(async () => {
-      setSyncState('saving');
-      try {
-        await setDoc(doc(db, 'users', primaryDocPath), { ...progress, activityId: progressDocId(programId) });
-        setSyncState('saved');
-        clearTimeout(fadeTimer.current);
-        fadeTimer.current = setTimeout(() => {
-          setSyncState('idle');
-        }, 2200);
-      } catch (err) {
-        console.warn('[PBL] Cloud save failed, keeping local copy:', err?.message);
-        setSyncState('local-only');
-      }
-    }, CLOUD_DEBOUNCE_MS);
+    waiting.current = { path: primaryDocPath, programId, progress };
+    cloudTimer.current = setTimeout(send, CLOUD_DEBOUNCE_MS);
 
     return () => {
       clearTimeout(cloudTimer.current);
       clearTimeout(fadeTimer.current);
     };
-  }, [progress, uid, programId, primaryDocPath, settled]);
+  }, [progress, uid, programId, primaryDocPath, settled, send]);
+
+  // Going to another page or program, switching tab or closing it: don't wait for the timer.
+  // Only looking at a project sends nothing.
+  useEffect(() => {
+    inCloud.current = null;
+    const sendEdits = () => {
+      const job = waiting.current;
+      if (job?.path === primaryDocPath && job.progress.updatedAt !== inCloud.current) send();
+    };
+    const onHide = () => { if (document.visibilityState === 'hidden') sendEdits(); };
+    document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('pagehide', sendEdits);
+    return () => {
+      document.removeEventListener('visibilitychange', onHide);
+      window.removeEventListener('pagehide', sendEdits);
+      sendEdits();
+      waiting.current = null;
+    };
+  }, [primaryDocPath, send]);
 
   /** Apply a pure update: `fn(progress) => progress`. */
   const apply = useCallback((fn) => setProgress((p) => fn(p)), []);

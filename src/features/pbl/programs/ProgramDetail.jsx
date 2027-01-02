@@ -248,6 +248,17 @@ function DetailView({ program: source, section, cover, isCoach = false, progress
 
   const summary = progress ? programProgress(progress, p) : null;
   const [toast, say] = useToast();
+  // Starting also enrols, because Today lists the projects a learner is enrolled in. It waits for
+  // saved progress to load: starting from an empty copy could replace work from another device.
+  const [startWanted, setStartWanted] = useState(null);
+  const begin = isCoach || !apply ? null : () => setStartWanted(p.id);
+  useEffect(() => {
+    if (startWanted !== p.id || loading || !apply) return;
+    setStartWanted(null);
+    apply((prev) => startProgram(prev));
+    if (uid) addToMyCourse(p.id, uid).catch(() => say('Your project has started, but we could not add it to Today. Check your connection and press the start button again.'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startWanted, loading, p.id, uid]);
   // Read coach-only Firestore phaseProgress docs for programs with human approval gates.
   const hasApprovalGates = Array.isArray(p.approvalGates) && p.approvalGates.length > 0;
   const [verifiedGates, setVerifiedGates] = useState(hasApprovalGates ? {} : null);
@@ -436,7 +447,7 @@ function DetailView({ program: source, section, cover, isCoach = false, progress
               <button
                 type="button"
                 className="gh-btn gh-btn-secondary gh-btn-sm"
-                onClick={() => apply?.((prev) => startProgram(prev))}
+                onClick={begin}
               >
                 <Rocket size={14} aria-hidden="true" /> Track progress
               </button>
@@ -563,7 +574,7 @@ function DetailView({ program: source, section, cover, isCoach = false, progress
           })}
         </div>
 
-        {summary && <LearnerBar loading={loading} program={p} progress={progress} summary={summary} apply={apply} uid={uid} onSelectSession={handleSelectSession} />}
+        {summary && <LearnerBar loading={loading} program={p} progress={progress} summary={summary} apply={apply} onStart={begin} onSelectSession={handleSelectSession} />}
         {kit && progress?.startedAt && <KitPanel kit={kit} program={p} progress={withAwards(progress, awards)} />}
         </div>
         <div className="pg-hero-aside"><ProgramPoster program={p} cover={cover} size="hero" /></div>
@@ -620,6 +631,7 @@ function DetailView({ program: source, section, cover, isCoach = false, progress
           isCoach={isCoach}
           progress={progress}
           apply={apply}
+          onStart={begin}
           kit={kit}
           tools={tools}
           say={say}
@@ -864,16 +876,13 @@ function Toolkit({ program: p, kit, tools, isCoach = false, uid = null, apply = 
   );
 }
 
-function LearnerBar({ loading = false, program: p, progress, summary, apply, uid = null, onSelectSession = null }) {
+function LearnerBar({ loading = false, program: p, progress, summary, apply, onStart, onSelectSession = null }) {
   if (loading) return <div className="pg-learner-bar"><span role="status">Loading your progress…</span></div>;
   if (!progress.startedAt) {
     return (
       <div className="pg-learner-bar">
         <span>Ready when you are: {p.countStages ? `${p.phases.length} stages` : `${(p.sessions || []).length} sessions`} over {p.durationWeeks || 12} weeks.</span>
-        <a className="gh-btn gh-btn-primary" href={hrefFor.program(p.id, 'plan')} onClick={() => {
-          apply((x) => startProgram(x));
-          if (uid) addToMyCourse(p.id, uid).catch(() => {});
-        }}>
+        <a className="gh-btn gh-btn-primary" href={hrefFor.program(p.id, 'plan')} onClick={() => onStart?.()}>
           Start this program<ArrowRight size={16} aria-hidden="true" />
         </a>
       </div>
@@ -1095,7 +1104,7 @@ function Overview({ program: p }) {
 
 /* ----------------------------------------------------------------- Term plan */
 
-function TermPlan({ displayName = '', loading = false, program: p, isCoach, progress, apply, kit, tools, say, classes = [], cover = null, hasInteractivePack = false, selectedPhase, onSelectPhase = null, selectedSessionNum, uid, onEditStage, verifiedGates = null, onPersistCoachGate = null }) {
+function TermPlan({ displayName = '', loading = false, program: p, isCoach, progress, apply, onStart = null, kit, tools, say, classes = [], cover = null, hasInteractivePack = false, selectedPhase, onSelectPhase = null, selectedSessionNum, uid, onEditStage, verifiedGates = null, onPersistCoachGate = null }) {
   const summary = progress ? programProgress(progress, p) : null;
   const phases = Array.isArray(p.phases) && p.phases.length > 0
     ? p.phases
@@ -1233,7 +1242,7 @@ function TermPlan({ displayName = '', loading = false, program: p, isCoach, prog
           </span>
         </div>
         <div className="pg-chal-actions">
-          <button type="button" className="pg-chal-cta" onClick={() => scrollToWorkspace('pg-stage-workspace')}>
+          <button type="button" className="pg-chal-cta" onClick={() => { onStart?.(); scrollToWorkspace('pg-stage-workspace'); }}>
             {ctaLabel} <ArrowRight size={17} aria-hidden="true" />
           </button>
           {activeStageVideos.length > 0 ? (

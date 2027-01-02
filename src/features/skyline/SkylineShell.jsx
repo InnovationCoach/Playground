@@ -38,7 +38,7 @@ function Mission({ next, courses, calm }) {
   const { when, title } = splitTitle(next.title);
   const session = card && next.id === 'session';
   return <section className="sky-mission" aria-labelledby="sky-next" aria-busy={!!next.loading}>
-    {!calm && (card ? <img src={card.place} alt="" width="1600" height="1000" />
+    {!calm && (card ? <img src={card.place} data-aside={card.aside || undefined} alt="" width="1600" height="1000" />
       : <picture><source media="(max-width: 640px)" srcSet={campusPhone} /><img className="sky-campus" src={campus} alt="" width="2560" height="880" /></picture>)}
     <div className="sky-mission-copy">
       <div className="sky-mission-words" aria-live="polite">

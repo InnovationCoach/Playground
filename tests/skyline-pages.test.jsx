@@ -88,6 +88,12 @@ describe('Projects', () => {
     await render(<ProjectsPage {...props({ programs: [...programs, solar], continuing: [programs[0], solar] })} />);
     expect(host.querySelector('.sky-active').dataset.over).toBe('true'); expect(host.querySelector('.sky-art-parts')).toBeNull();
   });
+  it('numbers the parts of every active product and lists the same names, for phones', async () => {
+    const solar = { ...programs[0], id: 'solar-motion-solar-car-2026' };
+    await render(<ProjectsPage {...props({ programs: [...programs, solar], continuing: [programs[0], solar] })} />);
+    expect(host.querySelectorAll('.sky-art-points i')).toHaveLength(5);
+    expect([...host.querySelectorAll('.sky-art-list li')].map((li) => li.textContent)).toEqual(['1Clear cover', '2Solar cells', '3Batteries', '4Motor', '5Wheel']);
+  });
   it('offers the class code only to a learner without a class, and no pictures in calm view', async () => {
     data.calm = true;
     await render(<ProjectsPage {...props({ classIds: [], continuing: [programs[0]] })} />);
